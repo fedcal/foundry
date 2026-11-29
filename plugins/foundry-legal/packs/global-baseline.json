@@ -30,16 +30,16 @@
         "url": "https://owasp.org/www-project-application-security-verification-standard/",
         "checkedOn": "2026-08-27"
       },
-    {
-      "instrument": "OWASP ASVS 5.0.0 (released 2025-05-30)",
-      "url": "https://asvs.owasp.org/",
-      "note": "Version and date taken from a research sweep of 2026-11-29, not re-read when this entry was added. No checkedOn: the URL was not re-checked."
-    },
-    {
-      "instrument": "ISO/IEC 40500:2025 (W3C WCAG 2.2), ed. 2",
-      "url": "https://www.iso.org/standard/91029.html",
-      "note": "Edition read in the ISO catalogue on 2026-11-29 by a research sweep, not re-read when this entry was added. ISO/IEC 40500:2012 (WCAG 2.0) is withdrawn. No checkedOn: the URL was not re-checked."
-    }
+      {
+        "instrument": "OWASP ASVS 5.0.0 (released 2025-05-30)",
+        "url": "https://asvs.owasp.org/",
+        "note": "Version and date taken from a research sweep of 2026-11-29, not re-read when this entry was added. No checkedOn: the URL was not re-checked."
+      },
+      {
+        "instrument": "ISO/IEC 40500:2025 (W3C WCAG 2.2)",
+        "url": "https://www.iso.org/standard/91029.html",
+        "note": "Edition read in the ISO catalogue on 2026-11-29 by a research sweep, not re-read when this entry was added. ISO/IEC 40500:2012 (WCAG 2.0) is withdrawn. No checkedOn: the URL was not re-checked."
+      }
     ],
     "verificationRequired": "Automated technical assessment. Not legal advice. Standards are revised and clause numbering changes between editions (ISO/IEC 27001:2013 to :2022 renumbered Annex A entirely; OWASP ASVS 5.0 renumbered chapters relative to 4.0.x). lastReviewed is null: no control in this pack has been confirmed against the current official text. Confirm every control against the edition your organisation is actually certified or contracted against, and have a qualified professional confirm anything consequential."
   },
@@ -565,7 +565,8 @@
         "code: headings, lists, tables and landmarks used semantically rather than visually",
         "cmd: automated contrast audit output, plus the manual checks automation cannot perform"
       ],
-      "severity": "high"
+      "severity": "high",
+      "unverifiedCitation": true
     },
     {
       "controlId": "gbl-wcag22-operable",
@@ -583,7 +584,8 @@
         "code: sticky headers, cookie banners and toasts that can cover the focused element",
         "cmd: keyboard-only walkthrough of the primary user journey, recorded"
       ],
-      "severity": "high"
+      "severity": "high",
+      "unverifiedCitation": true
     },
     {
       "controlId": "gbl-wcag22-input",
@@ -601,7 +603,8 @@
         "code: login flows using puzzles or transcription, and whether paste is blocked on password fields",
         "code: multi-step forms that re-ask for data already supplied"
       ],
-      "severity": "high"
+      "severity": "high",
+      "unverifiedCitation": true
     },
     {
       "controlId": "gbl-wcag22-robust",
@@ -619,7 +622,8 @@
         "code: live regions for async results, validation summaries and toasts",
         "cmd: screen reader pass on the primary journey (note: SC 4.1.1 Parsing is obsolete in WCAG 2.2)"
       ],
-      "severity": "high"
+      "severity": "high",
+      "unverifiedCitation": true
     },
     {
       "controlId": "gbl-sbom-generate",
