@@ -67,7 +67,7 @@ possa riguardare se il compromesso sia quello giusto, e non se esista.
 
 ## Versioni supportate
 
-Foundry è alla **0.1.0**. Le correzioni arrivano sulla release corrente; non esiste un ramo con
+Foundry è alla **0.2.2**. Le correzioni arrivano sulla release corrente; non esiste un ramo con
 supporto a lungo termine.
 
 ## Divulgazione

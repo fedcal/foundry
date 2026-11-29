@@ -76,7 +76,7 @@ Richiede `foundry-core`, installato automaticamente come dipendenza.
 `--dry-run` valida i pacchetti stessi: unicità di `controlId`, enum di `theme` e `severity`, e
 qualsiasi fatto di profilo referenziato da un pacchetto ma assente dal vocabolario pubblicato.
 
-Le tre skill tematiche accettano tutte un argomento di restrizione, così una revisione ha un
+Le tre skill tematiche accettano tutte un argomento di restrizione, così una revisione ha un <!-- count-exempt -->
 perimetro delimitato:
 `privacy-review [--flow entry|storage|logs|deletion|rights|transfers]`,
 `licence-audit [--conveyance saas|binary|container|onprem|library] [--fail-on copyleft|unknown]`,

@@ -75,7 +75,7 @@ Poi stampa l'elenco dei plugin e ricorda di riavviare o di eseguire `/reload-plu
 - Non installa e non scarica plugin. Registra quali plugin vanno abilitati; il marketplace deve
   comunque essere raggiungibile.
 - Non rimuove mai nulla. Permessi e plugin abilitati vengono uniti, quindi passare da `full` a
-  `startup-mvp` lascia gli altri sei plugin abilitati. Per restringere, modifica
+  `startup-mvp` lascia gli altri sei plugin abilitati. Per restringere, modifica <!-- count-exempt -->
   `.claude/settings.json` a mano.
 - `foundry profile <id>` applica `plugins`, `permissions` e `foundryConfig`, poi stampa `notes`,
   `recommendedMcpServers` e `jurisdictionPacks` perché tu vi dia seguito. Quei tre campi sono

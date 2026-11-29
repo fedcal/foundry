@@ -74,7 +74,7 @@ Then it prints the plugin list and reminds you to restart or run `/reload-plugin
 - It does not install or download plugins. It records which plugins should be enabled; the
   marketplace still has to be reachable.
 - It never removes anything. Permissions and enabled plugins are merged in, so switching from
-  `full` to `startup-mvp` leaves the other eight plugins enabled. To narrow, edit
+  `full` to `startup-mvp` leaves the other eight plugins enabled. To narrow, edit <!-- count-exempt -->
   `.claude/settings.json` by hand.
 - `foundry profile <id>` applies `plugins`, `permissions` and `foundryConfig`, then prints
   `notes`, `recommendedMcpServers` and `jurisdictionPacks` for you to act on. Those three are

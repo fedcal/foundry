@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCounts, checkReviewDates } from './lib/counts-gate.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGINS = path.join(ROOT, 'plugins');
@@ -41,6 +42,16 @@ const ITALIAN_MARKERS = /\b(deve|questo|perché|quando|viene|della|degli|nella|e
 const errors = [];
 const warnings = [];
 const stats = { plugins: 0, agents: 0, skills: 0, hooks: 0, workflows: 0, schemas: 0, outputStyles: 0 };
+
+/** Per-plugin tally, keyed by plugin directory; `stats` is its sum. The counts gate reads both. */
+const perPlugin = {};
+let currentPlugin = null;
+const count = (kind) => {
+  stats[kind] += 1;
+  if (currentPlugin) perPlugin[currentPlugin][kind] = (perPlugin[currentPlugin][kind] ?? 0) + 1;
+};
+/** Prose says "nine hook scripts"; `stats.hooks` counts wiring entries (guard-bash is wired twice). Keep both. */
+const hookScripts = {};
 
 const err = (file, msg) => errors.push(`${rel(file)}: ${msg}`);
 const warn = (file, msg) => warnings.push(`${rel(file)}: ${msg}`);
@@ -216,6 +227,8 @@ for (const plug of fs.readdirSync(PLUGINS).filter((d) => fs.statSync(path.join(P
 
 for (const name of fs.readdirSync(PLUGINS).filter((d) => fs.statSync(path.join(PLUGINS, d)).isDirectory())) {
   const dir = path.join(PLUGINS, name);
+  currentPlugin = name;
+  perPlugin[name] = { hookScripts: 0, plugins: 1, agents: 0, skills: 0, hooks: 0, workflows: 0, schemas: 0, outputStyles: 0 };
   stats.plugins += 1;
 
   const manifestPath = path.join(dir, '.claude-plugin', 'plugin.json');
@@ -244,8 +257,10 @@ for (const name of fs.readdirSync(PLUGINS).filter((d) => fs.statSync(path.join(P
   validateWorkflows(path.join(dir, 'workflows'));
   validateOutputStyles(path.join(dir, 'output-styles'));
   validatePacks(path.join(dir, 'packs'));
-  validateJsonTree(path.join(dir, 'schemas'), (f) => { stats.schemas += 1; return f; });
+  validateJsonTree(path.join(dir, 'schemas'), (f) => { count('schemas'); return f; });
 }
+currentPlugin = null;
+for (const [name, scripts] of Object.entries(hookScripts)) perPlugin[name].hookScripts = scripts.size;
 
 /* --------------------------------------------------------- source encoding */
 
@@ -287,7 +302,7 @@ function validateAgents(dir) {
   if (!fs.existsSync(dir)) return;
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
     const full = path.join(dir, file);
-    stats.agents += 1;
+    count('agents');
     const source = fs.readFileSync(full, 'utf8');
     const { data, body } = frontmatter(source);
 
@@ -352,7 +367,7 @@ function validateSkills(dir) {
     }
     const full = path.join(dir, entry.name, 'SKILL.md');
     if (!fs.existsSync(full)) { err(full, 'skill directory has no SKILL.md'); continue; }
-    stats.skills += 1;
+    count('skills');
 
     const source = fs.readFileSync(full, 'utf8');
     const { data, body } = frontmatter(source);
@@ -440,7 +455,7 @@ function validateHooks(file) {
     if (!VALID_EVENTS.has(event)) err(file, `"${event}" is not a Claude Code hook event`);
     for (const entry of entries) {
       for (const hook of entry.hooks || []) {
-        stats.hooks += 1;
+        count('hooks');
         if (hook.type === 'command') {
           if (!hook.args) err(file, `${event}: command hooks must use exec form (command + args) for cross-platform safety`);
           checkHookScript(file, event, hook);
@@ -475,6 +490,7 @@ function checkHookScript(file, event, hook) {
     const arg = String(raw);
     if (!SCRIPT_ARG.test(arg)) continue;
     if (arg.includes('${CLAUDE_PLUGIN_DATA}')) continue; // a runtime data path, not a shipped file
+    if (currentPlugin) (hookScripts[currentPlugin] ??= new Set()).add(arg);
     if (!arg.includes('${CLAUDE_PLUGIN_ROOT}')) {
       err(file, `${event}: hook script "${arg}" must be written as "\${CLAUDE_PLUGIN_ROOT}/..."; a bare or relative path resolves against the user's working directory once the plugin is installed`);
     }
@@ -490,7 +506,7 @@ function validateWorkflows(dir) {
   if (!fs.existsSync(dir)) return;
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {
     const full = path.join(dir, file);
-    stats.workflows += 1;
+    count('workflows');
     const source = fs.readFileSync(full, 'utf8');
     if (!/^export const meta = \{/m.test(source)) err(full, 'workflow must begin with `export const meta = {`');
     if (!/name:\s*['"]/.test(source)) err(full, 'meta.name is required');
@@ -507,7 +523,7 @@ function validateOutputStyles(dir) {
   if (!fs.existsSync(dir)) return;
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
     const full = path.join(dir, file);
-    stats.outputStyles += 1;
+    count('outputStyles');
     const { data } = frontmatter(fs.readFileSync(full, 'utf8'));
     if (!data?.name) err(full, 'output style needs a "name"');
     if (!data?.description) err(full, 'output style needs a "description"');
@@ -568,6 +584,21 @@ function checkLanguage(file, source) {
   if (ITALIAN_MARKERS.test(body)) warn(file, 'looks like it contains Italian; plugin assets must be English (AUTHORING.md §0)');
 }
 
+
+/* ------------------------------------------------------------- drift gates */
+
+// Documented figures against this tally (ROADMAP M02), and a review date on every site page. The
+// rules, including the `count-exempt` marker, are documented in scripts/lib/counts-gate.mjs.
+// "unmeasured" is reported as an error: a gate that could not look must not look like a gate that passed.
+const driftGates = [
+  ['counts gate', checkCounts({ root: ROOT, tally: stats, perPlugin })],
+  ['review dates', checkReviewDates({ root: ROOT })],
+];
+for (const [name, r] of driftGates) {
+  for (const e of r.errors) errors.push(e);
+  for (const u of r.unmeasured) errors.push(`${name} could not measure: ${u}`);
+}
+
 /* ------------------------------------------------------------------ output */
 
 function frontmatter(source) {
@@ -587,6 +618,12 @@ function readJson(file) {
 
 console.log('Foundry asset validation\n');
 console.log(`  ${stats.plugins} plugins · ${stats.agents} agents · ${stats.skills} skills · ${stats.hooks} hooks · ${stats.workflows} workflows · ${stats.schemas} schemas · ${stats.outputStyles} output styles\n`);
+
+for (const [name, r] of driftGates) {
+  const measured = r.figuresChecked !== undefined ? `${r.figuresChecked} figures in ${r.filesScanned} files` : `${r.pagesChecked} pages`;
+  console.log(`  ${name}: ${r.status} (${measured})`);
+}
+console.log('');
 
 if (warnings.length) {
   console.log(`Warnings (${warnings.length}):`);

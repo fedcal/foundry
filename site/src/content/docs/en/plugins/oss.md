@@ -87,7 +87,7 @@ Thirteen governance templates in `templates/`, used by `bootstrap-oss`:
 | `ISSUE_TEMPLATE/config.yml` | issue chooser configuration |
 
 `templates/labels.json` provides the label taxonomy that `triage-inbox` and the PMO `github-setup`
-skill both apply, so the two plugins do not disagree about what a label means.
+skill both apply, so the two plugins do not disagree about what a label means. <!-- count-exempt -->
 
 ## Limits
 

@@ -66,7 +66,7 @@ be about whether the trade-off is right, rather than about whether it exists.
 
 ## Supported versions
 
-Foundry is at **0.1.0**. Fixes land on the current release; there is no long-term-support branch.
+Foundry is at **0.2.2**. Fixes land on the current release; there is no long-term-support branch.
 
 ## Disclosure
 
