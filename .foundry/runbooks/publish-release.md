@@ -212,6 +212,93 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
 - `/plugin marketplace add fedcal/foundry` lists twelve plugins in a real session.
 - The release exists with notes, and `CHANGELOG.md` matches the tag.
 
+## Subsequent releases (repository already exists)
+
+Steps 2, 3 and 5 of the first publication (`git init`, `gh repo create`, enable Pages) do not
+apply once `fedcal/foundry` exists. Use this section for every release after `v0.1.0`.
+
+### Versioning policy (maintainer decision, 2026-11-29)
+
+- Every milestone is a **patch** release: 0.2.1, 0.2.2, ... 0.2.10, ... A **minor** release happens
+  only when a `ROADMAP.md` phase is complete.
+- Every `plugins/*/.claude-plugin/plugin.json` and the `metadata.version` in
+  `.claude-plugin/marketplace.json` move in **lockstep** to the release number. One tag `vX.Y.Z`
+  covers the repository.
+- The verticals' `foundry-core` dependency range stays `^0.2.0`; a caret on `0.x` pins the minor,
+  so it is valid for every `0.2.x` and must change only with a minor release.
+- `0.2.0` predates lockstep: at its commit the verticals are still `0.1.1`. That is a fact of the
+  history, not something to rewrite.
+
+### Lockstep bump checklist
+
+1. Set `version` in every `plugins/*/.claude-plugin/plugin.json` (`grep -n '"version"'` lists
+   them; skip the `^0.2.0` dependency lines) and `metadata.version` in the marketplace.
+2. In `CHANGELOG.md` turn `## [Unreleased]` into `## [X.Y.Z] — YYYY-MM-DD` and add an empty
+   `## [Unreleased]` above it.
+3. Mirror it in `site/src/content/docs/en/project/changelog.md` and `.../it/project/changelog.md`
+   (the Italian page must be correct Italian, with accents).
+4. `grep -rn '<previous version>'` for present-tense "current version" claims (`ROADMAP.md`,
+   `site/.../reference/compatibility.md`, READMEs). Update those only; leave history and
+   `^0.2.0` ranges.
+5. Hook-event and asset counts: they must match `node scripts/validate-assets.mjs`.
+6. Commit as `chore(release): prepare X.Y.Z`.
+
+### Steps
+
+1. **Gates**, from a clean tree (`git status --porcelain` empty), tests with stdin closed:
+
+   ```bash
+   node scripts/validate-assets.mjs
+   node --test 'plugins/*/test/*.test.mjs' </dev/null     # expect: fail 0
+   (cd site && npm ci && npm run build)                   # expect: Complete!
+   ```
+
+   Then the exact `secrets` job command from `.github/workflows/validate.yml`, without a pipe in
+   front of the exit code: `git grep -nIE "$patterns" -- . > out; echo $?` then filter `out`
+   with the `examples` pattern. Matches that are all vendor examples leave nothing after the filter.
+2. **Release branch to main.** Either open a PR from `release/X.Y.Z` and merge it with a merge
+   commit, or fast-forward: `git checkout main && git merge --ff-only release/X.Y.Z`. A
+   squash merge changes the SHA that was tested; the tag must sit on the commit CI built.
+3. **Push** `git push origin main`. `Validate` runs on every push to `main`; `Documentation` only
+   when `site/**` changed.
+4. **Tag** the commit that is `origin/main` HEAD after CI is green:
+
+   ```bash
+   git tag -a "vX.Y.Z" -m "Foundry vX.Y.Z"
+   git push origin "vX.Y.Z"
+   ```
+
+   Never move or delete a pushed tag; withdraw a bad release with the next patch.
+5. **Release**, with notes from **that version's CHANGELOG section only**. `--notes-file
+   CHANGELOG.md` publishes the whole file and is a trap:
+
+   ```bash
+   V=X.Y.Z
+   awk -v v="$V" 'index($0,"## ["v"]")==1{f=1;next} /^## \[/{f=0} f' CHANGELOG.md > "$TMPDIR/notes.md"
+   test -s "$TMPDIR/notes.md"        # empty means the heading did not match: stop
+   gh release create "v$V" --repo "$REPO" --title "Foundry v$V" --notes-file "$TMPDIR/notes.md"
+   ```
+6. **Watch the workflows**: `gh run list --repo "$REPO" --limit 5`, then `gh run watch` on the
+   newest. A red `Validate` means the published tree breaks its own rules: fix forward.
+7. **Verify Pages** when `site/**` changed: `curl` for `$PAGES_URL/`, `/en/` and `/it/`, each 200.
+8. **Verify install** as in step 9 above (`/plugin marketplace add fedcal/foundry`).
+
+### Retroactive tag (tagging an older commit, e.g. `v0.2.0` at `35e9c37`)
+
+Use when a release was prepared and merged but never tagged.
+
+```bash
+git show 35e9c37:CHANGELOG.md | grep -n '^## \[0.2.0\]'          # section exists
+git show 35e9c37:plugins/foundry-core/.claude-plugin/plugin.json | grep '"version"'
+git merge-base --is-ancestor 35e9c37 origin/main && echo ancestor
+git tag -a v0.2.0 35e9c37 -m "Foundry v0.2.0"
+git push origin v0.2.0
+```
+
+Notes come from the `[0.2.0]` section, extracted as above. Create the release with `--latest=false`
+when a newer version is released afterwards, so GitHub does not mark the older one as latest.
+Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before tagging.
+
 ## Changelog
 
 - 2026-08-27 — Written while preparing the 0.1.0 release. `lastVerified` stays `null` until the
@@ -226,3 +313,9 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   checks `$PAGES_URL/` as well. Step 9 stays unverified by the maintainer's own hand: `/plugin`
   is an interface command, so the automated path can only confirm that the manifest resolves
   over raw.githubusercontent and that all twelve `plugin.json` files return 200.
+- 2026-11-29 - Added "Subsequent releases (repository already exists)": gates, release branch to
+  main, tag, release notes cut from one CHANGELOG section (whole-file `--notes-file` is a trap),
+  workflow watch, Pages check, lockstep checklist, retroactive tagging, and the policy of
+  patch-per-milestone with lockstep versions. The gates were run for 0.2.1 and the awk extraction
+  was tested against `[0.2.1]` and `[0.2.0]`; push, tag and release were not executed, so
+  `lastVerified` is unchanged.
