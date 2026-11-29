@@ -10,3 +10,12 @@
 
 # Compliance content carries legal risk if it is wrong or overstated.
 /plugins/foundry-legal/ @fedcal
+
+# Path-level entries for the files whose silent change does the most damage (ROADMAP M02):
+# hooks run code on every user's machine, schemas are published contracts, packs carry legal claims.
+# Later patterns win, so these stay below the broader entries above.
+# NOTE: with one maintainer every entry names the same account. This records intent and gives
+# review routing; it does NOT reduce the bus factor (ROADMAP R1).
+/plugins/*/hooks/       @fedcal
+/plugins/foundry-core/schemas/ @fedcal
+/plugins/*/packs/       @fedcal
