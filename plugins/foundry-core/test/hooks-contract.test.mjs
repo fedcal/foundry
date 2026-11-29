@@ -86,6 +86,18 @@ function assertProtocolConformance(eventName, out) {
   assert.ok(out, `expected the ${eventName} hook to emit a decision for this fixture, but it stayed silent`);
 
   const hso = out.hookSpecificOutput;
+  // PreSkillShellCommand (Claude Code 2.1.332+) reads the PreToolUse format, but per the docs
+  // `ask`, `defer` and any `updatedInput` are all treated as deny there, and a script shared
+  // with PreToolUse is told to leave hookEventName as "PreToolUse". The only honest decision
+  // on that event is therefore an explicit deny.
+  if (eventName === 'PreSkillShellCommand') {
+    assert.ok(hso, 'PreSkillShellCommand reads the PreToolUse-format hookSpecificOutput');
+    assert.ok(['PreToolUse', 'PreSkillShellCommand'].includes(hso.hookEventName),
+      `hookEventName "${hso.hookEventName}" is not accepted for a PreSkillShellCommand response`);
+    assert.equal(hso.permissionDecision, 'deny', 'on PreSkillShellCommand ask/defer silently become deny — emit deny');
+    assert.equal(hso.updatedInput, undefined, 'updatedInput on PreSkillShellCommand is treated as deny, never applied');
+    return;
+  }
   if (hso && Object.prototype.hasOwnProperty.call(hso, 'permissionDecision')) {
     assert.equal(eventName, 'PreToolUse', 'hookSpecificOutput.permissionDecision is a PreToolUse-only channel');
     assert.ok(
@@ -120,6 +132,20 @@ function buildCases(root) {
       label: 'denies a recursive forced delete',
       eventName: 'PreToolUse',
       input: { tool_name: 'Bash', tool_input: { command: 'rm -rf ./build' } },
+    },
+    {
+      file: 'guard-bash.mjs',
+      label: 'denies a skill-injected recursive forced delete',
+      eventName: 'PreSkillShellCommand',
+      input: {
+        hook_event_name: 'PreSkillShellCommand',
+        tool_name: 'Bash',
+        tool_input: { command: 'rm -rf ./build' },
+        tool_use_id: 'skill-cmd-0001',
+        command_name: 'acme-tools:deploy',
+        command_source: 'plugin',
+        invoked_by: 'claude',
+      },
     },
     {
       file: 'guard-write.mjs',
@@ -170,6 +196,18 @@ describe('protocol conformance for every decision-emitting hook', () => {
   test('guard-bash.mjs — denies a recursive forced delete (PreToolUse/deny)', () => {
     const c = cases().find((x) => x.label === 'denies a recursive forced delete');
     assertProtocolConformance(c.eventName, runHook(c.file, c.input, root));
+  });
+
+  test('guard-bash.mjs — denies a skill-injected recursive forced delete (PreSkillShellCommand/deny)', () => {
+    const c = cases().find((x) => x.label === 'denies a skill-injected recursive forced delete');
+    assertProtocolConformance(c.eventName, runHook(c.file, c.input, root));
+  });
+
+  test('guard-bash.mjs — still emits deny, never ask, on PreSkillShellCommand under enforcement "warn"', () => {
+    const warnRoot = initRoot();
+    fs.writeFileSync(path.join(warnRoot, '.foundry', 'config.json'), JSON.stringify({ enforcement: 'warn' }));
+    const c = cases().find((x) => x.label === 'denies a skill-injected recursive forced delete');
+    assertProtocolConformance(c.eventName, runHook(c.file, c.input, warnRoot));
   });
 
   test('guard-write.mjs — denies a write containing a credential (PreToolUse/deny)', () => {

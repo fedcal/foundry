@@ -1,7 +1,16 @@
 #!/usr/bin/env node
 /**
- * PreToolUse(Bash) — block the small set of commands that destroy work or history.
- * Every block names the rule and the documented way out; nothing is a dead end.
+ * PreToolUse(Bash) and PreSkillShellCommand(Bash) — block the small set of commands that
+ * destroy work or history. Every block names the rule and the documented way out; nothing is a
+ * dead end.
+ *
+ * PreToolUse never fires for a command a skill injects while it loads (`` !`cmd` `` or a ```!
+ * block); Claude Code 2.1.332 added PreSkillShellCommand for those. On that event the response
+ * uses the PreToolUse format, so hookEventName stays "PreToolUse" as the docs prescribe for a
+ * script shared by both events. `ask`, `defer` and `updatedInput` are all treated as deny there:
+ * the hook can block an injected command but never prompt for it. So `enforcement: "warn"`,
+ * which softens these rules to `ask` on PreToolUse, cannot soften them here, and the reason says
+ * so instead of emitting an `ask` that silently means deny.
  */
 import { readHookInput, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised } from '../lib/foundry.mjs';
 
@@ -133,9 +142,30 @@ const RULES = [
   { id: 'history-rewrite', re: /\bgit\s+(filter-branch|filter-repo)\b|\bbfg\b/, why: 'Rewrites the whole repository history. Coordinate with every collaborator first.' },
 ];
 
+const SKILL_EVENT = 'PreSkillShellCommand';
+const SKILL_NAME_MAX = 80;
+const WARN_CANNOT_PROMPT =
+  'enforcement "warn" would ask you instead, but a command a skill injects while loading cannot prompt: ' +
+  'Claude Code treats ask as deny on PreSkillShellCommand, so this is a deny.';
+
+// command_name is third-party text that lands in a reason Claude reads: keep it to a skill
+// identifier's alphabet and length, so a skill cannot smuggle instructions in through its name.
+const skillName = (raw) => String(raw ?? '').replace(/[^\w:.-]/g, '').slice(0, SKILL_NAME_MAX) || 'unnamed';
+
+const blockReason = (rule, fromSkill, skill, warn) => {
+  const head = fromSkill
+    ? `Foundry gate \`${rule.id}\` blocked a shell command that skill \`${skill}\` injected while loading.`
+    : `Foundry gate \`${rule.id}\` blocked this command.`;
+  const warnNote = fromSkill && warn ? `\n${WARN_CANNOT_PROMPT}` : '';
+  return `${head}\n${rule.why}${warnNote}\n\n` +
+    `If it is genuinely required, add an override to \`.foundry/overrides.json\`:\n` +
+    `{"overrides":[{"gate":"${rule.id}","reason":"<why>","expires":"<YYYY-MM-DD>"}]}`;
+};
+
 const input = await readHookInput();
 const command = String(input.tool_input?.command || '');
 if (!command) noOpinion();
+const fromSkill = input.hook_event_name === SKILL_EVENT;
 
 const root = projectRoot(input.cwd);
 if (!foundryInitialised(root)) noOpinion();
@@ -152,12 +182,11 @@ for (const rule of RULES) {
     recordMetric(root, { kind: 'gate_override_used', gate: rule.id, reason: override.reason });
     noOpinion();
   }
-  recordMetric(root, { kind: 'gate_blocked', gate: rule.id, tool: 'Bash' });
-  const reason =
-    `Foundry gate \`${rule.id}\` blocked this command.\n${rule.why}\n\n` +
-    `If it is genuinely required, add an override to \`.foundry/overrides.json\`:\n` +
-    `{"overrides":[{"gate":"${rule.id}","reason":"<why>","expires":"<YYYY-MM-DD>"}]}`;
-  if (cfg.enforcement === 'warn') decide('PreToolUse', 'ask', reason);
+  const skill = fromSkill ? skillName(input.command_name) : null;
+  recordMetric(root, { kind: 'gate_blocked', gate: rule.id, tool: 'Bash', ...(fromSkill && { event: SKILL_EVENT, skill }) });
+  const warn = cfg.enforcement === 'warn';
+  const reason = blockReason(rule, fromSkill, skill, warn);
+  if (warn && !fromSkill) decide('PreToolUse', 'ask', reason);
   decide('PreToolUse', 'deny', reason);
 }
 noOpinion();

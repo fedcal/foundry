@@ -150,13 +150,17 @@ significa aggiungere `*.v2`, mai modificare `*.v1`.
 
 ## Hook
 
-Foundry usa questi eventi, dei 31 disponibili:
+Foundry usa questi eventi, dei 34 disponibili in Claude Code 2.1.332 (la 2.1.250 ne aveva 31;
+`PreSkillShellCommand`, `PreModelSwitch` e `PostModelSwitch` sono nuovi):
 
 | Evento | Bloccante | Bersaglio del matcher |
 |---|---|---|
 | `SessionStart` | no | `startup`, `resume`, `clear`, `compact`, `fork` |
 | `UserPromptSubmit` | sì | — |
+| `PreSkillShellCommand` | sì — solo deny | strumento che esegue il comando: `Bash`, `PowerShell` |
 | `PreToolUse` | sì | nome dello strumento |
+| `PreModelSwitch` | sì | nome canonico del modello di destinazione |
+| `PostModelSwitch` | no | nome canonico del modello di destinazione |
 | `PostToolUse` | no | nome dello strumento |
 | `PostToolUseFailure` | no | nome dello strumento |
 | `PostToolBatch` | sì | — |
@@ -169,6 +173,14 @@ Foundry usa questi eventi, dei 31 disponibili:
 | `FileChanged` | no | nomi di file letterali |
 | `WorktreeCreate` | sì | — |
 | `SessionEnd` | no | motivo di chiusura |
+
+**`PreToolUse` non vede i comandi iniettati dalle skill.** Un comando shell che una skill esegue
+mentre viene caricata (`` !`cmd` `` nel suo Markdown) attiva `PreSkillShellCommand`, mai
+`PreToolUse`: un gate su `Bash` registrato solo su `PreToolUse` viene quindi aggirato da qualsiasi
+skill installata che inietti quel comando. Registra ogni gate su `Bash` su entrambi gli eventi. Su
+`PreSkillShellCommand` la risposta usa il formato di `PreToolUse`, ma solo `deny` ha senso: lì
+Claude Code tratta `ask`, `defer` e qualsiasi `updatedInput` come `deny`. Prima di Claude Code
+2.1.332 l'evento non esiste e i comandi iniettati girano senza alcun hook.
 
 Forma di una voce, sempre in forma exec:
 

@@ -11,10 +11,11 @@ ostacolo.
 
 ## Tutti i gate
 
-### Comandi distruttivi — `PreToolUse` su `Bash`
+### Comandi distruttivi — `PreToolUse` e `PreSkillShellCommand` su `Bash`
 
 Otto espressioni regolari sulla stringa del comando, in `guard-bash.mjs`. Ognuna ha un id che puoi
-sovrascrivere.
+sovrascrivere. Lo stesso script gira anche su `PreSkillShellCommand` (da Claude Code 2.1.332),
+perché `PreToolUse` non vede mai un comando che una skill inietta mentre viene caricata.
 
 | Id del gate | Corrisponde a | Perché blocca |
 |---|---|---|
@@ -126,7 +127,7 @@ fra i gate, e le differenze contano più di quanto il nome suggerisca.
 
 | Gate | `gate` | `warn` | `off` |
 |---|---|---|---|
-| Regole Bash (tutte e otto) | nega | **chiede** | nessuna opinione |
+| Regole Bash (tutte e otto) | nega | **chiede** (iniettato da skill: **nega**) | nessuna opinione |
 | Rilevatori di segreti | nega | **nega** | nessuna opinione |
 | Percorsi protetti | risale | risale | nessuna opinione |
 | `verify-before-claiming` | nega | nega (richiede `verifyOnStop`) | non gira |
@@ -135,7 +136,10 @@ fra i gate, e le differenze contano più di quanto il nome suggerisca.
 
 Una riga va letta due volte: con `warn` i rilevatori di segreti continuano a negare in modo netto.
 Solo le regole Bash si addolciscono in una richiesta di conferma, perché una credenziale trapelata
-non si recupera andando veloci — va ruotata.
+non si recupera andando veloci — va ruotata. Anche le regole Bash restano un diniego per un comando
+che una skill inietta mentre viene caricata: non c'è alcuna richiesta da mostrare, e Claude Code
+tratta `ask` su `PreSkillShellCommand` come un diniego, quindi Foundry lo dice invece di fingere di
+addolcirlo.
 
 `warn` deliberatamente **non** spegne il controllo di completamento né il context firewall. Quei due
 sono governati dalle proprie impostazioni, `verifyOnStop` e `handoffSummaryTokenBudget`. Una

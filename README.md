@@ -152,7 +152,8 @@ Agents that write files concurrently run with `isolation: worktree`; read-only a
 ## Requirements
 
 - Claude Code **2.1.x** or later (the plugin schema used here — `dependencies`, `workflows/`,
-  hook `if` conditions, 31 hook events — is 2.1-era).
+  hook `if` conditions, hook events — is 2.1-era). Gating commands that skills inject while they
+  load (`PreSkillShellCommand`) needs **2.1.332** or later; older versions run them ungated.
 - Node.js **20+** for the kernel. There are no other runtime dependencies, and `npm install` is
   never required to use Foundry.
 - Optional: [superpowers](https://github.com/obra/superpowers). Foundry delegates test-driven
