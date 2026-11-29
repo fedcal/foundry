@@ -20,6 +20,12 @@ L'intestazione di `AUTHORING.md` indica con quale versione di Claude Code e in q
 verificato per l'ultima volta. Foundry è stato controllato solo con Claude Code 2.1.247 e 2.1.250; il
 limite `2.1.x o successiva` descrive l'epoca dello schema dei plugin usato, non un minimo testato.
 
+Il gate `PreSkillShellCommand`, che applica `guard-bash` ai comandi che le skill iniettano mentre si
+caricano, richiede Claude Code **2.1.332 o successivo**. Sui runtime più vecchi la voce viene
+ignorata con un avviso e gli altri hook si caricano comunque (verificato sulla 2.1.330; le versioni
+precedenti non sono state tracciate). Lì i comandi iniettati restano senza gate. La CI valida i
+manifest con Claude Code 2.1.332.
+
 ## Campi dello schema da cui Foundry dipende
 
 Foundry non usa tutto lo schema dei plugin. Usa queste parti, e una versione di Claude Code priva di

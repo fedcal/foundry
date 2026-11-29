@@ -46,6 +46,11 @@ resta `^0.2.0`, che ogni `0.2.x` soddisfa.
   `handoff` e `contracts` e `AUTHORING.md` §4 ora nominano `handoff.v2`.
 - `tracker-item.v1` ora compare in `AUTHORING.md` §4, nella skill `contracts` e nella descrizione
   di `contract_validate`.
+- Il pin del validatore di piattaforma in CI è passato da Claude Code 2.1.259 a **2.1.332**, il
+  runtime rispetto al quale Foundry è verificato.
+- **Compatibilità:** il gate `PreSkillShellCommand` richiede Claude Code 2.1.332 o successivo. Sui
+  runtime più vecchi la voce viene ignorata con un avviso e gli altri hook si caricano comunque
+  (verificato sulla 2.1.330; le versioni precedenti non sono state tracciate).
 
 ### Corretto
 

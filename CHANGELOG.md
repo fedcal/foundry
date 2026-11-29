@@ -88,6 +88,12 @@ every `0.2.x` satisfies.
   `handoff` and `contracts` skills and `AUTHORING.md` §4 now name `handoff.v2`.
 - `tracker-item.v1` is now listed in `AUTHORING.md` §4, the `contracts` skill and the
   `contract_validate` description. It shipped but was missing from all three.
+- The CI platform validator pin moved from Claude Code 2.1.259 to **2.1.332**, the runtime Foundry
+  is verified against. Under 2.1.259, `claude plugin validate --strict` rejected the
+  `PreSkillShellCommand` registration as an unknown hook event.
+- **Compatibility:** the `PreSkillShellCommand` gate needs Claude Code 2.1.332 or later. On older
+  runtimes the entry is ignored with a warning and the other hooks still load (traced on 2.1.330;
+  earlier versions were not traced).
 
 ### Fixed
 
