@@ -5,7 +5,7 @@
     "url": "https://federicocalo.dev"
   },
   "metadata": {
-    "description": "Foundry for Claude Code — a senior-engineering agent stack: research, development, quality, ops, PMO, business governance, economics, legal, OSS governance, with governed memory and token economy.",
+    "description": "Foundry for Claude Code — a senior-engineering agent stack: research, development, quality, AI engineering, data science, ops, PMO, business governance, economics, legal, growth, OSS governance, with governed memory and token economy.",
     "version": "0.2.0"
   },
   "plugins": [
@@ -54,11 +54,10 @@
     {
       "name": "foundry-quality",
       "source": "./plugins/foundry-quality",
-      "description": "Test strategy, TDD enforcement, contract and E2E testing, performance engineering, observability and SRE practice.",
+      "description": "Test strategy, contract and E2E testing, performance engineering, observability and SRE practice.",
       "category": "quality",
       "tags": [
         "testing",
-        "tdd",
         "performance",
         "observability",
         "sre"
@@ -67,7 +66,7 @@
     {
       "name": "foundry-ai",
       "source": "./plugins/foundry-ai",
-      "description": "AI engineering: retrieval pipelines measured on labelled query sets, LLM evaluation with calibrated judges, prompt engineering as versioned code, and agent tool and loop design.",
+      "description": "AI engineering: retrieval pipelines, LLM evaluation, prompt engineering and agent system design.",
       "category": "ai",
       "tags": [
         "rag",
@@ -128,7 +127,7 @@
     {
       "name": "foundry-business",
       "source": "./plugins/foundry-business",
-      "description": "Business governance for an agent fleet: role design with falsifiable dormancy, a machine-written ledger of outward and irreversible actions, decisions driven to their measured outcome, and A-E graded evidence.",
+      "description": "Governance for a business run as an agent fleet: role design with falsifiable dormancy, a machine-written action ledger, decisions driven to their measured outcome, and graded evidence.",
       "category": "management",
       "tags": [
         "business",
@@ -170,7 +169,16 @@
     {
       "name": "foundry-growth",
       "source": "./plugins/foundry-growth",
-      "description": "Everything around the project rather than inside it: positioning and messaging, launch and audience, fundraising narrative and funder targeting, personal reputation, and finding collaborators in your own field."
+      "description": "Everything around the project rather than inside it: positioning and messaging, launch and audience, fundraising narrative and funder targeting, personal reputation, and finding collaborators in your own field.",
+      "category": "growth",
+      "tags": [
+        "positioning",
+        "launch",
+        "audience",
+        "fundraising",
+        "personal-brand",
+        "collaboration"
+      ]
     },
     {
       "name": "foundry-oss",

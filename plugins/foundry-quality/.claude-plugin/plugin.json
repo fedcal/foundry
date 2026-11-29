@@ -3,7 +3,7 @@
   "name": "foundry-quality",
   "displayName": "Foundry Quality",
   "version": "0.1.1",
-  "description": "Test strategy, TDD enforcement, contract and E2E testing, performance engineering, observability and SRE practice.",
+  "description": "Test strategy, contract and E2E testing, performance engineering, observability and SRE practice.",
   "author": {
     "name": "Federico Calò",
     "url": "https://federicocalo.dev"
@@ -15,7 +15,6 @@
     "claude-code",
     "foundry",
     "testing",
-    "tdd",
     "performance",
     "observability",
     "sre"

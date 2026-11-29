@@ -4,7 +4,7 @@
 
 **The senior-engineering stack for Claude Code.**
 
-Twelve plugins. One kernel. Governed memory, contracts between agents, gates that explain
+Thirteen plugins. One kernel. Governed memory, contracts between agents, gates that explain
 themselves, and a token budget you can measure.
 
 [Documentation](https://fedcal.github.io/foundry) ·
@@ -37,6 +37,8 @@ none of its agents and skills load.**
 /plugin enable  foundry-quality@foundry
 /plugin install foundry-ops@foundry        # CI/CD, containers, Kubernetes, IaC, releases
 /plugin enable  foundry-ops@foundry
+/plugin install foundry-business@foundry   # governance for a business run as an agent fleet: action ledger, decision review, graded evidence
+/plugin enable  foundry-business@foundry
 ```
 
 Or apply a profile, which picks the plugins, permissions and enforcement level together:
@@ -62,9 +64,9 @@ checked. Adding more prompts does not fix that. Foundry fixes it with mechanism:
 
 | Failure | Mechanism |
 |---|---|
-| Decisions are forgotten between sessions | Four-tier memory; only a 4000-token index is loaded, the rest is retrieved on demand |
+| Decisions are forgotten between sessions | Four-tier memory; only an index is loaded (4000 tokens by default; the `full` profile sets 6000), the rest is retrieved on demand |
 | Subagents return walls of text and blow the budget | A `SubagentStop` gate rejects returns over the handoff budget and demands an artifact instead |
-| Agents hand each other unstructured prose | Eleven versioned JSON Schemas; a `PostToolUse` hook returns violations to the author |
+| Agents hand each other unstructured prose | Twelve versioned JSON Schemas; a `PostToolUse` hook returns violations to the author |
 | "All tests pass" without running the tests | A `Stop` gate blocks completion claims with no verification command in the turn |
 | Secrets and destructive commands slip through | `PreToolUse` gates with named rules and documented, expiring overrides |
 | Nobody knows what a session costs | Model routing per agent, a context firewall, and `foundry.mjs tokens` |
@@ -97,7 +99,7 @@ Every vertical declares `dependencies: [foundry-core]`, so installing one pulls 
 .foundry/
 ├── scratch/          T0  session-local, gitignored
 ├── memory/facts/     T1  atomic durable facts, one file each
-├── memory/INDEX.md   T1  the only file loaded by default, capped at 4000 tokens
+├── memory/INDEX.md   T1  the only file loaded by default, capped at 4000 tokens by default (`indexTokenBudget`)
 ├── runbooks/         T2  procedures someone will repeat
 └── blackboard/       ..  validated artifacts agents hand to each other
 docs/adr/             T3  architecture decisions, permanent and public

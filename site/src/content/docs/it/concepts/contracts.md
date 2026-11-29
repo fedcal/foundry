@@ -37,7 +37,7 @@ Togli `failureScenario` e l'artefatto viene rifiutato. Un finding senza scenario
 lo schema lo rifiuta — senza nessuna persona nel ciclo, perché il rifiuto torna direttamente
 all'agente che lo ha scritto.
 
-Tutti e undici gli schemi richiedono `schema` e `producedBy`, e tutti impostano
+Tutti e dodici gli schemi richiedono `schema` e `producedBy`, e tutti impostano
 `additionalProperties: false`. Un campo inatteso è un errore invece di essere ignorato in silenzio,
 quindi un refuso nel nome di una proprietà viene intercettato invece che scartato.
 

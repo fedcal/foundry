@@ -40,8 +40,8 @@ sintassi, controlla `node --version` prima di ogni altra cosa.
    /plugin install foundry-core@foundry
    ```
 
-   `foundry-core` ha `defaultEnabled: true`; i nove verticali hanno `defaultEnabled: false` e vanno
-   abilitati deliberatamente.
+   `foundry-core` ha `defaultEnabled: true`; i dodici verticali hanno `defaultEnabled: false` e vanno
+   abilitati deliberatamente, per esempio `/plugin enable foundry-dev@foundry`.
 
 3. Riavvia Claude Code, oppure esegui `/reload-plugins`, perché hook, server MCP e directory `bin/`
    vengano rilevati.
@@ -66,10 +66,19 @@ il kernel.
 /plugin install foundry-legal@foundry       # motore di compliance più i pacchetti di giurisdizione
 /plugin install foundry-growth@foundry      # posizionamento, lancio, pubblico, finanziatori, reputazione, collaboratori
 /plugin install foundry-oss@foundry         # governance, processo RFC, triage, versionamento semantico, advisory
+/plugin install foundry-business@foundry    # governance per un'azienda gestita come flotta di agenti: registro delle azioni, revisione delle decisioni, evidenza graduata
+```
+
+Installare un verticale non basta: ognuno è distribuito con `defaultEnabled: false`, quindi nessuno
+dei suoi agenti e delle sue skill viene caricato finché non lo abiliti. Esegui `/plugin enable` per
+ogni verticale installato:
+
+```bash
+/plugin enable foundry-dev@foundry
 ```
 
 Le descrizioni di agenti e skill di ogni plugin installato restano residenti perché Claude possa
-instradare le richieste. Dodici plugin sono un costo fisso modesto ma reale: una volta capito che
+instradare le richieste. Tredici plugin sono un costo fisso modesto ma reale: una volta capito che
 cosa usi davvero, installa in modo stretto.
 
 ## Oppure applicare un profilo

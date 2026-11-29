@@ -4,7 +4,7 @@
 
 **Lo stack di ingegneria senior per Claude Code.**
 
-Dodici plugin. Un kernel. Memoria governata, contratti fra agenti, gate che spiegano se stessi
+Tredici plugin. Un kernel. Memoria governata, contratti fra agenti, gate che spiegano se stessi
 e un budget di token davvero misurabile.
 
 [Documentazione](https://fedcal.github.io/foundry/it/) ·
@@ -26,12 +26,19 @@ e un budget di token davvero misurabile.
 /plugin install foundry-core@foundry
 ```
 
-`foundry-core` è il kernel ed è obbligatorio. Poi aggiungi i verticali che ti servono:
+`foundry-core` è il kernel, è obbligatorio e si abilita da solo all'installazione. Poi aggiungi i
+verticali che ti servono. **Ogni verticale è distribuito con `defaultEnabled: false`, quindi
+installarlo non basta: abilitalo, altrimenti nessuno dei suoi agenti e delle sue skill viene caricato.**
 
 ```bash
 /plugin install foundry-dev@foundry        # architettura, Angular, Spring Boot, dati, sicurezza, UX
+/plugin enable  foundry-dev@foundry
 /plugin install foundry-quality@foundry    # strategia di test, performance, osservabilità, SRE
+/plugin enable  foundry-quality@foundry
 /plugin install foundry-ops@foundry        # CI/CD, container, Kubernetes, IaC, rilasci
+/plugin enable  foundry-ops@foundry
+/plugin install foundry-business@foundry   # governance per un'azienda gestita come flotta di agenti: registro delle azioni, revisione delle decisioni, evidenza graduata
+/plugin enable  foundry-business@foundry
 ```
 
 Oppure applica un profilo, che sceglie insieme plugin, permessi e livello di enforcement:
@@ -51,9 +58,9 @@ Foundry lo risolve con dei meccanismi:
 
 | Problema | Meccanismo |
 |---|---|
-| Le decisioni si perdono fra una sessione e l'altra | Memoria a quattro livelli: entra in contesto solo un indice da 4000 token, il resto si recupera su richiesta |
+| Le decisioni si perdono fra una sessione e l'altra | Memoria a quattro livelli: entra in contesto solo un indice (4000 token di default; il profilo `full` imposta 6000), il resto si recupera su richiesta |
 | I subagenti restituiscono muri di testo e bruciano il budget | Un gate su `SubagentStop` rifiuta le risposte oltre il budget di handoff e pretende un artefatto |
-| Gli agenti si passano prosa non strutturata | Undici JSON Schema versionati; un hook `PostToolUse` rimanda le violazioni all'autore |
+| Gli agenti si passano prosa non strutturata | Dodici JSON Schema versionati; un hook `PostToolUse` rimanda le violazioni all'autore |
 | "Tutti i test passano" senza aver eseguito i test | Un gate su `Stop` blocca le dichiarazioni di completamento prive di un comando di verifica nel turno |
 | Segreti e comandi distruttivi che sfuggono | Gate `PreToolUse` con regole nominate e override documentati e a scadenza |
 | Nessuno sa quanto costa una sessione | Routing dei modelli per agente, context firewall e `foundry tokens` |
@@ -87,7 +94,7 @@ Ogni verticale dichiara `dependencies: [foundry-core]`, quindi installandone uno
 .foundry/
 ├── scratch/          T0  locale alla sessione, in gitignore
 ├── memory/facts/     T1  fatti atomici e durevoli, un file ciascuno
-├── memory/INDEX.md   T1  l'unico file caricato di default, tetto di 4000 token
+├── memory/INDEX.md   T1  l'unico file caricato di default, tetto di 4000 token di default (`indexTokenBudget`)
 ├── runbooks/         T2  procedure che qualcuno ripeterà
 └── blackboard/       ..  artefatti validati che gli agenti si passano
 docs/adr/             T3  decisioni architetturali, permanenti e pubbliche

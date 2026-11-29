@@ -49,7 +49,7 @@ missing.
   "repository": "https://github.com/fedcal/foundry",
   "license": "Apache-2.0",
   "keywords": ["claude-code", "..."],
-  "dependencies": [{ "name": "foundry-core", "version": "^0.1.0" }],
+  "dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }],
   "defaultEnabled": false
 }
 ```

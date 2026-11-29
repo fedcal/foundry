@@ -16,8 +16,9 @@ sidebar:
 There are no other runtime dependencies. `npm install` is never required to use Foundry — every
 executable file uses only the Node.js standard library.
 
-`AUTHORING.md` was verified against the official Claude Code documentation on **2026-08-27** for
-Claude Code **2.1.247**. That is the version the assets were written against.
+The header of `AUTHORING.md` states which Claude Code version and date it was last verified against.
+Foundry has been checked against Claude Code 2.1.247 and 2.1.250 only; the `2.1.x or later` floor
+describes the era of the plugin schema used, not a tested minimum.
 
 ## Schema fields Foundry depends on
 
