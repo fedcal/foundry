@@ -6,7 +6,7 @@ when. Every criterion below is measured or observed, and none of them is schedul
 
 Revision 2, 2026-11-29. Revision 1 ("Roadmap to 1.0.0", 2026-09-03) is mapped criterion by
 criterion in [§11 Revision log](#11-revision-log), so nothing it promised is lost or quietly
-reinterpreted.
+reinterpreted. Revisions 2a and 2b, the same day, are additive; each is listed in §11.
 
 ---
 
@@ -48,7 +48,7 @@ enforced. A protocol change that needed 121 hand edits reached none of them.
 
 ## How to read this roadmap
 
-- **Milestone IDs are stable.** `M01`–`M67` and `E1`–`E9` are never renumbered or reused. A
+- **Milestone IDs are stable.** `M01`–`M70` and `E1`–`E9` are never renumbered or reused. A
   milestone that dies moves to [§9 Not now](#9-not-now) with its reason. It is not deleted.
 - **Version numbers are targets, not identities.** Each milestone reached is a patch release, and
   so is every real, verified improvement that is not on this list. An unplanned fix therefore takes
@@ -735,6 +735,9 @@ Stripe's own MCP server already marks refunds and money movement "Human confirma
 from the client's approval setting (research-03 C-28, `medium`). Vendors without such a server-side
 confirmation still need the client-side gate.
 
+Which connectors exist, and what each one can read or change, is catalogued separately in §4.13
+(M70). The tier rules above apply to every row of that catalogue unchanged.
+
 ### 4.11 Contracts this roadmap adds
 
 None of them edits an existing one.
@@ -750,6 +753,292 @@ None of them edits an existing one.
 
 The 5 + 3 open verdicts from 2026-10-29 (`v2` candidates `adr`, `estimate`, `requirement`, `risk`
 and `tracker-item`, plus non-breaking additions to `finding`, `review` and `plan`) are decided in M63.
+
+Revision 2b adds no row. If the M69 spike shows that a `usage.v1` contract is needed, its row and
+its E9 evidence land in the same patch (§4.12).
+
+### 4.12 Models and tokens: Foundry's own consumption (M68, M69)
+
+**Why this is kernel work.** Every agent Foundry ships names a model and an effort, and every
+session Foundry runs spends tokens. Today Foundry **declares** both and **measures** neither. This
+section is about Foundry's own handling inside Claude Code. It is not about the products users build,
+which `foundry-ai` and `foundry-economics` already cover.
+
+**Measured baseline (2026-11-29).** Each figure carries the command or file that produced it.
+
+| Fact | Figure | Command or source |
+|---|---|---|
+| Agents that declare `model:` | 81: 38 `opus`, 41 `sonnet`, 2 `haiku` | `grep -h '^model:' plugins/*/agents/*.md \| sort \| uniq -c` |
+| Model values the validator accepts | `sonnet`, `opus`, `haiku`, `fable`, `inherit`, and any string that starts with `claude-` | `scripts/validate-assets.mjs` (`MODELS`, plus `/^claude-/`) |
+| Effort values the validator accepts | `low`, `medium`, `high`, `xhigh`, `max` | `scripts/validate-assets.mjs` (`EFFORTS`) |
+| Routing rules in `AUTHORING.md` §2 | 4 rows, using `haiku`, `sonnet` and `opus` only. No row for `fable`, and no rule for `inherit` or for a pinned full id | `AUTHORING.md` §2 |
+| Accepted model forms with a routing rule | **3 of 6** (`sonnet`, `opus`, `haiku` have one; `fable`, `inherit` and `claude-…` do not) | the two rows above |
+| How `foundry tokens` and MCP `token_report` count | an **estimate** at about 4 characters per token; the CLI itself says so and points to `/cost` and `/usage` for billed usage | `plugins/foundry-core/lib/foundry.mjs` `estimateTokens`; `node plugins/foundry-core/bin/foundry.mjs tokens` |
+| Always-loaded plugin surface | about 19,650 tokens of plugin surface added to every session. This figure is **estimated** by the same function, not measured | `node plugins/foundry-core/bin/foundry.mjs tokens` |
+| Event kinds that record billed usage or the model that ran | **0**. The kinds Foundry writes today (`subagent_return`, `memory_search`, `blackboard_write`, `gate_blocked`, `session_end` and others) record neither | `grep -rhoE "kind: ?'[a-z_]+'" plugins/foundry-core/` |
+| Hook files that register `PreModelSwitch` or `PostModelSwitch` | **0**. Both events are documented in `AUTHORING.md` §1.5 | `grep -rln ModelSwitch plugins/*/hooks/ \| wc -l` |
+
+**What already exists, and is built on rather than duplicated:**
+
+- the `foundry-core` skill `token-budget`: where tokens go, and which levers move the number;
+- the `foundry-economics` agent `ai-cost-controller` and skill `ai-spend-report`: cost attribution.
+  Prices come only from `.foundry/economics/pricing.json`. A missing price prints `<<UNPRICED>>`,
+  and a price whose `asOf` is older than 90 days is flagged. That file does not exist in this
+  repository today, so every cost Foundry could compute here is unpriced.
+
+M68 and M69 add a registry, a policy, an audit and measurement. They **never** add a second price
+source or a second cost report. Money stays in `foundry-economics`; this section emits tokens.
+
+**Five layers:**
+
+| Layer | Artifact | Milestone | Prevents |
+|---|---|---|---|
+| 1. Registry | `plugins/foundry-core/data/models.json` **(new; data, not code)** | M68 | an alias, a model id or a retirement date asserted from memory |
+| 2. Policy | `AUTHORING.md` §2 extended; a `models` block in `profiles/scales.json` (M16) | M68 | a model chosen by habit, or a profile that quietly weakens verification |
+| 3. Audit | `foundry models audit` **(new)** | M68 | drift between the declared model and effort and the agent's work class |
+| 4. Accounting | `usage` and `model_switch` events; `estimated` or `measured` labels | M69 | an estimate reported as a measurement |
+| 5. Budgets | `tokenBudgets` in `config.json` **(new key)** per wave and per workflow | M69 | spend that grows with no warning |
+
+**The registry's rules.** Each entry in `models.json`:
+
+- names an alias or a full model id in the form Claude Code accepts it, the alias's resolution
+  **only where a source documents it**, and a retirement date **only where the vendor publishes
+  one**;
+- carries `source` (a code.claude.com or vendor documentation URL, or the binary version it was read
+  from), `checkedOn` and `expires`, following §2.3;
+- holds **no price**. Prices stay in `pricing.json`, which `foundry-economics` owns;
+- holds **no capability claim**: no "best at", "faster" or "supports X" text. Effort support per
+  model is recorded only when the spike finds a documented source. Otherwise it is `unknown`.
+
+**The work class.** Agents do not declare a work class today. M68 adds
+`plugins/foundry-core/data/agent-classes.json` **(new; data)**, which maps each agent to one row of
+`AUTHORING.md` §2. It is seeded from the current declarations and reviewed by hand. An agent with no
+entry is reported as `could-not-measure`, never as clean.
+
+**Routing policy (M68).** `AUTHORING.md` §2 gains rules decided by evidence, not by assumption.
+Each rule below is a **proposal** until the spike and the M13 dataset settle it:
+
+- **`fable`.** The validator accepts it today with no guidance. It gets a routing row only after
+  eval evidence on the M13 dataset shows which work class it serves. Until then the rule is: declare
+  it only with a one-line justification and an eval run id.
+- **`inherit`.** The agent takes its caller's model. Proposed rule: never for the
+  adversarial-verification class, because the caller's model is not under the agent's control.
+- **Pinned full ids (`claude-…`).** Proposed rule: allowed only with a `models.json` entry, so the
+  audit can report a pin whose model has been retired.
+
+**Scale-profile overrides (link M16).** `profiles/scales.json` may carry a `models` block, for
+example to lower cost under `solo`. Two invariants hold whatever the block says:
+
+1. **No override can change the model or the effort of the adversarial-verification class**
+   (`opus` with `xhigh` in `AUTHORING.md` §2 today). `foundry models audit` exits 1 on any profile
+   that tries, and `doctor` reports it. A setting never silently weakens a gate.
+2. Every override in effect is shown by `doctor` and by the session-start line, together with the
+   profile that set it.
+
+**Eval before change (link M13).** Changing `model:` or `effort:` on an agent in a gated class needs
+an `llm-evaluator` eval diff on the M13 frozen dataset. The gated classes are adversarial
+verification and the `opus` synthesis row. The run id and the dataset version are recorded in
+`plugins/foundry-core/data/model-change-evals.json` **(new; data)**.
+`foundry models audit --diff <base>` lists every such change since `<base>` and exits 1 when a
+change has no recorded run.
+
+**Accounting (M69).**
+
+- **Source.** Whatever the spike confirms. There are two candidates, and **both are unverified**:
+  Claude Code's OpenTelemetry metrics export, and usage fields in session transcripts. Neither is
+  assumed to exist, to be stable across releases, or to attribute usage to a subagent. The adapter is
+  standard-library Node. If a source needs a network collector, Foundry reads only that collector's
+  file output.
+- **Events.** Two new kinds in `.foundry/metrics/events.jsonl`:
+  - `usage`: counts only, namely the token counts the source exposes, the session id, the agent
+    type and the model id exactly as the source reports it;
+  - `model_switch`: from, to and the time.
+
+  Both are written through a key allowlist. They never hold prompt text, response text or tool
+  arguments. **Counts, never content.**
+- **Labels.** Every figure that `foundry tokens` and `token_report` print carries `estimated` or
+  `measured`. With no measured source configured, every figure is `estimated` and the output says
+  why. An unlabelled figure is a defect.
+- **Cache-read ratio.** Cache-read tokens ÷ all input tokens, per session. It is printed only when
+  the source exposes cache counts. Otherwise it is `could-not-measure`, never `0`.
+- **Model switches.** A record-only `PostModelSwitch` hook writes `model_switch`. Whether a switch
+  invalidates the prompt cache is a **spike question**. The cache-invalidation notice is shown only
+  if the spike confirms that it does.
+- **Budgets.** `tokenBudgets` per wave and per workflow, with `warn` as the only behaviour that is
+  certain to ship. A warning is a field on the existing `session_end` event, not a third kind. `stop` ships only if the spike shows that a hook can reliably stop a running wave
+  or workflow, in interactive **and** headless mode. Otherwise configuration validation **rejects**
+  `stop` with a message. It is never accepted and then ignored.
+- **Cost.** Usage × `pricing.json`, computed by the existing `ai-spend-report` skill. No price
+  means `<<UNPRICED>>`, never zero.
+
+**Contract.** This revision adds none. If the spike shows that usage records must cross an agent
+boundary, for example to `ai-cost-controller` through the blackboard, M69 adds `usage.v1` as a new
+file in `plugins/foundry-core/schemas/`. Only kernel schemas are validated (`fact-0015`). Its §4.11
+row, with the E9 evidence it needs, lands in the same patch.
+
+**Relation to M66.** The `foundry-office` event stream may display `usage` and `model_switch`
+events when they exist. This is not a dependency in either direction, and M66's own allowlist and
+redaction rules govern what it records.
+
+**Spike questions.** Each is answered against code.claude.com or the Claude Code binary before the
+milestone builds on it, and recorded as a `fact.v1` of type `constraint` through `memory_write`.
+None is assumed here.
+
+For M68:
+
+1. How Claude Code resolves each alias (`sonnet`, `opus`, `haiku`, `fable`), and whether that
+   resolution is published or only observable.
+2. Whether an agent's `model:` frontmatter can be overridden by the caller of a subagent, by a
+   workflow or by a session setting, and which one wins.
+3. What `inherit` resolves to for a subagent started from a workflow, compared with one started
+   from the main session.
+4. Which effort levels each model accepts, and what happens when an agent declares one that its
+   model does not accept.
+5. The `PreModelSwitch` payload fields, and whether its decision can block a switch.
+
+For M69:
+
+6. Whether an OpenTelemetry metrics export exists, what its metric names are, and whether it
+   attributes usage to a subagent.
+7. Whether session transcripts carry usage fields, what they are called, and whether they are stable
+   across releases.
+8. The `PostModelSwitch` payload, and whether a model switch invalidates the prompt cache.
+9. Whether any hook can stop a running wave or workflow when a budget is exceeded, in interactive
+   mode and in headless `claude -p` mode.
+10. Whether cache-read and cache-write counts are exposed at all.
+
+### 4.13 Connector catalogue (M70)
+
+M17 decides **how** a connector call is gated (§4.10). M70 records **which** connectors Foundry
+knows about, what each one is, what it can read, what it can change, and what happens without it.
+The catalogue is `plugins/foundry-core/data/connectors.json` **(new; data, not code)**.
+
+**Nothing about any server is asserted here.** Whether an official or community MCP server exists
+for a platform, how it authenticates, and which tools it exposes are all **research questions**,
+answered in M70 with a `source` and a `checkedOn` date. One local observation is recorded, and it is
+labelled as such: this machine has an MCP server named `analytics-mcp` that exposes GA4 read tools,
+such as `run_report`, `run_realtime_report` and `get_account_summaries`. **Its provenance is
+unverified.** It is not evidence that an official server exists.
+
+**Fields of each entry:**
+
+| Field | Meaning |
+|---|---|
+| `id` | a stable key, for example `google-search-console` |
+| `provider` | the platform owner |
+| `server` | `official`, `community`, `none` or `unknown`, with `source` and `checkedOn` |
+| `auth` | the authentication model the server documents, or `unknown` |
+| `readTools` | Tier 1 tool names, as read from the server |
+| `outwardTools` | Tier 2 tool names. Each must also be matched by `outward-tools.json` (M17), or be added to it |
+| `irreversible` | the subset of `outwardTools` that cannot be undone, such as a store release or a review submission |
+| `credentials` | where the credential is expected to live, always outside the repository, and the file shapes `secret-hygiene` must flag |
+| `personalData` | whether reads can return personal or user-level data |
+| `privacyNote` | the `privacy-engineer` note, with `reviewedBy` and `checkedOn`; required when `personalData` is not `none` |
+| `searched[]` | for every `unknown` field, the sources searched and when |
+| `consumers` | the milestones that use it |
+| `status` | `requested` (named by the maintainer) or `proposed` |
+| `expires` | following §2.3 |
+
+**Requested connectors.** These four are in M70's measure.
+
+**1. Google Search Console.** Consumer: M25 (the SEO lint on built HTML, compared with what the
+search engine reports for the same URLs).
+
+- *Server.* Open: official, community or none.
+- *Auth.* Open.
+- *Read tools.* Open. M25 wants indexing status and search performance for the site's own URLs.
+  Whether any server exposes them is the question.
+- *Outward tools.* Open. Any sitemap submission, URL removal request or property change would be
+  Tier 2.
+- *Privacy.* Open: whether reported query strings can contain personal data. `privacy-engineer`
+  reviews the entry before any consumer check stores anything derived from it.
+
+**2. Google Analytics (GA4).** Consumer: M25 (the UTM checks, compared with the campaign tag values
+the property actually received; the case-sensitivity warning in M25 is the motivating case).
+
+- *Server.* Open. The local `analytics-mcp` observation above is recorded with provenance
+  `unknown` until the research establishes it.
+- *Auth.* Open.
+- *Read tools.* The observed names are read-class. Whether that server, or any other, also exposes
+  write tools is open.
+- *Outward tools.* None observed. Any administrative change, such as properties, key events or
+  links, would be Tier 2.
+- *Privacy.* Analytics reports can describe the behaviour of identifiable or pseudonymous users.
+  Foundry records **counts and check outcomes, never report rows**. `privacy-engineer` reviews the
+  entry, and the M25 consent-basis check applies to any segment the data describes.
+
+**3. Google Play Console.** Consumers: M51 (K-A1's target API, compared with the live tracks) and
+M54 (track status, staged rollout fraction, listing fields for K-X1).
+
+- *Server.* Open.
+- *Auth.* Open. If the server needs a service-account key file, that file never enters the
+  repository (`secret-hygiene`).
+- *Read tools.* Open.
+- *Outward tools.* Open. Publishing a release, changing a staged rollout fraction and editing the
+  store listing would be **Tier 2, irreversible class**. A Play staged rollout has no rollback
+  (M-50, `high`), so the gate treats these as irreversible whatever the server says.
+- *Privacy.* Open: whether user reviews or crash data reachable through the server carry user
+  content. Counts only.
+
+**4. Apple Developer Program and App Store Connect.** Consumers: M52 (build processing and export
+compliance state) and M54 (metadata field values for the K-X1 byte limits, submission state).
+
+- *Server.* Open.
+- *Auth.* Open. If the server needs a `.p8` private key, that key never enters the repository
+  (`secret-hygiene`).
+- *Read tools.* Open.
+- *Outward tools.* Open. Submitting a version for review, releasing a version, changing a phased
+  release and editing metadata would be **Tier 2, irreversible class**. Certificate and
+  provisioning-profile operations, if exposed, are treated as Tier 2 irreversible until the research
+  shows otherwise.
+- *Privacy.* Open: whether tester lists or customer reviews are reachable. Any tester list is
+  personal data. Counts only.
+
+**Proposed connectors.** These stay outside M70's measure until the maintainer accepts them (Q15).
+Each row says why it is relevant to a planned milestone. All of their server, auth, read and
+outward fields are open, exactly as for the four above.
+
+| Proposed connector | Why it is relevant | Consumers | Tier 2 candidates | Privacy note |
+|---|---|---|---|---|
+| Google Ads | campaign final URLs carry the tags the M25 UTM checks lint | M25 | budget, bid and campaign status changes, because they move money | audience lists are personal data |
+| Google Merchant Center | product prices and availability are touched by §6 change event 1 (pricing change) | M24, M25 | product and feed edits | open |
+| Stripe | refunds and money movement already route through Tier 2 (M27); research-03 C-28 (`medium`) says Stripe's own server marks refunds "Human confirmation" | M18, M27 | refunds, payouts, transfers | customer and payment data; `privacy-engineer` review |
+| Bing Webmaster Tools | a second search engine for the same M25 SEO comparison | M25 | sitemap submission, URL removal | as Search Console |
+| HubSpot | already named by research-03 as K-02 (read and write scope contradict) | M24 | open, per K-02 | CRM contacts are personal data |
+| Zendesk | already named by research-03 as K-03 (MCP availability unknown) | M27 | ticket replies, macros | tickets carry customer content |
+| QuickBooks | already named by research-03 as K-04 (whether the server is official) | M18 | journal entries, invoices | financial and customer data |
+
+**Behaviour that holds for every entry:**
+
+- **Detection.** `doctor` reports each entry as `configured` (an MCP server mapped to the entry is
+  present and healthy, using M07), `absent`, or `could-not-measure` (no MCP configuration could be
+  read). Server names are chosen by the user, so the mapping comes from `config.json`
+  `connectors.map` **(new key)**, plus the server names the entry records. A name match alone never
+  makes a connector `official`.
+- **Credential hygiene.** Credentials live outside the repository. A kernel check called by the
+  `secret-hygiene` skill flags, from the first release, any `.p8` file and any JSON file holding a `private_key` field, because both are
+  key material whatever the provider. The provider-specific shapes are added once the research
+  confirms each auth model.
+- **Privacy.** Every entry with `personalData` other than `none` has a recorded `privacy-engineer`
+  note before a consumer check may store anything derived from it. Checks store counts and
+  outcomes, never rows.
+- **Tier 0 fallback.** Every consumer check has a Tier 0 path: repository files, or a dated export
+  the user supplies under §2.3. It records the tier and the connector it used, as §4.10 already
+  requires. With no connector and no export, it exits `2`, never `0`.
+- **Outward actions.** Every `outwardTools` name is gated by M17. Every `irreversible` name is
+  additionally confirmed per action under every scale, and under `scale: enterprise` it needs an
+  approver distinct from the preparer (§4.9).
+
+**Research questions for M70.** These are answered per connector, each with `source` and
+`checkedOn`, and each official or community claim is checked by `evidence-verifier`:
+
+1. Does an official MCP server exist? If not, a community one? Who publishes it, and where is it
+   maintained?
+2. What authentication does it use, and where does the credential live?
+3. Which tools are read-class?
+4. Which tools are outward-class, and which of those are irreversible?
+5. What personal data can a read return, and does the vendor's terms of service permit automated
+   access of this kind?
 
 ---
 
@@ -827,7 +1116,7 @@ It shipped:
 
 | Phase | Ends in | Milestones | What it buys |
 |---|---|---|---|
-| **1. Foundation** | `0.3.0` | M01–M17 | A truthful surface; a cross-platform kernel with the prerequisites every department needs |
+| **1. Foundation** | `0.3.0` | M01–M17, M68–M70 | A truthful surface; a cross-platform kernel with the prerequisites every department needs; a model registry, measured token accounting and a connector catalogue (revision 2b) |
 | **2. Business departments** | `0.4.0` | M66, M18–M33 | Every department as incubating checks: accounting (IT, EU, UK, US), finance, sales, marketing, social, support, HR, procurement, legal, product, strategy, operations |
 | **3. Security and infrastructure** | `0.5.0` | M34–M43 | Red team behind `engagement.v1`; blue team, DFIR, Linux, Windows Server, VPS, backup and recovery |
 | **4. Stacks and mobile** | `0.6.0` | M44–M54 | Lifecycle data, then React/Next.js, Node, Go, .NET, JVM, Python, Android, iOS, React Native, Flutter, store release |
@@ -884,6 +1173,11 @@ remove it, and trust that every gate holds on their shell. Every department plug
 shared parsers, a check runner, `pack.v2`, signals, scale profiles and connector tiers. This is
 measured by the CI matrix moving from 1 operating system to 3, and the kernel prerequisite list
 moving from 0 of 9 to 9 of 9.
+
+Revision 2b adds M68, M69 and M70 to this phase. They are measured by their own outcomes, not by
+the count of 9. No department milestone depends on them: each connector line in a consumer
+milestone falls back to Tier 0 (§4.13). No list of the 9 was found in this file (searched for
+"of 9", "nine" and "prerequisite"), so the count is left unchanged rather than guessed.
 
 #### M01 · Truthful surface · target `0.2.2`
 
@@ -1434,9 +1728,221 @@ recorded moving from **0% to 100%** of the fixture tool names.
 
 **Depends on:** M05 and M16.
 
+#### M68 · Model registry and routing policy · target `0.2.19`
+
+**Outcome.** By M68, the maintainer can tell from one command whether every agent's declared model
+and effort match its work class and whether any pinned model id is retired. A scale profile can also
+lower cost without ever weakening adversarial verification. This is measured in two ways:
+
+- agents whose declared model is checked against a sourced registry move from **0 of 81 to 81 of
+  81**. If the tree has changed, the agent count at the release commit replaces 81;
+- accepted model forms with an `AUTHORING.md` §2 rule move from **3 of 6 to 6 of 6** (§4.12
+  baseline).
+
+Today there is no registry, no audit and no rule for `fable`, `inherit` or pinned ids.
+
+**Scope:**
+
+- The spike (§4.12, questions 1–5).
+- `plugins/foundry-core/data/models.json` **(new; data)**, with `source`, `checkedOn` and `expires` on
+  every entry, no price and no capability claim.
+- `plugins/foundry-core/data/agent-classes.json` **(new; data)**: each agent mapped to one
+  `AUTHORING.md` §2 row.
+- `AUTHORING.md` §2 rules for `fable`, `inherit` and pinned ids, each written from a spike fact or
+  from the M13 dataset.
+- `foundry models audit` **(new)**, with the three exit codes of §2.3 and `--json` output as
+  `check-result.v1`. It checks that:
+  - every declared model value is known to the registry;
+  - the declared model and effort match the agent's work class;
+  - no pinned id has a published retirement date in the past;
+  - the registry is present, parseable and not past `expires`;
+  - no `scales.json` override touches the adversarial-verification class.
+- `foundry models audit --diff <base>`, plus `plugins/foundry-core/data/model-change-evals.json`
+  **(new; data)** for the eval-before-change rule (§4.12).
+- The `models` block in `profiles/scales.json` (M16), with the invariants in §4.12.
+- A `doctor` line: the registry's oldest `checkedOn`, and every model override in effect.
+- `validate-assets.mjs` **warns**, and does not fail, on a `claude-…` id that has no registry entry.
+  Its accepted list is unchanged.
+- `AUTHORING.md` and the site pages that cite §2, in both languages.
+
+**Exit criteria:**
+
+- [ ] The five spike answers are recorded as `constraint` facts through `memory_write`, each with its
+      source URL or binary version. A question the sources cannot settle is recorded as unsettled,
+      not answered.
+- [ ] `node plugins/foundry-core/bin/foundry.mjs models audit` **(new)** exits 0 at the release
+      commit. A deviation counts as clean only when the agent body carries its one-line
+      justification (`AUTHORING.md` §2), and the output lists every such justified deviation by
+      agent name.
+- [ ] Fixtures, one each:
+  - an adversarial-verification agent declared `haiku` with `low` exits 1;
+  - a pinned id whose registry entry has a past retirement date exits 1;
+  - a missing, unparseable or expired `models.json` exits 2;
+  - an agent with no `agent-classes.json` entry is reported `could-not-measure` and exits 2;
+  - a `scales.json` override that changes the adversarial class's model or effort exits 1;
+  - the unmodified tree, with a complete registry fixture, exits 0.
+- [ ] `node --test plugins/foundry-core/test/models.test.mjs` **(new)** passes. It shows that every
+      registry entry has `source`, `checkedOn` and `expires`, and that the file has no `price`,
+      `cost` or free-text capability key.
+- [ ] On a fixture branch that changes an `opus` agent to `sonnet`,
+      `models audit --diff main` exits 1 with no recorded eval run. It exits 0 once
+      `model-change-evals.json` names a run id and the M13 dataset version.
+- [ ] `AUTHORING.md` §2 has a rule for each of `fable`, `inherit` and pinned ids, and each rule cites
+      its fact id. A rule the evidence could not settle says so, and defaults to "declare only with a
+      justification".
+- [ ] Under `scale: solo` with a fixture override, `foundry doctor` prints the override and the
+      profile that set it, and still shows the adversarial class at `opus` with `xhigh`.
+- [ ] `node scripts/validate-assets.mjs` exits 0.
+
+**Agents:** `ai-cost-controller`, `llm-evaluator`, `agent-architect`, `fleet-architect`.
+
+**Depends on:** M11 (the three-code convention and `check-result.v1`), M13 (the frozen dataset the
+eval-before-change rule runs on) and M16 (`profiles/scales.json`).
+
+#### M69 · Measured token accounting and budgets · target `0.2.20`
+
+**Outcome.** By M69, a user can see what a session, an agent and a model actually consumed, kept
+apart from what Foundry estimated, and can set a budget that warns before a wave or workflow
+overspends. This is measured in two ways:
+
+- figures printed by `foundry tokens` and `token_report` that carry an `estimated` or `measured`
+  label move from **0% to 100%**;
+- event kinds that record usage or the model that ran move from **0 to 2** (`usage`,
+  `model_switch`).
+
+Today every figure is an unlabelled estimate at about 4 characters per token (§4.12 baseline).
+
+**If the spike confirms no usage source.** Whether a source exists is a runtime fact the maintainer
+cannot cause, so it must not hold `0.3.0` hostage (§5.2). On that path:
+
+- the measure reads: labelled figures **0% to 100%**, all `estimated`; usage-recording kinds **0 to
+  1** (`model_switch` only);
+- the measured half (the `usage` kind, measured figures and the cache-read ratio) moves to §9 with
+  the reason *blocked by unresolved dependency*, and returns when a later spike finds a source;
+- budgets compare against `estimated` figures and say so in every warning.
+
+Only the boxes marked **(source path)** below are skipped on that path. The spike fact recording
+"no source" is itself an exit criterion.
+
+**Scope:**
+
+- The spike (§4.12, questions 6–10).
+- A standard-library usage adapter, `plugins/foundry-core/lib/usage.mjs` **(new)**, for the source
+  the spike confirms. If no source is confirmed, M69 ships the labels, the budgets in `warn` mode and
+  the `model_switch` event, and states in `CHANGELOG.md` that measured usage is unavailable and why.
+- The `usage` and `model_switch` event kinds, written through a key allowlist.
+- The `estimated` and `measured` labels in `foundry tokens` and `token_report`, and the cache-read
+  ratio.
+- A record-only `PostModelSwitch` hook, with the cache-invalidation notice conditional on spike
+  question 8.
+- The `tokenBudgets` key, with `warn`, and `stop` only if spike question 9 allows it.
+- Cost through the existing `ai-spend-report` skill. The `token-budget` skill is updated to read
+  measured figures first.
+- `usage.v1`, only if the spike shows it is needed (§4.12 "Contract").
+
+**Exit criteria:**
+
+- [ ] The five spike answers are recorded as `constraint` facts through `memory_write`, each with its
+      source.
+- [ ] With no measured source configured, `foundry tokens` labels every figure `estimated` and prints
+      why, and every figure in the `token_report` response carries `"basis": "estimated"`. A test
+      fails on any unlabelled figure.
+- [ ] **(source path)** On a fixture source of the confirmed shape, `foundry tokens` prints per-session, per-agent and
+      per-model counts labelled `measured`, and they equal the fixture totals exactly.
+- [ ] **(source path)** A fixture source without cache counts prints the cache-read ratio as `could-not-measure`,
+      never `0`.
+- [ ] Redaction test: every key written in a `usage` or `model_switch` event is in the allowlist, and
+      a fixture source that contains prompt text produces no prompt text in `events.jsonl`.
+- [ ] A fixture `PostModelSwitch` payload produces exactly one `model_switch` event. The
+      cache-invalidation notice appears only if the recorded spike fact says a switch invalidates the
+      cache, and the test reads that fact rather than hard-coding the answer.
+- [ ] A budget fixture: a wave that exceeds its `tokenBudgets` entry in `warn` mode prints one
+      warning and records it as a field on the existing `session_end` event, so no third event kind
+      is added. The warning states whether the figures are `estimated` or `measured`.
+- [ ] If spike question 9 found `stop` unenforceable, configuration validation rejects `stop` with a
+      message, and a test proves it is not accepted silently. If it found `stop` enforceable, a
+      fixture wave over budget in `stop` mode is stopped, in interactive and in headless mode, and
+      produces one ledger row.
+- [ ] `node plugins/foundry-economics/skills/ai-spend-report/scripts/aggregate-events.mjs`, extended
+      by this milestone if it does not yet read `usage` events, run on the fixture with no `pricing.json` prints `<<UNPRICED>>` on every cost
+      line, never `0`. With a fixture `pricing.json` whose `asOf` is older than 90 days, it flags the
+      date.
+- [ ] If `usage.v1` was added, it lives in `plugins/foundry-core/schemas/`, has tests, and its §4.11
+      row with the E9 evidence is in the same patch. If not, `CHANGELOG.md` says no contract was
+      needed and why.
+- [ ] `node --test 'plugins/*/test/*.test.mjs'` passes, and the kernel still has no runtime
+      dependency.
+
+**Agents:** `ai-cost-controller`, `observability-engineer`, `privacy-engineer` (read-only),
+`agent-architect`.
+
+**Depends on:** M11 (the check and output conventions). M68 is **not** a dependency: without the
+registry, per-model figures show the model id exactly as the source reports it, and nothing breaks.
+
+#### M70 · Connector catalogue · target `0.2.21`
+
+**Outcome.** By M70, a user can see which platform connectors Foundry knows about, which are
+configured on their machine, what each one can read and what each one can change, and every consumer
+check keeps working without them. This is measured in two ways:
+
+- requested connectors (Google Search Console, GA4, Google Play Console, App Store Connect) with a
+  researched catalogue entry move from **0 of 4 to 4 of 4**. "Researched" means every field holds a
+  sourced, dated value, or `unknown` together with the sources searched, the `checkedOn` date of
+  the search and the open question. A bare `unknown` does not count;
+- requested connectors whose state `doctor` reports move from **0 of 4 to 4 of 4**.
+
+Proposed connectors (§4.13) stay outside this measure until the maintainer accepts them (Q15).
+Today there is no catalogue, and `doctor` reports no connector by platform.
+
+**Scope:**
+
+- A research task first: the five questions of §4.13 for each requested connector, each answer with
+  `source` and `checkedOn`, and each official or community claim checked by `evidence-verifier`.
+- `plugins/foundry-core/data/connectors.json` **(new; data)**, with the fields of §4.13 and the
+  proposed rows marked `proposed`.
+- A cross-check against `outward-tools.json` (M17): every `outwardTools` name is gated, or the
+  pattern list is extended.
+- The `doctor` connector section and the `connectors.map` key.
+- `plugins/foundry-core/scripts/check-connector-credentials.mjs` **(new)** for `.p8` files and JSON
+  key files, called by the `secret-hygiene` skill.
+- A `privacy-engineer` note on every entry with personal data.
+- The Tier 0 fallback convention for consumer checks.
+- A site page listing the catalogue, in both languages.
+
+**Exit criteria:**
+
+- [ ] Each of the four requested entries has every field filled, with `source` and `checkedOn`, or
+      set to `unknown` with the sources searched, the search's `checkedOn` and the open question.
+      `node --test plugins/foundry-core/test/connectors.test.mjs` **(new)** fails on a missing
+      `checkedOn`, on a value with no `source`, on an `unknown` with no `searched[]` list, and on a
+      proposed entry counted as requested.
+- [ ] The same test runs every `outwardTools` name through the M17 `outward-tools.json` matcher and
+      fails on any name that would not be gated. Every name that publishes a Play release, changes a
+      staged rollout, submits an App Store review or releases a version is listed in `irreversible`.
+- [ ] `foundry doctor`, on a fixture MCP configuration with one mapped server, prints that connector
+      as `configured` and the other three as `absent`. With no readable MCP configuration it prints
+      `could-not-measure`, not `absent`.
+- [ ] `node plugins/foundry-core/scripts/check-connector-credentials.mjs` **(new)**, which the
+      `secret-hygiene` skill calls, exits 1 on a fixture repository that holds a `.p8` file or a JSON
+      file with a `private_key` field, 0 on a clean fixture and 2 when the path cannot be read. Every
+      `credentials` location in the catalogue is outside the repository.
+- [ ] Each of the GA4 and Search Console entries, and every other entry whose `personalData` is not
+      `none`, holds a `privacyNote` field with `reviewedBy: privacy-engineer` and a `checkedOn`
+      date. The `connectors.test.mjs` test fails when it is missing.
+- [ ] A fixture consumer check with no connector and no dated export exits 2. With a dated export
+      it exits 0 or 1 and records `tier: 0`.
+- [ ] The local `analytics-mcp` observation appears in the GA4 entry with provenance `unknown`,
+      unless the research established it with a source.
+
+**Agents:** `integration-architect`, `evidence-verifier` (read-only), `privacy-engineer`
+(read-only), `supply-chain-guardian` (connector provenance).
+
+**Depends on:** M17 (the Tier 2 gate and `outward-tools.json`, against which the catalogue is
+checked).
+
 #### Phase 1 gate → `0.3.0`
 
-- [ ] M01–M17 are all released as patches, each with its own `CHANGELOG.md` section.
+- [ ] M01–M17 and M68–M70 are all released as patches, each with its own `CHANGELOG.md` section.
 - [ ] The full CI matrix is green on `main` at the release commit.
 - [ ] `node scripts/validate-assets.mjs` exits 0, its tally matches every document (M02 gate), and
       every plugin has a status marker.
@@ -1825,6 +2331,11 @@ Also in scope:
   every message; C-24, `high`) and UCPD Annex I point 11 (advertorials; C-23, `high`), carried
   through M30's migration of the legal packs. Influencer rules (AGCOM) and attribution standards
   are listed as "not yet researched".
+- Connectors from the M70 catalogue (§4.13), as Tier 1 reads: Google Search Console (indexing
+  status and search performance for the site's own URLs, compared with the SEO lint) and Google
+  Analytics GA4 (the campaign tag values the property received, compared with the UTM checks). Any
+  write through either is Tier 2 (§4.10). Without them every check runs at Tier 0 and says so.
+  Analytics reads follow the privacy note in §4.13: counts and outcomes, never report rows.
 
 **Exit criteria:**
 
@@ -2603,6 +3114,10 @@ would block Play or ship an insecure build. This is measured by K-A1–K-A10 mov
   - `isMonitoringTool`.
 - **K-A10, tracked keystores.**
 
+**Also in scope:** the Google Play Console connector from the M70 catalogue (§4.13), read-only, to
+compare K-A1 with what the live tracks report. Without it, K-A1 runs on repository files at Tier 0
+and says so.
+
 **Exit criteria:**
 
 - [ ] Fixtures for every K-A row.
@@ -2627,6 +3142,9 @@ deployment-target and Xcode-floor issues before upload. This is measured by K-I1
   `high`).
 - A present `PrivacyInfo.xcprivacy` is not proof of compliance (FM 3).
 - The macOS CI cost is a signal to `foundry-economics`. The price is `[UNVERIFIED]`.
+
+**Also in scope:** the App Store Connect connector from the M70 catalogue (§4.13), read-only, for
+build processing and export-compliance state. Without it the K-I checks run at Tier 0 and say so.
 
 **Exit criteria:**
 
@@ -2674,6 +3192,12 @@ assume a rollback detected moving from **0** to all fixtures.
   release (M-50, `high`).
 - Signals: the store listing goes to `foundry-growth` and `foundry-marketing`; DSA trader status,
   export compliance and privacy forms go to `foundry-legal`.
+
+**Also in scope:** the Google Play Console and App Store Connect connectors from the M70 catalogue
+(§4.13). Their reads feed K-X1 against the live listing. Publishing a Play release, changing a
+staged rollout, submitting an App Store review and releasing a version are **Tier 2,
+irreversible class**: gated by M17, ledgered, and under `scale: enterprise` approved by someone
+other than the preparer. A release plan never relies on a connector being present.
 
 **Exit criteria:**
 
@@ -3089,7 +3613,13 @@ M01 → M04 → M10 → M11 → M12 → M18 → M19 → M20 → [Phase 2 gate 0.
                          M11 → M44 → M51 → M52 → M54 → [Phase 4 gate 0.6.0]
                          M12 → M55 → M56 … → [Phase 5 gate 0.7.0]
 E2 → M63 → M64 ;  E1 + E9 → M65 → [1.0.0]
+            M11 → M16 ;  M05 + M16 → M17 → M70 → [Phase 1 gate 0.3.0]
+            M11 + M13 + M16 → M68 → [Phase 1 gate 0.3.0] ;  M11 → M69 → [Phase 1 gate 0.3.0]
 ```
+
+Revision 2b adds the last two lines. M68–M70 sit off the forced chain into Phase 2: the connector
+lines in M25, M51, M52 and M54 fall back to Tier 0, and M66 only displays the M69 events, so none
+of those is a gating edge.
 
 The Phase 2 → 3 → 4 → 5 order on top of this chain is a **sponsor priority**, not a dependency
 (§5.1).
@@ -3110,6 +3640,9 @@ outcomes is unknowable until each is answered:
 | Lateral runtime assumptions | M13 | the four questions in §4.1 |
 | Connector gate behaviour | M17 | the `mcp__` regex matcher; headless `ask` |
 | Research tasks | M22, M26, M33, M36, M49 | each opens with a research task |
+| Model routing mechanics | M68 | §4.12 questions 1–5: alias resolution, model override precedence, `inherit`, effort support per model, the `PreModelSwitch` payload |
+| Usage source and budget enforcement | M69 | §4.12 questions 6–10: OpenTelemetry metrics, transcript usage fields, the `PostModelSwitch` payload and cache effect, whether a hook can stop a wave, cache counts |
+| Connector availability | M70 | §4.13 questions 1–5 per connector: server, auth, read tools, outward and irreversible tools, personal data and terms of service |
 
 ### 5.12 Target GitHub milestones (for `github-operator`)
 
@@ -3119,7 +3652,7 @@ list afterwards; this file makes no `gh` writes. One GitHub milestone per phase,
 | GitHub milestone title | Action | Issues |
 |---|---|---|
 | `0.2.0 — Earn confidence in the code` | close | close #8, #9, #10 as met (§5.0, with the figures) |
-| `0.3.0 — Foundation` | retitle the existing "0.3.0 — Survive contact with a real project" | one issue per milestone M01–M17 and M67; move #11 and #12 to Track E |
+| `0.3.0 — Foundation` | retitle the existing "0.3.0 — Survive contact with a real project" | one issue per milestone M01–M17, M67 and M68–M70; move #11 and #12 to Track E |
 | `0.4.0 — Business departments` | create | one issue per milestone M66, M18–M33 |
 | `0.5.0 — Security and infrastructure` | create | M34–M43 |
 | `0.6.0 — Stacks and mobile` | create | M44–M54 |
@@ -3157,10 +3690,26 @@ whether to act. The evidence column names the research claim that makes the link
 | 14. Organisation crosses a threshold (financial entity, headcount, listed company) | ● | ● |  |  |  | ● | ● | ● | ● |  | ○ | ● | DORA scope; SEC registrant; scale profile change (M16) |
 | 15. Contract renewal or termination | ○ | ● | ○ |  | ○ |  | ● | ● |  |  |  |  | renewal sweeps (M29, M30) |
 | 16. Adopt a standard (`adopts.*`) | ○ | ○ | ● | ○ |  | ○ | ○ | ○ | ● | ● | ● | ● | standards apply by adoption or contract (research-04 G2) |
+| 17. Model line-up change (an alias re-pointed, a model retired, effort support changed) |  | ○ |  |  |  |  |  |  | ○ | ○ | ○ |  | measured baseline in §4.12 (81 agents declare `model:`); the runtime behaviour is a spike (M68) |
+| 18. Measured token spend crosses a budget, or the usage source changes |  | ○ |  |  |  |  |  |  |  | ○ | ○ |  | §4.12 baseline (0 usage event kinds today); spike pending (M69) |
+| 19. A connector's API, scopes or terms of service change |  |  | ○ | ○ | ○ |  |  | ○ | ○ |  | ○ |  | catalogue entries carry `checkedOn` and `expires` (M70); nothing about any server is verified yet |
 
 The matrix is **data**, not prose. M15 ships it as `foundry-core/data/change-links.json`, which
 `check-change-impact.mjs` uses to propose the departments a manifest should list. Each row is
 promoted from ○ to ● only when a check exists in the receiving plugin.
+
+Rows 17–19 were added by revision 2b. They are all ○, because no receiving check exists yet. The
+kernel links they rest on are not department columns, so they are listed here:
+
+| From | To | Link |
+|---|---|---|
+| M68 registry and routing | M16 scale profiles | the `models` block in `profiles/scales.json`; it never touches the adversarial-verification class |
+| M68 eval-before-change | M13 frozen dataset, `llm-evaluator` | a model or effort change on a gated class needs an eval diff |
+| M69 usage events | `foundry-economics` (`ai-cost-controller`, `ai-spend-report`) | cost = usage × `pricing.json`; `<<UNPRICED>>` when no price exists |
+| M69 usage events | M66 event stream | display only, under M66's own allowlist; not a dependency |
+| M70 catalogue | M25 marketing | Search Console and GA4, Tier 1 reads |
+| M70 catalogue | M51, M52, M54 mobile | Play Console and App Store Connect; store releases and submissions are Tier 2, irreversible class |
+| M70 catalogue | `privacy-engineer`, `secret-hygiene` | a privacy note per personal-data entry; key files never in the repository |
 
 ---
 
@@ -3189,6 +3738,10 @@ bands are re-scored at every phase gate.
 | R12 | Claude Code changes hook events (31 → 34 between 2.1.250 and 2.1.332) | a gate's event or field changes | a gate silently stops firing | Likely 0.60 | pinned validator; M07 integrity; T3 | the CI validator pin fails on a bump |
 | R13 | `foundry-dev` grows from 19 agents | one plugin covers several owners in practice | the owner test fails inside a single plugin | Possible 0.35 | re-test at the 0.6.0 gate | agent count, and whether a single owner uses them |
 | R14 | `foundry-office` hooks run on every tool call | event writing slows sessions or leaks arguments | user friction; privacy exposure in a log | Possible 0.35 | record-only hooks with a time budget and redaction (M66); opt-in only | hook duration in `doctor`; a redaction test |
+| R15 | the validator accepts aliases and `claude-…` ids whose resolution and retirement Foundry does not record (§4.12) | the model line-up changes: an alias is re-pointed, a pinned id is retired, or a model stops accepting an effort level | agents run on a model nobody chose, or an adversarial-verification agent runs weaker than its row says, with no signal | Likely 0.60 over the horizon | `models.json` with `expires`; `foundry models audit`; the eval-before-change rule (M68) | `models audit` exits 1 or 2 in CI; a registry entry past `expires` |
+| R16 | no event records billed usage today, and both candidate sources are unverified (§4.12) | the spike finds no stable usage source, or one with no per-agent attribution | M69 ships labels and warnings but no measured figures, and budgets stay advisory | Possible 0.35 | `estimated` labels are honest by construction; `warn` ships regardless; `stop` is rejected rather than faked | the M69 spike facts |
+| R17 | nothing about any platform connector server is verified, and one local server has unknown provenance (§4.13) | a connector's API, scopes or terms of service change, or a community server is withdrawn | consumer checks lose their Tier 1 reads, or read through a server Foundry cannot vouch for | Likely 0.60 | `checkedOn` and `expires` per entry; Tier 0 fallback with exit 2; `evidence-verifier` on every provenance claim | an entry past `expires`; `doctor` reporting a mapped server unhealthy |
+| R18 | connector credentials will live on the user's disk, and no Foundry check today flags connector key files | a key file is committed into a repository Foundry is working in | credential exposure and a mandatory rotation | Possible 0.35 | the `secret-hygiene` patterns in M70; `credentials` locations always outside the repository | a `secret-hygiene` finding on a `.p8` or `private_key` JSON file |
 
 ### 7.2 Maintainer decisions and remaining open questions
 
@@ -3214,6 +3767,10 @@ revision.
 | Q9 | Gate `WebFetch` toward targets during an engagement? | Only while an engagement is active, so ordinary research is never gated. |
 | Q10 | Support Windows for offensive tooling natively, or only through WSL? | WSL, with the gate unwrapping `wsl`. Native Windows tooling is out of scope until requested. |
 | Q11 | Must jurisdiction packs reach `lastReviewed` by a qualified professional before stable? | Yes for `critical` controls (§2.5). Others may stay with `verificationRequired`. |
+| Q13 | Where do M68–M70 sit? (revision 2b, provisional) | **Applied provisionally, correctable by the maintainer:** Phase 1, after M17 and before `0.3.0`, as `0.2.19`–`0.2.21`. They are kernel data and checks, and Phase 2 is where connectors and spend start to matter. If they should not delay `0.3.0`, move them to the start of Phase 2: nothing in Phase 2 depends on them. |
+| Q14 | How strong is the enforcement of token budgets and of the model policy? (revision 2b, provisional) | **Applied provisionally:** budgets `warn` by default; `stop` only if the M69 spike proves it is enforceable, and otherwise rejected by configuration validation. The model audit gates in CI (exit 1 or 2 fails the build). The adversarial-class invariant cannot be relaxed by any profile or setting. |
+| Q15 | Which proposed connectors (§4.13) join the catalogue's measure? | Accept the three already named by research-03 (HubSpot, Zendesk, QuickBooks) when their milestones start; hold Google Ads, Merchant Center, Stripe and Bing Webmaster Tools as `proposed` until a consumer check needs a live read. |
+| Q16 | Does `models.json` belong in `foundry-core` or in `foundry-economics`? | `foundry-core`: the validator and the audit read it, and the kernel cannot depend on a vertical. Prices stay in `foundry-economics`. |
 
 ### 7.3 Research unknowns carried forward
 
@@ -3268,6 +3825,8 @@ milestone that depends on it.
 | T6 | People | the maintainer is inactive for more than 30 days, or the bus factor is still 1 at the `0.5.0` gate | `git log` author count | freeze new plugins; re-plan capacity, which cannot be absorbed |
 | T7 | Security | any bypass of `guard-bash`, the PowerShell gate, the connector gate or the engagement gate is found | a `sev:1` issue; a review finding | pause all feature milestones until the patch is released |
 | T8 | Platform | the oldest Node line in `node-lts.json` reaches EOL | `expires` | raise the floor and the matrix in the next patch |
+| T9 | Model line-up | a `models.json` entry passes `expires`, a vendor publishes a retirement date for a model an agent pins, or a spike fact about alias resolution is contradicted by a later release | `foundry models audit` in CI (M68) | patch the registry first; any model or effort change on a gated class waits for its eval diff |
+| T10 | Connector | a catalogue entry passes `expires`, or a connector's server, scopes or terms of service change | `checkedOn` and `expires` in `connectors.json`; `doctor` (M70) | re-run the §4.13 research questions for that entry; consumer checks fall back to Tier 0 until it is re-verified |
 
 **Rollback when a trigger fires:**
 
@@ -3298,6 +3857,8 @@ milestone that depends on it.
 | ISO/IEC 330xx beyond 33001/33002 | **insufficient evidence of value**: not researched | an E1 user asks for process assessment |
 | Kotlin Multiplatform, .NET MAUI, Xamarin | **beyond planning horizon** | M49 and M53 are stable |
 | Automatic skills learned from logged prompts (ECC "instincts") | **deliberately deferred trade**: a privacy and injection risk. M09 keeps corrections as reviewed candidates only. | never automatically. Only through `memory-curator`. |
+| Foundry-authored MCP servers for platforms with no server | **deliberately deferred trade**: each one is a credential-holding network component the kernel would have to maintain | a catalogue entry is `none`, a consumer check needs a live read, and a Tier 0 export has proved insufficient on a real project (E1) |
+| Reconciling measured token usage against the vendor's invoice | **insufficient evidence of value**: `foundry-economics` already prices usage from `pricing.json` | a real project reports a gap between `ai-spend-report` and its bill |
 | A web dashboard or hosted service for Foundry data | **deliberately deferred trade**: the network surface and data custody. M66 stays local-only: 127.0.0.1 and an in-process mod pane. | after 1.0, with a threat model |
 
 ---
@@ -3393,6 +3954,41 @@ and D8 are recorded in §7.2.
 - §5.9: tester sources and the call-for-testers template (D6).
 - §5.12 (new): the target GitHub milestones for `github-operator` (D8).
 - `foundry-support` confirmed as a separate plugin (D4).
+
+### Revision 2b, 2026-11-29: models, tokens and connectors
+
+**Trigger.** A maintainer request, not a metric: Foundry's own model and token handling inside
+Claude Code, and a platform connector layer covering Google Search Console, GA4, Google Play
+Console and App Store Connect.
+
+**No criterion was deleted or weakened.** The only replaced text is lists and counts.
+
+**Added:**
+
+- **M68 · Model registry and routing policy**, target `0.2.19`. Depends on M11, M13 and M16.
+- **M69 · Measured token accounting and budgets**, target `0.2.20`. Depends on M11.
+- **M70 · Connector catalogue**, target `0.2.21`. Depends on M17.
+- §4.12 (models and tokens, with the measured baseline and ten spike questions) and §4.13 (the
+  connector catalogue: four requested and seven proposed entries, five research questions each).
+- A pointer from §4.10 to §4.13, and a note in §4.11 (no contract row added).
+- "Also in scope" connector lines in M25, M51, M52 and M54. None of them gains a dependency.
+- §5.11: two chain lines and three spike rows. §6: rows 17–19, all ○, and a kernel link table.
+- §7.1: R15–R18. §7.2: Q13–Q16, of which Q13 and Q14 are applied **provisionally**.
+- §8: T9 and T10. §9: two not-now entries.
+- The header line notes that revisions 2a and 2b are additive.
+
+**Lists and counts updated:**
+
+- How to read: `M01`–`M67` became `M01`–`M70`.
+- M25: the last "Also in scope" bullet keeps its text; the connector bullet follows it.
+- §5.1: the Phase 1 row lists M68–M70.
+- §5.3: the phase outcome states why "0 of 9 to 9 of 9" is unchanged. No list of the 9 was found
+  in this file, and M68–M70 are measured by their own outcomes.
+- Phase 1 gate: "M01–M17" became "M01–M17 and M68–M70".
+- §5.12: the `0.3.0 — Foundation` row lists M68–M70.
+
+**Not emitted with this revision:** the `plan.v1` and `estimate.v1` artefacts, and `fact.v1`
+decision records, as in revision 2.
 
 ### Revision 1, 2026-09-03
 
