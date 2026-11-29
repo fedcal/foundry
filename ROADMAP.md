@@ -1,69 +1,2886 @@
-# Roadmap to 1.0.0
+# Foundry roadmap
 
-Foundry is at `0.2.1`. This document says what has to be **true** before the version number
-becomes `1.0.0`, not when it will happen.
+Foundry is at **`0.2.1`**, released and tagged on 2026-11-29. This document says what has to be
+**true** before each version number moves, and in what order the work is done. It does not say
+when. Every criterion below is measured or observed, and none of them is scheduled.
 
-## What 1.0.0 means here
+Revision 2, 2026-11-29. Revision 1 ("Roadmap to 1.0.0", 2026-09-03) is mapped criterion by
+criterion in [§11 Revision log](#11-revision-log), so nothing it promised is lost or quietly
+reinterpreted.
+
+---
+
+## 1. Mission
+
+Foundry is the framework you plug into **any** project, on **Windows, Linux and macOS**, to make it
+stronger. It has to be genuinely usable: install in minutes, and get a first success the first time
+you use it. It covers the whole of a project and of the company behind it:
+
+- **programming** across the major stacks: Java, Angular, React/Next.js, React Native, Flutter,
+  iOS, Android, Node, Python, Go and .NET;
+- **servers**: VPS, Ubuntu Server, Windows Server and cloud;
+- **security**, both offensive (full red team, Kali-class tooling, penetration testing, always
+  behind a signed authorization) and defensive (hardening, blue team, DFIR);
+- **every department**: accounting and tax, finance, marketing, social, sales and CRM, support, HR,
+  procurement, operations, legal, product and strategy;
+- **standards**: ISO and its peers;
+- the **links between domains**, so that a change in one department reaches the others that must
+  act on it.
+
+Every agent works the same way, combining **lateral thinking** with a **"cheetah" strike**: **scan wide, strike narrow**. It runs a short, bounded divergent
+scan for the angle nobody asked about, then a fast, focused execution that it verifies. Clear tasks
+skip the scan.
+
+Breadth never buys exemption from Foundry's pillars:
+
+- **evidence over claims**;
+- **mechanisms over prompts**;
+- **versioned contracts**;
+- **zero runtime dependencies in the kernel**;
+- **depend on `superpowers`, never reimplement it**.
+
+A new domain enters Foundry as a deterministic check, then as a contract or a gate if it needs one,
+and only last as an agent. Memory facts `fact-0011` and `fact-0019` record the reason: in the
+121-role fleet Foundry audited, the rules that held were the ones a file format or a check
+enforced. A protocol change that needed 121 hand edits reached none of them.
+
+## How to read this roadmap
+
+- **Milestone IDs are stable.** `M01`–`M66` and `E1`–`E9` are never renumbered or reused. A
+  milestone that dies moves to [§9 Not now](#9-not-now) with its reason. It is not deleted.
+- **Version numbers are targets, not identities.** Each milestone reached is a patch release, and
+  so is every real, verified improvement that is not on this list. An unplanned fix therefore takes
+  the next patch number and shifts the target versions after it. Cite a milestone by its ID. The
+  version number tells you only the order the milestones are expected to ship in.
+- **Phases end in a minor release.** `0.3.0`, `0.4.0` and so on ship only when **every** exit box of
+  that phase is ticked. A phase never closes because its work "feels finished".
+- **Track E is a parallel track.** It holds the real-world evidence the maintainer cannot produce
+  alone. It gates `1.0.0` and every promotion of a plugin from incubating to stable. It does **not**
+  gate the domain phases. [§5.2](#52-why-external-evidence-is-a-parallel-track) explains why.
+- **Checkboxes.**
+  - `[x]` means met, with the figure or the command output that met it.
+  - `[ ]` means not met.
+  - Where a box is partly met, the text says exactly which part is done.
+- **Commands in exit criteria** are written to be run from the repository root. A command marked
+  **(new)** names a script or flag that the milestone itself creates. It does not exist today.
+- **Confidence labels.** Research claims keep the label they carry in their brief (`high`,
+  `medium`, `low`, `[UNVERIFIED]`). This file never raises a label.
+- **No rates, prices, thresholds or legal deadlines are stated as facts.** Where one matters, the
+  principle is given together with the dated source that publishes the current value.
+
+### Input ledger
+
+This is what the plan was built from, and what was missing.
+
+| Input | Source read | Status |
+|---|---|---|
+| Requirements | maintainer decisions relayed by the lead (2026-11-29); `CHANGELOG.md`; the previous `ROADMAP.md`; open issues #8–#13 | read. No `docs/requirements/` exists. |
+| Capacity | `git log`: 39 commits, all by one author, on two days (28 on 2026-09-03, 11 on 2026-11-29); 3 releases | **missing as throughput**. One maintainer is assumed, working with an agent fleet. No hours or dates are derived from this. M01 creates the baseline measurement. |
+| Risks | the five research briefs; the mission audit at `.foundry/blackboard/mission-coherence/docs-architect.json` | read. No `risk.v1` register exists, so §7 is a first assessment. |
+| Architecture constraints | `AUTHORING.md`, `CLAUDE.md`, facts `fact-0003`, `fact-0011`, `fact-0015`, `fact-0019`. `docs/adr/` does **not exist**. | read. ADRs are created in M02. |
+| Repository state | `node scripts/validate-assets.mjs` → `13 plugins · 81 agents · 84 skills · 13 hooks · 3 workflows · 12 schemas · 3 output styles`; `gh`: tags `v0.1.0`, `v0.2.0`, `v0.2.1`; 6 open issues, all opened by the maintainer; 0 stars, 0 forks | read on 2026-11-29 |
+| Research | `research-01-stacks`, `research-02-infra-security`, `research-03-business`, `research-04-standards` (with `questions.md`), `research-05-lateral-protocol`, `ecc-vs-foundry-report` | read. All are desk research with **no practitioner access**, so every workflow claim is capped at `medium`. |
+
+Corrections applied to those inputs before planning:
+
+- Agent and skill counts: research-05's "106 agents" is wrong. The validator counts **81 agents and
+  84 skills**.
+- Backup (research-02 G7): its own text overstates this gap. Restore-drill evidence hints already
+  exist in `global-baseline.json`, `eu.json` and the `nfr-catalogue`. The real gaps are offline or
+  immutable copies, recovery of Active Directory, and proof that backup alerts actually arrive.
+- Confidence downgrades: claims **C10** (SEC 8-K), **C18** (USG) and **C24** (DSC v3) are treated as
+  **`low`**. Each was read only in a search summary.
+- `supply-chain-guardian.md`: the file names no BOD. Its rule "Presence in KEV overrides
+  everything: patch it" (lines 108–110) reflects BOD 22-01-era practice. BOD 26-04 now uses
+  risk-based factors, and it binds US federal civilian agencies only (research-02 C12, `high` for
+  the factors).
+- `eu.json`: its AI Act controls carry **no application dates**. What is stale is that they cite
+  Regulation (EU) 2024/1689 without "as amended by Regulation (EU) 2026/1744", and that
+  `eu-aiact-literacy` uses the pre-Omnibus Art. 4 wording ("ensure a sufficient level"). The
+  amended text reads "take measures to support … does not require … to guarantee any specific
+  level" (research-04 R-OMNI, `high`).
+
+---
+
+## 2. Principles that gate every milestone
+
+### 2.1 What 1.0.0 means here
 
 Under [SemVer 2.0.0](https://semver.org/), `1.0.0` is a promise of a stable public API. Foundry's
 public API is larger than a function signature:
 
-- the **twelve contract schemas** — once `1.0.0` ships, a breaking change to any of them requires
-  `v2` of that schema, never an edit (see `AUTHORING.md`);
-- the **agent and skill names** other projects invoke;
+- **every published contract schema**. Today that is the twelve files in
+  `plugins/foundry-core/schemas/`, and every contract this roadmap adds joins the list. Once
+  `1.0.0` ships, a breaking change to any of them requires a new `vN+1`, never an edit
+  (`AUTHORING.md` §4);
+- the **pack formats** (`pack.v1` documented in `PACK-FORMAT.md`, and `pack.v2` from M12);
+- the **agent, skill and plugin names** that other projects invoke;
 - the **MCP tool names and their arguments**;
-- the **`.foundry/` on-disk layout** and `config.json` keys;
-- the **hook event registrations** and what each gate blocks.
+- the **`.foundry/` on-disk layout** and the `config.json` keys, including the
+  `.foundry/install-state.json` added in M06;
+- the **hook event registrations** and what each gate blocks;
+- the **CLI subcommands and their exit codes**, including the check convention in §2.3.
 
-Publishing `1.0.0` freezes all of it. The cost of freezing too early is paid by every user who
-later has to migrate; the cost of waiting is only impatience. So the criteria below are about
-**evidence**, not effort.
+Publishing `1.0.0` freezes all of it, **for stable plugins only** (§2.5). Plugins still incubating
+are listed in the release notes as outside the promise.
 
-## The phases
+Freezing too early costs every user who later has to migrate. Waiting costs only impatience. So
+the criteria are about **evidence**, not effort.
 
-Each phase lists exit criteria that are machine-checkable or plainly observable. A phase is done
-when every box is ticked — not when the work "feels finished".
+### 2.2 Progress is real-task coverage, not asset count
 
-### 0.2.0 — Earn confidence in the code
+Foundry shipped 78 agents and 80 skills at `0.1.0`. The tree now holds 81 agents and 84 skills,
+and this roadmap adds eleven plugins. **None of those numbers is progress.** More assets is more
+surface to freeze.
 
-The kernel is the part every user runs. Today its weakest file is the one they run *first*.
+Progress is measured as **real-task coverage**:
 
-- [x] `scripts/install.mjs` reaches **≥ 85%** line and **≥ 75%** branch coverage — it is at
-      60.92% / 51.02% and is the first code a new user executes.
+1. **The catalogue.** Every domain keeps a task catalogue at
+   `plugins/<plugin>/references/tasks.json` **(new)**. It lists the real, recurring tasks of that
+   department, taken from the research workflows. Each task is marked **R** (rule-driven) or **H**
+   (habit-driven) and carries its source.
+2. **What counts as covered.** A task is *covered* when a deterministic check or a skill exists for
+   it **and** a test exercises it on a fixture.
+3. **The script.** `node scripts/task-coverage.mjs` **(new, M11)** prints `covered/total` for each
+   plugin. It fails when a catalogue entry points at an asset that no longer exists.
+4. **Uncovered tasks stay listed.** A task with no coverage stays in the catalogue with
+   `"covered": false` and a reason. Deleting a task to raise the ratio is the failure this metric
+   exists to catch.
+
+The **checks-to-agents ratio** is tracked alongside it. A milestone that adds an agent without
+adding at least one check its agent calls does not pass its gate (`fact-0019`).
+
+### 2.3 Every domain ships deterministic checks before agents
+
+The order is check, then contract or gate, then agent (`fact-0011`, `fact-0019`).
+
+Every check:
+
+- is a Node standard-library script: no `npm install`, no network unless the input is a dated
+  snapshot the user supplied;
+- runs unmodified on Windows, Linux and macOS. It normalises CRLF, tolerates a UTF-8 BOM and uses
+  `node:path` for every path;
+- exits with **three codes**:
+
+  | Exit | Meaning |
+  |---|---|
+  | `0` | clean |
+  | `1` | violations found |
+  | `2` | **could not measure**: the input is missing, unparseable, an expression or a binary format |
+
+  Code `2` is never folded into `0`. A check that cannot tell *clean* from *could not measure*
+  reports the absence of input as success. That is the defect fixed in `foundry doctor` in 0.2.1,
+  and the reason `foundry-business/scripts/fleet-lint.mjs` was built with three codes;
+- writes its machine output as `check-result.v1` **(new contract, M11)** when asked for JSON;
+- takes every rate, threshold, tolerance, deadline and version floor from a **dated data file**
+  that carries `source`, `retrieved` and `expires`. A constant in code is a defect (research-03
+  F9, research-01 failure mode 1);
+- reports a heuristic result as `review` or `could-not-measure`, never as `pass`. That covers every
+  `build.gradle(.kts)` and `next.config.*` row, and every check that infers "absent, therefore
+  compliant" (`fact-0006`).
+
+### 2.4 Versioning (maintainer decision, 2026-11-29)
+
+- **Patch per milestone.** Every milestone reached, and every real verified improvement, is a patch:
+  `0.2.2`, `0.2.3` … `0.2.10`, `0.2.11` …
+- **Minor per phase.** A minor (`0.3.0`, `0.4.0` …) ships only when **all** of a phase's exit
+  criteria are met.
+- **Lockstep.** Every `plugins/*/.claude-plugin/plugin.json` and the marketplace
+  `metadata.version` carry the same number, under one tag `vX.Y.Z`. That includes incubating
+  plugins.
+- **Ranges.**
+  - A patch keeps every vertical's `foundry-core` range at `^0.2.0` valid. Under SemVer a caret on
+    `0.x` pins the minor.
+  - Each minor bump must rewrite **every** range to the new minor (`^0.3.0` …) in the same commit.
+  - Every phase gate below therefore carries this check:
+
+    ```bash
+    grep -h '"version": "\^' plugins/*/.claude-plugin/plugin.json | sort -u   # expect exactly one line, the new minor
+    ```
+- **Release procedure.** Every release follows the `publish-release` runbook, "Subsequent releases"
+  section. The notes for a release are cut from that version's `CHANGELOG.md` section only.
+
+Lockstep means a version number cannot say whether a plugin is mature. That is why a separate
+status marker exists, in the next section.
+
+### 2.5 Incubating and stable
+
+Each plugin declares a status in its manifest:
+
+```json
+"metadata": { "foundry": { "status": "incubating" } }
+```
+
+The value is `incubating` or `stable`. `scripts/validate-assets.mjs` enforces it **(new, M11)**:
+
+- a missing status is an error;
+- the marketplace description of an incubating plugin must start with `[incubating]`;
+- an incubating plugin must keep `defaultEnabled: false`.
+
+| Status | Inside the 1.0 freeze | May rename or remove assets in a patch | Who |
+|---|---|---|---|
+| `stable` | yes | no: deprecate first, then remove in the next minor at the earliest | the 13 current plugins, from M11 |
+| `incubating` | **no** | yes, with a `CHANGELOG.md` entry | every plugin this roadmap adds |
+
+"Stable" before `1.0.0` means *inside the freeze scope*. It does not mean *proven*. Track E is what
+proves it.
+
+**Promotion from incubating to stable.** The promotion is a patch release of its own. Every box
+must hold:
+
+- [ ] **Coverage.** The task catalogue exists, and `node scripts/task-coverage.mjs <plugin>` reports
+      **≥ 70%** of the catalogue covered. This threshold is a proposal. It is unmeasured until the
+      first plugin reaches it, and is revisited then. Every uncovered task carries a reason.
+- [ ] **Exit-code fixtures.** Every check has at least one fixture for exit `0`, one for `1` and one
+      for `2`. All of them pass on the full CI matrix (M04): three operating systems × the
+      supported Node LTS lines.
+- [ ] **Test coverage.** The plugin's scripts and hooks meet the kernel thresholds: ≥ 90% line,
+      ≥ 80% branch, enforced in CI.
+- [ ] **Sourced data.** Every data file (pack, rate table, lifecycle table) has `sources[]` with a
+      `checkedOn` date no older than 12 months. No `critical`-severity control carries
+      `unverifiedCitation: true`.
+- [ ] **Real use.** The plugin has at least **one real run outside this repository**, recorded as a
+      Track E evidence row (E1). It has no open issue labelled `sev:1`.
+- [ ] **Frozen names.** Its agent, skill and MCP names are listed in an ADR as frozen.
+- [ ] **Docs.** The bilingual page exists under `site/src/content/docs/{en,it}/plugins/`, and the
+      `[incubating]` prefix is removed in the same commit.
+- [ ] **Contracts.** Every contract the plugin emits has at least one instance produced by a real
+      run and validated through `blackboard_write`.
+
+### 2.6 Rules every domain inherits
+
+1. **Never hardcode a rate, threshold, deadline or price.** State the principle and the dated
+   source that publishes the value. Tax rates, store API levels, runtime end-of-life dates,
+   vulnerability deadlines and statutory clocks all live in data files with an `expires` field.
+2. **Never reproduce paywalled standard text.** For ISO, CIS and PCI, cite the clause or control ID
+   and a paraphrase at principle level. CIS Benchmark terms forbid derivative works "based directly
+   on" the product (research-02 C19, `low`, plus a legal ruling that is still open). Users point
+   the check at their own licensed copy.
+3. **Cross-platform by construction.** Hooks use exec form (`command` + `args`). Scripts parse text
+   files themselves and never shell out to operating-system tools. A check that needs a
+   host-specific export (`secedit`, `auditpol`, `sshd -T`, `nft list ruleset`) reads a file the
+   user saved, so the check itself runs on any operating system.
+4. **Two connector tiers.**
+   - **Tier 0** is always on: repository files plus deterministic checks.
+   - **Tier 1** applies when an MCP connector is present. It gives live reads of the system of
+     record.
+   - **Tier 2** is any outward or irreversible action through a connector: send, publish, pay,
+     refund, create a record. It always asks for confirmation first, and it leaves a row in the
+     action ledger (M17).
+
+   Where the system of record lives outside the repository and correctness depends on its live
+   state (ledger and bank, CRM, helpdesk, HRIS and payroll, ad platforms, social publishing,
+   e-signature), the connector beats an agent reading a stale export. Where the artefact is text
+   that changes through review (policies, templates, calendars, OKRs, registers, pack data), the
+   repository plus a check beats a connector (research-03 §5).
+5. **A cross-domain observation is a `signal.v1`, never a ruling** (M15). Agents state facts.
+   Rulings on legal thresholds belong to a qualified human. No agent ever emits a ruling on one.
+6. **Assets are English.** User-facing documentation is bilingual EN/IT under `site/`. Only
+   `site/src/content/docs/it/` is Italian.
+7. **Desk research is not practitioner knowledge.** Every domain milestone that rests on desk
+   research alone opens a Track E row for a practitioner review: an accountant or *commercialista*,
+   a penetration-test lead, a lead auditor, an HR practitioner, a mobile release manager.
+
+---
+
+## 3. The plugin map
+
+### 3.1 The coherence rule
+
+**One plugin per recognisable department or owner.** A domain joins an existing plugin only if the
+same owner would use it. The test is concrete: would the person who opens that plugin today run
+this new check as part of the same job? If not, it is a new plugin.
+
+Two consequences:
+
+- **No renames.** Plugin names are part of the public surface (§2.1). An existing plugin that
+  absorbs a neighbouring domain keeps its name, and the domain is documented in its description.
+- **No merges for neatness.** A small plugin with one clear owner beats a large one that no single
+  person uses end to end.
+
+### 3.2 Current plugins, and what each absorbs
+
+All of these are `stable` from M11.
+
+| Plugin | Owner / department | Absorbs from the expansion | Why it extends rather than splits |
+|---|---|---|---|
+| `foundry-core` | Foundry itself (kernel) | `strike.v1`, `signal.v1`, `change-impact.v1`, `check-result.v1`, `engagement.v1`, `pack.v2` loader, check runner, stdlib parsers, scale profiles, connector tiers, PowerShell and engagement gates, install state | Every plugin depends on these, and a gate must not disappear when a vertical is disabled. |
+| `foundry-research` | research / discovery | the research-first task of every under-researched domain (M22, M26, M33, M49) | `domain-researcher` and `evidence-verifier` already own the protocol. |
+| `foundry-dev` | application engineer | React/Next.js, Node/TypeScript backend, Go, .NET/C#, JVM beyond Spring (Kotlin, Quarkus, Micronaut, Jakarta EE), Python gaps | The same engineer who uses `spring-engineer` and `angular-engineer` writes these. Application security (`appsec-reviewer`, `security-architect`, `supply-chain-guardian`) stays here because it reviews code. |
+| `foundry-quality` | QA / SRE | the `sre-planner` reconciliation with RFC 3227; restore-drill SLOs | Unchanged owner. Incident *forensics* moves to `foundry-security`. |
+| `foundry-ai` | AI engineer | the lateral-protocol eval (`llm-evaluator`) | Unchanged. |
+| `foundry-data` | data scientist | — | Unchanged. |
+| `foundry-ops` | delivery / DevOps engineer | pipeline templates and Dockerfiles for every new stack; macOS signing lanes are shared with `foundry-mobile` | Cloud stays here (`cloud-architect`). Hosts move to `foundry-infra`. |
+| `foundry-pmo` | PMO / product manager | product management: the "touches" manifest (`change-impact.v1`) and the product ↔ department links | The product owner already uses `requirements-analyst`, `roadmap` and `backlog-manager`. |
+| `foundry-business` | founder / CEO / COO, who runs the business as a system | strategy (OKRs, board pack) and business operations (process and SOP register) | `decision-steward` already drives decisions to a measured outcome, and `review-due.mjs` is the renewal-sweep shape both reuse. The same owner holds them. |
+| `foundry-economics` | CFO / FP&A / controller | finance and controlling: accruals, cut-off, ledger-to-budget reconciliation, cash flow, late-payment exposure | `budget-tracking`, `business-plan` and `tco-model` already serve this owner. The name is kept (no renames, §3.1). |
+| `foundry-legal` | legal counsel / DPO | contract and obligation registers; EU consumer-law controls (CRD, UCPD); Data Act Art. 13; migration of its packs to `pack.v2`; SEC 8-K Item 1.05 control (`low` until verified) | The same counsel already owns the compliance engine and the jurisdiction packs. Standards move out, because their owner differs (§3.3). |
+| `foundry-growth` | founder / maintainer, as a person or project | — (the store listing becomes a signal to it from `foundry-mobile`) | Positioning, launch, fundraising and personal brand belong to the founder. A company's marketing department is a different owner (§3.3). |
+| `foundry-oss` | OSS maintainer | — | Unchanged. |
+
+### 3.3 New plugins
+
+All are `incubating`, `defaultEnabled: false`, in lockstep.
+
+| New plugin | Owner / department | Scope | Why new, not extend |
+|---|---|---|---|
+| `foundry-accounting` | accountant, controller or *commercialista*; tax | bookkeeping, invoicing, VAT / GST / sales tax, e-invoicing intent files, revenue-recognition policy pointers, tax jurisdiction packs (first wave: IT, EU, UK, US) | `foundry-economics` explicitly says "Not a general ledger, not month-end close, not accruals" (`budget-tracking/SKILL.md`). The person posting journals and filing VAT is not the person writing a business case. Tax also needs its own pack family (`pack.v2` `kind: tax`). |
+| `foundry-marketing` | marketing manager / CMO | campaign files and UTM, SEO lint on built HTML, analytics and attribution through connectors, content and social calendars, marketing-consent basis | `foundry-growth` serves a founder positioning a project. A company's marketing department runs campaigns, budgets and attribution. Social media joins this plugin because the same department owns the calendar. |
+| `foundry-sales` | head of sales / RevOps | sales-pipeline export checks, stage ageing, quote → invoice handoff, CRM connector tier | No existing owner. Nothing in the tree validates a CRM export (research-03 G8). |
+| `foundry-support` | head of support / customer success | support-ticket SLA clock with a business calendar, policy-statement provenance for macros and help-centre articles, CSAT computed from raw responses, complaints handling | The support lead does not run a sales pipeline, so the owner test fails for merging with `foundry-sales`. `foundry-oss:issue-triager` covers GitHub issues, not customers. |
+| `foundry-people` | HR / people operations | job-ad pay information, onboarding and offboarding completeness (access revoked no later than the leave date), flagging of AI-assisted screening for the compliance engine | No HR asset exists (research-03 G10). Payroll stays a connector domain (§9). |
+| `foundry-procurement` | procurement / vendor manager | `vendors.csv` register, renewal and notice sweep, DPA per sub-processor, DORA register fields when `org.financial-entity` | Legal reviews the DPA but does not run renewals. Finance pays, but does not own vendor risk. A recognisable purchasing function exists from SME size upward. |
+| `foundry-security` | CISO / security team (red and blue) | red team under `engagement.v1`, detection engineering, vulnerability management of hosts and edge devices, incident response and DFIR | `foundry-dev` security reviews code before merge. This plugin attacks and defends running systems. Offense and defense share one owner and one evidence trail, so they share a plugin. The **authorization gate lives in `foundry-core`**, so disabling this plugin cannot remove it. |
+| `foundry-infra` | sysadmin / platform / IT operations | Linux and Ubuntu Server, Windows Server and AD, single VPS, patch and reboot posture, backup and recovery evidence | `foundry-ops` delivers artefacts through pipelines. This owner keeps hosts alive. `provision-environment` explicitly excludes hand-provisioned hosts (research-02 G11). |
+| `foundry-mobile` | mobile lead / release manager | Android, iOS, React Native, Flutter, store submission, store metadata limits, phased release | Store release has no rollback: a fix is a new build through review (research-01 G5, M-50). That breaks the shared `deploy-strategy` assumption. The toolchains, signing lanes and policy clocks are owned by a different person. |
+| `foundry-standards` | GRC / ISMS manager / quality manager | standards packs (`pack.v2` `kind: standard`) for ISO 27001 family, 9001, 22301, 42001 and peers, SOC 2, PCI DSS, NIST CSF/SSDF, CIS, OWASP; certification-readiness evidence (scope, SoA, internal audit, management review) | Legal counsel does not run a 27001 internal audit. Standards apply by **adoption or contract**, not by market (research-04 G2), so they need their own `adopts.*` facts. The compliance **engine** stays in `foundry-legal`. The pack **loader** moves into the kernel (M12), so any plugin can ship packs. |
+| `foundry-office` | the user of Foundry, any role, while watching a session | a local, opt-in pixel-art "agent office": record-only hooks write events to a JSONL file, a `node:http` server on 127.0.0.1 pushes them over SSE, and a canvas page draws procedurally generated sprites, one room per plugin (M66, scope **to be confirmed**) | It is a viewer, not a department. It must stay out of the kernel and out of every gate, so that disabling it changes nothing about what Foundry enforces. |
+
+The result is **24 plugins**, counting `foundry-office`. That count is not a goal, and the tree will hold it only if each new
+plugin earns its place. [§9](#9-not-now) and the M33 decision show that "no new plugin" is an
+acceptable outcome.
+
+### 3.4 Alternatives considered and rejected
+
+| Alternative | Rejected because |
+|---|---|
+| A single `foundry-finance` holding accounting, controlling and procurement | Three owners. The accountant's period lock, the controller's variance and the buyer's renewal sweep are different jobs with different gates. |
+| Fold marketing into `foundry-growth` | `growth` is for a person or project with no marketing department. Merging them would point every campaign check at a founder's personal-brand plugin. |
+| Merge `foundry-sales` and `foundry-support` into a customer plugin | Different owners and clocks: pipeline stage ageing versus SLA breach. Kept as an open question (Q4), because in very small companies one person does both. A scale profile handles that case without a merge. |
+| Put standards into `foundry-legal` | The owner differs, the adoption model differs (voluntary or contractual, not territorial), and the pack needs `edition`, `normative` and `mapsTo` fields that law packs do not. |
+| Put `engagement.v1` and the offensive gate in `foundry-security` | Disabling the plugin would remove the gate while offensive tools remain installable. The gate must fail closed whenever Foundry is initialised. |
+| Split `foundry-dev` into web and backend plugins now | The owner is one application engineer. The size risk is recorded (R13) and re-tested at the 0.6.0 gate. |
+| A separate `foundry-operations` for business operations | The name collides with `foundry-ops`. Business operations is also the least-researched department (research-03 §3.10: "not yet researched"). M33 decides its home on evidence. The default is `foundry-business`. |
+
+---
+
+## 4. Cross-cutting kernel work
+
+Everything in this section lands in `foundry-core` or in `scripts/`, before the domain phases, and
+is implemented **once**. A domain plugin consumes it and never re-implements it.
+
+### 4.1 "Scan wide, strike narrow": the lateral protocol (M13, M14)
+
+**What it is.** Two phases and one gate. The design comes from research-05, and only the methods
+that survived its evidence review are used.
+
+| Kept, with the evidence that supports it | Discarded, with the evidence against it |
+|---|---|
+| Structured reframing, as step-back (Zheng et al. 2023, Moderate) | Personas and "act as a world-class …" prompts (Zheng et al. 2311.10054, Strong negative for accuracy) |
+| Several structurally different candidates (self-consistency, Strong where answers can be verified) | Six Thinking Hats as roles (Weak, and Placebo when used as personas) |
+| Selection against stated criteria | Self-critique with no external signal (Huang et al. 2310.01798, Strong negative) |
+| Inversion that ends in an **executable check** | Multi-agent debate by default (Smit et al., Moderate negative) |
+| One cross-domain analogy with a "carries over / breaks" mapping (Moderate; analogies are hypotheses) | Analogies used as evidence (Qin et al.: exemplar accuracy matters more than relevance) |
+
+```
+GATE  classify (Cynefin-lite) --clear--> SKIP: "STRIKE: skip (clear) - <why>", then work and verify
+        | complicated | complex | chaotic | unsure
+SCAN WIDE   (<= 400 tokens of notes, <= 1 cheap probe, no extra agents)
+   1 Reframe     outcome + hard constraints + governing principle
+   2 Angles      >= 3, each differing on a NAMED decision variable; one cross-domain, with its mapping
+   3 Invert      assume the favoured angle failed: 3 causes, ONE executable check each
+  (4 Contradiction, only for a trade-off: improve A without worsening B)
+STRIKE NARROW
+   5 Choose  6 Act  7 Verify (fails twice -> ONE re-scan, then report blocked)  8 Report (strike.v1, <= 3 signal.v1)
+```
+
+**It adapts.** Clear tasks skip the scan and say why in 15 words or fewer. A chaotic task (an
+incident in progress) stabilises first and scans afterwards for the durable fix. An agent declared
+`effort: low` defaults to clear. One declared `medium` scans 2 angles plus an inversion. One declared
+`high` or `xhigh` runs the full scan. An agent whose own procedure already forces options, such as
+`solution-architect`, satisfies step 2 and runs only steps 1 and 3.
+
+**Invariants no scan can override:**
+
+1. evidence over claims;
+2. verification for anything that is not clear;
+3. the agent's own contract;
+4. hard gates: security, legal, privacy, secrets.
+
+**Implemented once, propagated mechanically:**
+
+| Layer | Artifact | Prevents |
+|---|---|---|
+| 1 | `plugins/foundry-core/references/lateral-strike.md`: the protocol plus a `## Card` of 10 lines or fewer | N diverging versions of the rule |
+| 2 | `scripts/sync-lateral-card.mjs` **(new)**: rewrites the region between `<!-- foundry:lateral-strike:begin v1 -->` and `…:end -->` in every `plugins/*/agents/*.md`. Its `--check` mode exits 1 on any drift, and runs in CI and in the local checks. | the "121 hand edits reached zero" failure (`fact-0019`) |
+| 3 | `AUTHORING.md` §9 "Working method" | an author omitting the block from a new agent |
+| 4 | `validate-assets.mjs`: the block is present exactly once and byte-equal to the Card; exemptions are listed in `scripts/lateral-exempt.json` with a reason; no zombie exemptions | a stale or missing block |
+| 5 | `strike.v1` **(new contract)**: `mode` (`skip` or `scan`), `class`, `reframe`, `angles[]` (`variable`, `kind`, plus `carriesOver` and `breaks` for a cross-domain angle), `chosen`, `why`, `rejected[]`, `invertChecks[]` (`cause`, `check`, `result`), `reScans` (0 or 1) | a rule that is only a promise |
+| 6 | `hooks/strike-check.mjs` **(new)** on `SubagentStop`, configured by `lateralStrike: off \| warn \| block` | silent non-compliance |
+| 7 | the eval in M13 | shipping a placebo |
+
+**The eval decides the rollout.** No eval, no change.
+
+1. **Baseline (arm C0).** Run current agents on a frozen, stratified dataset.
+2. **Pilot.** Run arms C1 (block only), C2 (block plus a `strike.v1` record) and C3 (a one-line
+   pointer) on six agents: `solution-architect`, `test-strategist`, `evidence-grader`, one `haiku`
+   extractor, `appsec-reviewer` and `technical-writer`.
+3. **Decision rule.**
+   - Rigor metrics must be non-inferior to C0. Those are the unverified-claim rate, the finding
+     false-positive rate and the share of turns that run a verification command.
+   - At least one quality metric must improve, with a confidence interval that excludes zero, in
+     the complicated or the complex stratum.
+   - Token overhead must stay within ≤ +5% on clear tasks and ≤ +25% on the others. Both figures
+     are proposals, unmeasured.
+
+**What ships if the eval shows no gain** (open question Q3, with this recommendation):
+
+- The reference file, `strike.v1` and the sync tooling still ship, because they are cheap and
+  reversible.
+- The per-agent block is propagated **only to the strata where it won**.
+- Every other agent carries the C3 one-line pointer and the skip gate. The gate costs about 40
+  tokens per skip record.
+- The mission sentence is restated, as "every agent classifies the task, and scans where scanning
+  was measured to help", in the same release.
+- `lateralStrike` never goes to `block` without a measured false-block rate.
+
+The roughly 190 tokens per agent run for the block is a model estimate from research-05, not a
+measurement.
+
+Four runtime assumptions are verified by a spike **before** M13 builds on them:
+
+1. whether `SubagentStart` honours `additionalContext`. If it does, a hook could inject the card and
+   remove the per-agent text altogether (Option B);
+2. whether `blackboard_write` accepts a second artifact per agent per wave (`<agent>.strike.json`);
+3. which JSON Schema keywords the home-grown validator implements for `strike.v1`;
+4. whether `SubagentStop` exposes a loop-guard flag.
+
+### 4.2 Cross-domain links: `signal.v1` and `change-impact.v1` (M15)
+
+**`signal.v1`** is a new, additive contract. Nothing existing is edited. Every v1/v2 contract is
+`additionalProperties: false`, so a cross-domain field cannot be added to `finding.v1`, `review.v1`
+or `handoff.v2` without a new version of each.
+
+- **Fields:** `id`, `domain`, `suggestedOwner`, `claim` (300 characters or fewer), `basis`
+  (`observed`, `inferred` or `analogy`), `evidence[]`, `asksFor`, `urgency` (`blocking`,
+  `before-release` or `informational`), and `trigger`. `trigger` is required: it names what in the
+  sender's own work exposed the signal, which stops free association.
+- **Rules:**
+  - at most 3 signals per agent run;
+  - a signal is a question for that domain's owner, never a verdict;
+  - a `basis: analogy` signal must be turned into a finding with a `failureScenario`, or discarded.
+- **Routing.** `foundry-orchestrator` and the `audit.yaml` and `feature-delivery.yaml` playbooks
+  read signals at the end of each wave. Each one is dispatched to its owner or discarded with a
+  reason. A signal still undispositioned at wave end is reported by `foundry doctor`.
+
+**`change-impact.v1`** is a new contract and validator. A deliberate change (pricing, a new market,
+a new personal-data field) writes a manifest that lists, per department, the artefact paths that
+must change. The check passes only when each listed file changed in the same branch or carries a
+dated waiver with an owner. This is the deterministic form of the pricing example (research-03 §4).
+It is the source of truth behind the matrix in [§6](#6-cross-domain-link-map).
+
+### 4.3 The five ideas taken from the ECC comparison (M06–M09)
+
+The comparison with Everything Claude Code was checked on 2026-11-29. ECC's "hackathon winner"
+claim is self-reported and was not verified at a primary source. Only the mechanisms are taken.
+Nothing is copied (`AUTHORING.md` §0.2).
+
+| # | Idea | Foundry shape | Milestone |
+|---|---|---|---|
+| 1 | Install record, with uninstall and repair | `.foundry/install-state.json` lists every file `install.mjs` wrote, with its sha256. `foundry uninstall` and `foundry repair` remove or restore **only** recorded files, and default to `--dry-run`. | M06 |
+| 2 | Read-before-write gate | A `PostToolUse` `Read\|Grep` hook logs paths to `.foundry/scratch/<session>/`. `guard-write` escalates the **first** write to an existing file that was never read, under a named override that expires. Lint, formatter and coverage-threshold configs join the default `protectedPaths`. | M08 |
+| 3 | Corrections become memory-curator candidates, never automatic memory | `prompt-context.mjs` stores only the matched correction sentence in scratch. `session-start` and `precompact` report "N candidates pending". `memory-curator` writes them through `memory_write`, with a source. ECC's "instincts" (logged prompts turned into skills) are rejected as a privacy and injection risk (§9). | M09 |
+| 4 | Hook integrity manifest | `hooks/integrity.json` holds a `node:crypto` sha256 for each hook script and each `hooks.json` entry. `validate-assets` fails when it is stale. `doctor` reports `match`, `drift` or `could-not-measure`. `audit-agent-surface` consumes it. | M07 |
+| 5 | Doctor coexistence plus MCP health | `doctor` reports hook events that overlap with other installed plugins, and rule files that name agents which are not installed. Third-party rule files (for example ECC-style `~/.claude/rules/common/`) can load beside Foundry. `doctor` also spawns `mcp/server.mjs` and lists its tools. | M07 |
+
+Multi-harness support (Cursor, Codex and others) is excluded. It multiplies the surface that 1.0
+has to freeze (§9).
+
+### 4.4 Cross-platform CI matrix (M04)
+
+**Today:**
+
+- Every job in `.github/workflows/validate.yml` and `docs.yml` runs on `ubuntu-latest` with
+  `node-version: 22`.
+- `README.md` says "Node.js **20+**" and `AUTHORING.md` §0.5 says "Node.js ≥ 20".
+- Node 20 reached end of life on 2026-04-30 (research-01 B4, S1, `high`).
+- `AUTHORING.md` §0.6 promises Windows, Linux and macOS, and CI has never exercised two of the
+  three.
+
+**Target:**
+
+- A `strategy.matrix` of `os: [ubuntu-latest, windows-latest, macos-latest]` × `node` for the
+  supported LTS lines. As read on 2026-11-29 those are 22 (Maintenance, EOL 2027-04-30), 24
+  (Maintenance, EOL 2028-04-30) and 26 (Active LTS, EOL 2029-04-30), per research-01 B4.
+- The lines are read from a dated data file (`scripts/data/node-lts.json` **(new)**), never
+  hardcoded in the workflow.
+- The documented floor becomes the oldest supported line.
+- Node changes its release policy from line 27 onwards (research-01 B5, `high`). The data file
+  carries that rule as well.
+
+### 4.5 PowerShell gate and action-ledger coverage (M05)
+
+**PowerShell.**
+
+- `guard-bash` is registered on `PreToolUse`/`Bash` and on `PreSkillShellCommand`/`Bash`. Commands
+  that run through the `PowerShell` tool on Windows are **ungated on both events**. The 0.2.1
+  changelog says so.
+- M05 adds a `PowerShell` gate. Either `guard-bash` gains a PowerShell tokeniser, or a sibling
+  `guard-pwsh.mjs` reuses the rule table. Whichever is chosen, the gate is registered on both
+  events with matcher `PowerShell`.
+- `test/skill-shell-command.test.mjs` is widened to fail when any `Bash` gate lacks its
+  `PowerShell` twin.
+- PowerShell rules cover what the eight Bash rules cover, in PowerShell syntax: recursive forced
+  deletes, piping a download into an expression evaluator, and so on. The milestone names the
+  exact cmdlet forms.
+
+**Action ledger.**
+
+- `foundry-business/hooks/action-ledger.mjs` matches `Bash|Write|Edit|WebFetch` on `PostToolUse`.
+- So it misses two classes of outward action:
+  - commands injected while a skill loads, which never fire `PostToolUse`;
+  - every `mcp__*` connector tool.
+- M05 adds a recorder on `PreSkillShellCommand`. It returns no opinion and writes a row marked
+  `phase: "pre", source: "skill-injection"`.
+- M17 extends the matcher to connector write tools.
+
+### 4.6 `engagement.v1` and the authorization gate (M34)
+
+**Why it exists.** No offensive tool runs from an agent session unless a machine-readable engagement
+record exists. The record mirrors the NIST SP 800-115 Appendix B Rules of Engagement (research-02
+C04, S1, `high`). Acting outside such a record is access "without right", which Directive 2013/40/EU
+Art. 3 makes a criminal offence (C05, `high`). Ambiguous scope has already led to arrests: the
+Coalfire 2019 case (C36, `low`).
+
+**`engagement.v1`** is a new contract. Its fields:
+
+- `engagementId`, `client`;
+- `authorizer` (name and role);
+- `signedDocument` (path plus sha256);
+- `window` (start, end, time zone, allowed hours);
+- `inScope` (CIDRs, literal hostnames, URL prefixes) and `exclude`;
+- `allowedActivities` (categories) and `prohibited`;
+- `haltingCriteria`;
+- `contacts` (including the incident call tree);
+- `thirdPartyNotices` (the hosting or cloud provider; building security or police for physical
+  work);
+- `dataHandling`.
+
+**The gate.**
+
+- It is `hooks/guard-engagement.mjs` **(new)**, in `foundry-core`.
+- It is registered on `PreToolUse` and `PreSkillShellCommand` for both `Bash` and `PowerShell`, so
+  M05 is a hard dependency.
+- It **fails closed**. It denies unless every one of these holds:
+  - the record validates;
+  - now is inside the window and its allowed hours;
+  - the signed document's sha256 matches;
+  - the tool's category is in `allowedActivities`;
+  - **every** target extracted from the arguments is inside `inScope` and outside `exclude`. The
+    CIDR arithmetic is implemented with the standard library (M10);
+  - no target needed DNS resolution, because a hook never resolves names.
+- Tool names are kept **as data, at category level**: network scanning, web scanning, credential
+  attack, exploitation framework, wireless or packet injection, post-exploitation. They are modelled
+  on the `kali-tools-*` metapackage categories (C44, `low`).
+- It matches **command position only**. Research-02 recorded `guard-bash` denying a documentation
+  heredoc that merely named a blocked command. The engagement gate must not repeat that false
+  positive on research notes.
+- Wrappers are in scope: `wsl <tool>`, `docker run … <tool>` and `sh -c` are unwrapped by the
+  existing tokeniser.
+
+**It cannot be bypassed via `.foundry/overrides.json`.** A Rules of Engagement is the client's
+legal authorization, not a developer opt-out. So:
+
+- `overrideStatus` and `activeOverride` are never consulted;
+- `enforcement: "warn"` does not soften the gate;
+- the only way out is to write or renew the engagement record.
+
+Whether a project may set `engagementGate: "off"` at all is open question **Q1**. The
+recommendation is: allowed only with a recorded reason, and reported by `doctor` at every session
+start.
+
+**Evidence trail.** Every allowed run appends an action-ledger row carrying its `engagementId`, so
+a test report can cite the command, time and target for each finding.
+
+**Known limits,** stated in the hook's own header:
+
+- it is a seatbelt, not a legal control;
+- a renamed binary or a script wrapper evades a command-word match;
+- `WebFetch` toward a target is covered only while an engagement is active (open question Q9).
+
+### 4.7 `pack.v2`, the kernel pack loader and the check runner (M11, M12)
+
+**Why `pack.v2`.** `pack.v1` cannot express what the new domains need:
+
+- tax data that validators consume: field sets, numbering rules, rounding (research-03 G2);
+- editions, normative force, owners, mappings or runnable checks for standards (research-04
+  G1–G8).
+
+Published formats are never edited, so `pack.v1` stays valid and loadable, and `pack.v2` is a new
+format. Whether `pack.v1`, a documented format rather than a JSON Schema file, legally falls under
+"never edit a published contract" is recorded as open question Q2. The maintainer has already
+decided that `pack.v2` is needed, which settles it in practice.
+
+`pack.v2` merges both research inputs:
+
+| Need | From | `pack.v2` shape |
+|---|---|---|
+| Pack kind | both | `kind`: `jurisdiction`, `tax` or `standard` |
+| Layering | research-03 §6 | `parent` chain (for example `it` → `eu`) and `subdivisions[]` (US states) |
+| Edition and revision tracking | research-04 G3, FM-1 | `edition` per pack and per control; `watch`: `{stage, nextEdition, checkedOn}` |
+| Normative force | research-04 G4, FM-3 | `normative`: `requirement`, `control` or `guidance`. Guidance never yields "non-compliant". |
+| Owner routing | research-04 G5 | `owner` (department) per control |
+| Crosswalks | research-04 G6, FM-2 | `mapsTo[]`, each with `source` and `sourceDate`. A mapping without both is `[UNVERIFIED]`. |
+| Runnable checks | research-04 G7 | `checks[]`: `{kind: glob \| regex \| json-path \| script, …}`. Each is run by the kernel check runner and yields evidence, never a verdict. |
+| Evidence scope | research-04 G8 | `repoObservable`: `full`, `partial` or `none` |
+| Validator data | research-03 §6 | a `data` block, for example `invoice.requiredFields[]`, `invoice.mandatoryMentions[]`, `invoice.numbering`, `einvoicing.{segments, format[] with validity windows, channel, issuedWhen, rejectionModel}`, `reporting`, `records` (retention as a **pointer**, never a year count), `revenueFramework[]`, `identifiers` |
+| Dated change | research-03 §6 | `changes[]`: dated upcoming changes such as ViDA stages, the FatturaPA schema windows and the UK roadmap, each with its source |
+| Rates | research-03 §6 | `rateTableSource`: a pointer to the authority or a user-maintained table with `effectiveFrom` and `effectiveTo`. **No rate value is ever shipped.** |
+| Adoption facts | research-04 G2, FM-8 | new profile namespaces `adopts.*` (for example `adopts.iso27001`, `adopts.soc2`, `adopts.pci-dss`) and `site.*`. A voluntary standard never loads with `always: true`. |
+| New themes | research-04 G1 | `tax`, `accounting`, `employment`, `marketing`, `quality`, `continuity`, `integrity`, `environment`, `health-safety`, `service`, `project` |
+
+**Control IDs** follow `std-<standard>-<edition>-<clause>-<short>`, for example
+`std-iso27001-2022-a8-25-sdlc`. Existing `gbl-*`, `eu-*` and `it-*` IDs are never renamed. They are
+linked through `mapsTo`.
+
+**The loader moves into the kernel.** `foundry-core/lib` gains pack discovery for every enabled
+plugin's `packs/` directory, `parent` resolution and the check runner. That lets
+`foundry-accounting`, `foundry-standards` and `foundry-legal` all ship packs without a cross-plugin
+dependency. The `compliance-engine` agent keeps reading packs through that loader.
+
+**The check runner** executes `checks[]` and standalone `scripts/*.mjs` checks, enforces the exit
+codes 0/1/2, and writes `check-result.v1`.
+
+**Not possible under zero dependencies:** schema validation of FatturaPA XSD, UBL/CII or Peppol
+Schematron.
+
+- Node has no XML parser. There is no `node:xml` (research-03 L-01, checked on Node 26.13.1).
+- Formal conformance belongs to the official validator, the SdI, a Peppol access point or a Tier 1
+  connector.
+- Foundry checks the **invoice-intent** CSV or JSON before rendering. Checking the rendered XML is
+  in [§9](#9-not-now).
+
+### 4.8 Shared standard-library parsers (M10)
+
+Four of the five research briefs need the same parsers. Each is written once in
+`foundry-core/lib/parse/` **(new)**:
+
+| Parser | Notes |
+|---|---|
+| RFC 4180 CSV | quoted fields, CRLF |
+| INI / `.inf` | UTF-16LE with BOM and UTF-8, because the encoding of `secedit` output is `[UNVERIFIED]` |
+| `properties` | — |
+| restricted YAML subset | indentation maps and lists only. Anchors and flow maps return `could-not-measure`. |
+| XML / plist tokenizer | not a validator. Binary `bplist00` returns `could-not-measure`. |
+| OpenStep `project.pbxproj` tokenizer | — |
+| sshd config semantics | `Include` globs in lexical order, first value wins, `Match` scoping (research-02 C15, `high`) |
+| IPv4/IPv6 CIDR arithmetic | — |
+| business calendar | a user-supplied holiday file, because the standard library has none |
+
+Every parser is fixture-tested on CRLF and BOM input, on all three operating systems.
+
+### 4.9 Scale profiles: solo, SME and enterprise (M16)
+
+The five existing **context** profiles stay unchanged: `angular-spring-enterprise`, `oss-library`,
+`pa-italia`, `startup-mvp` and `full`. Their names are public surface. M16 adds an orthogonal
+**scale** axis:
+
+```bash
+foundry.mjs profile startup-mvp --scale solo        # (new flag)
+```
+
+It is stored as `config.json` `scale` **(new key)**. Derived from research-03 §8 and extended to the
+technical domains:
+
+| Dimension | `solo` | `sme` | `enterprise` |
+|---|---|---|---|
+| Domain checks | warn | gate on accounting, invoice and security checks; warn on marketing | gate everywhere |
+| Tier 2 actions | per-action confirmation | confirmation **and** a mandatory ledger row | two-person rule: preparer ≠ approver, the Revlon manual-journal deficiency (research-03 C-14, `high`) |
+| Packs loaded | home country plus the markets sold into | the same, plus subdivision packs as nexus facts become known | every pack for every legal entity, multi-framework |
+| Accounting | local-GAAP pointer | local GAAP, plus IFRS if the group requires it | IFRS or US GAAP with a performance-obligation register |
+| HR checks | off unless hiring | job ads, onboarding, offboarding | plus the AI Act Annex III(4) screening flag and pay-transparency reporting |
+| Vendor register | optional | required, with the renewal sweep | required, with DORA register fields when `org.financial-entity` |
+| Security | engagement gate, host checks warn | plus detection linting | plus period-locked evidence and an audit-trail export |
+| Merged roles | sales and support may share one owner | separate owners | separate owners with segregation of duties |
+
+### 4.10 Connector tiers (M17)
+
+| Tier | When | Mechanism |
+|---|---|---|
+| 0 | always | repository files plus the §2.3 checks |
+| 1 | an MCP server is present and healthy (M07 `doctor`) | live reads. A check fed by a connector records which connector it used and when it read. |
+| 2 | any connector tool whose name matches the outward or irreversible class in `foundry-core/data/outward-tools.json` **(new; data, not code)**: create, update, delete, send, post, publish, pay, refund, transfer | a `PreToolUse` gate on `mcp__.*` returns `ask`, plus an action-ledger row. Under `scale: enterprise` it additionally needs an approver distinct from the preparer. |
+
+Two things are verified by a spike in M17:
+
+- whether a `PreToolUse` matcher accepts a regex over `mcp__` names;
+- what `ask` does in headless `claude -p` mode. `defer` is print-mode-only and ignored when it is
+  not alone in a batch (`AUTHORING.md` §1.5). The fallback is `deny`, with a reason that says how
+  to confirm.
+
+Stripe's own MCP server already marks refunds and money movement "Human confirmation", separate
+from the client's approval setting (research-03 C-28, `medium`). Vendors without such a server-side
+confirmation still need the client-side gate.
+
+### 4.11 Contracts this roadmap adds
+
+None of them edits an existing one.
+
+| Contract | Milestone | Usage evidence required before 1.0 (E9) |
+|---|---|---|
+| `check-result.v1` | M11 | produced by a real run of the check runner on an external project |
+| `pack.v2` (format) | M12 | at least one `tax` pack, one `standard` pack and one `jurisdiction` pack loaded by a real assessment |
+| `strike.v1` | M13 | records from a real wave, reviewed for theatre (M14) |
+| `signal.v1` | M15 | signals dispositioned by an orchestrator wave on a real project |
+| `change-impact.v1` | M15 | one real pricing or market change carried through to closure |
+| `engagement.v1` | M34 | one real authorized engagement, with the ledger rows |
+
+The 5 + 3 open verdicts from 2026-10-29 (`v2` candidates `adr`, `estimate`, `requirement`, `risk`
+and `tracker-item`, plus non-breaking additions to `finding`, `review` and `plan`) are decided in M63.
+
+---
+
+## 5. Phases and milestones
+
+### 5.0 Released
+
+#### 0.2.0: Earn confidence in the code (released 2026-09-03, tagged retroactively 2026-11-29)
+
+The kernel is the part every user runs. Its weakest file was the one they run *first*.
+
+- [x] `scripts/install.mjs` reaches **≥ 85%** line and **≥ 75%** branch coverage. It was at
+      60.92% / 51.02%, and it is the first code a new user executes.
       **Met: 100.00% / 75.34%.**
-- [x] Kernel overall reaches **≥ 90%** line and **≥ 80%** branch coverage — currently
+- [x] The kernel overall reaches **≥ 90%** line and **≥ 80%** branch coverage. It was at
       87.67% / 70.19%. **Met: 96.75% / 83.04%.**
-- [x] No hook file sits below **50%** branch coverage. Today `validate-contract.mjs` (28.57%),
+- [x] No hook file sits below **50%** branch coverage. Four did: `validate-contract.mjs` (28.57%),
       `session-start.mjs` (25.00%), `subagent-firewall.mjs` (25.00%) and `stop-verify.mjs`
-      (16.67%) do — a gate whose failure branch is untested is a gate nobody has proven blocks.
+      (16.67%). A gate whose failure branch is untested is a gate nobody has proven blocks.
       **Met: the lowest is 50.00%** (`precompact-persist.mjs`, `session-start.mjs`), and four
       hooks are at 100%.
-- [x] `session-start.mjs` has non-zero function coverage (currently **0.00%**).
+- [x] `session-start.mjs` has non-zero function coverage. It was at **0.00%**.
       **Met: 100.00%.**
 - [x] Coverage is enforced in CI, so it cannot silently regress. **Met:** the test job runs
-      `--test-coverage-lines=96 --test-coverage-branches=82 --test-coverage-functions=94`,
-      verified to exit non-zero when a threshold is not reached.
+      `--test-coverage-lines=96 --test-coverage-branches=82 --test-coverage-functions=94`, which
+      was verified to exit non-zero when a threshold is not reached.
 
 Two things found along the way that the criteria above did not ask for, and should have:
 
 - `plugins/foundry-growth/hooks/guard-claims.mjs` shipped in 0.1.0 with **no test at all**,
-  because the test command named one plugin and it lives in another. The glob is now
-  `plugins/*/test/*.test.mjs` (AUTHORING.md §1.7) and the hook has 163 tests. A coverage
+  because the test command named one plugin and the hook lives in another. The glob is now
+  `plugins/*/test/*.test.mjs` (`AUTHORING.md` §1.7), and the hook has 163 tests. A coverage
   percentage says nothing about a file the measurement never loaded.
-- A coverage figure was being read off the author's own machine: the `foundry tokens` tests
-  inherited `process.env`, so the subprocess read the real `~/.claude/settings.json` and one
-  arm counted as covered because that laptop had plugins enabled. It now runs under an
-  isolated `HOME`. A number that changes with whose machine produced it is not a measurement.
+- A coverage figure was being read off the author's own machine. The `foundry tokens` tests
+  inherited `process.env`, so the subprocess read the real `~/.claude/settings.json`, and one arm
+  counted as covered because that laptop had plugins enabled. The tests now run under an isolated
+  `HOME`. A number that changes with whose machine produced it is not a measurement.
 
-### 0.3.0 — Survive contact with a real project
+#### 0.2.1: Lockstep versioning, `handoff.v2`, `foundry-business` (released 2026-11-29)
 
-Nothing here can be faked by writing more code. It requires installing Foundry somewhere that
-was not built to accommodate it.
+This was the first lockstep release: every manifest and the marketplace carry `0.2.1` under one tag.
+It shipped:
 
-- [ ] Installed and used on **at least three** projects that are not this repository, across at
-      least two different stacks.
-- [ ] Every contract that a real run produced has been re-read against its schema: fields that
-      went unused, and fields that were missing and had to be worked around, are both recorded.
+- **Security.** `guard-bash` is now registered on `PreSkillShellCommand`/`Bash`, so commands that
+  skills inject while they load are gated on Claude Code 2.1.332 or later. Under `enforcement:
+  warn` it emits an explicit `deny`, because the docs say `ask` is treated as deny on that event.
+  `validate-assets.mjs` now accepts all 34 hook events of 2.1.332. **Still open:** injected
+  commands that run through `PowerShell` (M05).
+- **Added: `foundry-business`.** This is the thirteenth plugin. It ships machinery, not roles:
+  - three agents: `fleet-architect`, `decision-steward` and `evidence-grader`;
+  - four skills;
+  - the `action-ledger.mjs` hook;
+  - `fleet-lint.mjs` and `review-due.mjs`, both with three exit codes.
+- **Added: `handoff.v2`.** It was built from 128 real handoffs. It adds:
+  - `to` and `cc`;
+  - the states `awaiting-reply` (74 of 128) and `in-progress`;
+  - `artifacts[].schema` is no longer required.
+
+  `handoff.v1` is unchanged and still valid.
+- **Added: `contracts.test.mjs`.** It holds a conforming instance and several non-conforming ones
+  for each of the twelve contracts. Five contracts had never had a test instance before.
+- **Changed.**
+  - The playbooks, the orchestrator, `context-broker`, the `handoff` and `contracts` skills and
+    `AUTHORING.md` §4 now name `handoff.v2`.
+  - `tracker-item.v1` is documented everywhere it was missing.
+  - The CI platform validator pin moved to Claude Code **2.1.332**.
+- **Fixed.**
+  - `foundry` canonicalises the project root it prints.
+  - `foundry doctor` no longer reports success for an empty measurement. It now prints
+    `(N checked)` and `0 checked — nothing was measured`.
+  - All verticals now declare `foundry-core` `^0.2.0`. They had declared `^0.1.0`, which the
+    `0.2.0` kernel does not satisfy.
+
+### 5.1 Phase overview
+
+| Phase | Ends in | Milestones | What it buys |
+|---|---|---|---|
+| **1. Foundation** | `0.3.0` | M01–M17 | A truthful surface; a cross-platform kernel with the prerequisites every department needs |
+| **2. Business departments** | `0.4.0` | M66, M18–M33 | Every department as incubating checks: accounting (IT, EU, UK, US), finance, sales, marketing, social, support, HR, procurement, legal, product, strategy, operations |
+| **3. Security and infrastructure** | `0.5.0` | M34–M43 | Red team behind `engagement.v1`; blue team, DFIR, Linux, Windows Server, VPS, backup and recovery |
+| **4. Stacks and mobile** | `0.6.0` | M44–M54 | Lifecycle data, then React/Next.js, Node, Go, .NET, JVM, Python, Android, iOS, React Native, Flutter, store release |
+| **5. Standards** | `0.7.0` | M55–M62 | Standards packs by adoption: secure development, information security, assurance schemes, quality, continuity, AI, ESG and integrity, and a re-read of the EU instruments |
+| **6. Stabilisation** | `1.0.0` | M63–M65, plus all of Track E | Contract `v2` decisions, the compatibility promise, stable promotions, the freeze |
+| **Track E. Real-world evidence** | gates `1.0.0` and every stable promotion | E1–E9 | Evidence the maintainer cannot produce alone |
+
+**Which ordering is forced, and which is chosen:**
+
+- **Technically forced.** Phase 1 comes before everything else. Every domain milestone depends on
+  M04 (matrix), M10 (parsers), M11 (check runner and status marker) and, where it ships packs, M12
+  (`pack.v2`).
+- **Chosen, not forced.**
+  - The order of Phases 2–5 is a **maintainer priority decision** ("business departments first,
+    then the technical domains"). Technically, Phases 3, 4 and 5 depend only on Phase 1. If
+    capacity ever allows, they can run in parallel with Phase 2 without breaking any dependency.
+  - Within a phase, milestones are independent unless "Depends on" says otherwise. A milestone may
+    ship before a lower-numbered sibling, which then takes a later patch number (see
+    [How to read](#how-to-read-this-roadmap)).
+
+### 5.2 Why external evidence is a parallel track
+
+In revision 1, `0.3.0` ("Survive contact with a real project") and `0.4.0` ("Close the loop with
+users") were **sequential gates**. Every later minor waited on events no amount of maintainer work
+can cause:
+
+- a stranger installing Foundry on a clean machine;
+- real issue traffic;
+- three outside projects.
+
+Keeping them sequential while adding fifty domain milestones would have done one of two things:
+
+- frozen every domain behind evidence that may take a long time to arrive; or
+- tempted a quiet weakening of the criteria to let the domains through.
+
+Both are worse than the alternative chosen here:
+
+1. **The criteria are kept intact.** None is softened. Each moves to **Track E** (§5.9).
+2. **Track E gates the two things evidence protects.**
+   - `1.0.0`, because the freeze must rest on real use.
+   - Each plugin's **promotion to stable**, so no incubating plugin enters the freeze on desk
+     research alone.
+3. **Track E does not gate the domain minors.** Each phase's minor certifies only what the
+   maintainer can verify: checks, fixtures, the matrix and documentation.
+
+The test for whether a criterion belongs in a phase or in Track E is simple: **can the maintainer
+close it alone, by running something?** If yes, it is a phase criterion. If it needs another
+person, a real project or the passage of time, it is Track E.
+
+### 5.3 Phase 1: Foundation (`0.2.2` → `0.3.0`)
+
+**Phase outcome.** By `0.3.0`, a user on Windows, Linux or macOS can install Foundry, repair or
+remove it, and trust that every gate holds on their shell. Every department plugin can be built on
+shared parsers, a check runner, `pack.v2`, signals, scale profiles and connector tiers. This is
+measured by the CI matrix moving from 1 operating system to 3, and the kernel prerequisite list
+moving from 0 of 9 to 9 of 9.
+
+#### M01 · Truthful surface · target `0.2.2`
+
+**Outcome.** By M01, a reader can trust every dated technical fact the tree states. This is
+measured by the known-stale statements listed below moving from **9 to 0**.
+
+**Scope:**
+
+1. The Node floor in `README.md:159` and `AUTHORING.md:28`. Node 20 has been EOL since 2026-04-30.
+   The floor becomes the line CI actually tests, which is 22 today. M04 widens the tested set.
+2. `plugins/foundry-dev/agents/supply-chain-guardian.md:108–118, 243`. Replace "KEV overrides
+   everything" with the BOD 26-04 factors: exposure, KEV, automatable and technical impact. State
+   that the BOD binds US federal civilian agencies only, and that its deadline table is
+   `[UNVERIFIED]` (it is published as an image).
+3. `supply-chain-guardian.md:49, 187`. Confirm the "SLSA v1.0 Build" target with
+   `evidence-verifier`. slsa.dev marks v1.1 retired and v1.2 current, but the status of v1.0 was not
+   read (research-01 G13, `[UNVERIFIED]`).
+4. Every `eu-aiact-*` control in `plugins/foundry-legal/packs/eu.json`:
+   - cite "Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744";
+   - rewrite `eu-aiact-literacy` to the amended Art. 4 ("take measures to support"; no guaranteed
+     level).
+5. `plugins/foundry-legal/packs/global-baseline.json`, WCAG controls: add the identity
+   **ISO/IEC 40500:2025 = W3C WCAG 2.2** (research-04 R-ISO-40500, `high`).
+6. `global-baseline.json`, ASVS controls: pin **OWASP ASVS 5.0.0** (2025-05-30, R-ASVS, `high`).
+   Today they carry no version.
+7. `plugins/foundry-quality/agents/sre-planner.md:251`: "Mitigate before diagnosing". Add the
+   branch RFC 3227 requires.
+   - When compromise is suspected, collect volatile evidence before any destructive mitigation
+     (reboot, reimage, wipe).
+   - Non-destructive containment (network isolation, revoking credentials) may still come first.
+   - Availability incidents with no suspected compromise keep "restore the user first".
+8. `plugins/foundry-dev/agents/spring-engineer.md:220`: `-Djdk.tracePinnedThreads=full` predates
+   JEP 491 (JDK 24). Verify whether the flag still exists, then annotate it per JDK version
+   (research-01 X3, `[UNVERIFIED]`).
+9. `site/src/content/docs/{en,it}/reference/compatibility.md`.
+   - The verification provenance contradicts `AUTHORING.md`: 2026-08-27 against the
+     documentation, versus 2026-08-28 against the binary.
+   - The "2.1.x or later" floor is stated although only 2.1.247, 2.1.250, 2.1.330 and 2.1.332 were
+     ever checked (audit F-12).
+
+**Also in scope:**
+
+- **Throughput baseline.** `flow-analyst` reads tag dates from M01 onward, so that the `0.3.0` gate
+  can state a first measured cycle-time distribution. Until then this roadmap carries no hours and
+  no dates.
+- **GitHub housekeeping, raised for the maintainer.** This roadmap makes no `gh` writes. They are
+  handed to `github-operator`.
+  - Issues #8, #9 and #10 are still open against 0.2.0 criteria that were met.
+  - The GitHub milestones are titled after revision 1's phases ("0.3.0 — Survive contact with a
+    real project", "1.0.0 — Declare stability"). They need retitling to Track E and to the new
+    phase names.
+
+**Exit criteria:**
+
+- [ ] `grep -nE 'Node\.js \*\*20|≥ 20' README.md AUTHORING.md` prints nothing.
+- [ ] `grep -n 'overrides everything' plugins/foundry-dev/agents/supply-chain-guardian.md`
+      prints nothing, and the file names BOD 26-04 with its scope.
+- [ ] `node -e 'const p=require("./plugins/foundry-legal/packs/eu.json");const a=p.controls.filter(c=>c.controlId.startsWith("eu-aiact"));process.exit(a.every(c=>c.instrument.includes("2026/1744"))?0:1)'`
+      exits 0.
+- [ ] `grep -c '40500:2025' plugins/foundry-legal/packs/global-baseline.json` ≥ 1, and
+      `grep -c 'ASVS 5.0.0' …/global-baseline.json` ≥ 1.
+- [ ] `grep -n 'RFC 3227' plugins/foundry-quality/agents/sre-planner.md` prints the new branch.
+- [ ] Items 3 and 8 each carry an `evidence-verifier` verdict, quoted in the commit body.
+      `refuted` means rewrite. `could not establish` means annotate as `[UNVERIFIED]`.
+- [ ] The compatibility pages match `AUTHORING.md`, and the floor names only the versions that were
+      checked.
+- [ ] The three local checks pass: `validate-assets`, `node --test 'plugins/*/test/*.test.mjs'
+      </dev/null` and `(cd site && npm run build)`.
+
+**Agents:** `evidence-verifier`, `supply-chain-guardian`, `compliance-engine` (read-only review of
+the pack diff), `sre-planner`, `spring-engineer`, `technical-writer`, `flow-analyst`, and
+`github-operator` (hand-off only).
+
+**Depends on:** nothing.
+
+#### M02 · Drift gates · target `0.2.3`
+
+**Outcome.** By M02, a count or version in the docs can no longer drift from the tree unnoticed.
+This is measured by hand-maintained counts that CI does not check moving from **all of them to 0**.
+
+**Scope:**
+
+- **The counts gate.** `scripts/validate-assets.mjs` **(extended)** compares every plugin, agent,
+  skill, hook, schema and version figure it finds in `README*.md`, `site/src/content/docs/**` and
+  `.claude-plugin/marketplace.json` against its own tally. Any mismatch fails the build. This closes
+  audit F-15 and the claim-evidence rule in `foundry-growth/…/claim-evidence-audit.md:125`.
+- **Page review dates.** Every site page gets `last_reviewed` frontmatter, and the validator fails
+  when it is missing.
+- **ADRs.** Create `docs/adr/`. README defines it as tier T3, yet it does not exist. The first ADRs:
+  - `0001` lockstep versioning and the phase-minor rule;
+  - `0002` the plugin map and the coherence rule;
+  - `0003` `pack.v2` versus extending `pack.v1`;
+  - `0004` the engagement gate is not overridable.
+- **CODEOWNERS.** `.github/CODEOWNERS` gains path-level entries for `plugins/foundry-core/hooks/`,
+  `schemas/` and `packs/`. With one maintainer they all name the same account, so this records
+  intent and does not reduce the bus factor (R1).
+
+**Exit criteria:**
+
+- [ ] A fixture test proves the counts gate fails when `README.md` says "twelve plugins" and the
+      tree holds 13.
+- [ ] `ls docs/adr/000{1,2,3,4}-*.md` lists four files, each in `adr.v1` shape.
+- [ ] `grep -L 'last_reviewed' -r site/src/content/docs --include='*.md' --include='*.mdx'` prints
+      nothing.
+- [ ] The three local checks pass.
+
+**Agents:** `docs-architect` (read-only design), `technical-writer`, `solution-architect` (ADRs),
+`github-operator` (CODEOWNERS proposal).
+
+**Depends on:** M01.
+
+#### M03 · Why Foundry · target `0.2.4`
+
+**Outcome.** By M03, an evaluator with 90 seconds can find out why Foundry exists, how it differs
+from `superpowers` alone and from ECC, and which front-page claims are measured. This is measured by
+unevidenced claims on the front page and in the quickstart moving from **2 to 0**: "Ten minutes"
+(`quickstart.mdx:3`) and "Foundry fixes it" (`README.md:63`).
+
+**Scope:**
+
+- A bilingual "Why Foundry" page, with a comparison table built only from facts dated 2026-11-29 in
+  the ECC report. ECC's hackathon claim stays out, because it is unverified.
+- README links the quickstart.
+- The quickstart is **timed** on a clean directory, on each of the three operating systems. Each
+  run is recorded with its date and the Claude Code version. If the median exceeds ten minutes, the
+  claim is rewritten to the measured figure.
+- "Foundry fixes it" becomes a claim about mechanism ("Foundry addresses it with a mechanism"), with
+  a link to the gate tests.
+
+**Exit criteria:**
+
+- [ ] `site/src/content/docs/{en,it}/start/why-foundry.md` exist and are linked from both indexes.
+- [ ] The quickstart page states its measured duration, with the date and the Claude Code version
+      of each run.
+- [ ] `grep -n 'fixes it' README.md README.it.md` prints nothing, or prints a sentence linked to
+      evidence.
+- [ ] `foundry-growth`'s `guard-claims` hook raises no unevidenced-claim warning on the two pages.
+
+**Agents:** `positioning-strategist`, `technical-writer`, `docs-architect`.
+
+**Depends on:** M02.
+
+#### M04 · OS × Node matrix · target `0.2.5`
+
+**Outcome.** By M04, every kernel and plugin test runs on Windows, Linux and macOS, on every
+supported Node LTS line. This is measured by CI operating systems moving from **1 to 3**, and Node
+lines from **1 to 3** (22, 24 and 26 as read on 2026-11-29).
+
+**Scope:**
+
+- Add `strategy.matrix` to `.github/workflows/validate.yml`.
+- Add `scripts/data/node-lts.json` **(new)**, with `source` (github.com/nodejs/release),
+  `retrieved` and `expires`. The policy change from line 27 onward is recorded in it.
+- Every action stays pinned by commit SHA, with its version in a trailing comment.
+- Fix whatever Windows and macOS break: paths, CRLF, exec-form spawning, `realpath` on macOS
+  (`/private/var`). Each fix gets a regression test.
+
+**Exit criteria:**
+
+- [ ] `gh run list --workflow validate.yml --branch main --limit 1 --json conclusion --jq '.[0].conclusion'`
+      returns `success` for a run that contains **9** test jobs (3 operating systems × 3 Node
+      lines).
+- [ ] `grep -rn 'runs-on' .github/workflows/validate.yml` shows the matrix expression, not a single
+      `ubuntu-latest` for the test job.
+- [ ] The documented floor in `README.md`, `AUTHORING.md` and `compatibility.md` equals the oldest
+      line in `node-lts.json`. The counts gate from M02 checks this.
+- [ ] Coverage thresholds hold on every leg.
+
+**Agents:** `pipeline-engineer`, `test-strategist`, `release-engineer`.
+
+**Depends on:** M01. This milestone is on the **critical path**: every domain check is promoted only
+on this matrix.
+
+#### M05 · PowerShell gate · target `0.2.6`
+
+**Outcome.** By M05, a destructive command typed or injected through `PowerShell` on Windows is
+gated exactly as it would be through `Bash`. This is measured by ungated shell routes moving from
+**2 (PowerShell on `PreToolUse` and on `PreSkillShellCommand`) to 0**, and ledger-blind outward
+routes from **2 (skill-injected commands and `mcp__*` tools) to 1**. M17 closes the second.
+
+**Scope:**
+
+- The `PowerShell` gate (§4.5).
+- The `skill-shell-command.test.mjs` twin rule.
+- The `PreSkillShellCommand` ledger recorder.
+- A spike that confirms the `PowerShell` tool name and payload on the pinned Claude Code version,
+  against the binary and not the documentation (`AUTHORING.md` header rule).
+
+**Exit criteria:**
+
+- [ ] A test spawns the gate on a PowerShell recursive forced delete, and on a download piped into
+      an expression evaluator. It asserts `deny` on both events, exit 0 and empty stderr.
+- [ ] The test fails if any `Bash` gate lacks its `PowerShell` twin.
+- [ ] The ledger test asserts one `skill-injection` row per injected command.
+- [ ] The Windows legs of M04 run these tests.
+
+**Agents:** `appsec-reviewer` (rule review), `test-strategist`, `agent-architect` (hook design
+review).
+
+**Depends on:** M04. It is on the **critical path** for M34.
+
+#### M06 · Install record · target `0.2.7`
+
+**Outcome.** By M06, a user can remove or repair a Foundry install without touching a file Foundry
+did not write. This is measured by `foundry uninstall --dry-run` listing exactly the files
+`install.mjs` recorded: today there is no record at all.
+
+**Scope:**
+
+- `scripts/install.mjs` and `bin/foundry.mjs`: the `uninstall` and `repair` subcommands
+  (`--dry-run` default, `--apply` to act).
+- `.foundry/install-state.json`, which joins the frozen layout (§2.1).
+- `test/cli.test.mjs`.
+- The site CLI reference.
+
+**Exit criteria:**
+
+- [ ] A test installs into a temporary directory, adds an unrelated file, runs `uninstall --apply`,
+      and asserts that the unrelated file survives and every recorded file is gone.
+- [ ] `repair` restores a deleted recorded file and reports a modified one as `drift` without
+      overwriting it.
+- [ ] `install.mjs` coverage stays ≥ 85% line and ≥ 75% branch.
+
+**Agents:** `release-engineer`, `test-strategist`.
+
+**Depends on:** M04.
+
+#### M07 · Doctor coexistence · target `0.2.8`
+
+**Outcome.** By M07, `foundry doctor` tells the user:
+
+- when another plugin's hooks or rules overlap Foundry's;
+- whether the Foundry MCP server answers;
+- whether any hook script changed since release.
+
+This is measured by `doctor` checks that can report `could-not-measure` moving from **1 (blackboard)
+to 4**.
+
+**Scope:** ideas 4 and 5 of §4.3: `hooks/integrity.json`, the validator staleness check, the
+`doctor` sections, and the `audit-agent-surface` consumption. The `publish-release` runbook gains
+the integrity regeneration step.
+
+**Exit criteria:**
+
+- [ ] Editing a single byte of any hook script makes `validate-assets` fail, with the file named.
+- [ ] `doctor`, run with the MCP server binary missing, prints `could-not-measure` and exits 2, not
+      0.
+- [ ] `doctor` lists overlapping hook events when a fixture plugin registers `PreToolUse`/`Bash`.
+
+**Agents:** `agent-architect`, `test-strategist`, `runbook-author`.
+
+**Depends on:** M04.
+
+#### M08 · Read-before-write gate · target `0.2.9`
+
+**Outcome.** By M08, an agent cannot overwrite an existing file it never read in the session without
+the gate saying so. This is measured by unread-overwrite events that are gated moving from **0% to
+100%** on the fixture suite.
+
+**Scope:** idea 2 of §4.3. It adds lint, formatter and coverage-threshold configs to the default
+`protectedPaths` in `lib/foundry.mjs:63`.
+
+**Exit criteria:**
+
+- [ ] A test proves the first `Write` to an unread existing file escalates. It also proves the
+      gate:
+  - is silent after a `Read`;
+  - is silent before `foundry init`;
+  - is silent under `enforcement: off`;
+  - is silent under an unexpired override;
+  - fires under an expired override.
+- [ ] Writing a new file is never gated.
+
+**Agents:** `agent-architect`, `test-strategist`.
+
+**Depends on:** M04.
+
+#### M09 · Correction candidates · target `0.2.10`
+
+**Outcome.** By M09, a correction the user gives during a session becomes a reviewable memory
+candidate instead of being lost. Nothing is ever written to memory automatically. This is measured
+by the corrections captured as candidates in the fixture transcripts moving from **0 to all**, with
+**0** facts written without `memory-curator`.
+
+**Scope:** idea 3 of §4.3, across `prompt-context.mjs`, `session-start.mjs`,
+`precompact-persist.mjs`, `agents/memory-curator.md` and `skills/memory/SKILL.md`.
+
+**Exit criteria:**
+
+- [ ] A test proves only the matched sentence is stored, under `.foundry/scratch/`. That directory
+      is gitignored.
+- [ ] `session-start` reports `N candidates pending`.
+- [ ] No code path calls `memory_write` without the curator.
+
+**Agents:** `memory-curator`, `prompt-engineer` (matching rules), `privacy-engineer` (read-only
+review of what is captured).
+
+**Depends on:** M04.
+
+#### M10 · Stdlib parsers · target `0.2.11`
+
+**Outcome.** By M10, a domain check can parse CSV, INI, properties, restricted YAML, plist and
+`pbxproj` tokens, sshd semantics, CIDRs and business calendars from one tested kernel library. This
+is measured by duplicate parser implementations across plugins staying at **0**, while shared
+parsers go from **0 to 9**.
+
+**Scope:** `plugins/foundry-core/lib/parse/*.mjs` (§4.8), fixtures under `test/fixtures/parse/`,
+and documentation in the reference pages.
+
+**Exit criteria:**
+
+- [ ] Each parser has fixtures for CRLF, BOM, empty input and malformed input. Malformed input
+      returns a `could-not-measure` value, never a throw that surfaces to a hook.
+- [ ] The sshd fixture includes the `50-cloud-init.conf` drop-in case, and asserts that
+      first-value-wins makes `PasswordAuthentication yes` effective (research-02 FM1).
+- [ ] Line and branch coverage of `lib/parse/` are ≥ 95% and ≥ 85%.
+- [ ] The full matrix is green.
+
+**Agents:** `test-strategist`, `protocol-engineer` (CIDR and URL extraction), `appsec-reviewer`
+(parser robustness against hostile input).
+
+**Depends on:** M04. It is on the **critical path**.
+
+#### M11 · Check runner · target `0.2.12`
+
+**Outcome.** By M11, any plugin can ship a check that exits 0, 1 or 2, emits `check-result.v1`, and
+counts toward real-task coverage. Every plugin also declares `incubating` or `stable`. This is
+measured by plugins carrying a status marker moving from **0 to 13**, and by `task-coverage.mjs`
+running in CI.
+
+**Scope:**
+
+- The `check-result.v1` schema plus its tests in `contracts.test.mjs`.
+- The runner, in `lib/checks.mjs`.
+- `scripts/task-coverage.mjs`.
+- The status-marker rules in `validate-assets.mjs` (§2.5).
+- A `tasks.json` catalogue for `foundry-business`, as the reference example, because it already
+  ships two exit-0/1/2 scripts.
+
+**Exit criteria:**
+
+- [ ] `validate-assets` fails on a plugin with no `metadata.foundry.status`, and on an incubating
+      plugin whose marketplace description lacks `[incubating]`.
+- [ ] `node scripts/task-coverage.mjs foundry-business` prints `covered/total` and exits 0.
+      Pointing the catalogue at a deleted script makes it exit 1.
+- [ ] The runner maps a check that exits 2 to `could-not-measure`, never to `pass`, and a test
+      asserts it.
+
+**Agents:** `solution-architect` (contract), `test-strategist`, `fleet-architect` (catalogue
+shape).
+
+**Depends on:** M10.
+
+#### M12 · `pack.v2` · target `0.2.13`
+
+**Outcome.** By M12, a pack can carry tax data, editions, normative force, owners, crosswalks and
+runnable checks. Any enabled plugin can ship one, and every `pack.v1` pack still loads unchanged.
+This is measured by `pack.v2` fields that a fixture pack exercises moving from **0 to all of the
+§4.7 table**, while existing packs that fail to load stay at **0**.
+
+**Scope:**
+
+- `PACK-FORMAT.md` §v2, or `PACK-FORMAT.v2.md`.
+- The kernel loader, with `parent` resolution, `subdivisions`, `adopts.*` and `site.*` facts.
+- The `validate-assets` pack checks. These now validate the `theme` enum and unknown keys,
+  which `validatePacks` does not do today (research-04 §6.1).
+- A fixture `tax` pack and a fixture `standard` pack.
+- `compliance-engine.md` reads through the loader.
+
+**Exit criteria:**
+
+- [ ] `node --test` loads all five existing packs through the new loader, with identical control
+      counts: global-baseline 40, eu 39, and the it, north-america and uk-apac-latam counts read
+      before the change.
+- [ ] A fixture `kind: tax` pack with `parent: eu` inherits `invoice.requiredFields[]`, and a test
+      asserts it.
+- [ ] A `normative: guidance` control can never yield `non-compliant`, and a test asserts it.
+- [ ] A `mapsTo` entry without `source` and `sourceDate` fails validation.
+- [ ] ADR `0003` records the decision and the open question Q2.
+
+**Agents:** `solution-architect`, `compliance-engine` (read-only review), `domain-modeler`,
+`test-strategist`.
+
+**Depends on:** M11. It is on the **critical path**.
+
+#### M13 · Lateral pilot · target `0.2.14`
+
+**Outcome.** By M13, Foundry knows whether "Scan wide, strike narrow" improves real agent work at an
+acceptable token cost. This is measured by an eval report covering arms C0, C1, C2 and C3 on 6
+pilot agents, with paired confidence intervals per stratum. Today there is no eval.
+
+**Scope:**
+
+- The runtime-assumption spike (§4.1, four items).
+- `references/lateral-strike.md`, 120 lines or fewer.
+- The `strike.v1` schema and its tests.
+- `scripts/sync-lateral-card.mjs` with `--check`.
+- The block in the 6 pilot agents only.
+- The frozen dataset, versioned and with a held-out split, built from real Foundry runs and this
+  repository's history.
+- `hooks/strike-check.mjs` at `lateralStrike: off`.
+
+**Exit criteria:**
+
+- [ ] The spike's four answers are recorded as `fact.v1` entries of type `constraint` through
+      `memory_write`.
+- [ ] `node scripts/sync-lateral-card.mjs --check` exits 0 on the pilot set, and exits 1 after a
+      one-character edit to a block.
+- [ ] The eval report states, per stratum:
+  - rigor non-inferiority;
+  - the quality deltas, with bootstrap confidence intervals;
+  - tokens, turns and wall-clock time;
+  - skip precision on clear tasks and skip recall on complex tasks.
+- [ ] Any LLM-as-judge used was calibrated against human labels first.
+- [ ] The decision rule's outcome is recorded as a `decision` fact, with the dataset version and
+      the run id.
+
+**Agents:** `llm-evaluator`, `prompt-engineer`, `agent-architect`, and the six pilot agents.
+
+**Depends on:** M11 (`strike.v1` follows the contract rules).
+
+#### M14 · Lateral rollout · target `0.2.15`
+
+**Outcome.** By M14, every agent carries the protocol the eval justified, and none can drift from
+it. This is measured by agents with a current block, or a justified exemption, moving from **6 to
+81**, and drift detected in CI moving from **no to yes**.
+
+**Scope:**
+
+- Run `sync-lateral-card.mjs` across all `plugins/*/agents/*.md`, in the form the M13 decision rule
+  allows (§4.1).
+- `AUTHORING.md` §9.
+- The `validate-assets` block checks.
+- `lateralStrike: warn`.
+- The rollback (removing the block) is exercised once before `warn` is enabled.
+- The mission sentence in `README.md` and on the site is aligned with what was measured.
+
+**Exit criteria:**
+
+- [ ] `node scripts/sync-lateral-card.mjs --check` runs in `validate.yml` and is green.
+- [ ] `validate-assets` fails on an agent without the block, unless `lateral-exempt.json` names it
+      with a non-empty reason.
+- [ ] A one-line `strike.v1` skip record appears in a real orchestrated wave, and a review of 20
+      records for theatre is attached to the release notes.
+- [ ] If the eval failed in a stratum, the README mission sentence says so (§4.1).
+
+**Agents:** `prompt-engineer`, `llm-evaluator`, `runbook-author` (a "changing the protocol"
+runbook).
+
+**Depends on:** M13.
+
+#### M15 · Signals and change-impact · target `0.2.16`
+
+**Outcome.** By M15, an agent that notices a consequence for another domain can hand it to that
+domain's owner, and a deliberate change can be traced to every department artefact it must touch.
+This is measured by cross-domain observations that are routed and dispositioned in the fixture wave
+moving from **0 to all**.
+
+**Scope:**
+
+- The `signal.v1` and `change-impact.v1` schemas and their tests.
+- The orchestrator's end-of-wave routing.
+- The playbook updates (`audit.yaml`, `feature-delivery.yaml`).
+- The `doctor` report of undispositioned signals.
+- `scripts/check-change-impact.mjs`, which returns 0, 1 or 2.
+
+**Exit criteria:**
+
+- [ ] A fixture wave emits 3 signals. The orchestrator dispositions all 3, and `doctor` reports 0
+      pending.
+- [ ] A fixture pricing manifest that lists `support/macros/refunds.md` without changing it makes
+      `check-change-impact` exit 1. A dated waiver makes it exit 0.
+- [ ] A 4th signal from one agent run is rejected.
+
+**Agents:** `foundry-orchestrator`, `solution-architect`, `integration-architect`.
+
+**Depends on:** M11 and M14. The routing reads `strike.v1` step 8.
+
+#### M16 · Scale profiles · target `0.2.17`
+
+**Outcome.** By M16, a solo founder, an SME and an enterprise get the right strictness from one
+flag. This is measured by the dimensions in §4.9 driven by the `scale` key moving from **0 to 8**.
+
+**Scope:**
+
+- The `profile --scale` flag and the `config.json` `scale` key.
+- The per-scale defaults table as data: `profiles/scales.json` **(new)**.
+- The `doctor` display.
+- The site profile pages, in both languages.
+
+**Exit criteria:**
+
+- [ ] Applying each of the 5 context profiles × 3 scales produces a valid `config.json`, and a test
+      covers all 15 combinations.
+- [ ] `scale: enterprise` makes a Tier 2 fixture action demand a distinct approver. `solo` does not.
+- [ ] The existing profile names are unchanged.
+
+**Agents:** `fleet-architect`, `requirements-analyst`, `technical-writer`.
+
+**Depends on:** M11.
+
+#### M17 · Connector tiers · target `0.2.18`
+
+**Outcome.** By M17, no outward action through an MCP connector happens without confirmation, and
+none happens without a ledger row. This is measured by outward connector actions that are gated and
+recorded moving from **0% to 100%** of the fixture tool names.
+
+**Scope:**
+
+- `data/outward-tools.json`.
+- The `PreToolUse` `mcp__.*` gate.
+- The action-ledger matcher extension.
+- The spike on regex matchers and on headless `ask` (§4.10).
+- The `doctor` Tier 1 health line, which reuses M07.
+
+**Exit criteria:**
+
+- [ ] A fixture `mcp__acme__send_invoice` call is gated with `ask`, or with `deny` in headless mode,
+      and produces one ledger row.
+- [ ] A fixture `mcp__acme__list_invoices` call is neither gated nor ledgered.
+- [ ] The spike's answers are recorded as `constraint` facts.
+
+**Agents:** `agent-architect`, `integration-architect`, `privacy-engineer` (read-only).
+
+**Depends on:** M05 and M16.
+
+#### Phase 1 gate → `0.3.0`
+
+- [ ] M01–M17 are all released as patches, each with its own `CHANGELOG.md` section.
+- [ ] The full CI matrix is green on `main` at the release commit.
+- [ ] `node scripts/validate-assets.mjs` exits 0, its tally matches every document (M02 gate), and
+      every plugin has a status marker.
+- [ ] Every vertical's `foundry-core` range reads `^0.3.0` (§2.4 command).
+- [ ] `flow-analyst` has published the first measured cycle-time distribution over the Phase 1
+      patches. Phase 2 estimates are stated as ranges derived from it, with a p80 value.
+- [ ] The risk register (§7) is re-scored with the `risk-review` skill, and its movement is stated.
+
+### 5.4 Phase 2: Business departments (`0.3.1` → `0.4.0`)
+
+**Phase outcome.** By `0.4.0`, a company running on Foundry can check its own accounting (in IT,
+the EU, the UK and the US), finance, sales, marketing, social, support, HR, procurement, contracts,
+product, strategy and operations artefacts. Every check exits 0, 1 or 2 and is wired to the other
+departments it affects. This is measured by department plugins with a task catalogue and coverage
+greater than 0 moving from **1 (`foundry-business`) to 13**. Promotion to stable is a Track E
+matter.
+
+**Shared rules for every Phase 2 milestone:**
+
+- **Order of work.** The plugin is scaffolded as `incubating` through the `author-new-plugin`
+  runbook, whose eight traps apply. Then come the task catalogue, the checks and the fixtures. The
+  agent comes last, and only if a catalogue task needs judgement that a check cannot give.
+- **Tiers.** Tier 0 checks ship first. Tier 1 and Tier 2 come only through M17.
+- **Glossary collisions get qualified names.** Research-03 §9 found three:
+  - "ledger" means the Foundry action ledger in 30 files, so accounting says **general ledger**;
+  - "pipeline" means CI/CD in 107 files, so sales says **sales pipeline**;
+  - "ticket" means a tracker issue in 53 files, so support says **support ticket**.
+- **Practitioner review.** Every milestone opens a Track E row (E1) for review by someone who
+  works in that department.
+
+#### M66 · Agent office visualizer · target `0.3.1` · scope **to be confirmed**
+
+M66 is scheduled first in Phase 2, immediately after the Phase 1 prerequisites, because it makes
+all later agent work visible while it happens. Its ID is M66 because it was added after M01–M65
+were assigned: IDs are stable, not ordered. It is **opt-in** and **outside every kernel gate**, and
+its scope is being researched. The phase gate does not wait on it.
+
+**Outcome (provisional).** By M66, a user who enables `foundry-office` can open a local page and
+watch agents work as they are invoked: who is active, in which plugin, on which tool, and whether
+their last action succeeded. This is measured by session events rendered within 2 s of the hook
+firing (a target, unmeasured), moving from **no visualizer to one**, with hook overhead small enough
+for `doctor` to measure and report it.
+
+**Inspiration and originality.** The maintainer cites github.com/alminisl/agent-office as
+inspiration. This roadmap has **not reviewed** that repository, its licence or its code, and
+nothing from it is used: no code, no sprites, no palettes, no layouts (`AUTHORING.md` §0.2). All
+art is **procedurally drawn** at runtime on a `<canvas>` from a seed derived from the agent name.
+No image assets are shipped.
+
+**Design sketch (to be confirmed by the opening spike):**
+
+| Part | Shape | Constraint |
+|---|---|---|
+| Plugin | `plugins/foundry-office/` (`incubating`, `defaultEnabled: false`) | not in `foundry-core`; no kernel gate depends on it |
+| Event capture | **record-only** hooks on `SubagentStart`, `SubagentStop`, `PreToolUse`, `PostToolUse` and `PostToolUseFailure`. Each appends one JSONL line to `.foundry/scratch/office/events.jsonl`, which is T0 and gitignored. | never returns a decision, always exits 0 with no stdout; a validator rule **(new)** fails if any `foundry-office` hook emits `permissionDecision` or `decision`; hard time budget per hook; fails open |
+| Privacy | each event carries `ts`, `session`, `agent_type`, `plugin`, `tool` and `outcome` only | no command arguments, file contents, prompts or paths; a redaction test proves it; rotation and size cap |
+| Server | `node bin/office.mjs` **(new)**: a `node:http` server bound to **127.0.0.1 only**. It tails the JSONL and pushes events over **Server-Sent Events**. | zero dependencies; refuses any bind address other than loopback; random or configured port; no outbound network; restrictive CSP on the page; prints the URL rather than launching a browser, which is cross-platform |
+| Page | one static HTML file plus inline JS: a canvas office in which **each enabled plugin is a room**. Agents appear at desks as they start, and animate per tool class (read, write, shell, web, MCP). A failure shows a distinct state. | accessible text log beside the canvas (WCAG 2.2: the canvas is not the only channel); honours reduced motion |
+| Cross-platform | path handling through `node:path`; file tailing by polling `fs.stat` size where `fs.watch` is unreliable | runs on the M04 matrix |
+
+**Opening task.** A design spike covering:
+
+- which hook payload fields actually carry `agent_type` and `plugin` on the pinned Claude Code
+  version;
+- the hook overhead;
+- the SSE behaviour on Windows;
+- the accessibility of a canvas-first page.
+
+The spike's results confirm or cut the scope above.
+
+**Exit criteria (provisional):**
+
+- [ ] The spike's findings are recorded as `constraint` facts, and the scope above is confirmed or
+      revised in this file.
+- [ ] A test proves the server refuses a non-loopback bind, and that the page loads with no
+      external request.
+- [ ] A test proves no `foundry-office` hook ever emits a decision, and that events contain only
+      the allowed fields.
+- [ ] The full matrix is green. `doctor` reports the hook overhead.
+- [ ] A bilingual docs page states that the visualizer proves nothing about the work (§10).
+
+**Agents:** `ux-architect`, `accessibility-engineer`, `frontend-performance-engineer` (canvas
+budget), `privacy-engineer` (read-only, on the event fields), `appsec-reviewer` (local server),
+`agent-architect` (hook design).
+
+**Depends on:** M04, M07 (overhead reporting in `doctor`) and the Phase 1 gate. It is not a
+dependency of anything.
+
+#### M18 · Accounting core · target `0.3.2`
+
+**Outcome.** By M18, a small company can check its bookkeeping exports before close, with no
+jurisdiction assumed. This is measured by the catalogue tasks covered moving from **0** to the
+bookkeeping subset of research-03 §3.1c.
+
+**Scope:**
+
+- Scaffold `plugins/foundry-accounting/` (`incubating`).
+- Checks on CSV or JSON exports. Every tolerance comes from config:
+  - the journal balances: debits equal credits per entry;
+  - the trial balance ties out;
+  - every account code exists in the chart-of-accounts file;
+  - each manual journal entry has an approver distinct from its preparer (Revlon deficiency
+    (iii)(c), C-14, `high`);
+  - period lock: no entry is dated inside a closed period;
+  - every balance-sheet account has a dated reconciliation.
+- The `invoice-intent` file schema: the jurisdiction-free columns only.
+- `references/tasks.json`.
+- A bilingual docs page.
+
+**Not in scope:** identifier checksums (Partita IVA, IBAN mod-97). Research-03 says the algorithm
+sources were never opened, so "do not implement them from memory". They are added only after M19
+or M20 has read the official source.
+
+**Exit criteria:**
+
+- [ ] Each check has fixtures for exit 0, 1 and 2, and is green on the full matrix.
+- [ ] `node scripts/task-coverage.mjs foundry-accounting` > 0, and every uncovered task has a
+      reason.
+- [ ] `grep -rnE '\b(0\.[0-9]+|[0-9]+%)\b' plugins/foundry-accounting/scripts` finds no rate
+      literal. Any hit must sit in a test fixture, or be marked as a tolerance read from config.
+
+**Agents:** `domain-modeler`, `requirements-analyst`, `test-strategist`, `cost-engineer` (consumer
+review).
+
+**Depends on:** M11 and M12. It is on the **critical path** of Phase 2.
+
+#### M19 · Accounting EU · target `0.3.3`
+
+**Outcome.** By M19, an EU business can check that its invoice intents carry the EU content set and
+the conditional mentions, and see the dated EU changes coming. This is measured by Art. 226 details
+checked moving from **0** to the full list read at S1.
+
+**Scope.** The `packs/eu-tax.json` `pack.v2` pack (`kind: tax`) carries:
+
+- `invoice.requiredFields[]` from Directive 2006/112/EC Art. 226, consolidated text of 14.04.2025
+  (C-01, `high`);
+- the numbering rule of Art. 226(2): sequential, unique per series;
+- the mandatory mentions ("Reverse charge", "Self-billing", "Cash accounting" and exemption
+  references), with their conditions;
+- `changes[]` for ViDA, Directive (EU) 2025/516. That covers the structured e-invoice by default
+  conforming to EN 16931, digital reporting replacing recapitulative statements, and the staged
+  application with a derogation for pre-2024 domestic real-time systems (C-02 and C-03, `high`).
+  The exact dates are **not restated**: each stage links to the Official Journal text;
+- `rateTableSource`, which points at the national authority. **No rate is shipped.**
+
+Also in scope: B2G pointers to Directive 2014/55/EU Art. 7 (C-08) and the Late Payment Directive
+2011/7/EU Art. 3 (C-20). Neither carries a rate or a period, because those are national.
+
+**Exit criteria:**
+
+- [ ] The pack validates as `pack.v2`, and every control and data entry has `sources[]` with
+      `checkedOn`.
+- [ ] The fixture invoice intents cover a missing field, a numbering gap, a duplicate (issuer,
+      number, date), and a missing "Reverse charge" when the customer is liable. Each one exits 1.
+- [ ] An intent row whose rate column is empty, with no rate table configured, exits **2**, not 0.
+
+**Agents:** `domain-researcher` (re-read at S1), `evidence-verifier`, `compliance-engine`
+(read-only).
+
+**Depends on:** M18.
+
+#### M20 · Accounting Italy · target `0.3.4`
+
+**Outcome.** By M20, an Italian business can pre-check its invoice intents against the national
+layer, and never mistakes "generated" for "issued". This is measured by Italian-specific failure
+modes covered moving from **0 to 2**: research-03 F5 ("issued on generation") and F6 ("one schema
+version hardcoded").
+
+**Scope.** The `packs/it-tax.json` pack (`parent: eu`) carries:
+
+- FatturaPA versions as data with validity windows: spec 1.4 / schema 1.2.3 from 2025-04-01, and
+  spec 1.5 / schema 1.2.4 from 2027-01-11 (C-04, `medium`);
+- `issuedWhen: "on transmission to SdI"` (C-05, `medium`, partly verified);
+- `rejectionModel`: a *notifica di scarto* means the invoice is considered not issued (C-06,
+  `low`, `[UNVERIFIED]`). The check reports `review` until the SdI specification is read;
+- *conservazione a norma*, linked to the existing `it-digital-preservation` control (C-07, `low`).
+
+Not in scope: XML schema validation (§4.7).
+
+**Exit criteria:**
+
+- [ ] A fixture intent dated inside a window resolves to the right schema version. A date outside
+      every window exits 2.
+- [ ] A fixture status model that marks an invoice issued before SdI acceptance exits 1.
+- [ ] The research gaps are listed in the pack's `verificationRequired` sentence: the Codice civile
+      accounting articles (Normattiva was unreadable), OIC 34 effective date `[UNVERIFIED]`, and
+      K-05 (how ViDA combines with the SdI derogation).
+- [ ] A Track E row requests review by a *commercialista*.
+
+**Agents:** `domain-researcher`, `evidence-verifier`, `compliance-engine`.
+
+**Depends on:** M19 (`parent: eu`). It is on the **critical path**.
+
+#### M21 · Accounting UK · target `0.3.5`
+
+**Outcome.** By M21, a UK VAT-registered business can check that its records chain is made of
+digital links, and that its plan tracks the announced e-invoicing roadmap. This is measured by MTD
+record-chain breaks detected in the fixtures moving from **0 to all**.
+
+**Scope.** The `packs/uk-tax.json` pack holds:
+
+- the MTD digital-records and digital-links rules: "cut and paste" is not a digital link (VAT Notice
+  700/22 §3.2.1, C-09, `high`). The notice was last updated 2022-04-01, so the pack sets an
+  `expires`;
+- in `changes[]`, the 2026-10-28 roadmap for mandatory VAT e-invoicing through Peppol (C-10,
+  `medium`, policy and not yet law). Technical requirements are still to be published.
+
+The check takes a declared tool chain (`records-chain.json`) and flags any manual step.
+
+**Exit criteria:**
+
+- [ ] A fixture chain with a spreadsheet total retyped into filing software exits 1. A fully linked
+      chain exits 0.
+- [ ] The roadmap entry carries `confidence: medium` and a `watch` date.
+
+**Agents:** `domain-researcher`, `evidence-verifier`.
+
+**Depends on:** M18. UK tax is not a child of the EU pack.
+
+#### M22 · Accounting US · target `0.3.6`
+
+**Outcome.** By M22, a US seller can see the federal skeleton (no federal VAT; sales and use tax is
+state-administered) and declare state nexus facts in a template that state packs will later fill.
+This is measured by the federal skeleton plus subdivision template shipping. **0 state packs ship**:
+not one state was researched.
+
+**Scope:**
+
+- **Opens with a research task.** `domain-researcher` writes a brief on economic nexus and on how
+  to source state thresholds. Today's evidence is `low`: only *Wayfair* (C-11) and the IRS
+  recordkeeping page (C-12) were read.
+- Then `packs/us-tax.json` (`taxSystem: sales-and-use`) with:
+  - the `subdivisions[]` template;
+  - the principle of economic nexus after *South Dakota v. Wayfair* (2018-06-21, C-11, `high`);
+  - IRS record retention as a pointer (C-12, `high`).
+- ASC 606 is listed as "not yet researched".
+
+**Exit criteria:**
+
+- [ ] The research brief exists and records the sources it read at each tier.
+- [ ] The template rejects a state entry with no `source` and `checkedOn`.
+- [ ] The docs state plainly that no state is covered.
+
+**Agents:** `domain-researcher`, `evidence-verifier`.
+
+**Depends on:** M18.
+
+#### M23 · Finance and controlling · target `0.3.7`
+
+**Outcome.** By M23, a controller can reconcile the general ledger against the budget, and see
+accruals and cut-off issues, without leaving `foundry-economics`. This is measured by the two gaps
+in research-03 §3.2 moving from **2 to 0**: the missing accrual logic, and the missing
+ledger-to-budget reconciliation.
+
+**Scope:** `foundry-economics` gains:
+
+- `scripts/reconcile-ledger-budget.mjs`;
+- an accrual and cut-off check;
+- a cash-flow statement template;
+- late-payment exposure as a pointer to national rates. Directive 2011/7/EU Art. 3 entitles a
+  creditor to interest "without the necessity of a reminder" (C-20).
+
+COSO and treasury practice are listed as "not yet researched".
+
+**Exit criteria:**
+
+- [ ] A fixture with an invoice in the wrong period exits 1.
+- [ ] A reconciliation whose ledger total is missing exits 2.
+- [ ] `budget-tracking/SKILL.md` "does not cover" no longer claims accruals as out of scope for the
+      plugin, only for that skill.
+
+**Agents:** `cost-engineer`, `business-case-analyst`, `finops-analyst`.
+
+**Depends on:** M18, which supplies the journal format.
+
+#### M24 · Sales and CRM · target `0.3.8`
+
+**Outcome.** By M24, a sales lead can lint a sales-pipeline export and hand a won deal to accounting
+and support with nothing lost. This is measured by the pipeline checks in research-03 §3.5c moving
+from **0 to 5**.
+
+**Scope.** Scaffold `plugins/foundry-sales/` (`incubating`). It holds these checks:
+
+- stage within the allowed set;
+- an open deal has an owner and a close date that is not in the past;
+- the amount is numeric and carries a currency code;
+- a won deal has a contract reference;
+- a stage-ageing report.
+
+Also in scope:
+
+- the quote → `invoice-intent` handoff (M18);
+- a `change-impact` hook-up for price-book changes;
+- a Tier 1 connector note for HubSpot. Its MCP page contradicts itself about read and write scope
+  (K-02, `low`), so it is treated as read-only until a sandbox test settles the question.
+
+**Exit criteria:**
+
+- [ ] Fixtures for each check exit 0, 1 or 2.
+- [ ] A won-deal fixture produces a valid `invoice-intent` row.
+- [ ] K-02 is resolved or recorded as an open `constraint` fact.
+
+**Agents:** `requirements-analyst`, `integration-architect`, `test-strategist`.
+
+**Depends on:** M18 and M17.
+
+#### M25 · Marketing · target `0.3.9`
+
+**Outcome.** By M25, a marketing team can lint its campaign links and built pages, and prove a
+consent basis for every mailing segment it sends to in the EU. This is measured by the research-03
+§3.3c checks moving from **0 to 5**.
+
+**Scope.** Scaffold `plugins/foundry-marketing/` (`incubating`). It holds these checks:
+
+- every campaign link carries `utm_source`, `utm_medium` and `utm_campaign`;
+- tag values are case-normalised, with a warning when two values differ only by case. GA4 treats
+  them as different (C-22, `low`, undated page);
+- `utm_medium` comes from a configured list;
+- no PII appears in tag values;
+- the consent basis per segment when the profile has `markets.eu`.
+
+Also in scope:
+
+- the SEO lint on built HTML (title, meta description, canonical, robots, sitemap). The overlap with
+  `foundry-growth/…/site-discoverability.md` is resolved first: one owner, one implementation;
+- EU pack controls for ePrivacy Art. 13 (prior consent; the soft opt-in with an objection right at
+  every message; C-24, `high`) and UCPD Annex I point 11 (advertorials; C-23, `high`), carried
+  through M30's migration of the legal packs. Influencer rules (AGCOM) and attribution standards
+  are listed as "not yet researched".
+
+**Exit criteria:**
+
+- [ ] Each check has exit 0, 1 and 2 fixtures.
+- [ ] `grep -rn 'utm_' plugins/foundry-growth plugins/foundry-marketing` shows one implementation.
+- [ ] A segment with `markets.eu` and no consent basis exits 1.
+
+**Agents:** `positioning-strategist` (overlap), `privacy-engineer` (read-only), `audience-builder`.
+
+**Depends on:** M11 and M15.
+
+#### M26 · Social media · target `0.3.10`
+
+**Outcome.** By M26, a social media manager can lint the content calendar, and nothing is ever
+published without confirmation. This is measured by the calendar checks in research-03 §3.4c moving
+from **0 to 5**, with publishing routed through Tier 2 only.
+
+**Scope:**
+
+- **Opens with a research task** on platform rules and on disclosure of paid partnerships. Both are
+  "not yet researched". Platform rules are read at runtime: `launch-strategist` already holds that
+  rule.
+- `foundry-marketing` gains checks on `content-calendar.csv`:
+  - every row has date, channel, owner, status and an asset link;
+  - no past-dated row is still `scheduled`;
+  - no two posts collide on the same channel and slot;
+  - a sponsored row carries a disclosure flag;
+  - per-channel character limits come from config.
+
+**Exit criteria:**
+
+- [ ] The fixtures cover all five checks.
+- [ ] A fixture publish call is gated by M17, and produces a ledger row.
+- [ ] The research brief exists.
+
+**Agents:** `domain-researcher`, `audience-builder`, `launch-strategist`.
+
+**Depends on:** M25 and M17.
+
+#### M27 · Customer support · target `0.3.11`
+
+**Outcome.** By M27, a support lead can compute support-ticket SLA breaches against the real
+business calendar. A help article that states a price or a policy must cite the policy file and
+version it came from. This is measured by support statements that cite a source moving from
+**unmeasured to 100%** of fixture macros, and by SLA computation moving from **none to calendar-aware**.
+
+**Scope.** Scaffold `plugins/foundry-support/` (`incubating`):
+
+- the SLA calculator, which uses the M10 business calendar;
+- the policy-statement provenance check. *Moffatt v Air Canada* reportedly held a company liable
+  for its chatbot's misstatement (F3, `[UNVERIFIED]`, decision located but not read);
+- CSAT computed from raw responses, never typed;
+- ISO 10002:2018 as a pointer (C-27, `low`; full text not read);
+- the CRD Art. 9 withdrawal right as a legal-pack pointer (C-25);
+- refunds only through Tier 2. Stripe badges refund creation "Human confirmation" (C-28).
+
+**Exit criteria:**
+
+- [ ] A macro stating a refund period without a `policy: <file>@<version>` reference exits 1.
+- [ ] A policy change makes the referencing macros fail `check-change-impact`.
+- [ ] An SLA fixture across a public holiday computes the breach correctly. A missing calendar
+      exits 2.
+
+**Agents:** `ux-architect` (microcopy), `requirements-analyst`, `test-strategist`.
+
+**Depends on:** M10, M15 and M17.
+
+#### M28 · People and HR · target `0.3.12`
+
+**Outcome.** By M28, an HR team can check job ads, onboarding and offboarding, and any AI-assisted
+screening is flagged to the compliance engine before use. This is measured by the research-03 §3.7c
+checks moving from **0 to 3**.
+
+**Scope.** Scaffold `plugins/foundry-people/` (`incubating`). It holds:
+
+- a check that a job ad carries pay information when `markets.eu`. Pay Transparency Directive
+  2023/970 Art. 5 (C-18, `high`); national transposition status is "not yet researched";
+- an onboarding and offboarding checklist check: access is revoked no later than the leave date;
+- a check that flags any screening script or prompt that ranks candidates as
+  `product.ai-decisions-about-people`. AI Act Annex III(4)(a)–(b), high-risk (C-17, `high`). The
+  US failure record is *Mobley v Workday*, `[UNVERIFIED]`.
+
+Payroll is out of scope (§9). `it-worker-monitoring` stays in the IT legal pack.
+
+**Exit criteria:**
+
+- [ ] Each check has fixtures for exit 0, 1 and 2.
+- [ ] A ranking prompt fixture produces a `signal.v1` addressed to `foundry-legal`, never a ruling.
+
+**Agents:** `ai-governance-analyst` (read-only), `privacy-engineer` (read-only),
+`requirements-analyst`.
+
+**Depends on:** M15.
+
+#### M29 · Procurement and vendors · target `0.3.13`
+
+**Outcome.** By M29, a buyer can see every vendor's owner, data category, DPA, renewal date and
+notice period. No renewal passes unseen. This is measured by vendor rows checked moving from
+**0** to the whole `vendors.csv`, with a renewal sweep in place.
+
+**Scope.** Scaffold `plugins/foundry-procurement/` (`incubating`). It holds:
+
+- the `vendors.csv` check;
+- a renewal and notice sweep, the same shape as `foundry-business/scripts/review-due.mjs`;
+- a cross-check that every sub-processor named in the privacy documents has a DPA row;
+- DORA Art. 28(3) register fields when `org.financial-entity` (C-19, `high`). These apply to
+  financial entities only (decay check "scope creep").
+
+ISO 20400 is linked as guidance (C-27, `low`).
+
+**Exit criteria:**
+
+- [ ] A sub-processor without a DPA row exits 1.
+- [ ] A renewal inside its notice window is reported.
+- [ ] A missing `vendors.csv` exits 2.
+
+**Agents:** `cost-engineer` (`tco-model` consumer), `licence-analyst` (read-only),
+`privacy-engineer`.
+
+**Depends on:** M11.
+
+#### M30 · Legal and contracts · target `0.3.14`
+
+**Outcome.** By M30, counsel can see every contract's term, renewal, notice and governing law. The
+legal packs move to `pack.v2`, and the EU pack gains the business instruments it lacks. This is
+measured by binding EU business instruments missing from `eu.json` (research-03 G4) moving from
+**8 to 0**.
+
+**Scope:**
+
+- `foundry-legal` gains a contract-register and obligation-register check, with a renewal sweep.
+- The packs are migrated to `pack.v2`. No IDs are renamed.
+- New EU controls, each with `unverifiedCitation` where applicable:
+  - VAT Art. 226 and ViDA (a pointer to M19);
+  - Directive 2014/55;
+  - Late Payment 2011/7;
+  - CRD 2011/83;
+  - UCPD 2005/29;
+  - ePrivacy Art. 13;
+  - Pay Transparency 2023/970;
+  - Data Act Art. 13.
+- An SEC 8-K Item 1.05 control in `north-america.json`. It is C10, `low`: read only through a
+  search summary, and verified against `sec.gov/rules/final/2023/33-11216.pdf` before it ships.
+
+**Exit criteria:**
+
+- [ ] `node -e` asserts the new `controlId`s exist in `eu.json`.
+- [ ] Every pack loads through the M12 loader with unchanged IDs.
+- [ ] A contract past its notice date without a decision exits 1.
+
+**Agents:** `compliance-engine`, `evidence-verifier`, `domain-researcher`.
+
+**Depends on:** M12.
+
+#### M31 · Product management · target `0.3.15`
+
+**Outcome.** By M31, a product change names the departments that must act on it, and the
+requirements trace to that list. This is measured by product requirements with a "touches" list
+moving from **0** to every `requirement.v1` emitted by `write-requirements`.
+
+**Scope:** `foundry-pmo`. `write-requirements` and `roadmap` emit a `change-impact.v1` manifest for
+any requirement that touches pricing, data, markets or policy, and `groom-backlog` rejects an item
+that touches pricing without one.
+
+**Exit criteria:**
+
+- [ ] A fixture pricing requirement without a manifest is rejected by the skill's own gate.
+- [ ] The manifest validates.
+
+**Agents:** `requirements-analyst`, `backlog-manager`, `roadmap-planner`.
+
+**Depends on:** M15.
+
+#### M32 · Strategy and OKRs · target `0.3.16`
+
+**Outcome.** By M32, leadership can lint OKRs and a board pack, and every key result has a number, a
+baseline, a target, a date, an owner and a measurement source. This is measured by the research-03
+§3.12c checks moving from **0 to 5**.
+
+**Scope.** `foundry-business` gains `scripts/okr-lint.mjs`, which checks:
+
+- KR fields;
+- the measurement command, following the `decision-steward` pattern;
+- activity verbs used with no number;
+- objective and KR counts against a configured range;
+- grades computed rather than typed.
+
+The OKR guidance is Google re:Work, published 2016 (C-30, `medium`). It is S5 and dated, so the
+catalogue sets `expires`. Board-reporting standards and Codice civile Art. 2086 are listed as "not
+yet researched".
+
+**Exit criteria:**
+
+- [ ] "Assess customer satisfaction" with no number exits 1.
+- [ ] A KR without a source exits 1.
+- [ ] A missing OKR file exits 2.
+
+**Agents:** `decision-steward`, `evidence-grader`, `business-case-analyst`.
+
+**Depends on:** M11.
+
+#### M33 · Business operations · target `0.3.17`
+
+**Outcome.** By M33, Foundry has evidence-backed scope for business operations, and either ships a
+process/SOP register check in `foundry-business` or records why not. This is measured by the
+research status of research-03 §3.10 moving from **"not yet researched"** to a brief with at least
+5 of 7 sweep angles.
+
+**Scope:**
+
+- `domain-researcher` brief: ISO 9001 and 22301 at organisation level, SOP practice, process
+  ownership.
+- `fleet-architect` then decides the home, with the default `foundry-business`. The process
+  register reuses `review-due.mjs`.
+- A Foundry runbook (T2) **is** an SOP. The overlap with `.foundry/runbooks/` is resolved here, so
+  that a fifth memory tier is never invented (`AUTHORING.md` §3).
+
+**Exit criteria:**
+
+- [ ] The brief exists.
+- [ ] An ADR records the decision.
+- [ ] Either a register check with fixtures ships, or a §9 entry records the reason.
+
+**Agents:** `domain-researcher`, `fleet-architect`, `runbook-author`.
+
+**Depends on:** M11.
+
+#### Phase 2 gate → `0.4.0`
+
+- [ ] M18–M33 are released.
+- [ ] Every new plugin is marked `incubating`, has a `tasks.json`, and `task-coverage.mjs` reports
+      > 0 for each.
+- [ ] An end-to-end fixture **pricing change** passes `check-change-impact` only when the
+      accounting price list, the sales price book, the marketing pages, the legal terms and the
+      support macros have all changed, or carry dated waivers (§6, row 1).
+- [ ] No check in any Phase 2 plugin ships a rate, threshold or deadline literal. A validator rule
+      **(new)** enforces this.
+- [ ] Every vertical's `foundry-core` range reads `^0.4.0`.
+- [ ] Each Phase 2 plugin has an open Track E practitioner-review row.
+
+### 5.5 Phase 3: Security and infrastructure (`0.4.1` → `0.5.0`)
+
+**Phase outcome.** By `0.5.0`, an authorized tester can run a full red-team engagement from a Claude
+Code session, and **nothing offensive runs outside the signed scope**. A defender can harden and
+audit Linux, Windows Server and VPS hosts from saved exports, triage host vulnerabilities, lint
+detections, preserve evidence and prove that backups restore. This is measured by:
+
+- offensive command categories gated fail-closed moving from **0 to 6**;
+- research-02 checks A1–A9 shipped moving from **0 to 9**.
+
+**Shared rules:**
+
+- Offensive content stays at **process and category level**, and it always assumes a signed
+  `engagement.v1`.
+- No check reaches a remote host. Checks read the exports the user saved.
+
+#### M34 · Engagement gate · target `0.4.1`
+
+**Outcome.** By M34, no command in an offensive category runs outside a valid, signed, in-window,
+in-scope engagement record. This is measured by offensive categories that are gated fail-closed,
+with no override path, moving from **0 to 6**.
+
+**Scope:** §4.6 in full:
+
+- the `engagement.v1` schema and its tests;
+- `hooks/guard-engagement.mjs` on `Bash` and `PowerShell`, for both events;
+- the category data file;
+- CIDR and URL target extraction from M10;
+- ledger rows carrying `engagementId`;
+- a `doctor` line that shows any active engagement and its expiry;
+- ADR `0004`.
+
+**Exit criteria:**
+
+- [ ] The tests prove `deny` in each of these cases:
+  - no record;
+  - an expired window;
+  - outside the allowed hours;
+  - a sha256 mismatch;
+  - a category not allowed;
+  - a target in `exclude`;
+  - a hostname not listed literally;
+  - an unextractable target;
+  - the same command wrapped in `sh -c`, `wsl` or `docker run`.
+- [ ] A test proves that an unexpired `.foundry/overrides.json` entry naming the gate changes
+      nothing, and that `enforcement: warn` changes nothing.
+- [ ] A test proves that a documentation heredoc naming a tool is **not** denied (command position
+      only).
+- [ ] An allowed run writes one ledger row with the `engagementId`.
+- [ ] The Windows leg runs the PowerShell cases.
+
+**Agents:** `security-architect` (threat model of the gate itself), `appsec-reviewer` (adversarial
+bypass attempts), `test-strategist`, `licence-analyst` (read-only, on category data sourcing).
+Legal sufficiency of a Rules of Engagement is for a lawyer (Q1).
+
+**Depends on:** M05 and M10. It is on the **critical path** of Phase 3.
+
+#### M35 · Red-team process · target `0.4.2`
+
+**Outcome.** By M35, a security lead can draft a complete Rules of Engagement, scope an engagement
+and report findings with a citable command trail. This is measured by the NIST SP 800-115 Appendix B
+ROE fields that the authoring skill produces and validates moving from **0 to all** (C04, `high`).
+
+**Scope.** Scaffold `plugins/foundry-security/` (`incubating`). It holds:
+
+- an ROE-authoring skill that emits `engagement.v1`. Its fields cover scope, hours, halting
+  criteria, the exclude list, third-party notices and data handling;
+- a reporting skill that joins findings (`finding.v1`, with a `failureScenario`) to ledger rows;
+- an engagement close-out: test-data destruction (C04) and record archival.
+
+The four phases of NIST SP 800-115 are planning, discovery, attack and reporting (C02, `high`).
+PTES was unreachable (C45, dropped). OSSTMM was not examined.
+
+**Exit criteria:**
+
+- [ ] A fixture engagement drafted by the skill validates and unlocks M34 for its scope only.
+- [ ] A report fixture cites a command, a time and a target for each finding.
+
+**Agents:** `security-architect`, `requirements-analyst`, and a new incubating red-team agent.
+
+**Depends on:** M34.
+
+#### M36 · Red-team depth · target `0.4.3`
+
+**Outcome.** By M36, an authorized team can run web/API, network, identity/AD, cloud-tenant and
+post-exploitation phases from a session, each gated by category and scope. This is measured by the
+engagement phases with a guided skill and a gated category set moving from **0 to 5**.
+
+**Scope:**
+
+- Skills per phase, at method level, referencing OWASP WSTG v4.2 (the stable release; C30, `low`,
+  undated page) and MASTG IDs for mobile pointers (C31, `low`, contradiction X6). Tools are
+  referenced as categories (`kali-tools-*`, C44, `low`).
+- A cloud-tenant phase that requires the provider's penetration-testing policy as a
+  `thirdPartyNotices` entry. Those policies were "not examined", so the phase opens with a research
+  task.
+- `WebFetch` gating while an engagement is active (Q9).
+- Windows hosts: the skills state whether a tool category needs WSL. The gate sees `wsl` wrappers
+  (M34).
+
+**Not in scope:** physical penetration testing (§9).
+
+**Exit criteria:**
+
+- [ ] Every phase skill refuses to proceed without an active engagement, and a test proves it.
+- [ ] The category data file is linted for command-position matching.
+- [ ] The cloud-provider policy brief exists.
+
+**Agents:** `security-architect`, `appsec-reviewer`, `identity-engineer`, `cloud-architect`.
+
+**Depends on:** M35.
+
+#### M37 · Vulnerability triage · target `0.4.4`
+
+**Outcome.** By M37, a team can triage host, OS-package and edge-device vulnerabilities offline,
+with KEV membership, EPSS probability **and** percentile, CVSS nomenclature and the BOD 26-04
+factors. This is measured by the vulnerability classes triaged moving from **1 (dependencies only)
+to 3**.
+
+**Scope:**
+
+- Check A7: a join of user-downloaded KEV JSON and EPSS CSV snapshots, each dated with an `expires`.
+- EPSS gives a probability of exploitation in the next 30 days. A percentile is not a probability,
+  so the two are labelled separately (C13, `low`, undated page).
+- CVSS v4.0 scores carry their suffix: CVSS-B, BT, BE or BTE (C14, `low`).
+- The BOD 26-04 factor fields are exposure, KEV, automatable and technical impact. **Table 1 is not
+  hardcoded**: it is published as an image (C12).
+- SSVC outcomes appear as fields (C40, `low`).
+- `supply-chain-guardian` delegates host-level triage here, and keeps component triage.
+
+**Exit criteria:**
+
+- [ ] A fixture with a stale snapshot exits 2.
+- [ ] A finding with no CVSS suffix is reported as CVSS-B, never as a risk rating.
+- [ ] `finding.v1.severity` is never derived from CVSS alone, and a test asserts it.
+
+**Agents:** `supply-chain-guardian`, `security-architect`, `test-strategist`.
+
+**Depends on:** M10.
+
+#### M38 · Detection engineering · target `0.4.5`
+
+**Outcome.** By M38, a detection engineer can lint Sigma rules and their ATT&CK tags against a
+pinned snapshot. This is measured by detection rules linted moving from **0** to the whole
+`rules/**/*.yml` tree of a fixture repository.
+
+**Scope:**
+
+- **Before anything is pinned:** licence reads by `licence-analyst` of SigmaHQ DRL 1.1 (C29, `low`)
+  and of ATT&CK / attack-stix-data (C26, `low`).
+- Check A8 enforces the Sigma spec v2.1.0 mandatory keys (`title`, `logsource`, `detection`,
+  `condition`) and the status and level enums (C28, `high`).
+- ATT&CK tags are checked against a pinned STIX snapshot. The current release is v20.1 (2026-10-13;
+  C25, `high`), with an expiry, since ATT&CK releases about every six months (inferred).
+- D3FEND countermeasure mapping is a pointer (C27, `low`). Detection-quality metrics practice is
+  `[UNVERIFIED]`, and needs a practitioner (Track E).
+
+**Exit criteria:**
+
+- [ ] A rule missing `logsource` exits 1.
+- [ ] A tag for a technique absent from the snapshot exits 1.
+- [ ] No snapshot exits 2.
+- [ ] Both licence verdicts are recorded before any rule text is copied.
+
+**Agents:** `licence-analyst`, `security-architect`, `observability-engineer`.
+
+**Depends on:** M10.
+
+#### M39 · Incident response and DFIR · target `0.4.6`
+
+**Outcome.** By M39, a responder preserves evidence before acting destructively and runs every
+regulatory clock separately. Each clock has its own trigger, recipient and unit. This is measured by
+the clocks computed moving from **0 to 3 regimes** (NIS2, GDPR, SEC), and by destructive-before-volatile
+steps detected in runbooks moving from **0** to all fixture cases.
+
+**Scope:**
+
+- Check A9, an evidence-preservation preflight on IR runbooks. It follows RFC 3227's order of
+  volatility and "don't shutdown until you've completed evidence collection" (C39, `high`).
+- Check A6, an incident clock calculator:
+  - NIS2 Art. 23(4): 24 h, 72 h and one month after the notification (C06, `high`);
+  - GDPR Art. 33: 72 h where feasible (C09, `high`);
+  - SEC: 4 business days from the materiality determination, using the M10 business calendar (C10,
+    `low`).
+- It is a calculator, never a ruling. National NIS2 variations are "not examined".
+- `sre-planner`'s branch from M01 is cross-linked.
+- The NIST SP 800-61 Rev. 3 phase structure was not read, and is a research task.
+
+**Exit criteria:**
+
+- [ ] A fixture runbook that reimages before collecting memory exits 1.
+- [ ] The calculator emits three separate deadlines with their units for a GDPR-and-NIS2 case.
+- [ ] Removing the holiday calendar makes the SEC computation exit 2.
+
+**Agents:** `security-architect`, `sre-planner`, `privacy-engineer` (read-only), `compliance-engine`.
+
+**Depends on:** M10 and M01.
+
+#### M40 · Linux host hardening · target `0.4.7`
+
+**Outcome.** By M40, a sysadmin can audit an Ubuntu or Debian host from saved files, and the audit
+reports the **effective** configuration, not the intended one. This is measured by research-02
+failure modes FM1–FM4 detected on fixtures moving from **0 to 4**.
+
+**Scope.** Scaffold `plugins/foundry-infra/` (`incubating`). It holds:
+
+- **A1, the sshd effective config.** It applies first-value-wins with drop-ins, and prefers a saved
+  `sshd -T` output when present (C15, `high`; C16, `low`).
+- **A2, firewall reality.**
+  - A published Docker port not bound to `127.0.0.1` on a ufw host is a finding: Docker routes
+    "before the firewall rules can be applied" (C37, `low`).
+  - A lock-out preflight runs before any default-deny (C38, `low`).
+- **A3, patch and reboot posture.** It covers unattended-upgrades and a pending reboot (C17,
+  `low`). The semantics of `/var/run/reboot-required` are `[UNVERIFIED]`.
+
+CIS Level 1 and 2 definitions were not read. USG requires Ubuntu Pro (C18, `low`), and the
+checks never require it.
+
+**Exit criteria:**
+
+- [ ] The `50-cloud-init.conf` fixture reports `PasswordAuthentication yes` as effective.
+- [ ] A compose file publishing `0.0.0.0:5432` on a ufw host exits 1.
+- [ ] Missing exports exit 2.
+
+**Agents:** `container-engineer`, `security-architect`, and a new incubating infra agent.
+
+**Depends on:** M10.
+
+#### M41 · Windows Server and AD · target `0.4.8`
+
+**Outcome.** By M41, a Windows administrator can diff a server's exported policy against a
+project-owned baseline, and catch deprecated LAPS. This is measured by Windows hardening checks from
+exports moving from **0 to 3**.
+
+**Scope.** `foundry-infra`:
+
+- **A4.** The `secedit /export` `.inf` and `auditpol /backup` CSV (C22 and C23, `high`) are parsed
+  by M10 and diffed against a project-owned policy file.
+- **No CIS text is vendored** (C19), and the Microsoft SCT licence is not examined.
+- Legacy LAPS is deprecated on Windows 11 23H2+, and its emulation mode stores clear text (C21,
+  `high`). Windows LAPS backs up to Entra ID **or** AD, not both.
+- AD recovery is planned for: one real case had every replica wiped at once, and recovery depended
+  on an accidentally offline domain controller (C35, `low`). The link to M43 is direct.
+- DSC v3 is a pointer only (C24, `low`).
+
+**Exit criteria:**
+
+- [ ] A UTF-16LE-with-BOM `.inf` fixture parses.
+- [ ] A setting that deviates without a documented exception exits 1, and with one exits 0.
+- [ ] A legacy LAPS indicator exits 1.
+
+**Agents:** `identity-engineer`, `security-architect`.
+
+**Depends on:** M40.
+
+#### M42 · VPS first boot · target `0.4.9`
+
+**Outcome.** By M42, a developer renting a single VPS gets a first-boot hardening path that does not
+lock them out. This is measured by the single-host provisioning paths moving from **0 to 1**. The
+existing `provision-environment` skill covers Terraform/OpenTofu environments only.
+
+**Scope:**
+
+- A `cloud-init` user-data template, linted by A1, A2 and A3 before use.
+- The ordering rule: allow the real sshd port first, then default-deny (FM3).
+- A cross-link to `foundry-ops:provision-environment` for anything multi-host.
+
+**Exit criteria:**
+
+- [ ] The template passes A1–A3.
+- [ ] A reordered variant (deny before allow) exits 1.
+
+**Agents:** `iac-engineer`, `cloud-architect`.
+
+**Depends on:** M40.
+
+#### M43 · Backup and recovery evidence · target `0.4.10`
+
+**Outcome.** By M43, "the backup succeeded" is no longer accepted as proof of recoverability. The
+real gaps get checks:
+
+- offline or immutable copies;
+- AD recovery;
+- proof that backup alerts arrive.
+
+This is measured by research-02 FM5–FM7 detected moving from **0 to 3**. Restore-drill evidence
+hints already exist in the packs and in `nfr-catalogue`, which is why this is not a new drill asset.
+
+**Scope:** check A5, extended. It fails when:
+
+- the newest restore test is older than a configured age (an age that is policy, with no S1
+  number);
+- only "job succeeded" evidence exists;
+- no copy is recorded as offline or immutable (#StopRansomware guidance, C32, `medium`);
+- the alert channel has never been proven to deliver. In GitLab 2017, cron mail was rejected by
+  DMARC (C34, `high`).
+
+It links to NIS2 Art. 21(2)(c) and DORA Art. 12 controls.
+
+**Exit criteria:**
+
+- [ ] A fixture with only "succeeded" logs exits 1.
+- [ ] One with a restore test, an offline copy and a delivered-alert proof exits 0.
+- [ ] A missing record exits 2.
+
+**Agents:** `sre-planner`, `database-architect`, `security-architect`.
+
+**Depends on:** M41, for the AD recovery fields.
+
+#### Phase 3 gate → `0.5.0`
+
+- [ ] M34–M43 are released.
+- [ ] `foundry-security` and `foundry-infra` are marked `incubating`, with `tasks.json` coverage
+      > 0.
+- [ ] An **adversarial bypass review** of `guard-engagement.mjs` by `appsec-reviewer` finds no
+      open bypass. Each attempt and its result are listed in the release notes.
+- [ ] Every offensive-category command in the data file is matched in fixtures on all three
+      operating systems.
+- [ ] Every vertical's `foundry-core` range reads `^0.5.0`.
+
+### 5.6 Phase 4: Stacks and mobile (`0.5.1` → `0.6.0`)
+
+**Phase outcome.** By `0.6.0`, a team on any of the eleven named stacks gets the following from
+Foundry:
+
+- version-aware checks that read the project's own version before judging a configuration;
+- runtime and platform clocks taken from dated data;
+- for mobile, release semantics that do not pretend a store rollback exists.
+
+This is measured by stacks with at least one shipped check, a pipeline template and lifecycle data
+moving from **3 (Java/Spring, Angular, Python partly) to 11**, and by the 68 candidate checks in
+research-01 shipped moving from **0 to ≥ 50**. Heuristic rows count only as `review`.
+
+**Shared rules:**
+
+- Every threshold comes from `stack-versions.json`, or from its successor data file, with
+  `retrieved` and `expires`.
+- "Declared in this file" is never reported as "effective" (research-01 quality bar 2).
+
+#### M44 · Stack lifecycle data · target `0.5.1`
+
+**Outcome.** By M44, any check can ask "is this runtime still supported, and until when?", and get
+a dated answer or `could-not-measure`. This is measured by entries in the lifecycle data moving
+from **9 to ≥ 20**, and `verifiedOn` moving from `null` to a CI-recorded date.
+
+**Scope:**
+
+- `plugins/foundry-dev/references/stack-versions.json` gains entries for React, Next.js, React
+  Native, Flutter/Dart, Go, .NET, Python, Kotlin, Gradle, Android (AGP, targetSdk) and iOS (Xcode,
+  deployment target).
+- A scheduled CI job refreshes the upstream data and records `verifiedOn`.
+- `scripts/eol-check.mjs` compares a project's declared runtime against the table. The dated facts
+  seeded from research-01:
+  - Node 20 EOL 2026-04-30 (B4, `high`);
+  - .NET 8 and 9 end of support 2026-11-10 (B7, `high`);
+  - CPython 3.10 EOL 2026-10-01 (B8, `high`);
+  - Go supports the latest two majors (B6, `high`);
+  - Angular v20 LTS ended 2026-11-28 (research-01 §6).
+
+**Exit criteria:**
+
+- [ ] `node -p "require('./plugins/foundry-dev/references/stack-versions.json').verifiedOn"` is
+      a date.
+- [ ] A `requires-python = ">=3.10"` fixture reports EOL.
+- [ ] A missing upstream snapshot exits 2.
+
+**Agents:** `tech-scout`, `release-engineer`, `pipeline-engineer`.
+
+**Depends on:** M11.
+
+#### M45 · React and Next.js · target `0.5.2`
+
+**Outcome.** By M45, a Next.js team catches the documented authorization and secret-leak failure
+modes before merge. This is measured by research-01 CW checks shipped moving from **0 to ≥ 15** of
+22.
+
+**Scope:**
+
+- `foundry-dev` gains the CW1–CW11 and CW19–CW22 checks. They cover:
+  - authorization placed only in Proxy or middleware;
+  - Server Actions as public endpoints (heuristic, review only);
+  - `NEXT_PUBLIC_` secrets;
+  - `remotePatterns`;
+  - the self-hosted Server Action key.
+
+  Each is verified against research-01 W1–W13 before shipping.
+- A React/Next agent (incubating inside `foundry-dev`).
+- `foundry-ops` gains a pipeline template.
+- `frontend-performance-engineer` and `perf-budget` are widened beyond Angular, or their scope is
+  stated.
+
+**Exit criteria:**
+
+- [ ] Each CW check has fixtures for exit 0, 1 and 2. Heuristic rows never exit 0 as `pass`.
+- [ ] The pipeline template is valid under `actionlint`, or the `validate.yml` equivalent.
+
+**Agents:** `appsec-reviewer`, `frontend-performance-engineer`, `pipeline-engineer`, `angular-engineer`
+(cross-review).
+
+**Depends on:** M44.
+
+#### M46 · Node and TypeScript · target `0.5.3`
+
+**Outcome.** By M46, a Node/TS backend team has checks and a pipeline for lockfile discipline,
+provenance and strictness. This is measured by research-01 C1–C7 moving from **0 to 7**.
+
+**Scope:**
+
+- `npm ci`, `--ignore-scripts` and pinned lockfiles (B15, `medium`).
+- npm provenance prerequisites (B16, `medium`).
+- `tsconfig` `strict`, with `extends` resolution (B17).
+- A pipeline template and a Dockerfile review.
+
+**Exit criteria:**
+
+- [ ] The fixtures cover C1–C7.
+- [ ] An `extends` chain naming a package without `node_modules` exits 2.
+
+**Agents:** `supply-chain-guardian`, `pipeline-engineer`, `container-engineer`.
+
+**Depends on:** M44.
+
+#### M47 · Go · target `0.5.4`
+
+**Outcome.** By M47, a Go team's `go.mod` `go` and `toolchain` lines and its vulnerability scanning
+are checked. This is measured by C8 and C9 moving from **0 to 2**, plus a pipeline template and a
+Dockerfile, both of which are missing today.
+
+**Scope:**
+
+- The `go` line is a mandatory minimum since 1.21 (B19, `high`).
+- govulncheck is reachability-based (B20, `high`).
+- Effective Go and Code Review Comments are listed as "not fetched" (B21).
+
+**Exit criteria:**
+
+- [ ] The fixtures cover C8 and C9.
+- [ ] `govulncheck` output with no data exits 2.
+
+**Agents:** `supply-chain-guardian`, `pipeline-engineer`.
+
+**Depends on:** M44.
+
+#### M48 · .NET and C# · target `0.5.5`
+
+**Outcome.** By M48, a .NET team cannot mistake NuGet's silence for "no vulnerabilities". This is
+measured by C12–C15 moving from **0 to 4**.
+
+**Scope:**
+
+- `NuGetAuditMode` defaults: `all` for net10.0+ and `direct` below. NU1905 means "no data" (B22,
+  `high`).
+- `<Nullable>enable</Nullable>` (B24, `high`).
+- `global.json` `rollForward` is "not fetched" (B25).
+- A pipeline template and a Dockerfile.
+
+**Exit criteria:**
+
+- [ ] An NU1905 fixture exits 2, never 0.
+- [ ] A `direct` mode below net10.0 is reported as transitive-blind.
+
+**Agents:** `supply-chain-guardian`, `pipeline-engineer`.
+
+**Depends on:** M44.
+
+#### M49 · JVM beyond Spring · target `0.5.6`
+
+**Outcome.** By M49, Kotlin, Quarkus, Micronaut and Jakarta EE projects get version-aware guidance
+and build checks. This is measured by JVM frameworks covered moving from **1 (Spring) to 5**.
+
+**Scope:**
+
+- **Opens with a research task**, because B14 is "not researched".
+- Then C10, C11 and C20 (`maven.compiler.release`, Gradle toolchains; B11 and B12, `medium`).
+- Version-dependent concurrency advice (JEP 444 and JEP 491; B9 and B10, `high`).
+- The Oracle JDK licensing pointer to `foundry-legal`. Oracle JDK 21 updates are under the OTN
+  licence from 2026-10-20 (B13). That is `high` on what the page says; legal applicability is not
+  assessed.
+- `spring-engineer.md:270` stops excluding Kotlin, or names the new owner.
+
+**Exit criteria:**
+
+- [ ] The research brief exists.
+- [ ] A `<source>1.8</source>` fixture recommends `<release>8</release>`.
+- [ ] A parent-POM override exits 2 (declared, not effective).
+
+**Agents:** `domain-researcher`, `spring-engineer`, `licence-analyst`.
+
+**Depends on:** M44.
+
+#### M50 · Python gaps · target `0.5.7`
+
+**Outcome.** By M50, Python projects get the checks they lack: `requires-python` compared with EOL,
+a pipeline template and Trusted Publishing. This is measured by research-01 G12's gaps moving from
+**3 to 0**.
+
+**Scope:**
+
+- C16–C19.
+- `[build-system]` presence (B26).
+- Trusted Publishing (B27).
+- A Python pipeline template.
+
+**Exit criteria:**
+
+- [ ] Fixtures for C16–C19.
+- [ ] The template is linted.
+
+**Agents:** `python-engineer`, `fastapi-engineer`, `pipeline-engineer`.
+
+**Depends on:** M44.
+
+#### M51 · Android · target `0.5.8`
+
+**Outcome.** By M51, an Android team catches target-API, manifest and network-security failures that
+would block Play or ship an insecure build. This is measured by K-A1–K-A10 moving from **0 to 10**.
+
+**Scope.** Scaffold `plugins/foundry-mobile/` (`incubating`). It holds:
+
+- **K-A1, target SDK.** The deadline lives in a dated table: Play requires API 36 for new apps and
+  updates since 2026-08-31 (M-01, `high`). Expressions such as `flutter.targetSdkVersion`, version
+  catalogues and `rootProject.ext` give `could-not-measure` unless resolved.
+- **K-A2–K-A9:**
+  - `exported`;
+  - `debuggable`;
+  - cleartext;
+  - user certificates;
+  - pin-set backup and expiry;
+  - `allowBackup`;
+  - `isMonitoringTool`.
+- **K-A10, tracked keystores.**
+
+**Exit criteria:**
+
+- [ ] Fixtures for every K-A row.
+- [ ] A manifest-only fixture states "source manifest; merged manifest not seen".
+
+**Agents:** `appsec-reviewer`, `accessibility-engineer` (device-run limits, M-53), a new incubating
+mobile agent.
+
+**Depends on:** M44 and M10.
+
+#### M52 · iOS · target `0.5.9`
+
+**Outcome.** By M52, an iOS team catches ATS, export-compliance, privacy-manifest, purpose-string,
+deployment-target and Xcode-floor issues before upload. This is measured by K-I1–K-I6 moving from
+**0 to 6**, plus a macOS signing lane in `foundry-ops`.
+
+**Scope:**
+
+- K-I1–K-I6.
+- A binary `bplist00` gives `could-not-measure`, and `INFOPLIST_KEY_*` is read in `project.pbxproj`.
+- The Xcode floor comes from a dated table: uploads must use Xcode 26+ since 2026-04-28 (M-06,
+  `high`).
+- A present `PrivacyInfo.xcprivacy` is not proof of compliance (FM 3).
+- The macOS CI cost is a signal to `foundry-economics`. The price is `[UNVERIFIED]`.
+
+**Exit criteria:**
+
+- [ ] Fixtures for every K-I row, including a binary plist that exits 2.
+
+**Agents:** `appsec-reviewer`, `privacy-engineer` (read-only), `pipeline-engineer`.
+
+**Depends on:** M51.
+
+#### M53 · React Native and Flutter · target `0.5.10`
+
+**Outcome.** By M53, cross-platform mobile teams get the K-R and K-F checks. This is measured by
+K-R1–K-R3 and K-F1–K-F5 moving from **0 to 8**.
+
+**Scope:**
+
+- The New Architecture opt-out, with the RN line read from `package.json`.
+- The Expo managed case.
+- `pubspec.yaml` SDK constraints, `dependency_overrides`, `versionCode` drift and `pubspec.lock`.
+  Two of these rest on dart.dev pages that were not opened, so they are `[UNVERIFIED]` and remain
+  review-only until read.
+
+**Exit criteria:**
+
+- [ ] Fixtures for every row.
+- [ ] K-R3 without `node_modules` exits 2.
+
+**Agents:** `appsec-reviewer`, `test-strategist`.
+
+**Depends on:** M51.
+
+#### M54 · Store release · target `0.5.11`
+
+**Outcome.** By M54, a mobile release plan has a kill switch and a hotfix lane instead of a rollback
+runbook, and store metadata fits each store's limits **in the store's own unit**. This is measured
+by store-metadata limit checks moving from **0 to all K-X1 fields**, and by release plans that
+assume a rollback detected moving from **0** to all fixtures.
+
+**Scope:**
+
+- K-X1. The Apple keyword field is 100 **bytes**, so it is measured with `Buffer.byteLength` (M-40,
+  `high`).
+- K-X2, account-deletion presence. It is a review flag and never passes by absence.
+- `deploy-strategy` learns that Play staged rollout has no rollback: the documented remedy is a new
+  release (M-50, `high`).
+- Signals: the store listing goes to `foundry-growth` and `foundry-marketing`; DSA trader status,
+  export compliance and privacy forms go to `foundry-legal`.
+
+**Exit criteria:**
+
+- [ ] A CJK keyword fixture over 100 bytes but under 100 characters exits 1.
+- [ ] A release plan with a "rollback" step for a store build exits 1.
+
+**Agents:** `release-engineer`, `launch-strategist`, `compliance-engine` (read-only).
+
+**Depends on:** M52 and M53.
+
+#### Phase 4 gate → `0.6.0`
+
+- [ ] M44–M54 are released.
+- [ ] `foundry-mobile` is marked `incubating`, with coverage > 0.
+- [ ] `foundry-dev`'s new agents are marked incubating, in their frontmatter or their catalogue.
+- [ ] Every stack in §1 has at least one check, a pipeline template and a lifecycle entry.
+- [ ] Re-test R13 (the size of `foundry-dev`): record the agent count and owner overlap, and decide
+      whether to split.
+- [ ] Every vertical's `foundry-core` range reads `^0.6.0`.
+
+### 5.7 Phase 5: Standards (`0.6.1` → `0.7.0`)
+
+**Phase outcome.** By `0.7.0`, an organisation that **adopts** a standard (declared as `adopts.*`)
+gets edition-pinned controls and the repository checks that standard allows. Guidance standards
+never produce "non-compliant", and controls whose evidence lives outside the repository are marked
+`repoObservable: none` up front. This is measured by standards with an edition-pinned `pack.v2`
+pack moving from **6 partially covered** to every row of research-04 §3 that has a repository check.
+
+**Shared rules:**
+
+- Editions are as read in the ISO catalogue on 2026-11-29, through committee.iso.org (S1, `high`).
+- Crosswalks carry a named, dated source. The AICPA 2018 mappings are never used for 27001:2022 or
+  CSF 2.0 (FM-2).
+- No ISO text is reproduced.
+
+#### M55 · Secure development standards · target `0.6.1`
+
+**Outcome.** By M55, a team that adopts NIST SSDF, ASVS, SAMM or CIS gets the strongest-fitting
+repository checks Foundry can run. This is measured by research-04 §6.3 deterministic checks
+shipped moving from **0 to ≥ 10**.
+
+**Scope.** Scaffold `plugins/foundry-standards/` (`incubating`) with the `adopts.*` facts. The
+`std-secdev` pack covers:
+
+- SSDF v1.1. v1.2 is a draft and is `watch`ed (R-SSDF, `medium`).
+- ASVS 5.0.0.
+- SAMM 2.0 (date `low`).
+- CIS Controls v8.1 (R-CIS, `low`, undated).
+
+The checks:
+
+- `SECURITY.md` names a contact and a coordinated-disclosure process;
+- the release attaches an SBOM;
+- every `uses:` is pinned to a 40-hex SHA;
+- a lockfile exists per manifest;
+- dependency-update config is present;
+- CI tests run on PR, with a threshold;
+- CODEOWNERS and an exported ruleset are present;
+- secret-scanning config is present;
+- an accessibility test runs in CI;
+- `format: date-time` is used in OpenAPI.
+
+**Exit criteria:**
+
+- [ ] Running the pack against **this repository** produces a `check-result.v1` per control.
+- [ ] Each result is evidence, not a verdict (`fact-0006`).
+- [ ] Practice IDs marked `[UNVERIFIED]` in research-04 are verified against the SSDF PDF before
+      they ship.
+
+**Agents:** `compliance-engine`, `supply-chain-guardian`, `evidence-verifier`.
+
+**Depends on:** M12.
+
+#### M56 · Information security · target `0.6.2`
+
+**Outcome.** By M56, an ISMS manager gets edition-pinned ISO/IEC 27001-family controls, including
+the clause 4–10 management-system evidence. This is measured by missing 27001 items in research-04
+§8 moving from **all to 0**.
+
+**Scope:**
+
+- 27001:2022 with Amd 1:2024.
+- The Harmonized Structure skeleton is `[UNVERIFIED]` wording.
+- The missing repository-relevant Annex A controls: A.8.4, 8.9, 8.13, 8.29 and 8.30.
+- 27002:2022 as guidance.
+- 27005:2022.
+- 27017:2026, 27018:2025 and 27701:2025. The ISO FAQ calls 27701:2025 a standalone MSS.
+- 27035-1/-2:2023, and -3:2020, which is under review.
+- 29100:2024 as vocabulary.
+
+**Exit criteria:**
+
+- [ ] `gbl-iso27001-*` IDs are unchanged and linked through `mapsTo`.
+- [ ] Any "93 controls" style count stays `[UNVERIFIED]` until verified.
+
+**Agents:** `compliance-engine`, `security-architect`, `evidence-verifier`.
+
+**Depends on:** M55.
+
+#### M57 · Assurance schemes · target `0.6.3`
+
+**Outcome.** By M57, a company facing a SOC 2 attestation, a PCI DSS assessment or a CSF profile
+gets scheme-correct language: an attestation is not a certificate. It also gets the repository-side
+evidence. This is measured by schemes covered moving from **2 partial to 3 edition-pinned**.
+
+**Scope:**
+
+- SOC 2 TSC, 2017 with revised points of focus 2022 (R-TSC, `high`). It adds CC7, CC8 and CC9, and
+  the PI, C and P categories.
+- PCI DSS v4.0.1. Future-dated requirements were effective from 2025-03-31 (R-PCI, `high`). The
+  checks are scope-reducing signals: no PAN-like pattern passing Luhn in code or logs, and a
+  payment-page script inventory.
+- NIST CSF 2.0, adding IDENTIFY and PROTECT. The Function and Category IDs are `[UNVERIFIED]` until
+  the PDF is parsed.
+
+**Exit criteria:**
+
+- [ ] A PAN-like fixture that passes Luhn exits 1.
+- [ ] A random 16-digit fixture that fails Luhn exits 0.
+
+**Agents:** `compliance-engine`, `appsec-reviewer`.
+
+**Depends on:** M55.
+
+#### M58 · Quality and engineering · target `0.6.4`
+
+**Outcome.** By M58, a quality manager gets edition-pinned quality and lifecycle standards mapped to
+repository evidence. This is measured by quality standards with a pack moving from **0 to 7**.
+
+**Scope:**
+
+- ISO 9001:2026. The transition is "three years" per ISO (S1); the exact end date is
+  `[UNVERIFIED]`.
+- 25010:2023, with its nine characteristics, as a lint of `requirement.v1` NFRs.
+- 25012:2008.
+- 29119-1:2022 and -2/-3/-4:2021.
+- 12207:2026. The 2017 edition is withdrawn.
+- 15288:2023.
+- 20000-1:2018.
+- 330xx is "not yet researched" (§9).
+
+**Exit criteria:**
+
+- [ ] An NFR without a measurable target exits 1 under the 25010 check.
+
+**Agents:** `compliance-engine`, `test-strategist`, `requirements-analyst`.
+
+**Depends on:** M55.
+
+#### M59 · Continuity and risk · target `0.6.5`
+
+**Outcome.** By M59, continuity and risk standards are covered, with `watch` entries for the
+editions under revision. This is measured by the packs covering 22301 (under revision, ISO/CD at
+30.60), 31000 (ISO/DIS at 40.00) and 27005 moving from **0 to 3**.
+
+**Scope:**
+
+- Risk-register lint, shared with `risk.v1`.
+- A restore-drill link to M43.
+
+**Exit criteria:**
+
+- [ ] Every revised standard carries `watch.checkedOn`.
+
+**Agents:** `compliance-engine`, `risk-manager`.
+
+**Depends on:** M55 and M43.
+
+#### M60 · AI management · target `0.6.6`
+
+**Outcome.** By M60, an AI-shipping company gets ISO/IEC 42001, 23894 and 22989 (and 42005:2025 for
+impact assessment), aligned with the AI Act as amended. This is measured by AI standards with a pack
+moving from **0 ISO** (AI RMF only) **to 4**.
+
+**Scope:**
+
+- An AI system inventory and an eval suite, required when `product.ai-system` is true.
+- The AI Act dates as amended by Regulation (EU) 2026/1744 (R-OMNI, `high`):
+  - Annex III high-risk obligations from 2 December 2027;
+  - Annex I obligations from 2 August 2028;
+  - Art. 50(2) from 2 December 2026, for generative systems placed on the market before 2 August
+    2026 (new Art. 111(4)).
+
+  They are carried as `changes[]` data, not prose.
+
+**Exit criteria:**
+
+- [ ] `eu.json` and `std-ai` agree on every date, checked by a test that reads both.
+
+**Agents:** `ai-governance-analyst`, `llm-evaluator`, `compliance-engine`.
+
+**Depends on:** M55 and M01.
+
+#### M61 · ESG and integrity · target `0.6.7`
+
+**Outcome.** By M61, the ESG, health-and-safety and integrity standards are present and honest.
+Most controls are `repoObservable: none` and resolve to `undetermined` with an `ask:`, never to a
+false pass. This is measured by packs moving from **0 to 5**: 14001:2026, 45001 (under revision),
+50001, 37001:2025 and 37301.
+
+**Scope:**
+
+- `site.*` facts for physical sites and employees.
+- The 37301 obligations register checked against pack controls: the one natural repository fit.
+
+**Exit criteria:**
+
+- [ ] With no `site.*` facts, every 14001 / 45001 / 50001 control reports `undetermined`.
+
+**Agents:** `compliance-engine`.
+
+**Depends on:** M55.
+
+#### M62 · EU instruments re-read · target `0.6.8`
+
+**Outcome.** By M62, `eu.json` controls for NIS2, DORA and CRA have been re-read against S1 text,
+and EN 301 549's status is settled. This is measured by research-04 "not yet researched" items on
+these instruments moving from **3 to 0**.
+
+**Scope:**
+
+- CRA dates: Art. 14 from 2026-09-11, Chapter IV from 2026-06-11, application from 2027-12-11
+  (R-CRA, `high`). Also the Art. 14 clocks: 24 h, 72 h, and 14 days after a fix.
+- DORA applies from 17 January 2025 (Art. 64).
+- NIS2 Art. 21 and 23.
+- EN 301 549 v4.1.1, published 2026-09-02 per NDA Ireland (S4, `medium`). Its harmonised status
+  conflicts between sources (C2, `low`), and is verified against the OJ C-series.
+- Whether any 2025–2026 omnibus amended NIS2 or CRA.
+
+**Exit criteria:**
+
+- [ ] Every updated control has `checkedOn` set to the re-read date and cites the Cellar CELEX
+      source.
+
+**Agents:** `domain-researcher`, `evidence-verifier`, `compliance-engine`,
+`accessibility-compliance-analyst`.
+
+**Depends on:** M30.
+
+#### Phase 5 gate → `0.7.0`
+
+- [ ] M55–M62 are released.
+- [ ] A voluntary-standard pack never loads without an `adopts.*` fact, and a test asserts it
+      (FM-8).
+- [ ] Every vertical's `foundry-core` range reads `^0.7.0`.
+
+### 5.8 Phase 6: Stabilisation (`0.7.1` → `1.0.0`)
+
+#### M63 · Contract v2 decisions · target `0.7.1`
+
+**Outcome.** By M63, no known breaking change is pending against any published contract. This is
+measured by contracts with an open "needs a v2" verdict moving from **8 (5 + 3)** to **0**: the five `v2` candidates from 2026-10-29 (`adr`, `estimate`, `requirement`, `risk`, `tracker-item`) plus the
+non-breaking additions to `finding`, `review` and `plan`.
+
+**Scope:** for each contract, either ship `vN+1` with its measured justification in the schema
+`description`, as `handoff.v2` did, or record a written decision that the v1 stands.
+
+**Exit criteria:**
+
+- [ ] Every contract has a decision row in an ADR.
+- [ ] `contracts.test.mjs` covers every shipped `v2`.
+
+**Agents:** `solution-architect`, `service-versioning-engineer`, `evidence-grader`.
+
+**Depends on:** E2.
+
+#### M64 · Compatibility promise · target `0.7.2`
+
+**Outcome.** By M64, a user knows exactly what may change in a minor release after `1.0.0`, and what
+may not. This is measured by `CHANGELOG.md` gaining an explicit compatibility section: today it has
+none (issue #13).
+
+**Scope:**
+
+- A statement per surface in §2.1.
+- The deprecation window.
+- What `incubating` means after 1.0.
+- The `site` mirror in both languages.
+
+**Exit criteria:**
+
+- [ ] `grep -n '## Compatibility promise' CHANGELOG.md` finds the section.
+- [ ] Issue #13 can be closed, a step handed to `github-operator`.
+
+**Agents:** `release-communicator`, `service-versioning-engineer`.
+
+**Depends on:** M63.
+
+#### M65 · Stable promotions · target `0.7.3` and later
+
+**Outcome.** By M65, every plugin that meets §2.5 is promoted to stable. Every other plugin is listed
+as incubating in the 1.0 release notes, with the criteria it still misses. This is measured by
+plugins with a status decision moving from **13 stable plus N incubating, undecided, to all
+decided**.
+
+**Scope:** one patch per promotion, each listing the promotion boxes with their evidence.
+
+**Exit criteria:**
+
+- [ ] Every incubating plugin either passes §2.5 or is listed in the 1.0 notes with its missing
+      boxes.
+
+**Agents:** `release-engineer`, `delivery-reporter` (status only), `evidence-grader`.
+
+**Depends on:** E1, E9, and the phase gates.
+
+### 5.9 Track E: real-world evidence (parallel; gates stable promotions and `1.0.0`)
+
+Nothing in this track can be faked by writing more code. It requires installing Foundry somewhere
+that was not built to accommodate it, and people who did not write it.
+
+- [ ] **E1. Real projects.** Foundry is installed and used on **at least three** projects that are
+      not this repository, across at least two different stacks. Each run is recorded as a row:
+      project kind, stack, plugins used, date, and what broke. For each plugin's promotion, at
+      least one row must use that plugin. This row also carries the **practitioner reviews** that
+      §2.6 rule 7 opens for each domain.
+- [ ] **E2. Contracts re-read.** Every contract that a real run produced has been re-read against
+      its schema. Fields that went unused, and fields that were missing and had to be worked
+      around, are both recorded.
       **Partly done, 2026-10-29.** All eleven `v1` schemas were read field by field against the
       artefacts of one real four-month, 121-agent project — 128 inter-agent handoffs, 408 decision
       records, 835 tracker definitions, and the rest — and the dead fields and the missing ones are
@@ -77,9 +2894,12 @@ was not built to accommodate it.
       anywhere until that day, and `fact.v1` has been stressed against ten in-house instances
       only. Closing this criterion needs one multi-wave run that writes every contract through
       `blackboard_write`, and a project that has run `memory_write` for months.
-- [x] At least one **breaking** schema change identified and made — or a written statement, per
-      contract, that real usage found nothing to change. A contract nobody has stressed is not
-      stable, it is merely unused.
+      *Update, 2026-11-29:* `contracts.test.mjs` (0.2.1) now holds an instance of all twelve
+      contracts. That proves the validator. It does not prove a Foundry run, so the box stays
+      unticked.
+- [x] **E3. A breaking change.** At least one **breaking** schema change has been identified and
+      made, or there is a written statement, per contract, that real usage found nothing to change.
+      A contract nobody has stressed is not stable, it is merely unused.
       **Met, 2026-10-29: `handoff.v2`.** `handoff.v1.status` is a required, closed enum of
       `complete | partial | blocked`. Of 128 real handoffs, **74 (57.8%)** were "my part is
       finished, the baton is with you, I will return by this date" — a state the enum cannot
@@ -90,28 +2910,321 @@ was not built to accommodate it.
       `artifacts[].schema` (no real artefact reference named a contract). `handoff.v1` is
       unchanged and still valid. Stated per the alternative branch of this criterion:
       **`fact.v1` and `compliance-check.v1` — real usage found nothing that must change.**
-- [ ] The install path verified on a clean machine by someone who did not write it.
+- [ ] **E4. Clean-machine install.** The install path is verified on a clean machine by someone who
+      did not write it, on each of Windows, Linux and macOS. The quickstart duration is recorded
+      (M03).
+- [ ] **E5. Real triage traffic.** Issue templates are exercised by real reports, and the
+      `foundry-oss` triage protocol has been run at least once on real traffic rather than on
+      examples. As of 2026-11-29, all 6 issues were opened by the maintainer.
+- [ ] **E6. Real FAQ.** The FAQ holds documented answers to the questions people actually ask,
+      replacing the guesses it holds today.
+- [ ] **E7. A real deprecation.** A deprecation is performed end to end on something real, proving
+      that the `api-deprecation` path works outside its own documentation. Retiring `handoff.v1` is
+      a real deprecation, but it is a contract rather than an HTTP API. Whether it counts is open
+      question Q7.
+- [ ] **E8. The runbook, twice.** The `publish-release` runbook has been executed at least twice, so
+      its steps are proven repeatable rather than proven once.
+      **Status, honestly, from the runbook's own changelog:**
+      - The first-publication path ran end to end once, for 0.1.0 (2026-09-03).
+      - The "Subsequent releases" path, the one that will repeat from now on, ran once, for 0.2.1
+        and the retroactive v0.2.0 (2026-11-29).
+      - Step 9 (`/plugin marketplace add` and `/plugin install` in a real session) has **never**
+        been verified by hand. Both runs confirmed only that the manifest resolves over
+        raw.githubusercontent.
 
-### 0.4.0 — Close the loop with users
+      The runbook has run twice in total, but no path has run twice. The box closes at the next
+      release (`0.2.2`), if that release runs the Subsequent-releases path again **and** step 9 is
+      done by hand.
+- [ ] **E9. New contracts in real use.** Every contract this roadmap adds (§4.11) has at least one
+      instance produced by a real run on an external project and validated through
+      `blackboard_write`. A new contract joins the 1.0 freeze only with this evidence. Otherwise it
+      ships marked experimental, outside the promise.
 
-- [ ] Issue templates exercised by real reports; the triage protocol in `foundry-oss` run at
-      least once on real traffic rather than on examples.
-- [ ] Documented answers for the questions people actually ask, replacing guesses in the FAQ.
-- [ ] A deprecation performed end to end on something real, proving the `api-deprecation` path
-      works outside its own documentation.
+### 5.10 1.0.0: Declare stability
 
-### 1.0.0 — Declare stability
-
-- [ ] Every 0.2–0.4 criterion met.
-- [ ] No known breaking change pending against any of the twelve schemas.
+- [ ] Phase gates `0.3.0` through `0.7.0` are all met.
+- [ ] Every Track E box is ticked.
+- [ ] No known breaking change is pending against any published contract (M63).
 - [ ] `CHANGELOG.md` documents the compatibility promise explicitly: what may change in a minor
-      release, and what may not.
-- [ ] The `publish-release` runbook executed at least twice, so its steps are proven repeatable
-      rather than proven once.
+      release, and what may not (M64).
+- [ ] Every plugin is either stable, or listed as incubating with its missing promotion boxes
+      (M65).
+- [ ] Every vertical's `foundry-core` range reads `^1.0.0`.
 
-## What is deliberately not a criterion
+### 5.11 Critical path and sizing
 
-- **A number of agents, skills or plugins.** Foundry shipped 78 agents and 80 skills at `0.1.0`; the tree now holds 81 agents and 84 skills.
-  More of them is not progress toward stability; it is more surface to freeze.
-- **A date.** Every criterion above is either measured or observed. None of them is scheduled.
-- **Adoption metrics.** Stars and installs measure attention, not whether the contracts hold.
+**The technically forced chain.** Only technical and data dependencies count here. Resource edges
+and preference edges are excluded:
+
+```
+M01 → M04 → M10 → M11 → M12 → M18 → M19 → M20 → [Phase 2 gate 0.4.0]
+            M04 → M05 ──────────────→ M34 → M35 → M36 → [Phase 3 gate 0.5.0]
+                         M11 → M44 → M51 → M52 → M54 → [Phase 4 gate 0.6.0]
+                         M12 → M55 → M56 … → [Phase 5 gate 0.7.0]
+E2 → M63 → M64 ;  E1 + E9 → M65 → [1.0.0]
+```
+
+The Phase 2 → 3 → 4 → 5 order on top of this chain is a **sponsor priority**, not a dependency
+(§5.1).
+
+**Length.** It is **not estimated** in hours or dates. The only capacity signal is 39 commits by
+one author across two days, and that is too thin to yield a throughput figure. Inventing hours from
+it would violate this roadmap's own first rule. The baseline comes from M01: `flow-analyst` measures
+cycle time per patch, and the `0.3.0` gate publishes Phase 2 ranges with a p80 value. The resource
+constraint is real. One maintainer serialises every milestone whose agents need review by the same
+person, and that is a capacity fact (R1), not a dependency edge.
+
+**Spikes.** These come before commitments, because the ratio between optimistic and pessimistic
+outcomes is unknowable until each is answered:
+
+| Spike | In | Question |
+|---|---|---|
+| PowerShell tool payload | M05 | the tool name and payload, verified against the binary |
+| Lateral runtime assumptions | M13 | the four questions in §4.1 |
+| Connector gate behaviour | M17 | the `mcp__` regex matcher; headless `ask` |
+| Research tasks | M22, M26, M33, M36, M49 | each opens with a research task |
+
+---
+
+## 6. Cross-domain link map
+
+Each row is a change event, and each column is a department. **●** means that department must act,
+and its artefacts are listed in the `change-impact.v1` manifest (M15), so the check fails until they
+change or carry a dated waiver. **○** means that department receives a `signal.v1` and decides
+whether to act. The evidence column names the research claim that makes the link real, not assumed.
+
+| Change event | Acct | Fin | Sales | Mktg | Supp | HR | Proc | Legal | Sec | Infra | Prod | Strat | Evidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1. Pricing change | ● | ● | ● | ● | ● |  |  | ● |  |  | ● | ○ | research-03 §4; IFRS 15 performance obligations (C-15, `medium`); a bot misstatement can bind the company (F3, `[UNVERIFIED]`) |
+| 2. Enter a new country or market | ● | ○ | ○ | ● | ○ | ○ | ○ | ● | ○ |  | ● | ● | the pack `parent` chain; US nexus after *Wayfair* (C-11) |
+| 3. New personal-data field | ○ |  | ○ | ● | ○ | ○ | ● | ● | ● | ○ | ● |  | GDPR record of processing in `eu.json`; DPA per sub-processor (M29) |
+| 4. New AI feature, or AI in screening | ○ |  |  | ○ | ● | ● | ○ | ● | ● |  | ● | ○ | AI Act Art. 50 and Annex III(4) (C-17, `high`); Omnibus dates (R-OMNI) |
+| 5. New vendor or sub-processor | ● | ● |  |  |  |  | ● | ● | ● | ○ |  |  | DORA Art. 28(3) (C-19); NIS2 Art. 21 supply chain |
+| 6. Hire or leaver | ○ | ● |  |  |  | ● | ○ | ○ | ● | ● |  |  | access revoked no later than the leave date (M28) |
+| 7. Security incident | ○ | ○ | ○ | ● | ● | ○ | ○ | ● | ● | ● | ○ | ● | NIS2 24 h / 72 h / 1 month, GDPR 72 h, SEC 4 business days (C06, C09, C10); NIS2 Art. 20 board liability (C08) |
+| 8. Runtime or framework EOL |  | ○ |  |  |  |  | ○ | ○ | ● | ● | ● |  | Node, .NET and Python EOL (B4, B7, B8, `high`) |
+| 9. Mobile store policy deadline |  | ○ |  | ● | ○ |  |  | ● | ○ |  | ● |  | Play target API (M-01), Xcode floor (M-06), no store rollback (M-50), all `high` |
+| 10. Tax or e-invoicing rule change (ViDA stage, UK mandate, FatturaPA schema) | ● | ● | ○ |  |  |  | ● | ○ |  | ○ | ● | ○ | C-02, C-03, C-04, C-10 |
+| 11. Refund or return policy change | ● | ○ | ○ | ○ | ● |  |  | ● |  |  |  |  | CRD Art. 9 (C-25); Stripe refund confirmation (C-28) |
+| 12. A marketing claim ("CIS-hardened", "SOC 2", "accessible") |  |  | ○ | ● |  |  |  | ● | ● |  |  |  | CIS terms forbid claiming a compliance level (C19, `low`); SOC 2 is an attestation, not a certificate |
+| 13. Exposed port or new host |  |  |  |  |  |  |  |  | ● | ● |  |  | the Docker / ufw bypass (C37); lock-out preflight (C38) |
+| 14. Organisation crosses a threshold (financial entity, headcount, listed company) | ● | ● |  |  |  | ● | ● | ● | ● |  | ○ | ● | DORA scope; SEC registrant; scale profile change (M16) |
+| 15. Contract renewal or termination | ○ | ● | ○ |  | ○ |  | ● | ● |  |  |  |  | renewal sweeps (M29, M30) |
+| 16. Adopt a standard (`adopts.*`) | ○ | ○ | ● | ○ |  | ○ | ○ | ○ | ● | ● | ● | ● | standards apply by adoption or contract (research-04 G2) |
+
+The matrix is **data**, not prose. M15 ships it as `foundry-core/data/change-links.json`, which
+`check-change-impact.mjs` uses to propose the departments a manifest should list. Each row is
+promoted from ○ to ● only when a check exists in the receiving plugin.
+
+---
+
+## 7. Risks and open questions
+
+### 7.1 Risk register (first assessment, 2026-11-29)
+
+There is no prior register, so this is a **first assessment**. No trend or movement can be stated,
+because there is nothing to compare against. Probabilities use the `risk-review` calibration bands.
+Impact is in **days of maintainer time only**: no day rate exists, so no euro figure is given. The
+bands are re-scored at every phase gate.
+
+| ID | Because… | …this may happen… | …causing | Band | Mitigation (owner: maintainer) | Detection signal |
+|---|---|---|---|---|---|---|
+| R1 **existential** | one human authored all 39 commits (`git log --pretty=%an`) | the maintainer becomes unavailable | every milestone stops, and nobody can review a gate | Possible 0.35 | Track E practitioner reviewers; CODEOWNERS intent (M02); runbooks for every recurring task | `git log --since=30.days --pretty=%an \| sort -u \| wc -l` = 0 |
+| R2 | eleven new plugins add surface | the freeze burden outgrows the maintenance capacity | rename and removal costs land after 1.0 | Likely 0.60 | the incubating status outside the freeze (§2.5); checks before agents | checks-to-agents ratio < 1 in any milestone |
+| R3 | offensive tooling is reachable from a session | a renamed binary or a script wrapper evades the category match | an unauthorized test, which is criminal exposure (C05) | Possible 0.35 | fail-closed gate; adversarial bypass review at 0.5.0; the gate's known limits are documented; legal sufficiency left to a lawyer | a ledger row for an offensive category with no `engagementId` |
+| R4 | rates, deadlines and editions change by instrument | a shipped data file goes stale | wrong guidance with a confident tone | Almost certain 0.85 over the horizon | `expires` on every data file; `changes[]`; `watch`; T4 | a CI job that lists expired data files |
+| R5 | the lateral protocol is a prompt change to every agent | the eval shows no gain, or a cost regression | the mission sentence overstates what ships | Possible 0.35 | the decision rule in §4.1; ship only where it measured a gain; Q3 | the M13 report |
+| R6 | four runtime behaviours are unverified (`SubagentStart` context, headless `ask`, `mcp__` regex matcher, `PowerShell` payload) | one of them behaves differently than assumed | a gate that never fires, which fails open silently | Likely 0.60 | the spikes in §5.11 before any build; facts of type `constraint` | spike result recorded as a fact |
+| R7 | CI has never run on Windows or macOS | M04 surfaces widespread path, CRLF and spawn failures | Phase 1 takes much longer than its sibling milestones | Likely 0.60 | M04 first on the critical path; one regression test per fix | the number of red matrix legs on the first M04 run |
+| R8 | CIS, SigmaHQ DRL 1.1 and ATT&CK licences were not read (C19, C29, C26, all `low`) | a pack or snapshot copies licensed content | a licence breach, or a forced removal | Possible 0.35 | `licence-analyst` verdict before any content enters (M38, M40, M41) | a verdict recorded before the merge |
+| R9 | Node 22 reaches EOL on 2027-04-30 (B4) | the floor goes stale during the horizon | an EOL runtime is documented again | Almost certain 0.85 | `node-lts.json` with `expires`; T8 | `expires` passed |
+| R10 | vendor MCP scopes contradict themselves (K-02, K-03, K-04) | a "read-only" connector writes | an unconfirmed outward action | Unlikely 0.15 once M17 lands, because every write-class name is gated | M17 gate by tool-name class, not by vendor claim | a ledger row from an unclassified tool |
+| R11 | all five briefs are desk research with no practitioner | a workflow assumption is wrong | checks that test the wrong thing | Almost certain 0.85 | §2.6 rule 7; E1 practitioner rows; `medium` caps | practitioner review findings |
+| R12 | Claude Code changes hook events (31 → 34 between 2.1.250 and 2.1.332) | a gate's event or field changes | a gate silently stops firing | Likely 0.60 | pinned validator; M07 integrity; T3 | the CI validator pin fails on a bump |
+| R13 | `foundry-dev` grows from 19 agents | one plugin covers several owners in practice | the owner test fails inside a single plugin | Possible 0.35 | re-test at the 0.6.0 gate | agent count, and whether a single owner uses them |
+| R14 | `foundry-office` hooks run on every tool call | event writing slows sessions or leaks arguments | user friction; privacy exposure in a log | Possible 0.35 | record-only hooks with a time budget and redaction (M66); opt-in only | hook duration in `doctor`; a redaction test |
+
+### 7.2 Open questions for the maintainer
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | May a project set `engagementGate: "off"` at all? | Yes, but only with a recorded reason, shown by `doctor` at every session start. Never through overrides. |
+| Q2 | Is `pack.v1` (a documented format, not a schema file) a "published contract" under the never-edit rule? | Treat it as one. `pack.v2` is already decided. |
+| Q3 | What ships if the lateral eval shows no gain in a stratum? | §4.1: the C3 pointer plus the skip gate there, and the mission sentence restated. |
+| Q4 | Separate `foundry-support`, or merged with sales? | Separate. A `solo` scale lets one owner hold both. |
+| Q5 | Where do business operations live? | Decided on evidence in M33. The default is `foundry-business`. |
+| Q6 | Who are the second humans: the clean-machine tester (E4) and the practitioner reviewers (an accountant or *commercialista*, a pentest lead, a lead auditor, an HR practitioner, a mobile release manager)? | This needs names. Without them Track E cannot close. |
+| Q7 | Does retiring `handoff.v1` count as E7's "real deprecation"? | Only if it is run through the `api-deprecation` steps (mark, announce, measure, sunset, remove) with real consumers. |
+| Q8 | Retitle the GitHub milestones and close issues #8–#10? | Yes, handed to `github-operator` (M01). |
+| Q9 | Gate `WebFetch` toward targets during an engagement? | Only while an engagement is active, so ordinary research is never gated. |
+| Q10 | Support Windows for offensive tooling natively, or only through WSL? | WSL, with the gate unwrapping `wsl`. Native Windows tooling is out of scope until requested. |
+| Q11 | Must jurisdiction packs reach `lastReviewed` by a qualified professional before stable? | Yes for `critical` controls (§2.5). Others may stay with `verificationRequired`. |
+| Q12 | `foundry-office` (M66): does the scope survive the research? | It is listed as **to be confirmed**. The milestone opens with a design spike. |
+
+### 7.3 Research unknowns carried forward
+
+These were not answered by any brief. Each names what would settle it, and each is reopened by the
+milestone that depends on it.
+
+- **Standards (`questions.md`).**
+  - Q2–Q4 (principle per clause, owner, auditor evidence) are model-derived, `medium`, and need a
+    lead auditor and a SOC 2 CPA.
+  - Q10 (who pays, and the unit of assurance) was **not researched**.
+  - Q12 (how compliance tools have failed) was **dropped for budget**.
+  - Sweep angles 4–6 were not attempted, so research-04's own gate is **not met**.
+- **Business (research-03).**
+  - K-02: HubSpot's read and write scope.
+  - K-03: Zendesk's MCP availability.
+  - K-04: whether the QuickBooks MCP server is official.
+  - K-05: how ViDA combines with the SdI derogation. Owner: an Italian tax adviser.
+  - Not opened: identifier checksum algorithms, OIC 34's effective date, the Codice civile articles
+    (Normattiva was unreadable), Italian influencer rules, US state nexus thresholds, ASC 606 and
+    FRS 102.
+- **Infra and security (research-02).**
+  - The BOD 26-04 Table 1 matrix, which is published as an image.
+  - The SEC Item 1.05 text.
+  - The phase structure of NIST SP 800-61r3.
+  - The CIS Level 1 and 2 definitions.
+  - D3FEND download formats.
+  - Cloud providers' penetration-testing policies.
+  - The semantics of `/var/run/reboot-required`.
+  - Detection-quality metrics, and scope reconfirmation as a habit. Both need practitioners.
+- **Stacks (research-01).**
+  - Quarkus, Micronaut and Jakarta EE (B14).
+  - Style authorities for Go, C# and Python (B21, B25, B28).
+  - The Node permission model's stability (B18).
+  - Whether SLSA v1.0 is superseded (G13).
+  - The `.git/index` parser, as a stdlib alternative to `git ls-files`.
+- **Lateral protocol (research-05).**
+  - Whether any of the methods helps agentic coding on current reasoning models. The M13 eval
+    exists for this reason.
+  - The "+30%" pre-mortem figure is unconfirmed.
+
+---
+
+## 8. Re-planning triggers and rollback
+
+| # | Class | Trigger, with its threshold | How it is detected | Response |
+|---|---|---|---|---|
+| T1 | Schedule | once the M01 baseline exists, a phase has more than 20% of its milestones still open past the p80 date of its forecast range, for two consecutive releases | `flow-analyst` at each release | re-sequence; move the lowest value-density milestone to §9 with a reason |
+| T2 | Scope | a milestone's exit list grows by more than 20% of its boxes after work on it starts | a diff of the milestone section between the start and the release commit | split the milestone; the new part gets a new ID |
+| T3 | Runtime | a Claude Code release changes or removes a hook event, a field or a tool name that Foundry relies on | the CI validator pin bump fails; integrity drift (M07) | stop feature milestones; ship a fix-forward patch first |
+| T4 | Regulatory | an instrument a pack cites is amended, or a dated `changes[]` entry or `expires` date passes | the scheduled data-expiry job (M44) | patch that pack before any other milestone in its plugin |
+| T5 | Evidence | the M13 decision rule fails in a stratum, or a shipped check's false-positive rate exceeds 10% on a real project (E1) | the eval report; E1 rows | descope per §4.1; demote the check to `review` |
+| T6 | People | the maintainer is inactive for more than 30 days, or the bus factor is still 1 at the `0.5.0` gate | `git log` author count | freeze new plugins; re-plan capacity, which cannot be absorbed |
+| T7 | Security | any bypass of `guard-bash`, the PowerShell gate, the connector gate or the engagement gate is found | a `sev:1` issue; a review finding | pause all feature milestones until the patch is released |
+| T8 | Platform | the oldest Node line in `node-lts.json` reaches EOL | `expires` | raise the floor and the matrix in the next patch |
+
+**Rollback when a trigger fires:**
+
+- **Branches.** In-flight milestone branches and worktrees are **parked**, not merged and not
+  deleted.
+- **Configuration.** New gates have their own config keys and are turned off where that is
+  permitted (`lateralStrike`, `office`). The engagement gate is never turned off by a trigger.
+  Incubating plugins stay `defaultEnabled: false`.
+- **What users see.** The last released tag. A pushed tag is never moved or deleted: a bad release
+  is withdrawn by the next patch (the `publish-release` runbook).
+- **Who decides.** **The maintainer (fedcal).** Every trigger that fires is recorded as a `decision`
+  fact through `memory_write`, with `supersedes` pointing at the previous roadmap decision. This
+  file then gets a dated revision section in §11.
+
+---
+
+## 9. Not now
+
+| Item | Not now because… | Revisit when… |
+|---|---|---|
+| Multi-harness support (Cursor, Codex, OpenCode, Gemini and others) | **deliberately deferred trade**: it multiplies the surface 1.0 must freeze (ECC report, excluded) | `1.0.0` has shipped and at least two external issues ask for one named harness |
+| Jurisdiction packs beyond IT, EU, UK and US | **beyond planning horizon** | the four first-wave packs are stable and an E1 project needs another country |
+| US state sales-tax packs | **blocked by unresolved dependency**: no state was researched (M22) | a state research brief exists with sources read at S1 |
+| XML schema validation of FatturaPA, UBL/CII and Peppol Schematron | **blocked by unresolved dependency**: Node has no XML parser, and the kernel has zero dependencies | Node ships a standard-library XML parser, or the maintainer grants an ADR exception scoped to one plugin |
+| Payroll computation | **deliberately deferred trade**: it is a connector or provider domain, and its errors are legal | a Tier 1 payroll connector is verified and an E1 project asks for it |
+| Physical penetration testing | **deliberately deferred trade**: no hook can gate a physical action, and the failure record is arrests (C36) | a lawyer has reviewed an engagement process for physical work |
+| Runnable checks for ISO 14001, 45001 and 50001 | **insufficient evidence of value**: not repository-observable (research-04 §3.5) | `site.*` facts show a real user needs them and an evidence source exists |
+| ISO/IEC 330xx beyond 33001/33002 | **insufficient evidence of value**: not researched | an E1 user asks for process assessment |
+| Kotlin Multiplatform, .NET MAUI, Xamarin | **beyond planning horizon** | M49 and M53 are stable |
+| Automatic skills learned from logged prompts (ECC "instincts") | **deliberately deferred trade**: a privacy and injection risk. M09 keeps corrections as reviewed candidates only. | never automatically. Only through `memory-curator`. |
+| A web dashboard or hosted service for Foundry data | **deliberately deferred trade**: the network surface and data custody. M66 stays local-only on 127.0.0.1. | after 1.0, with a threat model |
+
+---
+
+## 10. What is deliberately not a criterion
+
+- **A number of agents, skills or plugins.** Foundry shipped 78 agents and 80 skills at `0.1.0`.
+  The tree holds 81 agents and 84 skills at `0.2.1`, and this roadmap may take it to 24 plugins.
+  None of that is progress toward stability. It is more surface to freeze. Progress is real-task
+  coverage (§2.2).
+- **A number of jurisdictions, standards or controls.** A pack with more controls is not a more
+  correct pack. Coverage of a catalogue says nothing about whether the guidance is right. That is
+  what practitioner review (E1) and `lastReviewed` are for.
+- **A date.** Every criterion is either measured or observed. None of them is scheduled. Effort
+  ranges appear only once throughput has been measured (M01 → `0.3.0`).
+- **Adoption metrics.** Stars, installs and forks measure attention, not whether the contracts
+  hold. They were 0, 0 and 0 on 2026-11-29, and that is not a failure of any criterion.
+- **How many `strike.v1` records exist.** A record proves the protocol ran, not that it helped.
+  Only the eval says whether it helped.
+- **"Compliant", "certified" or "hardened" as an outcome.** Foundry produces evidence and
+  `undetermined` honestly. It never certifies, attests or rules on law. A passing check is
+  evidence, not compliance (`fact-0006`).
+- **A visual.** `foundry-office` (M66) makes work visible. It proves nothing about the work, and no
+  gate reads it.
+
+---
+
+## 11. Revision log
+
+### Revision 2, 2026-11-29: the 360° expansion
+
+**Trigger.** A maintainer decision, not a metric. The mission was widened to every major stack,
+servers, offensive and defensive security, every business department, the standards and the links
+between domains. It added the patch-per-milestone and minor-per-phase versioning policy, and the
+`foundry-office` visualizer.
+
+**Where every revision 1 criterion went.** No criterion was deleted or weakened.
+
+| Revision 1 criterion | Revision 2 home |
+|---|---|
+| 0.2.0, all five boxes | §5.0, unchanged and ticked |
+| 0.3.0 "three projects, two stacks" | **E1** |
+| 0.3.0 "every contract re-read" (partly done 2026-10-29) | **E2**, the text carried verbatim plus a 0.2.1 update |
+| 0.3.0 "a breaking schema change" (met: `handoff.v2`) | **E3**, ticked, the text carried verbatim |
+| 0.3.0 "clean-machine install by someone else" | **E4**, widened to three operating systems |
+| 0.4.0 "issue templates and triage on real traffic" | **E5** |
+| 0.4.0 "documented answers for real questions" | **E6** |
+| 0.4.0 "a deprecation end to end" | **E7** (with Q7) |
+| 1.0.0 "every 0.2–0.4 criterion met" | §5.10: every phase gate plus every Track E box |
+| 1.0.0 "no breaking change pending against the twelve schemas" | **M63**, widened to every published contract |
+| 1.0.0 "compatibility promise in `CHANGELOG.md`" | **M64** |
+| 1.0.0 "`publish-release` executed twice" | **E8**, with its honest status |
+
+**What moved and why.**
+
+- The version names `0.3.0` and `0.4.0` now mark the end of the Foundation and Business phases. The
+  external-evidence criteria they used to hold moved to Track E (§5.2).
+- The GitHub milestones still carry the old names. Retitling them is handed to `github-operator`
+  (M01, Q8).
+
+**Added.**
+
+- Phases 1–6.
+- Track E items E8 and E9. E8 was split out of 1.0, and E9 is new.
+- The incubating and stable statuses.
+- The plugin map (§3).
+- The kernel work (§4).
+- The link map (§6).
+- The risk register (§7).
+- The triggers and rollback (§8).
+- The not-now list (§9).
+
+**Not emitted with this revision.** The maintainer chose `ROADMAP.md` as the only deliverable, so
+none of these were written:
+
+- the `plan.v1` and `estimate.v1` artefacts on the blackboard;
+- `fact.v1` decision records.
+
+The first `decision` fact for this roadmap is written at M01, through `memory_write`.
+
+### Revision 1, 2026-09-03
+
+"Roadmap to 1.0.0": four phases (`0.2.0`, `0.3.0`, `0.4.0` and `1.0.0`) defined by evidence, not by
+date.
