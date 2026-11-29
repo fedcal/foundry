@@ -13,6 +13,30 @@ repository is authoritative.
 
 ## Unreleased
 
+### Added
+
+- **Counts gate (M02).** `scripts/validate-assets.mjs` now compares every plugin, agent, skill,
+  hook, schema and version figure stated in `README*.md`, the documentation site and
+  `.claude-plugin/marketplace.json` with its own tally, and fails on any mismatch with the file and
+  line. Only present-tense `<number> <noun>` claims count; `CHANGELOG.md`, `ROADMAP.md` and the
+  changelog pages are not scanned, and a `count-exempt` comment marks a legitimate subset figure.
+  It reports clean, drift or unmeasured. 25 fixture tests, including "twelve plugins" against 13.
+- **Page review dates (M02).** Every site page carries `last_reviewed` (the date of its last
+  commit, not an invented review), the content schema requires it, and the validator fails when a
+  page lacks it.
+- **Architecture decision records (M02).** `docs/adr/` exists, as README's tier T3 promised:
+  `0001` lockstep versioning, `0002` the plugin map and coherence rule, `0003` `pack.v2`, `0004` the
+  engagement gate. Each maps to `adr.v1` and states a fitness command; none of those commands is in
+  CI yet.
+- **CODEOWNERS (M02).** Path entries for `plugins/*/hooks/`, `plugins/foundry-core/schemas/` and
+  `plugins/*/packs/`. With one maintainer they all name the same account: this records intent and
+  does not reduce the bus factor.
+
+### Fixed
+
+- The security pages said "Foundry is at 0.1.0"; they now name the current release. The counts
+  gate found it.
+
 ## 0.2.2, 2026-11-29
 
 ### Fixed

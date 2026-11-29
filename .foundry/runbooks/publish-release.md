@@ -247,6 +247,9 @@ apply once `fedcal/foundry` exists. Use this section for every release after `v0
 4. `grep -rn '<previous version>'` for present-tense "current version" claims (`ROADMAP.md`,
    `site/.../reference/compatibility.md`, READMEs). Update those only; leave history and
    `^0.2.0` ranges.
+   Since M02 this includes `site/src/content/docs/{en,it}/project/security.md` ("Foundry is at
+   X.Y.Z"), which 0.2.2 missed. From M02 on, `validate-assets` fails on a stale version figure, so
+   run it after the bump rather than trusting the grep alone.
 5. Hook-event and asset counts: they must match `node scripts/validate-assets.mjs`.
 6. Commit as `chore(release): prepare X.Y.Z`.
 
@@ -332,3 +335,5 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
   `/it/` all 200, and the marketplace manifest over raw.githubusercontent listing 13 plugins at
   0.2.1. `lastVerified` set for those steps. The first push turned `Validate` red (CI validator
   pinned at 2.1.259); two traps added. Step 9 (`/plugin install`) remains unverified by hand.
+- 2026-11-29 - M02 trap: the security pages carried "Foundry is at 0.1.0" through 0.2.1 and the
+  0.2.2 bump; the new counts gate caught it. Lockstep step 4 now names those pages.

@@ -1278,12 +1278,12 @@ This is measured by hand-maintained counts that CI does not check moving from **
 
 **Exit criteria:**
 
-- [ ] A fixture test proves the counts gate fails when `README.md` says "twelve plugins" and the
+- [x] A fixture test proves the counts gate fails when `README.md` says "twelve plugins" and the
       tree holds 13.
-- [ ] `ls docs/adr/000{1,2,3,4}-*.md` lists four files, each in `adr.v1` shape.
-- [ ] `grep -L 'last_reviewed' -r site/src/content/docs --include='*.md' --include='*.mdx'` prints
+- [x] `ls docs/adr/000{1,2,3,4}-*.md` lists four files, each in `adr.v1` shape.
+- [x] `grep -L 'last_reviewed' -r site/src/content/docs --include='*.md' --include='*.mdx'` prints
       nothing.
-- [ ] The three local checks pass.
+- [x] The three local checks pass.
 
 **Agents:** `docs-architect` (read-only design), `technical-writer`, `solution-architect` (ADRs),
 `github-operator` (CODEOWNERS proposal).

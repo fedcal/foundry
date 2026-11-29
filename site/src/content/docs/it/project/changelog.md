@@ -13,6 +13,31 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+### Aggiunto
+
+- **Controllo dei conteggi (M02).** `scripts/validate-assets.mjs` confronta ogni numero di plugin,
+  agenti, skill, hook, schemi e versioni dichiarato nei `README*.md`, nel sito di documentazione e
+  in `.claude-plugin/marketplace.json` con il proprio conteggio, e fallisce indicando file e riga a
+  ogni discrepanza. Contano solo le affermazioni al presente nella forma `<numero> <nome>`;
+  `CHANGELOG.md`, `ROADMAP.md` e le pagine di changelog non vengono analizzati, e un commento
+  `count-exempt` segnala un sottoinsieme legittimo. L'esito è pulito, deriva o non misurabile. 25
+  test con fixture, tra cui «twelve plugins» contro 13.
+- **Date di revisione delle pagine (M02).** Ogni pagina del sito riporta `last_reviewed` (la data
+  del suo ultimo commit, non una revisione inventata), lo schema dei contenuti la richiede e il
+  validatore fallisce se manca.
+- **Architecture decision record (M02).** Esiste `docs/adr/`, come prometteva il livello T3 del
+  README: `0001` versioni in lockstep, `0002` mappa dei plugin e regola di coerenza, `0003`
+  `pack.v2`, `0004` gate di ingaggio. Ognuno è mappato su `adr.v1` e indica un comando di verifica;
+  nessuno di questi comandi è ancora in CI.
+- **CODEOWNERS (M02).** Voci per `plugins/*/hooks/`, `plugins/foundry-core/schemas/` e
+  `plugins/*/packs/`. Con un solo maintainer indicano tutte lo stesso account: registrano
+  un'intenzione e non riducono il bus factor.
+
+### Corretto
+
+- Le pagine sulla sicurezza dicevano «Foundry è alla 0.1.0»; ora indicano la release corrente. Lo
+  ha trovato il controllo dei conteggi.
+
 ## 0.2.2, 2026-11-29
 
 ### Corretto
