@@ -3,6 +3,7 @@ title: CLI
 description: Every foundry subcommand, its flags and arguments, and the exact shape of what it prints.
 sidebar:
   order: 1
+last_reviewed: "2026-11-29"
 ---
 
 The CLI is a Node.js script shipped as `plugins/foundry-core/bin/foundry.mjs`. It has zero runtime

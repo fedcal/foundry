@@ -3,6 +3,7 @@ title: Hooks and gates
 description: Every Foundry hook — event, matcher, what it blocks, the exact message it returns and the documented override path.
 sidebar:
   order: 3
+last_reviewed: "2026-11-29"
 ---
 
 `foundry-core` registers nine hook scripts across eight events in `plugins/foundry-core/hooks/hooks.json`. All of them use

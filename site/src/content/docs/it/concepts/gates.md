@@ -3,6 +3,7 @@ title: Gate
 description: Ogni gate con il suo evento hook e ciò che blocca, come i livelli di enforcement cambiano ciascuno e la via di override tramite .foundry/overrides.json.
 sidebar:
   order: 6
+last_reviewed: "2026-11-29"
 ---
 
 Un gate è un hook che ispeziona un'azione e restituisce una decisione. Ogni gate bloccante nomina la

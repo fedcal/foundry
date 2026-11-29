@@ -3,6 +3,7 @@ title: Domande frequenti
 description: Risposte dirette su superpowers, costi, lingua degli asset, affiliazione, installazioni parziali e disattivazione dei gate.
 sidebar:
   order: 4
+last_reviewed: "2026-11-29"
 ---
 
 ## Foundry sostituisce superpowers?

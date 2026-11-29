@@ -3,6 +3,7 @@ title: Gates
 description: Every gate with its hook event and what it blocks, how enforcement levels change each one, and the override path through .foundry/overrides.json.
 sidebar:
   order: 6
+last_reviewed: "2026-11-29"
 ---
 
 A gate is a hook that inspects an action and returns a decision. Every blocking gate names the rule

@@ -3,6 +3,7 @@ title: Contributing
 description: The quality bar for a Foundry asset and the three checks to run locally before opening a pull request.
 sidebar:
   order: 1
+last_reviewed: "2026-11-29"
 ---
 
 Contributions are welcome. Two documents govern them:

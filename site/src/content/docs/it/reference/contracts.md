@@ -3,6 +3,7 @@ title: Contratti
 description: I dodici schemi JSON versionati con cui gli agenti si passano il lavoro, con i campi obbligatori e un esempio valido per ciascuno.
 sidebar:
   order: 4
+last_reviewed: "2026-11-29"
 ---
 
 Gli agenti non si passano prosa. Si passano JSON che valida su uno schema, e un hook `PostToolUse`

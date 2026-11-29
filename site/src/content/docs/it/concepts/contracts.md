@@ -3,6 +3,7 @@ title: Contratti
 description: I dodici schemi versionati che gli agenti si passano, come un errore di validazione raggiunge l'agente che lo ha causato, come si legge un errore con JSON pointer e perché una versione pubblicata non si modifica mai.
 sidebar:
   order: 4
+last_reviewed: "2026-11-29"
 ---
 
 Quando un agente passa a un altro un paragrafo di prosa, chi riceve deve interpretarlo, e ogni

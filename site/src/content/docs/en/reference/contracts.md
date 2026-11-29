@@ -3,6 +3,7 @@ title: Contracts
 description: The twelve versioned JSON Schemas agents use to hand work to each other, with required fields and a valid example for each.
 sidebar:
   order: 4
+last_reviewed: "2026-11-29"
 ---
 
 Agents do not hand each other prose. They hand each other JSON that validates against a schema, and

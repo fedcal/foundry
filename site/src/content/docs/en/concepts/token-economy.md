@@ -3,6 +3,7 @@ title: Token economy
 description: Seven mechanisms that reduce what a session costs, in order of impact, each with the code that implements it — and an honest account of how the estimate is computed.
 sidebar:
   order: 3
+last_reviewed: "2026-09-03"
 ---
 
 Cost control is an engineering problem with measurable levers, not an attitude. Foundry implements

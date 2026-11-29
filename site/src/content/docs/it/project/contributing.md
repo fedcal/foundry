@@ -3,6 +3,7 @@ title: Contribuire
 description: L'asticella di qualità per un asset Foundry e i tre controlli da eseguire in locale prima di aprire una pull request.
 sidebar:
   order: 1
+last_reviewed: "2026-11-29"
 ---
 
 I contributi sono benvenuti. Due documenti li governano:

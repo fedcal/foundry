@@ -3,6 +3,7 @@ title: foundry-growth
 description: Everything around the project rather than inside it — positioning, launch, audience, fundraising narrative, personal reputation, and finding collaborators in your own field.
 sidebar:
   order: 7.5
+last_reviewed: "2026-11-29"
 ---
 
 Building the thing is the part Foundry already covered. `foundry-growth` covers the rest: deciding

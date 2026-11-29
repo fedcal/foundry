@@ -3,6 +3,7 @@ title: foundry-business
 description: Governance for a business run as an agent fleet. Role design with falsifiable dormancy, a machine-written action ledger, decisions checked against their measured outcome, and graded evidence.
 sidebar:
   order: 10
+last_reviewed: "2026-11-29"
 ---
 
 `foundry-business` is the governance layer for a business run as an agent fleet. It ships

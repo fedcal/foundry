@@ -3,6 +3,7 @@ title: FAQ
 description: Straight answers about superpowers, cost, language, affiliation, partial installs and turning gates off.
 sidebar:
   order: 4
+last_reviewed: "2026-11-29"
 ---
 
 ## Does Foundry replace superpowers?

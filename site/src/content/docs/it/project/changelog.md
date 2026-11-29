@@ -3,6 +3,7 @@ title: Changelog
 description: Storico dei rilasci del marketplace Foundry e dei suoi tredici plugin.
 sidebar:
   order: 3
+last_reviewed: "2026-11-29"
 ---
 
 Le versioni dei plugin avanzano in lockstep, come dichiara il

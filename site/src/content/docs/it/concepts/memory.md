@@ -3,6 +3,7 @@ title: Memoria
 description: I quattro livelli, lo schema di un fatto, deduplicazione e catene di supersedes, scadenza invece di cancellazione e che cosa succede quando l'indice supera il budget di token.
 sidebar:
   order: 2
+last_reviewed: "2026-09-03"
 ---
 
 Un agente capace che dimentica la decisione della settimana scorsa non è un collega. La memoria di

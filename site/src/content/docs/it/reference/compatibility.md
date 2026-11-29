@@ -3,6 +3,7 @@ title: Compatibilità
 description: Quale versione di Claude Code prende di mira Foundry, quali campi dello schema dei plugin usa e come verificare la propria installazione.
 sidebar:
   order: 6
+last_reviewed: "2026-11-29"
 ---
 
 ## Requisiti

@@ -3,6 +3,7 @@ title: foundry-legal
 description: A compliance engine driven by pluggable jurisdiction packs, plus privacy, AI governance, accessibility conformance and licensing analysis.
 sidebar:
   order: 8
+last_reviewed: "2026-09-03"
 ---
 
 :::caution[Automated technical assessment. Not legal advice.]

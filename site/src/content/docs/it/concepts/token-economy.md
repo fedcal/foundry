@@ -3,6 +3,7 @@ title: Economia dei token
 description: Sette meccanismi che riducono il costo di una sessione, in ordine di impatto, ciascuno con il codice che lo implementa — e un resoconto onesto di come viene calcolata la stima.
 sidebar:
   order: 3
+last_reviewed: "2026-09-03"
 ---
 
 Il controllo dei costi è un problema di ingegneria con leve misurabili, non un atteggiamento.

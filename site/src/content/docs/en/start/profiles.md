@@ -3,6 +3,7 @@ title: Profiles
 description: What each of the five profiles selects, exactly what applying one changes on disk, and how to write your own.
 sidebar:
   order: 3
+last_reviewed: "2026-11-29"
 ---
 
 A profile answers one question: for this kind of project, which plugins, which permission rules and
