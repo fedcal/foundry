@@ -45,7 +45,7 @@ a missing `gh`.
 Because agents and documentation have different readers.
 
 Rule 1 of the authoring contract is *English only in every asset* — agents, skills, hooks,
-commands, workflows, code comments. Twelve plugins written by different authors have to behave like
+commands, workflows, code comments. Thirteen plugins written by different authors have to behave like
 one system, and a mixed-language corpus of agent descriptions makes routing worse: the
 `description` field is the retrieval key that decides which agent Claude delegates to.
 
@@ -90,7 +90,7 @@ whole relationship.
 
 Yes — plus the kernel, which comes automatically.
 
-Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "^0.1.0" }]`, so
+Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`, so
 installing one pulls `foundry-core` with it. There is no other coupling: verticals do not depend on
 each other.
 

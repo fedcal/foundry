@@ -45,7 +45,7 @@ MCP assente o un `gh` assente.
 Perché agenti e documentazione hanno lettori diversi.
 
 La regola 1 del contratto di authoring è *solo inglese in ogni asset* — agenti, skill, hook,
-comandi, workflow, commenti nel codice. Dodici plugin scritti da autori diversi devono comportarsi
+comandi, workflow, commenti nel codice. Tredici plugin scritti da autori diversi devono comportarsi
 come un solo sistema, e un corpus di descrizioni di agenti in lingue miste peggiora
 l'instradamento: il campo `description` è la chiave di recupero che decide a quale agente Claude
 delega.
@@ -87,7 +87,7 @@ relazione è tutta qui.
 
 Sì — più il kernel, che arriva in automatico.
 
-Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.1.0" }]`, quindi
+Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`, quindi
 installandone una arriva anche `foundry-core`. Non c'è altro accoppiamento: le verticali non
 dipendono l'una dall'altra.
 

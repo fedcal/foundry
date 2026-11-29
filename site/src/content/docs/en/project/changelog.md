@@ -5,8 +5,102 @@ sidebar:
   order: 3
 ---
 
-All twelve plugins and the marketplace share a version. Contracts are versioned separately, by
-filename.
+Plugin versions move independently, as the canonical
+[`CHANGELOG.md`](https://github.com/fedcal/foundry/blob/main/CHANGELOG.md) states. Contracts are
+versioned separately, by filename. This page follows that file; if they differ, the file in the
+repository is authoritative.
+
+## Unreleased
+
+### Added
+
+- **`foundry-business`**, a thirteenth plugin: governance for a business run as an agent fleet. It
+  ships machinery, not roles: three agents (`fleet-architect`, `decision-steward`,
+  `evidence-grader`), four skills (`audit-agent-fleet`, `design-role-fleet`, `review-decisions`,
+  `grade-evidence`), one hook and two scripts.
+  - `hooks/action-ledger.mjs` appends one row per outward or irreversible action to
+    `.foundry/audit/actions.jsonl`, taking the actor from the hook input rather than asking the
+    agent to report itself. It records and never gates. `.foundry/audit/` is an audit trail and
+    not a fifth memory tier.
+  - `scripts/fleet-lint.mjs` and `scripts/review-due.mjs` use three exit codes: 0 clean, 1
+    violations, 2 could not measure.
+- **`handoff.v2`** (`foundry-core`), a new contract beside `handoff.v1`, built from a measurement
+  of 128 real inter-agent handoffs. It requires an addressee (`to`), adds the `awaiting-reply` and
+  `in-progress` statuses, and no longer requires `artifacts[].schema`.
+- **`plugins/foundry-core/test/contracts.test.mjs`**: a conforming instance, several
+  non-conforming ones and the validator's keyword audit for each of the twelve contracts.
+
+### Changed
+
+- The `audit` and `feature-delivery` playbooks, `foundry-orchestrator`, `context-broker`, the
+  `handoff` and `contracts` skills and `AUTHORING.md` §4 now name `handoff.v2`.
+- `tracker-item.v1` is now listed in `AUTHORING.md` §4, the `contracts` skill and the
+  `contract_validate` description.
+
+### Fixed
+
+- **`foundry doctor` no longer reports success for an empty measurement.** The blackboard check
+  now states how many artifacts it checked, says so when there were none, and lists the files it
+  did not check with the reason for each.
+- **Every vertical declared a `foundry-core` range that the shipped kernel did not satisfy.** All
+  eleven pinned `^0.1.0` while `foundry-core` is `0.2.0`, and under SemVer a caret on a `0.x`
+  version pins the minor. All twelve now declare `^0.2.0`. `claude plugin validate` does not catch
+  this, so what the runtime does with an out-of-range dependency remains unverified; the defect
+  fixed is the declaration.
+
+### Migration
+
+`handoff.v1` is unchanged and remains valid; nothing has to move. To move an emitter to v2, set
+`schema` to `handoff.v2`, add `to`, and map the state: a handoff whose sender finished its part and
+is waiting on the addressee is `awaiting-reply`; one still being worked is `in-progress`; `blocked`
+keeps meaning that the sender cannot proceed. `awaiting-reply` could not be added to v1 because
+`status` is a required, closed enum, so widening it is a breaking change and needs a new id.
+
+## 0.2.0, 2026-09-03
+
+Earning confidence in the code. `foundry-core` took the minor bump because it gained a documented
+environment variable; the other eleven plugins took a patch because only their manifests changed.
+
+### Added
+
+- **Coverage is enforced in CI.** The test job fails, rather than warns, below 96% lines, 82%
+  branches and 94% functions.
+- **`FOUNDRY_PROFILES_DIR`** (`foundry-core`) pins the directory `foundry profile` reads,
+  mirroring `FOUNDRY_PROJECT_DIR`, so the error paths for a hand-written profile can be tested.
+- **`AUTHORING.md` §1.7**, which requires a test for every shipped hook and states what a hook
+  test must cover.
+- **The first tests for `guard-claims`** (`foundry-growth`): 163 tests pinning all nine items of
+  its behaviour contract.
+
+### Changed
+
+- The test command is `node --test 'plugins/*/test/*.test.mjs'` everywhere it appears. It
+  previously named `foundry-core` alone, so a whole plugin's code was invisible to local checks,
+  CI and the release runbook.
+- `foundry profile <unknown>` now lists the profiles that exist, and a missing profiles directory
+  is reported as such.
+- Plugin manifests point at `claude-code-plugin-manifest.json`; eleven of twelve used a URL that
+  redirects to a 404.
+- `astro` 7.2.10, `@astrojs/starlight` 0.41.10, and `sharp` raised past GHSA-f88m-g3jw-g9cj. The
+  five pinned GitHub Actions were bumped with every SHA re-resolved through the tags API.
+
+### Fixed
+
+- A coverage figure was being read off the author's machine: the `foundry tokens` tests inherited
+  `process.env`. They now run under an isolated `HOME`.
+- Two guards that could not fire were removed, one in `subagent-firewall` and one in the CLI's
+  plugin-surface accounting.
+- `scripts/validate-assets.mjs` rejects a raw NUL byte in an asset source, which made GNU `grep`
+  skip the file in silence.
+
+### Coverage
+
+| | 0.1.0 | 0.2.0 |
+|---|---|---|
+| tests | 200 | 494 |
+| lines | 87.67% | 96.75% |
+| branches | 70.19% | 83.04% |
+| functions | 80.00% | 95.10% |
 
 ## 0.1.0
 

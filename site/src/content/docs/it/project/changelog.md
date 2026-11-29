@@ -5,8 +5,105 @@ sidebar:
   order: 3
 ---
 
-Tutti e dodici i plugin e il marketplace condividono una versione. I contratti sono versionati a
-parte, nel nome del file.
+Le versioni dei plugin avanzano in modo indipendente, come dichiara il
+[`CHANGELOG.md`](https://github.com/fedcal/foundry/blob/main/CHANGELOG.md) canonico. I contratti
+sono versionati a parte, nel nome del file. Questa pagina segue quel file; se differiscono, fa
+fede il file nel repository.
+
+## Non rilasciato
+
+### Aggiunto
+
+- **`foundry-business`**, tredicesimo plugin: governance per un'azienda gestita come flotta di
+  agenti. Fornisce meccanismi, non ruoli: tre agenti (`fleet-architect`, `decision-steward`,
+  `evidence-grader`), quattro skill (`audit-agent-fleet`, `design-role-fleet`, `review-decisions`,
+  `grade-evidence`), un hook e due script.
+  - `hooks/action-ledger.mjs` aggiunge una riga a `.foundry/audit/actions.jsonl` per ogni azione
+    verso l'esterno o irreversibile, ricavando l'attore dall'input dell'hook invece di chiedere
+    all'agente di dichiararsi. Registra e non blocca mai. `.foundry/audit/` è un registro di audit,
+    non un quinto livello di memoria.
+  - `scripts/fleet-lint.mjs` e `scripts/review-due.mjs` usano tre codici di uscita: 0 pulito, 1
+    violazioni, 2 misura impossibile.
+- **`handoff.v2`** (`foundry-core`), un nuovo contratto accanto a `handoff.v1`, costruito dalla
+  misura di 128 passaggi di consegne reali fra agenti. Richiede un destinatario (`to`), aggiunge gli
+  stati `awaiting-reply` e `in-progress` e non richiede più `artifacts[].schema`.
+- **`plugins/foundry-core/test/contracts.test.mjs`**: un'istanza conforme, diverse non conformi e
+  l'audit delle parole chiave del validatore per ciascuno dei dodici contratti.
+
+### Modificato
+
+- I playbook `audit` e `feature-delivery`, `foundry-orchestrator`, `context-broker`, le skill
+  `handoff` e `contracts` e `AUTHORING.md` §4 ora nominano `handoff.v2`.
+- `tracker-item.v1` ora compare in `AUTHORING.md` §4, nella skill `contracts` e nella descrizione
+  di `contract_validate`.
+
+### Corretto
+
+- **`foundry doctor` non segnala più successo per una misura vuota.** Il controllo sulla blackboard
+  ora dichiara quanti artefatti ha verificato, lo dice quando non ce n'erano e elenca i file non
+  verificati con il motivo di ciascuno.
+- **Ogni verticale dichiarava un intervallo di `foundry-core` che il kernel rilasciato non
+  soddisfaceva.** Tutti e undici fissavano `^0.1.0` mentre `foundry-core` è `0.2.0`, e secondo
+  SemVer il caret su una versione `0.x` fissa la minor. Ora tutti e dodici dichiarano `^0.2.0`.
+  `claude plugin validate` non lo rileva, quindi che cosa faccia il runtime con una dipendenza fuori
+  intervallo resta non verificato; il difetto corretto è la dichiarazione.
+
+### Migrazione
+
+`handoff.v1` è invariato e resta valido; nulla deve essere spostato. Per portare un emittente alla
+v2, imposta `schema` a `handoff.v2`, aggiungi `to` e mappa lo stato: un passaggio il cui mittente ha
+finito la sua parte e attende il destinatario è `awaiting-reply`; uno ancora in lavorazione è
+`in-progress`; `blocked` continua a significare che il mittente non può procedere.
+`awaiting-reply` non poteva essere aggiunto alla v1 perché `status` è un'enumerazione obbligatoria
+e chiusa: ampliarla è una modifica incompatibile e richiede un nuovo id.
+
+## 0.2.0, 2026-09-03
+
+Guadagnare fiducia nel codice. `foundry-core` ha avuto l'incremento di minor perché ha acquisito
+una variabile d'ambiente documentata; gli altri undici plugin hanno avuto una patch perché è
+cambiato solo il manifest.
+
+### Aggiunto
+
+- **La copertura è imposta in CI.** Il job di test fallisce, invece di avvisare, sotto il 96% di
+  righe, l'82% di rami e il 94% di funzioni.
+- **`FOUNDRY_PROFILES_DIR`** (`foundry-core`) fissa la directory letta da `foundry profile`, come
+  `FOUNDRY_PROJECT_DIR`, così i percorsi di errore per un profilo scritto a mano si possono testare.
+- **`AUTHORING.md` §1.7**, che richiede un test per ogni hook rilasciato e indica che cosa deve
+  coprire il test di un hook.
+- **I primi test per `guard-claims`** (`foundry-growth`): 163 test che fissano tutti e nove i punti
+  del suo contratto di comportamento.
+
+### Modificato
+
+- Il comando di test è `node --test 'plugins/*/test/*.test.mjs'` ovunque compaia. Prima nominava
+  solo `foundry-core`, quindi il codice di un intero plugin era invisibile ai controlli locali, alla
+  CI e al runbook di rilascio.
+- `foundry profile <sconosciuto>` ora elenca i profili esistenti e una directory dei profili mancante
+  viene segnalata come tale.
+- I manifest dei plugin puntano a `claude-code-plugin-manifest.json`; undici su dodici usavano un
+  URL che reindirizza a un 404.
+- `astro` 7.2.10, `@astrojs/starlight` 0.41.10 e `sharp` aggiornato oltre GHSA-f88m-g3jw-g9cj. Le
+  cinque GitHub Actions fissate sono state aggiornate risolvendo di nuovo ogni SHA tramite l'API
+  dei tag.
+
+### Corretto
+
+- Un dato di copertura veniva letto dalla macchina dell'autore: i test di `foundry tokens`
+  ereditavano `process.env`. Ora girano con una `HOME` isolata.
+- Sono state rimosse due guardie che non potevano scattare, una in `subagent-firewall` e una nel
+  conteggio della superficie dei plugin della CLI.
+- `scripts/validate-assets.mjs` rifiuta un byte NUL grezzo nel sorgente di un asset, che faceva
+  saltare il file a GNU `grep` senza segnalarlo.
+
+### Copertura
+
+| | 0.1.0 | 0.2.0 |
+|---|---|---|
+| test | 200 | 494 |
+| righe | 87,67% | 96,75% |
+| rami | 70,19% | 83,04% |
+| funzioni | 80,00% | 95,10% |
 
 ## 0.1.0
 

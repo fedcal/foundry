@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: One kernel and eleven verticals, why every vertical declares a dependency on the kernel, and what actually lives in each directory.
+description: One kernel and twelve verticals, why every vertical declares a dependency on the kernel, and what actually lives in each directory.
 sidebar:
   order: 1
 ---
@@ -8,24 +8,24 @@ sidebar:
 import { FileTree, Aside } from '@astrojs/starlight/components';
 
 Foundry is one marketplace containing thirteen plugins. One of them, `foundry-core`, owns all the
-state and all the mechanism. The other eleven own agents and skills and own no state at all.
+state and all the mechanism. The other twelve own agents and skills and own no state at all.
 
 ## Kernel and verticals
 
 The split is not organisational tidiness. It exists so that a vertical can be written by someone
-who has never read the kernel, and still interoperate with the other eleven: the vertical produces
+who has never read the kernel, and still interoperate with the other twelve: the vertical produces
 JSON that satisfies a kernel schema, writes it where the kernel expects, and is subject to the
 kernel's gates.
 
 | Layer | Plugin | Owns |
 |---|---|---|
 | Kernel | `foundry-core` | `.foundry/` state, the twelve contract schemas, the MCP server, the CLI, all nine hooks, three workflows, three output styles |
-| Vertical | the other eleven | Agents and skills in one domain. No schemas and no state; only `foundry-growth` adds a hook of its own, an advisory claim-substantiation gate. |
+| Vertical | the other twelve | Agents and skills in one domain. No schemas and no state; only `foundry-growth` and `foundry-business` add a hook of their own: an advisory claim-substantiation gate and an action ledger. |
 
 `foundry-core` ships `defaultEnabled: true`. Every vertical ships `defaultEnabled: false` and:
 
 ```json
-"dependencies": [{ "name": "foundry-core", "version": "^0.1.0" }]
+"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]
 ```
 
 ### Why `dependencies` matters
@@ -41,8 +41,9 @@ assumptions would silently fail:
 - No hook would fire, so nothing would validate a handoff, cap a subagent return or block a
   destructive command.
 
-The version range is a caret on `0.1.0`, so contract-breaking kernel changes require a minor bump
-and every vertical that pins the old range keeps working against the old kernel.
+The version range is a caret on `0.2.0`. Under SemVer a caret on a `0.x` version pins the minor, so
+contract-breaking kernel changes require a minor bump and a vertical that pins the old range keeps
+working against the old kernel.
 
 ## What is in each plugin
 
@@ -93,7 +94,7 @@ four exist for work.
     - stop-verify.mjs
     - precompact-persist.mjs
     - session-end.mjs
-  - schemas/ Eleven JSON Schema 2020-12 contracts, versioned by filename
+  - schemas/ Twelve JSON Schema 2020-12 contracts, versioned by filename
   - agents/ foundry-orchestrator, memory-curator, context-broker, runbook-author
   - skills/ orchestrate, memory, token-budget, runbook, contracts, handoff, foundry-init
   - workflows/ feature-delivery.js, audit-sweep.js, compliance-sweep.js

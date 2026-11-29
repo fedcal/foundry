@@ -111,7 +111,7 @@ was not built to accommodate it.
 
 ## What is deliberately not a criterion
 
-- **A number of agents, skills or plugins.** Foundry ships 78 agents and 80 skills at `0.1.0`.
+- **A number of agents, skills or plugins.** Foundry shipped 78 agents and 80 skills at `0.1.0`; the tree now holds 81 agents and 84 skills.
   More of them is not progress toward stability; it is more surface to freeze.
 - **A date.** Every criterion above is either measured or observed. None of them is scheduled.
 - **Adoption metrics.** Stars and installs measure attention, not whether the contracts hold.
