@@ -57,6 +57,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **`foundry` now canonicalises the project root it prints.** `Project root:` echoed `FOUNDRY_PROJECT_DIR` verbatim, so on macOS a temp directory read `/var/folders/...` instead of its real `/private/var/folders/...`; the root now goes through `realpathSync`, and a path that does not exist yet is kept as given.
+
 - **`foundry doctor` no longer reports success for an empty measurement.** `invalidArtifacts()`
   skipped every blackboard entry that was not a directory, and inside a wave directory every file
   that was not `.json` — then printed `ok every blackboard artifact validates against its

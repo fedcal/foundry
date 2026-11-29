@@ -26,9 +26,13 @@ const SCHEMA_DIR = path.join(HERE, '..', 'schemas');
 // the whole checkout instead. FOUNDRY_PROJECT_DIR is Foundry's own explicit override, so it
 // pins the root rather than seeding a search; CLAUDE_PROJECT_DIR keeps the walk-up, because
 // the runtime sets it on every session and the hooks resolve it the same way.
-const ROOT = process.env.FOUNDRY_PROJECT_DIR
+// The root is canonicalised so the `Project root:` line names the real tree, not a symlink
+// to it (macOS reports /var/folders/... for /private/var/folders/...); a path that does not
+// exist yet is kept as given, so `foundry init` can still create it.
+const canonical = (dir) => { try { return fs.realpathSync(dir); } catch { return dir; } };
+const ROOT = canonical(process.env.FOUNDRY_PROJECT_DIR
   ? path.resolve(process.env.FOUNDRY_PROJECT_DIR)
-  : projectRoot(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  : projectRoot(process.env.CLAUDE_PROJECT_DIR || process.cwd()));
 const P = paths(ROOT);
 
 const [, , cmd = 'help', ...rest] = process.argv;
