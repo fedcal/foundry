@@ -12,6 +12,8 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+## 0.2.2, 2026-11-29
+
 ### Corretto
 
 Nove affermazioni datate nel repository erano false o prive di sostegno; ognuna ora corrisponde a ciò
@@ -36,7 +38,8 @@ che è stato letto o eseguito.
   fonte non ha `checkedOn` e `lastReviewed` del pacchetto resta `null`.
 - **Identità di WCAG e ASVS.** I controlli WCAG 2.2 indicano che ISO/IEC 40500:2025 è W3C WCAG 2.2
   (ISO/IEC 40500:2012, WCAG 2.0, è ritirata). I controlli ASVS fissano la 5.0.0, rilasciata il
-  2025-05-30. Entrambe le fonti sono annotate senza `checkedOn`, per lo stesso motivo.
+  2025-05-30. Entrambe le fonti sono annotate senza `checkedOn`, per lo stesso motivo, e i quattro
+  controlli WCAG impostano `unverifiedCitation` perché l'identità ISO non è stata letta alla fonte.
 - **`spring-engineer`: `-Djdk.tracePinnedThreads=full`.** Il consiglio precedeva la JEP 491 (JDK 24).
   `evidence-verifier` lo ha confutato: la JEP 491 rimuove la proprietà e dice che impostarla «non ha
   alcun effetto»; un'esecuzione su Temurin 25.0.5.1 con il flag non ha stampato nulla mentre JFR

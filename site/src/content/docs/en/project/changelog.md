@@ -12,6 +12,8 @@ repository is authoritative.
 
 ## Unreleased
 
+## 0.2.2, 2026-11-29
+
 ### Fixed
 
 Nine dated statements in the tree were false or unsupported; each now matches what was read or run.
@@ -34,7 +36,8 @@ Nine dated statements in the tree were false or unsupported; each now matches wh
   `lastReviewed` stays `null`.
 - **WCAG and ASVS identities.** The WCAG 2.2 controls state that ISO/IEC 40500:2025 is W3C WCAG 2.2
   (ISO/IEC 40500:2012, WCAG 2.0, is withdrawn). The ASVS controls pin 5.0.0, released 2025-05-30.
-  Both sources are noted without `checkedOn`, for the same reason.
+  Both sources are noted without `checkedOn`, for the same reason, and the four WCAG controls set
+  `unverifiedCitation` because the ISO identity was not read at its source.
 - **`spring-engineer`: `-Djdk.tracePinnedThreads=full`.** The advice predated JEP 491 (JDK 24).
   `evidence-verifier` refuted it: JEP 491 removes the property and says that setting it "will have
   no effect"; a Temurin 25.0.5.1 run with the flag printed nothing while JFR recorded

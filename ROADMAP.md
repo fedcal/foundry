@@ -1,6 +1,6 @@
 # Foundry roadmap
 
-Foundry is at **`0.2.1`**, released and tagged on 2026-11-29. This document says what has to be
+Foundry is at **`0.2.2`**, released and tagged on 2026-11-29. This document says what has to be
 **true** before each version number moves, and in what order the work is done. It does not say
 when. Every criterion below is measured or observed, and none of them is scheduled.
 
@@ -939,19 +939,19 @@ measured by the known-stale statements listed below moving from **9 to 0**.
 
 **Exit criteria:**
 
-- [ ] `grep -nE 'Node\.js \*\*20|≥ 20' README.md AUTHORING.md` prints nothing.
-- [ ] `grep -n 'overrides everything' plugins/foundry-dev/agents/supply-chain-guardian.md`
+- [x] `grep -nE 'Node\.js \*\*20|≥ 20' README.md AUTHORING.md` prints nothing.
+- [x] `grep -n 'overrides everything' plugins/foundry-dev/agents/supply-chain-guardian.md`
       prints nothing, and the file names BOD 26-04 with its scope.
-- [ ] `node -e 'const p=require("./plugins/foundry-legal/packs/eu.json");const a=p.controls.filter(c=>c.controlId.startsWith("eu-aiact"));process.exit(a.every(c=>c.instrument.includes("2026/1744"))?0:1)'`
+- [x] `node -e 'const p=require("./plugins/foundry-legal/packs/eu.json");const a=p.controls.filter(c=>c.controlId.startsWith("eu-aiact"));process.exit(a.every(c=>c.instrument.includes("2026/1744"))?0:1)'`
       exits 0.
-- [ ] `grep -c '40500:2025' plugins/foundry-legal/packs/global-baseline.json` ≥ 1, and
+- [x] `grep -c '40500:2025' plugins/foundry-legal/packs/global-baseline.json` ≥ 1, and
       `grep -c 'ASVS 5.0.0' …/global-baseline.json` ≥ 1.
-- [ ] `grep -n 'RFC 3227' plugins/foundry-quality/agents/sre-planner.md` prints the new branch.
-- [ ] Items 3 and 8 each carry an `evidence-verifier` verdict, quoted in the commit body.
+- [x] `grep -n 'RFC 3227' plugins/foundry-quality/agents/sre-planner.md` prints the new branch.
+- [x] Items 3 and 8 each carry an `evidence-verifier` verdict, quoted in the commit body.
       `refuted` means rewrite. `could not establish` means annotate as `[UNVERIFIED]`.
-- [ ] The compatibility pages match `AUTHORING.md`, and the floor names only the versions that were
+- [x] The compatibility pages match `AUTHORING.md`, and the floor names only the versions that were
       checked.
-- [ ] The three local checks pass: `validate-assets`, `node --test 'plugins/*/test/*.test.mjs'
+- [x] The three local checks pass: `validate-assets`, `node --test 'plugins/*/test/*.test.mjs'
       </dev/null` and `(cd site && npm run build)`.
 
 **Agents:** `evidence-verifier`, `supply-chain-guardian`, `compliance-engine` (read-only review of
@@ -3305,7 +3305,7 @@ milestone that depends on it.
 ## 10. What is deliberately not a criterion
 
 - **A number of agents, skills or plugins.** Foundry shipped 78 agents and 80 skills at `0.1.0`.
-  The tree holds 81 agents and 84 skills at `0.2.1`, and this roadmap may take it to 24 plugins.
+  The tree holds 81 agents and 84 skills at `0.2.2`, and this roadmap may take it to 24 plugins.
   None of that is progress toward stability. It is more surface to freeze. Progress is real-task
   coverage (§2.2).
 - **A number of jurisdictions, standards or controls.** A pack with more controls is not a more
