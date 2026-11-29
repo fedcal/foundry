@@ -2,7 +2,7 @@
 title: Publish a Foundry release to GitHub and Pages
 trigger: publish, release, pubblicare, deploy docs, ship foundry, tag a version
 owner: maintainer
-lastVerified: 2026-09-03
+lastVerified: 2026-11-29
 risk: high
 ---
 
@@ -202,6 +202,13 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   allowlist — every entry there is a permanent blind spot. Assemble test credentials at runtime so
   no literal appears in the file, and document a header as a regex that covers both the typed and
   untyped forms without being a literal match.
+- **A local validator newer than the CI pin hides a strict-mode failure.** 0.2.1 passed
+  `claude plugin validate --strict` on the maintainer's 2.1.332 but failed `Validate` in CI, which
+  pinned 2.1.259 and rejected `PreSkillShellCommand` as an unknown hook event. Before pushing,
+  compare `claude --version` with the pin in `.github/workflows/validate.yml`, and move the pin
+  when the tree starts using something newer. A red `Validate` on `main` blocks tagging.
+- **`git branch -d` skips branches checked out in a worktree** (marked `+` in `git branch`).
+  Remove the worktree first (`git worktree remove`) or leave the branch.
 
 ## Definition of done
 
@@ -319,3 +326,9 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
   patch-per-milestone with lockstep versions. The gates were run for 0.2.1 and the awk extraction
   was tested against `[0.2.1]` and `[0.2.0]`; push, tag and release were not executed, so
   `lastVerified` is unchanged.
+- 2026-11-29 - Executed the "Subsequent releases" section for 0.2.1 and the retroactive v0.2.0:
+  fast-forward and push of `main`, annotated tags, `gh release create` with per-version notes
+  (v0.2.0 with `--latest=false` and a note that the verticals were 0.1.1), Pages `/`, `/en/`,
+  `/it/` all 200, and the marketplace manifest over raw.githubusercontent listing 13 plugins at
+  0.2.1. `lastVerified` set for those steps. The first push turned `Validate` red (CI validator
+  pinned at 2.1.259); two traps added. Step 9 (`/plugin install`) remains unverified by hand.
