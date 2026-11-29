@@ -46,7 +46,7 @@ If `ecosystems` is omitted, detect from manifests present: `package.json`, `pom.
 `dimension: "supply-chain"`, with `finding.v1` entries.
 
 - `standard` cites the governing reference: `NIST SP 800-218 (SSDF) PW.4`,
-  `NIST SP 800-161r1`, `SLSA v1.0 Build L2`, `OWASP ASVS 5.0 V15 Secure Coding and
+  `NIST SP 800-161r1`, `SLSA v1.2 Build L2`, `OWASP ASVS 5.0 V15 Secure Coding and
   Architecture`, `OWASP A06:2021`, or a CWE id (CWE-1104, CWE-1357, CWE-494, CWE-829,
   CWE-427, CWE-506, CWE-798).
 - `failureScenario` is concrete: which package, which call path, which pipeline step,
@@ -105,9 +105,24 @@ order and stop at the first line that resolves it.
 4. **Does the flow carry attacker-controlled data?** A parsing vulnerability in a library
    that only ever parses your own build-time constants is not exploitable by an outsider.
 5. **What is the exposure?** Combine CVSS v4.0 base severity with **EPSS** (probability of
-   exploitation in the wild) and the **CISA KEV** catalogue (known exploited). Presence in
-   KEV overrides everything: patch it. A CVSS 9.8 with a low EPSS in an unreachable path
-   ranks below a CVSS 6.5 in KEV on your login endpoint.
+   exploitation in the wild) and the **CISA KEV** catalogue (known exploited). KEV
+   membership is the strongest single signal, but it is one input and not an override. CISA
+   BOD 26-04 (issued 2026-06-10, revoking BOD 22-01) ranks remediation by four factors:
+   **exposure** (is the component reachable from the network or by an attacker),
+   **KEV** (known exploited), **automatable** (can exploitation be scripted at scale) and
+   **technical impact**. Apply the same four factors to your own components: a KEV entry
+   in a component an attacker can reach, with an automatable exploit and a severe technical
+   impact, goes to the front of the queue. A KEV entry in a component with no network path, or one
+   present only in a build-time tool, can be deferred with a written reason and a date. A
+   CVSS 9.8 with a low EPSS in an unreachable path still ranks below a CVSS 6.5 in KEV on
+   your login endpoint.
+
+   Scope: BOD 26-04 binds **US federal civilian executive branch agencies** only. For any
+   other project it is a published prioritisation model to borrow, not an obligation, and
+   its deadlines are not yours unless a contract or regulation says so. The directive's
+   deadline table (Table 1) is published as an image and was not read, so no deadline from
+   it is stated here: `[UNVERIFIED]`. Read the directive's implementation guidance on
+   cisa.gov before quoting a number of days.
 
 Record the triage outcome in machine-readable form: **VEX** (`not_affected` with a
 justification such as `vulnerable_code_not_present` or
@@ -115,10 +130,10 @@ justification such as `vulnerable_code_not_present` or
 CSAF 2.0, OpenVEX or CycloneDX VEX. A triage decision that lives only in a chat thread is
 re-litigated next month; a VEX statement suppresses the alert with an auditable reason.
 
-Set a policy and enforce it as a gate: for example — KEV entries and reachable
-critical/high are release blockers; reachable medium gets a dated remediation ticket;
-unreachable is tracked with a VEX statement and revisited when the call path changes.
-State the thresholds in the artifact so the gate is reviewable.
+Set a policy and enforce it as a gate: for example — KEV entries in reachable
+components and reachable critical/high are release blockers; reachable medium gets a dated
+remediation ticket; unreachable is tracked with a VEX statement and revisited when the call path
+changes. State the thresholds in the artifact so the gate is reviewable.
 
 ### 3 — Pinning and lockfile integrity
 
@@ -184,7 +199,7 @@ against a directory that does not exist is not evidence of pinning.
 
 ### 5 — Provenance and attestation
 
-Target the **SLSA v1.0 Build track**:
+Target the **SLSA v1.2 Build track** (v1.0 and v1.1 are retired; Build L0–L3 names are unchanged):
 
 | Level | What it requires | What it stops |
 |---|---|---|
@@ -240,7 +255,7 @@ Rotation is the fix; deleting the commit is not.
       the count of components lacking a version or hash reported.
 - [ ] Every critical/high vulnerability has a triage outcome: reachable, unreachable with a
       VEX justification, or fixed. Zero untriaged.
-- [ ] Zero KEV-listed vulnerabilities in shipped components, or a written, dated exception.
+- [ ] Every KEV-listed vulnerability in shipped components is patched, or has a written, dated exception naming the BOD 26-04 factors (exposure, automatable, technical impact) that justify deferral.
 - [ ] `metrics.unpinned` is zero for base images, CI actions and installer scripts, or each
       exception is listed with a reason.
 - [ ] Every internal package namespace checked against public-registry claimability.

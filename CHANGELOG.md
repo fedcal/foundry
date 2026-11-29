@@ -7,6 +7,47 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+Nine dated statements in the tree were false or unsupported; each now matches what was read or run.
+
+- **Node floor.** README, `AUTHORING.md`, the site, `CONTRIBUTING.md` and every script header said
+  Node 20. CI tests Node 22 only (`.github/workflows/validate.yml`, `docs.yml`), so the floor is now
+  22. Node 20 and 18 were never tested. The claim that Node 18 "fails to parse" the kernel was
+  removed: it was not verified.
+- **`supply-chain-guardian`: "KEV overrides everything".** Replaced with the four BOD 26-04 factors
+  (exposure, KEV, automatable, technical impact). The text now says the directive binds US federal
+  civilian agencies only. Its deadline table is published as an image and was not read, so no
+  deadline is stated and the table stays `[UNVERIFIED]`.
+- **SLSA target.** The agent targeted SLSA v1.0 Build L2. `evidence-verifier` refuted that:
+  slsa.dev marks v1.0 and v1.1 "Retired" and v1.2 "Approved" and current, with Build L0 to L3
+  unchanged (accessed 2026-11-29). The agent and the threat-model reference now say v1.2.
+- **EU AI Act controls.** All nine `eu-aiact-*` controls cite Regulation (EU) 2024/1689 as amended
+  by Regulation (EU) 2026/1744. `eu-aiact-literacy` now follows the amended Art. 4: measures to
+  support AI literacy, no guaranteed level. The amending text was read by a research sweep on
+  2026-11-29, not by this change, so the new source entry carries no `checkedOn` and the pack's
+  `lastReviewed` stays `null`.
+- **WCAG and ASVS identities.** The WCAG 2.2 controls state that ISO/IEC 40500:2025 is W3C WCAG 2.2
+  (ISO/IEC 40500:2012, WCAG 2.0, is withdrawn). The ASVS controls pin 5.0.0, released 2025-05-30.
+  Both sources are noted without `checkedOn`, for the same reason.
+- **`spring-engineer`: `-Djdk.tracePinnedThreads=full`.** The advice predated JEP 491 (JDK 24).
+  `evidence-verifier` refuted it: JEP 491 removes the property and says that setting it "will have
+  no effect"; a Temurin 25.0.5.1 run with the flag printed nothing while JFR recorded
+  `jdk.VirtualThreadPinned`, and the flag worked on JDK 21.0.13 (accessed 2026-11-29). The agent now
+  gives per-version guidance: the flag on JDK 21 to 23, JFR `jdk.VirtualThreadPinned` on 21 and later,
+  and "`synchronized` pins" marked as JDK 21 to 23 only.
+- **`sre-planner`: "Mitigate before diagnosing".** Now scoped to availability incidents with no
+  suspected compromise. When compromise is suspected, the agent collects volatile evidence first
+  (RFC 3227 order of volatility) before any reboot, reimage or wipe. Network isolation and
+  credential revocation may still come first.
+- **Compatibility pages.** The pages and `AUTHORING.md` disagreed on provenance (2026-08-27 against
+  the documentation, versus 2026-08-28 against the binary). They now list the four versions ever
+  checked, 2.1.247, 2.1.250, 2.1.330 and 2.1.332, with what was checked on each, and claim no
+  minimum. The README, installation and authoring pages say the same. The Italian compatibility
+  page had a spliced duplicate block and stale text (a `foundry` command on PATH, `end_reason`,
+  independent plugin versions); it was rebuilt from the English page. The Italian installation page
+  named a `WorktreeCreate` event that Foundry does not register.
+
 ## [0.2.1] — 2026-11-29
 
 ### Versioning

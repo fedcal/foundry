@@ -53,7 +53,7 @@ SESSION=${SESSION:-local}; OUT=.foundry/scratch/$SESSION/perf; mkdir -p "$OUT"
 git rev-parse --short HEAD > "$OUT/build.txt"
 ```
 
-Use the bundled probe. It is a zero-dependency open-model harness — Node ≥ 20, standard library
+Use the bundled probe. It is a zero-dependency open-model harness — Node ≥ 22, standard library
 only — that fires at a **fixed arrival rate** rather than waiting for each response, so it does
 not under-report the tail (coordinated omission). It discards the warm-up window itself and
 exits 1 when the generator, not the system under test, was the bottleneck.

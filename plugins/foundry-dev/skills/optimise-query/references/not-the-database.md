@@ -81,9 +81,11 @@ prefetch.
 - Discard the first N requests of any benchmark; the JIT has not compiled the path yet.
 - A GC log showing pauses correlated with the latency spikes moves the investigation out of
   this skill entirely.
-- Virtual threads pinning the carrier thread (`synchronized` around a blocking call) presents
-  as sudden throughput collapse under load. Run with `-Djdk.tracePinnedThreads=full` and count
-  the events.
+- Virtual threads pinning the carrier thread presents as sudden throughput collapse under load.
+  On JDK 21–23 a `synchronized` block around a blocking call pins; JDK 24+ no longer pins for
+  `synchronized` (JEP 491) but still pins on native/JNI frames. Record with JFR,
+  `-XX:StartFlightRecording:jdk.VirtualThreadPinned#threshold=0ms`, and count the
+  `jdk.VirtualThreadPinned` events. `-Djdk.tracePinnedThreads=full` works on JDK 21–23 only.
 
 ## Hand-off
 

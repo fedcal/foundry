@@ -220,7 +220,7 @@ a review step.
 node "${CLAUDE_SKILL_DIR}/scripts/check-token-contrast.mjs" src/styles/tokens.css
 ```
 
-The script (Node ≥ 20, standard library only — no install) parses the custom properties,
+The script (Node ≥ 22, standard library only — no install) parses the custom properties,
 resolves `var()` chains, computes WCAG relative-luminance contrast ratios, and exits non-zero
 if any declared pair falls below its threshold. Declare pairs in a small manifest next to the
 tokens; see `references/contrast-validation.md` for the manifest format and thresholds.
@@ -366,4 +366,4 @@ quarters.
 - `references/naming-and-tiers.md` — the full naming grammar, the complete semantic token set, worked examples, and the anti-patterns with the failure each one causes.
 - `references/theming.md` — dark and high-contrast recipes, flash-of-wrong-theme prevention with and without SSR, per-theme completeness checking.
 - `references/contrast-validation.md` — manifest format, thresholds, the maths, and CI wiring.
-- `scripts/check-token-contrast.mjs` — dependency-free validator (Node ≥ 20).
+- `scripts/check-token-contrast.mjs` — dependency-free validator (Node ≥ 22).

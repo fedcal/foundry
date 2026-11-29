@@ -1,5 +1,5 @@
 /**
- * Foundry core library — zero runtime dependencies, Node >= 20.
+ * Foundry core library — zero runtime dependencies, Node >= 22.
  *
  * Everything Foundry's hooks, MCP server and CLI need in one place:
  * project paths, the tiered memory store, the memory index, a compact

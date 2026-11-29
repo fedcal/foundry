@@ -2,7 +2,7 @@
 /**
  * flake-report.mjs — turn CI JUnit XML history into flake rates.
  *
- * Zero dependencies, Node.js >= 20. Cross-platform (no shell pipelines).
+ * Zero dependencies, Node.js >= 22. Cross-platform (no shell pipelines).
  *
  * Expected layout (see references/detection.md for how to produce it):
  *

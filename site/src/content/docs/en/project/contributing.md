@@ -15,7 +15,7 @@ Contributions are welcome. Two documents govern them:
 
 ## The three local checks
 
-Run all three before opening a pull request. They are the same checks CI runs.
+Run all three before opening a pull request. They are the same checks CI runs. CI runs them on Node.js 22, so use 22 or later.
 
 ```bash
 node scripts/validate-assets.mjs                    # every asset against AUTHORING.md

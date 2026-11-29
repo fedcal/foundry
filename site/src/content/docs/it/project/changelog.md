@@ -12,6 +12,50 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+### Corretto
+
+Nove affermazioni datate nel repository erano false o prive di sostegno; ognuna ora corrisponde a ciò
+che è stato letto o eseguito.
+
+- **Soglia di Node.** README, `AUTHORING.md`, il sito, `CONTRIBUTING.md` e ogni intestazione di
+  script indicavano Node 20. La CI prova solo Node 22 (`.github/workflows/validate.yml`,
+  `docs.yml`), quindi la soglia è ora 22. Node 20 e 18 non sono mai stati provati. È stata rimossa
+  l'affermazione che su Node 18 il kernel «non viene interpretato»: non era verificata.
+- **`supply-chain-guardian`: «KEV prevale su tutto».** Sostituita con i quattro fattori della BOD
+  26-04 (esposizione, KEV, automatizzabilità, impatto tecnico). Il testo ora dice che la direttiva
+  vincola solo le agenzie civili federali statunitensi. La sua tabella dei termini è pubblicata come
+  immagine e non è stata letta, quindi non si cita alcun termine e la tabella resta `[UNVERIFIED]`.
+- **Obiettivo SLSA.** L'agente puntava a SLSA v1.0 Build L2. `evidence-verifier` lo ha confutato:
+  slsa.dev segna v1.0 e v1.1 come «Retired» e v1.2 come «Approved» e corrente, con i livelli Build
+  L0-L3 invariati (consultato il 2026-11-29). L'agente e il riferimento del threat model ora
+  indicano v1.2.
+- **Controlli dell'AI Act.** Tutti e nove i controlli `eu-aiact-*` citano il Regolamento (UE)
+  2024/1689 come modificato dal Regolamento (UE) 2026/1744. `eu-aiact-literacy` segue ora l'art. 4
+  modificato: misure per sostenere l'alfabetizzazione in materia di IA, nessun livello garantito. Il
+  testo modificativo è stato letto da una ricerca il 2026-11-29, non da questa modifica: la nuova
+  fonte non ha `checkedOn` e `lastReviewed` del pacchetto resta `null`.
+- **Identità di WCAG e ASVS.** I controlli WCAG 2.2 indicano che ISO/IEC 40500:2025 è W3C WCAG 2.2
+  (ISO/IEC 40500:2012, WCAG 2.0, è ritirata). I controlli ASVS fissano la 5.0.0, rilasciata il
+  2025-05-30. Entrambe le fonti sono annotate senza `checkedOn`, per lo stesso motivo.
+- **`spring-engineer`: `-Djdk.tracePinnedThreads=full`.** Il consiglio precedeva la JEP 491 (JDK 24).
+  `evidence-verifier` lo ha confutato: la JEP 491 rimuove la proprietà e dice che impostarla «non ha
+  alcun effetto»; un'esecuzione su Temurin 25.0.5.1 con il flag non ha stampato nulla mentre JFR
+  registrava `jdk.VirtualThreadPinned`, e su JDK 21.0.13 il flag funzionava (consultato il
+  2026-11-29). L'agente ora dà indicazioni per versione: il flag su JDK da 21 a 23, JFR
+  `jdk.VirtualThreadPinned` dalla 21 in poi, e «`synchronized` blocca il carrier» limitato a JDK da
+  21 a 23.
+- **`sre-planner`: «Mitigare prima di diagnosticare».** Ora vale per gli incidenti di disponibilità
+  senza sospetto di compromissione. Se si sospetta una compromissione, l'agente raccoglie prima le
+  prove volatili (ordine di volatilità della RFC 3227) di qualsiasi riavvio, reinstallazione o
+  cancellazione. L'isolamento di rete e la revoca delle credenziali possono comunque venire prima.
+- **Pagine di compatibilità.** Le pagine e `AUTHORING.md` discordavano sulla provenienza
+  (2026-08-27 sulla documentazione, contro 2026-08-28 sul binario). Ora elencano le quattro versioni
+  mai controllate, 2.1.247, 2.1.250, 2.1.330 e 2.1.332, con ciò che è stato verificato su ciascuna, e
+  non dichiarano alcun minimo. Lo stesso dicono README, installazione e authoring. La pagina italiana
+  di compatibilità aveva un blocco duplicato incollato male e testo superato (un comando `foundry` sul
+  PATH, `end_reason`, versioni dei plugin indipendenti): è stata ricostruita da quella inglese. La
+  pagina italiana di installazione citava un evento `WorktreeCreate` che Foundry non registra.
+
 ## 0.2.1, 2026-11-29
 
 ### Versionamento

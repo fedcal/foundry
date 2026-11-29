@@ -7,7 +7,7 @@
  * which removes exactly the requests that would have queued — the error is largest when
  * the system is worst. See references/measurement-pitfalls.md §1 (coordinated omission).
  *
- * Node.js >= 20, standard library only. Emits one JSON line on stdout so runs can be piped
+ * Node.js >= 22, standard library only. Emits one JSON line on stdout so runs can be piped
  * and aggregated.
  *
  * Usage:

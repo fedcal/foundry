@@ -1,6 +1,6 @@
 # Contrast validation: manifest, thresholds, maths and CI wiring
 
-The validator is `${CLAUDE_SKILL_DIR}/scripts/check-token-contrast.mjs` — Node ≥ 20,
+The validator is `${CLAUDE_SKILL_DIR}/scripts/check-token-contrast.mjs` — Node ≥ 22,
 standard library only, no install, no network.
 
 ```bash

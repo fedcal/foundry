@@ -29,7 +29,17 @@
         "instrument": "OWASP Application Security Verification Standard",
         "url": "https://owasp.org/www-project-application-security-verification-standard/",
         "checkedOn": "2026-08-27"
-      }
+      },
+    {
+      "instrument": "OWASP ASVS 5.0.0 (released 2025-05-30)",
+      "url": "https://asvs.owasp.org/",
+      "note": "Version and date taken from a research sweep of 2026-11-29, not re-read when this entry was added. No checkedOn: the URL was not re-checked."
+    },
+    {
+      "instrument": "ISO/IEC 40500:2025 (W3C WCAG 2.2), ed. 2",
+      "url": "https://www.iso.org/standard/91029.html",
+      "note": "Edition read in the ISO catalogue on 2026-11-29 by a research sweep, not re-read when this entry was added. ISO/IEC 40500:2012 (WCAG 2.0) is withdrawn. No checkedOn: the URL was not re-checked."
+    }
     ],
     "verificationRequired": "Automated technical assessment. Not legal advice. Standards are revised and clause numbering changes between editions (ISO/IEC 27001:2013 to :2022 renumbered Annex A entirely; OWASP ASVS 5.0 renumbered chapters relative to 4.0.x). lastReviewed is null: no control in this pack has been confirmed against the current official text. Confirm every control against the edition your organisation is actually certified or contracted against, and have a qualified professional confirm anything consequential."
   },
@@ -465,7 +475,7 @@
     {
       "controlId": "gbl-asvs-authn-session",
       "theme": "security",
-      "instrument": "OWASP ASVS — authentication and session management chapters",
+      "instrument": "OWASP ASVS 5.0.0 — authentication and session management chapters",
       "requirement": "Authentication verifies credentials securely, protects against credential stuffing and brute force, and sessions are generated, transmitted, rotated and terminated safely.",
       "appliesWhen": {
         "anyOf": [
@@ -485,7 +495,7 @@
     {
       "controlId": "gbl-asvs-access-control",
       "theme": "security",
-      "instrument": "OWASP ASVS — access control chapter",
+      "instrument": "OWASP ASVS 5.0.0 — access control chapter",
       "requirement": "Access control decisions are enforced server-side on every request, deny by default, and object-level authorisation prevents users from reaching records belonging to others.",
       "appliesWhen": {
         "anyOf": [
@@ -505,7 +515,7 @@
     {
       "controlId": "gbl-asvs-validation-encoding",
       "theme": "security",
-      "instrument": "OWASP ASVS — validation, sanitisation and encoding chapter",
+      "instrument": "OWASP ASVS 5.0.0 — validation, sanitisation and encoding chapter",
       "requirement": "Untrusted input is validated at the trust boundary with positive (allow-list) schemas, and output is encoded for its destination context to prevent injection.",
       "appliesWhen": {
         "anyOf": [
@@ -526,7 +536,7 @@
     {
       "controlId": "gbl-asvs-secrets-config",
       "theme": "security",
-      "instrument": "OWASP ASVS — configuration and secret management chapters",
+      "instrument": "OWASP ASVS 5.0.0 — configuration and secret management chapters",
       "requirement": "Secrets are not embedded in source code or images, configuration is hardened for production, and dependencies are inventoried and kept current.",
       "appliesWhen": {
         "always": true
@@ -542,7 +552,7 @@
     {
       "controlId": "gbl-wcag22-perceivable",
       "theme": "accessibility",
-      "instrument": "WCAG 2.2 Level AA — SC 1.1.1 Non-text Content, 1.3.1 Info and Relationships, 1.4.3 Contrast (Minimum), 1.4.11 Non-text Contrast",
+      "instrument": "WCAG 2.2 Level AA (ISO/IEC 40500:2025 is W3C WCAG 2.2) — SC 1.1.1 Non-text Content, 1.3.1 Info and Relationships, 1.4.3 Contrast (Minimum), 1.4.11 Non-text Contrast",
       "requirement": "Non-text content has text alternatives, structure and relationships are programmatically determinable, and text and interface component contrast meet the AA thresholds.",
       "appliesWhen": {
         "anyOf": [
@@ -560,7 +570,7 @@
     {
       "controlId": "gbl-wcag22-operable",
       "theme": "accessibility",
-      "instrument": "WCAG 2.2 Level AA — SC 2.1.1 Keyboard, 2.4.7 Focus Visible, 2.4.11 Focus Not Obscured (Minimum)",
+      "instrument": "WCAG 2.2 Level AA (ISO/IEC 40500:2025 is W3C WCAG 2.2) — SC 2.1.1 Keyboard, 2.4.7 Focus Visible, 2.4.11 Focus Not Obscured (Minimum)",
       "requirement": "All functionality is operable by keyboard without traps, the keyboard focus indicator is visible, and the focused component is not entirely hidden by author-created content.",
       "appliesWhen": {
         "anyOf": [
@@ -578,7 +588,7 @@
     {
       "controlId": "gbl-wcag22-input",
       "theme": "accessibility",
-      "instrument": "WCAG 2.2 Level AA — SC 2.5.7 Dragging Movements, 2.5.8 Target Size (Minimum), 3.3.7 Redundant Entry, 3.3.8 Accessible Authentication (Minimum)",
+      "instrument": "WCAG 2.2 Level AA (ISO/IEC 40500:2025 is W3C WCAG 2.2) — SC 2.5.7 Dragging Movements, 2.5.8 Target Size (Minimum), 3.3.7 Redundant Entry, 3.3.8 Accessible Authentication (Minimum)",
       "requirement": "Dragging has a single-pointer alternative, pointer targets meet the minimum size, previously entered information is not required to be re-entered, and authentication does not depend on a cognitive function test without an alternative.",
       "appliesWhen": {
         "anyOf": [
@@ -596,7 +606,7 @@
     {
       "controlId": "gbl-wcag22-robust",
       "theme": "accessibility",
-      "instrument": "WCAG 2.2 Level AA — SC 4.1.2 Name, Role, Value and SC 4.1.3 Status Messages",
+      "instrument": "WCAG 2.2 Level AA (ISO/IEC 40500:2025 is W3C WCAG 2.2) — SC 4.1.2 Name, Role, Value and SC 4.1.3 Status Messages",
       "requirement": "Custom interface components expose a correct name, role and state to assistive technology, and status messages are announced without receiving focus.",
       "appliesWhen": {
         "anyOf": [

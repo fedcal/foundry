@@ -52,7 +52,7 @@
  * Absence of a source is not evidence of compliance: a project with no `.foundry/`, no
  * `docs/adr/` and no ledger yields 2, not 0.
  *
- * Node >= 20, standard library only. Self-contained.
+ * Node >= 22, standard library only. Self-contained.
  */
 
 import fs from 'node:fs';

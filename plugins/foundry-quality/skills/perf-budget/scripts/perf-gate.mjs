@@ -11,7 +11,7 @@
  * (see SKILL.md Step 4): tolerance = max(10%, noiseFloorPercent x 1.5). A gate tighter
  * than the noise floor cries wolf and is removed within two sprints.
  *
- * Node.js >= 20, standard library only, deterministic (no clock).
+ * Node.js >= 22, standard library only, deterministic (no clock).
  *
  * Usage:
  *   node perf-gate.mjs <budgets.json> <result.json> <history-dir/> [--json]

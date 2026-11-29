@@ -48,7 +48,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/aggregate-events.mjs --root "$CLAUDE_PROJECT_DI
   --since 2026-07-01 --until 2026-07-31 --model <model-id> --format json
 ```
 
-Zero dependencies, Node ≥ 20, read-only, cross-platform. Exit code `2` means there is no
+Zero dependencies, Node ≥ 22, read-only, cross-platform. Exit code `2` means there is no
 metrics file yet — report that as a fact, not as a failure.
 
 Then call the `token_report` tool of the `foundry` MCP server for index size, stored-fact

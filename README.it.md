@@ -148,9 +148,11 @@ Gli agenti che scrivono file in parallelo girano con `isolation: worktree`; quel
 
 ## Requisiti
 
-- Claude Code **2.1.x** o successivo (lo schema dei plugin usato qui — `dependencies`,
-  `workflows/`, condizioni `if` negli hook, 34 eventi di hook — è dell'era 2.1).
-- Node.js **20+** per il kernel. Nessun'altra dipendenza a runtime, e `npm install` non serve mai
+- Claude Code **2.1.332**, il runtime rispetto al quale Foundry è verificato. Sono state controllate
+  solo la 2.1.247, la 2.1.250, la 2.1.330 e la 2.1.332, quindi non si dichiara alcuna versione
+  minima. Il gate sui comandi che le skill iniettano mentre si caricano (`PreSkillShellCommand`)
+  richiede la **2.1.332** o successiva; sulle versioni più vecchie quei comandi girano senza gate.
+- Node.js **22+** per il kernel. Nessun'altra dipendenza a runtime, e `npm install` non serve mai
   per usare Foundry.
 - Facoltativo: [superpowers](https://github.com/obra/superpowers). Foundry gli delega sviluppo
   guidato dai test, debugging sistematico e verifica del completamento, e degrada in modo pulito

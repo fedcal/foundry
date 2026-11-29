@@ -136,7 +136,7 @@ Starting budgets for a new app (adjust once, then treat as a ratchet that only g
 The Angular CLI scaffolds its own defaults for new workspaces — read your `angular.json`
 rather than trusting any number quoted here, then justify every deviation in a finding.
 
-Compressed-size gate (run in CI, no dependencies beyond Node ≥ 20):
+Compressed-size gate (run in CI, no dependencies beyond Node ≥ 22):
 
 ```bash
 node -e '

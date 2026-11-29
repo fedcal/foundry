@@ -15,7 +15,7 @@ I contributi sono benvenuti. Due documenti li governano:
 
 ## I tre controlli in locale
 
-Eseguili tutti e tre prima di aprire una pull request. Sono gli stessi controlli che esegue la CI.
+Eseguili tutti e tre prima di aprire una pull request. Sono gli stessi controlli che esegue la CI. La CI li esegue su Node.js 22, quindi usa la 22 o successiva.
 
 ```bash
 node scripts/validate-assets.mjs                    # every asset against AUTHORING.md

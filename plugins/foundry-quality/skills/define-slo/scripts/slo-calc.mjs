@@ -2,7 +2,7 @@
 /**
  * slo-calc.mjs — error budget, dependency ceiling and burn-rate alert arithmetic.
  *
- * Zero dependencies, Node.js >= 20, deterministic (no clock, no randomness).
+ * Zero dependencies, Node.js >= 22, deterministic (no clock, no randomness).
  *
  * Usage:
  *   node slo-calc.mjs --target 99.9 [--window 28] [--rps 45]

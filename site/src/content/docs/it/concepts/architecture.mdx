@@ -110,7 +110,7 @@ Ogni hook, la CLI e il server MCP importano lo stesso `lib/foundry.mjs`. È deli
 che ottieni da `foundry memory search` a riga di comando e quella che un agente ottiene da
 `memory_search` vengono da un'unica implementazione, quindi non possono divergere.
 
-Il kernel ha **zero dipendenze a runtime**. Tutto è libreria standard di Node 20 — `node:fs`,
+Il kernel ha **zero dipendenze a runtime**. Tutto è libreria standard di Node — `node:fs`,
 `node:path`, `node:crypto`, `node:test`. In nessun punto dell'uso di Foundry esiste un passo
 `npm install`, incluso il validatore JSON Schema, che è un centinaio di righe e copre il
 sottoinsieme di parole chiave che i dieci contratti usano davvero.

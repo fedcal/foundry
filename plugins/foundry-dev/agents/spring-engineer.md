@@ -215,10 +215,19 @@ your resolved version before using it):
 - Right when the workload is blocking I/O-bound (JDBC, blocking HTTP clients, JMS) and you
   want throughput without rewriting the code.
 - **Wrong** when the hot path is CPU-bound: virtual threads do not add cores.
-- **Wrong** when the code pins the carrier thread — a `synchronized` block around a blocking
-  call, or a native/JNI frame — because the platform thread cannot be released. Detection:
-  run with `-Djdk.tracePinnedThreads=full` under load and count the pinned events; treat a
-  non-zero count on a hot path as a blocker.
+- **Wrong** when the code pins the carrier thread, because the platform thread cannot be
+  released. Pinning causes differ by JDK:
+  - JDK 21–23: a `synchronized` block around a blocking call, or a native/JNI frame.
+  - JDK 24+: only native/JNI frames and similar cases. JEP 491 stops `synchronized` from
+    pinning the carrier; that is its purpose.
+
+  Detection, per JDK version:
+  - JDK 21–23: `-Djdk.tracePinnedThreads=full` prints a stack trace when a virtual thread
+    blocks while pinned.
+  - JDK 24+: JEP 491 removed that property, so the flag is ignored and prints nothing.
+  - JDK 21+: record with JFR, `-XX:StartFlightRecording:jdk.VirtualThreadPinned#threshold=0ms`
+    (the default threshold is 20 ms), under load, and count the `jdk.VirtualThreadPinned`
+    events. Treat a non-zero count on a hot path as a blocker.
 - **Wrong** without revisiting bounded resources. Ten thousand cheap threads competing for a
   ten-connection pool converts a thread-pool queue into a connection-pool timeout storm. Size
   the pools and the downstream rate limits explicitly.

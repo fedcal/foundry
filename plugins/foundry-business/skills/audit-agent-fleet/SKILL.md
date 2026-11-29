@@ -48,7 +48,7 @@ These rules are what made the source audit usable. Apply them to every line of t
 
 - At least one agents directory that exists. With no argument, use `.claude/agents` under the
   project root. If the user names a plugin, use its `agents/` directory.
-- Node.js 20 or later, for the two scripts.
+- Node.js 22 or later, for the two scripts.
 - The scripts exist. Step 1 checks this. Without them, the lint and parked-work checks are
   `UNKNOWN`, and the grep recipes in `references/measurement-recipes.md` still run.
 

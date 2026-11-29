@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Foundry — design token contrast validator.
-// Apache-2.0. Node >= 20, standard library only. No install, no network.
+// Apache-2.0. Node >= 22, standard library only. No install, no network.
 //
 // Usage:
 //   node check-token-contrast.mjs <tokens.css> [more.css ...] [--manifest tokens.manifest.json]

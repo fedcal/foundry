@@ -233,7 +233,7 @@ execution (`postmortem`, `sre-planner`).
 - `scripts/slo-calc.mjs` — computes the error budget in failed events and downtime-equivalent
   minutes, the dependency ceiling, the 14.4/6/3/1 burn-rate table with trigger error rates and
   worst-case detection times, and flags alert windows that see too few events to be valid.
-  Node.js >= 20, no dependencies, no clock read.
+  Node.js >= 22, no dependencies, no clock read.
   `node scripts/slo-calc.mjs --target 99.9 --window 28 --rps 45 --deps 99.95,99.9,99.99`
   Exit code 1 means the target exceeds the dependency ceiling and is fiction.
 - `references/burn-rate-math.md` — the arithmetic worked out.

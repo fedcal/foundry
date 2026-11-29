@@ -29,6 +29,8 @@ removing the domain words would leave a generic template, it is not ready.
 
 ## Before you open a pull request
 
+Use Node.js 22 or later: CI runs the checks on 22.
+
 ```bash
 node scripts/validate-assets.mjs                    # every asset against AUTHORING.md
 node --test 'plugins/*/test/*.test.mjs'  # unit tests, every plugin

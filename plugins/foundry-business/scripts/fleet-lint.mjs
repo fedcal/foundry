@@ -67,7 +67,7 @@
  * `agents` (name, file, description, dormant, trigger) is the input a roster generator needs:
  * a roster should be generated from the fleet, never typed.
  *
- * Node >= 20, standard library only. Self-contained: no import from any sibling plugin.
+ * Node >= 22, standard library only. Self-contained: no import from any sibling plugin.
  */
 
 import fs from 'node:fs';

@@ -109,7 +109,7 @@ Every hook, the CLI and the MCP server import the same `lib/foundry.mjs`. That i
 answer you get from `foundry memory search` on the command line and the answer an agent gets from
 `memory_search` come from one implementation, so they cannot drift.
 
-The kernel has **zero runtime dependencies**. Everything is Node 20 standard library — `node:fs`,
+The kernel has **zero runtime dependencies**. Everything is Node standard library — `node:fs`,
 `node:path`, `node:crypto`, `node:test`. There is no `npm install` step at any point in using
 Foundry, including the JSON Schema validator, which is roughly 100 lines covering the keyword
 subset the twelve contracts actually use.

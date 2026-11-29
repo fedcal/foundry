@@ -187,7 +187,7 @@ Ogni riga ha queste chiavi, in quest'ordine: `ts`, `agent`, `agentId`, `sessionI
 
 ## Script e codici di uscita
 
-Entrambi gli script sono programmi Node (versione 20 o successiva) che usano solo la libreria
+Entrambi gli script sono programmi Node (versione 22 o successiva) che usano solo la libreria
 standard e non importano nulla da altri plugin. Ciascuno esce con uno di tre codici, e il terzo è
 la ragione per cui gli script esistono.
 

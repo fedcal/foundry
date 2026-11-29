@@ -184,7 +184,7 @@ at 300 characters, and credentials are removed on a best-effort basis.
 
 ## Scripts and exit codes
 
-Both scripts are Node programs (version 20 or later) that use only the standard library and
+Both scripts are Node programs (version 22 or later) that use only the standard library and
 import nothing from another plugin. Each exits with one of three codes. The third is the reason
 the scripts exist.
 

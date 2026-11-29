@@ -11,8 +11,9 @@ is normative, and `scripts/validate-assets.mjs` enforces it in CI. This page exp
 two differ, the file wins.
 :::
 
-`AUTHORING.md` was verified against the official Claude Code documentation on **2026-08-27** for
-Claude Code **2.1.247**. Do not author against memory of older schemas.
+`AUTHORING.md` was verified against the installed Claude Code binary, not the documentation, on
+**2026-08-28** for Claude Code **2.1.250**. Its hook event set was re-verified on **2026-11-29**
+against the 2.1.332 binary. Do not author against memory of older schemas.
 
 ## The seven non-negotiable rules
 
@@ -22,7 +23,7 @@ Claude Code **2.1.247**. Do not author against memory of older schemas.
 | 2 | **No vendored third-party content.** | Everything here is original work licensed Apache-2.0. |
 | 3 | **Never duplicate `superpowers`.** If a capability exists there, invoke it. | Reimplementing TDD discipline or debugging methodology produces two subtly different versions of the same idea. |
 | 4 | **No GSD.** Nothing may reference, require or reimplement `gsd-*`. | |
-| 5 | **Zero runtime dependencies.** Node.js ≥ 20, standard library only. | `npm install` is never required to use Foundry. |
+| 5 | **Zero runtime dependencies.** Node.js ≥ 22, standard library only. | `npm install` is never required to use Foundry. |
 | 6 | **Cross-platform.** Hook *exec form* (`command` + `args`), never shell pipelines. | Hooks must run unmodified on Linux, macOS and Windows. |
 | 7 | **No generic filler.** An asset that could apply to any project without change is a defect. | Every asset names concrete files, commands, thresholds, standards or failure modes. |
 

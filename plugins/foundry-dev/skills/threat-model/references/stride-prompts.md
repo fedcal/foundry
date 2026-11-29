@@ -26,7 +26,7 @@ Ask: what can be altered between producer and consumer, and what would detect it
 
 - Request fields bound directly to a domain object, letting a caller set `role`, `price`,
   `tenantId`, `status` — CWE-915, ASVS 5.0 V2/V8.
-- Artifacts deployed without verified provenance — CWE-494, SLSA v1.0 Build track.
+- Artifacts deployed without verified provenance — CWE-494, SLSA v1.2 Build track.
 - Parser disagreement between proxy and origin enabling request smuggling — CWE-444.
 - Client-side state (hidden fields, JWT claims set by the client, prices in the cart)
   trusted server-side — CWE-565, CWE-807.

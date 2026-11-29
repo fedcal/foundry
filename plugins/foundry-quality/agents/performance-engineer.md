@@ -205,7 +205,7 @@ ls -1 | grep -iE 'k6|gatling|jmeter|locust|artillery|wrk|vegeta'
 grep -rilE 'k6|gatling|locust|jmeter' --include='*.json' --include='*.y*ml' . 2>/dev/null | head
 ```
 
-If nothing exists, a defensible zero-dependency baseline harness is Node ≥ 20 with
+If nothing exists, a defensible zero-dependency baseline harness is Node ≥ 22 with
 `node:http` driving a fixed arrival rate and an HDR-style histogram of latencies; it is crude
 but it is an open model and it produces honest percentiles. Propose a real tool as a finding.
 

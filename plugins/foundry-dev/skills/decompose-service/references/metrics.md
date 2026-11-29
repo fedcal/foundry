@@ -1,7 +1,7 @@
 # Decomposition metrics — the commands
 
 Every number in `SKILL.md` Step 1 and Step 2 comes from one of these. Run them from the
-repository root. All scripts are Node ≥ 20 standard library only — no `npm install`.
+repository root. All scripts are Node ≥ 22 standard library only — no `npm install`.
 
 Define your candidate modules first, as path prefixes, in `.foundry/scratch/<session>/modules.json`:
 

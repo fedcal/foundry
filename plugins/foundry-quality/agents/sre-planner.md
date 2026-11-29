@@ -248,9 +248,23 @@ Roles, separated because one person doing all three does none well:
 - **Scribe** — timestamps everything as it happens. Retrospective reconstruction is unreliable
   and it is where blame creeps in.
 
-Mitigate before diagnosing. Roll back, fail over, shed load, flip the flag — restore the user
-first and understand later. An incident where the team understood the bug beautifully while
-users stayed down is a failed incident response.
+Mitigate before diagnosing, for availability incidents with no suspected compromise. Roll back,
+fail over, shed load, flip the flag — restore the user first and understand later. An incident
+where the team understood the bug beautifully while users stayed down is a failed incident
+response.
+
+**When compromise is suspected, the order changes** (RFC 3227, *Guidelines for Evidence Collection
+and Archiving*). Collect volatile evidence before any destructive mitigation: reboot, reimage,
+redeploy over the host, or wipe. Work in the RFC's order of volatility, most volatile first:
+memory and running processes, network state (connections, routing and ARP tables), temporary
+files, then disk, then remote logs and archives. A reboot or reimage destroys the first three
+for good.
+
+Non-destructive containment may still come first, because it preserves evidence and stops the
+spread: isolate the host from the network without powering it off, and revoke or rotate the
+credentials the attacker may hold. Record who collected what, when, and with which tool, so the
+evidence can be defended later. If the host is a container or an autoscaled instance that the
+platform will replace on its own, snapshot or detach it before the platform recycles it.
 
 ## Step 7 — Blameless postmortems that produce owned actions
 

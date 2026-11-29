@@ -15,6 +15,11 @@
         "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
         "checkedOn": "2026-08-27"
       },
+    {
+      "instrument": "Regulation (EU) 2026/1744 — amends the AI Act (Art. 4, Art. 111, Art. 113)",
+      "url": "https://publications.europa.eu/resource/celex/32026R1744",
+      "note": "Published in the OJ on 2026-07-24 per a research sweep of 2026-11-29, which read the original text, not a consolidated one. Not re-read when this entry was added. No checkedOn: the URL was not re-checked."
+    },
       {
         "instrument": "NIS2 — Directive (EU) 2022/2555",
         "url": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj",
@@ -483,7 +488,7 @@
     {
       "controlId": "eu-aiact-prohibited",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) Art. 5 — prohibited AI practices",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) Art. 5 — prohibited AI practices",
       "requirement": "Certain practices are banned outright, including manipulative or exploitative techniques causing significant harm, social scoring, and specified uses of biometric categorisation and untargeted facial image scraping. Confirm the current list and its exceptions before relying on any of them.",
       "appliesWhen": {
         "anyOf": [
@@ -503,7 +508,7 @@
     {
       "controlId": "eu-aiact-classification",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) — risk classification and role determination",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) — risk classification and role determination",
       "requirement": "Determine and record whether the system is an AI system in scope, whether it is high-risk (including because it is a safety component or falls under the listed high-risk use cases), and whether the organisation acts as provider, deployer, importer or distributor. Obligations differ sharply by role.",
       "appliesWhen": {
         "anyOf": [
@@ -522,7 +527,7 @@
     {
       "controlId": "eu-aiact-risk-management",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) — risk management system for high-risk AI",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) — risk management system for high-risk AI",
       "requirement": "Providers of high-risk AI systems establish, implement, document and maintain a continuous risk management system across the system lifecycle, identifying and mitigating reasonably foreseeable risks to health, safety and fundamental rights.",
       "appliesWhen": {
         "anyOf": [
@@ -543,7 +548,7 @@
     {
       "controlId": "eu-aiact-data-governance",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) — data and data governance for high-risk AI",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) — data and data governance for high-risk AI",
       "requirement": "Training, validation and testing data sets are subject to governance practices appropriate to the purpose, addressing provenance, design choices, relevance, representativeness, examination for bias, and identification of gaps or shortcomings.",
       "appliesWhen": {
         "anyOf": [
@@ -564,7 +569,7 @@
     {
       "controlId": "eu-aiact-technical-documentation",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) — technical documentation and record-keeping for high-risk AI",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) — technical documentation and record-keeping for high-risk AI",
       "requirement": "Technical documentation demonstrating conformity is drawn up before placing on the market and kept up to date, and the system technically allows for automatic recording of events (logs) over its lifetime, with a defined retention period.",
       "appliesWhen": {
         "anyOf": [
@@ -585,7 +590,7 @@
     {
       "controlId": "eu-aiact-human-oversight",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) — human oversight, accuracy, robustness and cybersecurity for high-risk AI",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) — human oversight, accuracy, robustness and cybersecurity for high-risk AI",
       "requirement": "High-risk systems are designed so they can be effectively overseen by natural persons during use, including the ability to disregard, override or reverse the output and to stop the system, and achieve an appropriate level of accuracy, robustness and cybersecurity.",
       "appliesWhen": {
         "anyOf": [
@@ -606,7 +611,7 @@
     {
       "controlId": "eu-aiact-transparency-users",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) Art. 50 — transparency obligations for certain AI systems",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) Art. 50 — transparency obligations for certain AI systems",
       "requirement": "People are informed when they interact with an AI system unless it is obvious, synthetic audio, image, video or text content is marked in a machine-readable way as artificially generated or manipulated, and deep fakes and certain AI-generated text published in the public interest are disclosed.",
       "appliesWhen": {
         "anyOf": [
@@ -625,7 +630,7 @@
     {
       "controlId": "eu-aiact-gpai",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) — obligations of providers of general-purpose AI models",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) — obligations of providers of general-purpose AI models",
       "requirement": "Providers of general-purpose AI models maintain technical documentation, provide information to downstream providers, implement a copyright policy covering text and data mining reservations, and publish a sufficiently detailed summary of training content. Additional obligations apply to models with systemic risk.",
       "appliesWhen": {
         "anyOf": [
@@ -643,8 +648,8 @@
     {
       "controlId": "eu-aiact-literacy",
       "theme": "ai",
-      "instrument": "EU AI Act (Regulation (EU) 2024/1689) — AI literacy of staff",
-      "requirement": "Providers and deployers take measures to ensure a sufficient level of AI literacy among staff and others operating AI systems on their behalf, proportionate to their role and the context of use.",
+      "instrument": "EU AI Act (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744) Art. 4 — AI literacy",
+      "requirement": "Providers and deployers take measures to support the development of AI literacy among staff and others operating AI systems on their behalf, taking into account their role and the context of use. As amended by Regulation (EU) 2026/1744, Art. 4 does not require a guaranteed level of AI literacy; evidence is the measures taken, not an attained level.",
       "appliesWhen": {
         "anyOf": [
           "product.ai-system",

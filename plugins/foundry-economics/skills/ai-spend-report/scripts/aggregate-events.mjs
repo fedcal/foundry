@@ -2,7 +2,7 @@
 /**
  * Foundry Economics — aggregate .foundry/metrics/events.jsonl into AI-spend facts.
  *
- * Zero dependencies, Node >= 20, cross-platform. Reads only; writes nothing.
+ * Zero dependencies, Node >= 22, cross-platform. Reads only; writes nothing.
  *
  * It reports what the metrics file actually contains and nothing more. In particular it
  * NEVER invents a token count and NEVER invents a price: money appears only when a

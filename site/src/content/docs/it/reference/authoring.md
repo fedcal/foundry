@@ -11,8 +11,10 @@ repository è normativo, e `scripts/validate-assets.mjs` lo fa rispettare in CI.
 spiega; dove le due cose divergono, vince il file.
 :::
 
-`AUTHORING.md` è stato verificato sulla documentazione ufficiale di Claude Code il **2026-08-27**
-per Claude Code **2.1.247**. Non scrivere asset basandoti sul ricordo di schemi più vecchi.
+`AUTHORING.md` è stato verificato sul binario di Claude Code installato, non sulla documentazione,
+il **2026-08-28** per Claude Code **2.1.250**. L'insieme degli eventi degli hook è stato
+riverificato il **2026-11-29** sul binario della 2.1.332. Non scrivere asset basandoti sul ricordo di
+schemi più vecchi.
 
 ## Le sette regole non negoziabili
 
@@ -22,7 +24,7 @@ per Claude Code **2.1.247**. Non scrivere asset basandoti sul ricordo di schemi 
 | 2 | **Nessun contenuto di terze parti incorporato.** | Tutto qui è lavoro originale sotto licenza Apache-2.0. |
 | 3 | **Non duplicare mai `superpowers`.** Se una capacità esiste lì, invocala. | Reimplementare la disciplina TDD o la metodologia di debugging produce due versioni sottilmente diverse della stessa idea. |
 | 4 | **Niente GSD.** Nulla può referenziare, richiedere o reimplementare `gsd-*`. | |
-| 5 | **Zero dipendenze a runtime.** Node.js ≥ 20, solo libreria standard. | `npm install` non è mai necessario per usare Foundry. |
+| 5 | **Zero dipendenze a runtime.** Node.js ≥ 22, solo libreria standard. | `npm install` non è mai necessario per usare Foundry. |
 | 6 | **Multipiattaforma.** *Forma exec* degli hook (`command` + `args`), mai pipeline di shell. | Gli hook devono girare senza modifiche su Linux, macOS e Windows. |
 | 7 | **Niente riempitivo generico.** Un asset che si applicherebbe a qualunque progetto senza modifiche è un difetto. | Ogni asset nomina file, comandi, soglie, standard o modalità di guasto concreti. |
 

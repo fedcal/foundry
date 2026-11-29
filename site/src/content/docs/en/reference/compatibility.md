@@ -9,16 +9,24 @@ sidebar:
 
 | Requirement | Version | Notes |
 |---|---|---|
-| Claude Code | **2.1.x or later** | The plugin schema used here is 2.1-era |
-| Node.js | **20 or later** | For the kernel: CLI, MCP server, hooks |
+| Claude Code | **2.1.332** | The runtime Foundry is verified against. No minimum version was tested; see below |
+| Node.js | **22 or later** | For the kernel: CLI, MCP server, hooks. CI tests Node 22 |
 | `superpowers` | optional | Foundry delegates to it and degrades gracefully when absent |
 
 There are no other runtime dependencies. `npm install` is never required to use Foundry — every
 executable file uses only the Node.js standard library.
 
-The header of `AUTHORING.md` states which Claude Code version and date it was last verified against.
-Foundry has been checked against Claude Code 2.1.247 and 2.1.250 only; the `2.1.x or later` floor
-describes the era of the plugin schema used, not a tested minimum.
+Only four Claude Code versions were ever checked, so Foundry claims no minimum version:
+
+| Version | What was checked | When |
+|---|---|---|
+| 2.1.247 | The plugin schema, read from the official documentation while the design was written | 2026-08-27 |
+| 2.1.250 | The `AUTHORING.md` component schemas and hook contract, against the installed binary | 2026-08-28 |
+| 2.1.330 | The plugin loader's handling of the unknown `PreSkillShellCommand` key, traced in the binary | Recorded in the 0.2.1 changelog |
+| 2.1.332 | The 34-event hook set, against the binary and the hooks reference | 2026-11-29 |
+
+The header of `AUTHORING.md` states the 2.1.250 and 2.1.332 verification dates. Versions between and
+before these four were not checked.
 
 The `PreSkillShellCommand` gate, which applies `guard-bash` to commands that skills inject while
 they load, needs Claude Code **2.1.332 or later**. On older runtimes the entry is ignored with a
@@ -61,7 +69,7 @@ sampling or subscriptions.
 /help
 ```
 
-The version is shown in the header. Foundry needs 2.1.x or later.
+The version is shown in the header. Foundry is verified against 2.1.332.
 
 ### Node.js
 
@@ -69,8 +77,8 @@ The version is shown in the header. Foundry needs 2.1.x or later.
 node --version
 ```
 
-If this prints anything below `v20`, the CLI, the hooks and the MCP server will fail. Nothing else
-in Foundry depends on Node.
+CI tests Node 22. If this prints anything below `v22`, the CLI, the hooks and the MCP server were
+not tested on your version and may fail. Nothing else in Foundry depends on Node.
 
 ### Foundry itself
 
@@ -132,8 +140,8 @@ silently take its default branch.
 
 ## Known limits
 
-- Foundry is tested against the plugin schema as documented on 2026-08-27. A newer Claude Code that
-  changes hook payload field names — `last_assistant_message`, `transcript_path`, `worktree_path`,
+- Foundry's hook contract was verified against the 2.1.250 binary on 2026-08-28, and its hook event
+  set against 2.1.332 on 2026-11-29. A newer Claude Code that changes hook payload field names — `last_assistant_message`, `transcript_path`, `worktree_path`,
   `reason`, `agent_type` — would silently degrade the gates that read them, since a hook that
   cannot read its input returns *no opinion* rather than blocking.
 - The `Stop` gate parses the transcript file as JSON lines. A change to that format disables the

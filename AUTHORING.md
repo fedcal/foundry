@@ -25,7 +25,7 @@ missing.
    writing plans, receiving code review, verification before completion), Foundry **invokes it**
    and does not reimplement it. See §7.
 4. **No GSD.** Nothing in this repository may reference, require or reimplement `gsd-*`.
-5. **Zero runtime dependencies.** All executable code is Node.js ≥ 20 using only the standard
+5. **Zero runtime dependencies.** All executable code is Node.js ≥ 22 using only the standard
    library (`node:fs`, `node:path`, `node:process`, `node:crypto`, `node:test`, …).
    No `npm install` is ever required to use Foundry.
 6. **Cross-platform.** Hooks and scripts must run unmodified on Linux, macOS and Windows.
