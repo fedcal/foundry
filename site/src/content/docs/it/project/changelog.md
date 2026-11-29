@@ -5,12 +5,22 @@ sidebar:
   order: 3
 ---
 
-Le versioni dei plugin avanzano in modo indipendente, come dichiara il
+Le versioni dei plugin avanzano in lockstep, come dichiara il
 [`CHANGELOG.md`](https://github.com/fedcal/foundry/blob/main/CHANGELOG.md) canonico. I contratti
 sono versionati a parte, nel nome del file. Questa pagina segue quel file; se differiscono, fa
 fede il file nel repository.
 
 ## Non rilasciato
+
+## 0.2.1, 2026-11-29
+
+### Versionamento
+
+Da questo rilascio ogni manifest di plugin e la voce del marketplace riportano la stessa versione,
+e un solo tag `vX.Y.Z` copre l'intero repository. Ogni traguardo è un rilascio di patch (0.2.1,
+0.2.2, ... 0.2.10, ...); un rilascio minor avviene solo quando una fase della roadmap è completata.
+I plugin verticali passano quindi dalla `0.1.1` alla `0.2.1`. La loro dipendenza da `foundry-core`
+resta `^0.2.0`, che ogni `0.2.x` soddisfa.
 
 ### Aggiunto
 

@@ -1,6 +1,6 @@
 # Roadmap to 1.0.0
 
-Foundry is at `0.1.0`. This document says what has to be **true** before the version number
+Foundry is at `0.2.1`. This document says what has to be **true** before the version number
 becomes `1.0.0`, not when it will happen.
 
 ## What 1.0.0 means here

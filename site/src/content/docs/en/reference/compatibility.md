@@ -108,10 +108,11 @@ Validates every asset against `AUTHORING.md`, including the model and effort enu
 
 ## Versioning
 
-**Plugin versions move independently**, and have since `0.1.0`. At the time of writing the
-marketplace is at `0.2.0`, `foundry-core` at `0.2.0` — it took the minor bump in that release
-because it gained a documented environment variable — and the verticals at `0.1.1`. Read each
-plugin's own `.claude-plugin/plugin.json` rather than assuming one number covers them all.
+**Plugin versions move in lockstep** from `0.2.1`: every plugin manifest and the marketplace entry
+carry the same number, and one tag `vX.Y.Z` covers the repository. Before that, versions moved
+independently: `0.2.0` had `foundry-core` at `0.2.0` and the verticals at `0.1.1`. Every milestone is
+a patch release; a minor release happens only when a roadmap phase is complete. Read a plugin's own
+`.claude-plugin/plugin.json` when in doubt.
 
 Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`. The
 caret on a `0.x` version pins the **minor**, so `^0.2.0` means `>=0.2.0 <0.3.0`: a vertical pinned

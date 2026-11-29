@@ -149,7 +149,7 @@ Gli agenti che scrivono file in parallelo girano con `isolation: worktree`; quel
 ## Requisiti
 
 - Claude Code **2.1.x** o successivo (lo schema dei plugin usato qui — `dependencies`,
-  `workflows/`, condizioni `if` negli hook, 31 eventi di hook — è dell'era 2.1).
+  `workflows/`, condizioni `if` negli hook, 34 eventi di hook — è dell'era 2.1).
 - Node.js **20+** per il kernel. Nessun'altra dipendenza a runtime, e `npm install` non serve mai
   per usare Foundry.
 - Facoltativo: [superpowers](https://github.com/obra/superpowers). Foundry gli delega sviluppo

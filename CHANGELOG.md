@@ -2,9 +2,20 @@
 
 All notable changes to Foundry are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versioning follows
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html), applied per plugin.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). All plugins and the marketplace move in
+lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
+
+## [0.2.1] — 2026-11-29
+
+### Versioning
+
+From this release every plugin manifest and the marketplace entry carry the same version, and one
+tag `vX.Y.Z` covers the whole repository. Every milestone is a patch release (0.2.1, 0.2.2, ...
+0.2.10, ...); a minor release happens only when a `ROADMAP.md` phase is complete. The verticals
+therefore move from `0.1.1` to `0.2.1`. Their `foundry-core` dependency stays `^0.2.0`, which
+every `0.2.x` satisfies.
 
 ### Security
 
