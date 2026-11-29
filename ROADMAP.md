@@ -27,9 +27,11 @@ you use it. It covers the whole of a project and of the company behind it:
 - the **links between domains**, so that a change in one department reaches the others that must
   act on it.
 
-Every agent works the same way, combining **lateral thinking** with a **"cheetah" strike**: **scan wide, strike narrow**. It runs a short, bounded divergent
-scan for the angle nobody asked about, then a fast, focused execution that it verifies. Clear tasks
-skip the scan.
+Every agent can work the same way, combining **lateral thinking** with a **"cheetah" strike**:
+**scan wide, strike narrow**. It runs a short, bounded divergent scan for the angle nobody asked
+about, then a fast, focused execution that it verifies. Clear tasks skip the scan. The protocol
+ships in every agent but is **opt-in per project and off by default** until an eval measures a gain
+(decision D3, §7.2).
 
 Breadth never buys exemption from Foundry's pillars:
 
@@ -46,7 +48,7 @@ enforced. A protocol change that needed 121 hand edits reached none of them.
 
 ## How to read this roadmap
 
-- **Milestone IDs are stable.** `M01`–`M66` and `E1`–`E9` are never renumbered or reused. A
+- **Milestone IDs are stable.** `M01`–`M67` and `E1`–`E9` are never renumbered or reused. A
   milestone that dies moves to [§9 Not now](#9-not-now) with its reason. It is not deleted.
 - **Version numbers are targets, not identities.** Each milestone reached is a patch release, and
   so is every real, verified improvement that is not on this list. An unplanned fix therefore takes
@@ -334,7 +336,7 @@ All are `incubating`, `defaultEnabled: false`, in lockstep.
 | `foundry-infra` | sysadmin / platform / IT operations | Linux and Ubuntu Server, Windows Server and AD, single VPS, patch and reboot posture, backup and recovery evidence | `foundry-ops` delivers artefacts through pipelines. This owner keeps hosts alive. `provision-environment` explicitly excludes hand-provisioned hosts (research-02 G11). |
 | `foundry-mobile` | mobile lead / release manager | Android, iOS, React Native, Flutter, store submission, store metadata limits, phased release | Store release has no rollback: a fix is a new build through review (research-01 G5, M-50). That breaks the shared `deploy-strategy` assumption. The toolchains, signing lanes and policy clocks are owned by a different person. |
 | `foundry-standards` | GRC / ISMS manager / quality manager | standards packs (`pack.v2` `kind: standard`) for ISO 27001 family, 9001, 22301, 42001 and peers, SOC 2, PCI DSS, NIST CSF/SSDF, CIS, OWASP; certification-readiness evidence (scope, SoA, internal audit, management review) | Legal counsel does not run a 27001 internal audit. Standards apply by **adoption or contract**, not by market (research-04 G2), so they need their own `adopts.*` facts. The compliance **engine** stays in `foundry-legal`. The pack **loader** moves into the kernel (M12), so any plugin can ship packs. |
-| `foundry-office` | the user of Foundry, any role, while watching a session | a local, opt-in pixel-art "agent office": record-only hooks write events to a JSONL file, a `node:http` server on 127.0.0.1 pushes them over SSE, and a canvas page draws procedurally generated sprites, one room per plugin (M66, scope **to be confirmed**) | It is a viewer, not a department. It must stay out of the kernel and out of every gate, so that disabling it changes nothing about what Foundry enforces. |
+| `foundry-office` | the user of Foundry, any role, while watching a session | a faithful live monitor and a polished pixel-art "agent office", local and opt-in, rendered both in a browser page and in a Claude Code mod pane beside the chat: record-only hooks write events to a JSONL file, a `node:http` server on 127.0.0.1 pushes them over SSE, and a canvas page draws procedurally generated sprites, one room per plugin (M66: one event stream, two renderers) | It is a viewer, not a department. It must stay out of the kernel and out of every gate, so that disabling it changes nothing about what Foundry enforces. |
 
 The result is **24 plugins**, counting `foundry-office`. That count is not a goal, and the tree will hold it only if each new
 plugin earns its place. [§9](#9-not-now) and the M33 decision show that "no new plugin" is an
@@ -346,7 +348,7 @@ acceptable outcome.
 |---|---|
 | A single `foundry-finance` holding accounting, controlling and procurement | Three owners. The accountant's period lock, the controller's variance and the buyer's renewal sweep are different jobs with different gates. |
 | Fold marketing into `foundry-growth` | `growth` is for a person or project with no marketing department. Merging them would point every campaign check at a founder's personal-brand plugin. |
-| Merge `foundry-sales` and `foundry-support` into a customer plugin | Different owners and clocks: pipeline stage ageing versus SLA breach. Kept as an open question (Q4), because in very small companies one person does both. A scale profile handles that case without a merge. |
+| Merge `foundry-sales` and `foundry-support` into a customer plugin | Different owners and clocks: pipeline stage ageing versus SLA breach. **Decided (D4): `foundry-support` stays separate.** In very small companies one person does both, and the `solo` scale profile handles that without a merge. |
 | Put standards into `foundry-legal` | The owner differs, the adoption model differs (voluntary or contractual, not territorial), and the pack needs `edition`, `normative` and `mapsTo` fields that law packs do not. |
 | Put `engagement.v1` and the offensive gate in `foundry-security` | Disabling the plugin would remove the gate while offensive tools remain installable. The gate must fail closed whenever Foundry is initialised. |
 | Split `foundry-dev` into web and backend plugins now | The owner is one application engineer. The size risk is recorded (R13) and re-tested at the 0.6.0 gate. |
@@ -406,7 +408,7 @@ incident in progress) stabilises first and scans afterwards for the durable fix.
 | 3 | `AUTHORING.md` §9 "Working method" | an author omitting the block from a new agent |
 | 4 | `validate-assets.mjs`: the block is present exactly once and byte-equal to the Card; exemptions are listed in `scripts/lateral-exempt.json` with a reason; no zombie exemptions | a stale or missing block |
 | 5 | `strike.v1` **(new contract)**: `mode` (`skip` or `scan`), `class`, `reframe`, `angles[]` (`variable`, `kind`, plus `carriesOver` and `breaks` for a cross-domain angle), `chosen`, `why`, `rejected[]`, `invertChecks[]` (`cause`, `check`, `result`), `reScans` (0 or 1) | a rule that is only a promise |
-| 6 | `hooks/strike-check.mjs` **(new)** on `SubagentStop`, configured by `lateralStrike: off \| warn \| block` | silent non-compliance |
+| 6 | `hooks/strike-check.mjs` **(new)** on `SubagentStop`, configured by `lateralStrike: off \| warn \| block`; the protocol itself is switched by `lateral: { "enabled": false }` (default) | silent non-compliance |
 | 7 | the eval in M13 | shipping a placebo |
 
 **The eval decides the rollout.** No eval, no change.
@@ -423,16 +425,20 @@ incident in progress) stabilises first and scans afterwards for the durable fix.
    - Token overhead must stay within ≤ +5% on clear tasks and ≤ +25% on the others. Both figures
      are proposals, unmeasured.
 
-**What ships if the eval shows no gain** (open question Q3, with this recommendation):
+**Decision D3 (maintainer, 2026-11-29): the protocol stays, optional, off by default.**
 
-- The reference file, `strike.v1` and the sync tooling still ship, because they are cheap and
-  reversible.
-- The per-agent block is propagated **only to the strata where it won**.
-- Every other agent carries the C3 one-line pointer and the skip gate. The gate costs about 40
-  tokens per skip record.
-- The mission sentence is restated, as "every agent classifies the task, and scans where scanning
-  was measured to help", in the same release.
-- `lateralStrike` never goes to `block` without a measured false-block rate.
+- The reference file, `strike.v1`, the sync tooling and the per-agent block all ship (M14),
+  whatever the eval shows.
+- The block is **conditional**: it applies only when the project sets `.foundry/config.json`
+  `lateral.enabled: true`. The default is `false`, so an agent in a project that has not opted
+  in behaves exactly as today.
+- How the switch reaches each agent is settled by the M13 spike. Either a `SubagentStart` hook
+  injects the card when the key is on (Option B), or the card's first line makes it conditional on a
+  marker that `session-start` emits only when the key is on.
+- Measurement continues on opted-in projects. If the decision rule above passes, **M67** flips the
+  default to `true` in a later patch. It does not flip on any other evidence.
+- `lateralStrike` (the enforcement hook) never goes to `block` without a measured false-block
+  rate.
 
 The roughly 190 tokens per agent run for the block is a model estimate from research-05, not a
 measurement.
@@ -578,16 +584,32 @@ Coalfire 2019 case (C36, `low`).
 - Wrappers are in scope: `wsl <tool>`, `docker run … <tool>` and `sh -c` are unwrapped by the
   existing tokeniser.
 
-**It cannot be bypassed via `.foundry/overrides.json`.** A Rules of Engagement is the client's
-legal authorization, not a developer opt-out. So:
+**It cannot be bypassed via `.foundry/overrides.json` or `enforcement`.** A Rules of Engagement
+is the client's legal authorization, not a developer opt-out. So:
 
 - `overrideStatus` and `activeOverride` are never consulted;
-- `enforcement: "warn"` does not soften the gate;
-- the only way out is to write or renew the engagement record.
+- `enforcement: "warn"` does not soften the gate, and `enforcement: "off"` does not disable it;
+- the normal way out is to write or renew the engagement record.
 
-Whether a project may set `engagementGate: "off"` at all is open question **Q1**. The
-recommendation is: allowed only with a recorded reason, and reported by `doctor` at every session
-start.
+**Decision D1 (maintainer, 2026-11-29): the gate is configurable, and disabling it is never
+silent.** A project may disable it explicitly, for example a personal CTF lab on an isolated
+network. The design:
+
+- **One explicit key that names the reason.** `.foundry/config.json`:
+
+  ```json
+  "engagementGate": { "disabled": true, "reason": "personal CTF lab, isolated network", "since": "YYYY-MM-DD" }
+  ```
+
+  A `disabled: true` with a missing or empty `reason` leaves the gate **on** (fail closed). No
+  other key, flag, environment variable or override can disable it.
+- **Every run while disabled is recorded.** The gate itself (in `foundry-core`, so it does not
+  depend on `foundry-business` being enabled) appends one row per offensive-category command to
+  `.foundry/audit/actions.jsonl`, with `engagementGate: "disabled"`, the reason and the command
+  category.
+- **Visible every time.** `foundry doctor` reports `engagement gate DISABLED: <reason> (since
+  <date>, N runs recorded)`, and `session-start` announces it in each session.
+- **Re-enabling** is deleting the key, or setting `disabled: false`.
 
 **Evidence trail.** Every allowed run appends an action-ledger row carrying its `engagementId`, so
 a test report can cite the command, time and target for each finding.
@@ -596,7 +618,8 @@ a test report can cite the command, time and target for each finding.
 
 - it is a seatbelt, not a legal control;
 - a renamed binary or a script wrapper evades a command-word match;
-- `WebFetch` toward a target is covered only while an engagement is active (open question Q9).
+- `WebFetch` toward a target is covered only while an engagement is active (open question Q9);
+- while the gate is disabled (D1), it records but does not block.
 
 ### 4.7 `pack.v2`, the kernel pack loader and the check runner (M11, M12)
 
@@ -910,8 +933,9 @@ measured by the known-stale statements listed below moving from **9 to 0**.
   handed to `github-operator`.
   - Issues #8, #9 and #10 are still open against 0.2.0 criteria that were met.
   - The GitHub milestones are titled after revision 1's phases ("0.3.0 — Survive contact with a
-    real project", "1.0.0 — Declare stability"). They need retitling to Track E and to the new
-    phase names.
+    real project", "1.0.0 — Declare stability").
+  - The maintainer approved the alignment (D8). `github-operator` follows the target list in
+    §5.12.
 
 **Exit criteria:**
 
@@ -953,7 +977,7 @@ This is measured by hand-maintained counts that CI does not check moving from **
   - `0001` lockstep versioning and the phase-minor rule;
   - `0002` the plugin map and the coherence rule;
   - `0003` `pack.v2` versus extending `pack.v1`;
-  - `0004` the engagement gate is not overridable.
+  - `0004` the engagement gate: overrides never bypass it; disabling it is explicit, recorded and reported (D1).
 - **CODEOWNERS.** `.github/CODEOWNERS` gains path-level entries for `plugins/foundry-core/hooks/`,
   `schemas/` and `packs/`. With one maintainer they all name the same account, so this records
   intent and does not reduce the bus factor (R1).
@@ -1294,9 +1318,10 @@ it. This is measured by agents with a current block, or a justified exemption, m
   allows (§4.1).
 - `AUTHORING.md` §9.
 - The `validate-assets` block checks.
-- `lateralStrike: warn`.
+- The `lateral.enabled` config key, default `false` (D3), and the switch mechanism chosen in M13.
+- `lateralStrike: warn`, effective only in projects that opted in.
 - The rollback (removing the block) is exercised once before `warn` is enabled.
-- The mission sentence in `README.md` and on the site is aligned with what was measured.
+- The mission sentence in `README.md` and on the site says the protocol is opt-in until measured.
 
 **Exit criteria:**
 
@@ -1305,12 +1330,34 @@ it. This is measured by agents with a current block, or a justified exemption, m
       with a non-empty reason.
 - [ ] A one-line `strike.v1` skip record appears in a real orchestrated wave, and a review of 20
       records for theatre is attached to the release notes.
-- [ ] If the eval failed in a stratum, the README mission sentence says so (§4.1).
+- [ ] A test proves that with `lateral.enabled` absent or `false` an agent receives no protocol
+      text, and that with `true` it does.
+- [ ] The README mission sentence states the default and the eval result (§4.1).
 
 **Agents:** `prompt-engineer`, `llm-evaluator`, `runbook-author` (a "changing the protocol"
 runbook).
 
 **Depends on:** M13.
+
+#### M67 · Lateral default on · target: the patch after its trigger holds
+
+**Outcome.** By M67, projects get "Scan wide, strike narrow" without opting in, because it was
+measured to help. This is measured by the `lateral.enabled` default moving from **`false` to
+`true`**.
+
+**Trigger.** The M13 decision rule passes on data from opted-in real projects (E1 rows), not only on
+the frozen dataset. Until then this milestone does not ship, and it holds no place in any phase
+gate.
+
+**Exit criteria:**
+
+- [ ] The eval report on real-project data is attached, with per-stratum intervals.
+- [ ] The default is flipped only for the strata where the rule passed; the others stay opt-in.
+- [ ] `CHANGELOG.md` states the change as behaviour-visible, with the opt-out key.
+
+**Agents:** `llm-evaluator`, `prompt-engineer`.
+
+**Depends on:** M14 and E1.
 
 #### M15 · Signals and change-impact · target `0.2.16`
 
@@ -1420,63 +1467,122 @@ matter.
 - **Practitioner review.** Every milestone opens a Track E row (E1) for review by someone who
   works in that department.
 
-#### M66 · Agent office visualizer · target `0.3.1` · scope **to be confirmed**
+#### M66 · Agent office · target `0.3.1`
 
 M66 is scheduled first in Phase 2, immediately after the Phase 1 prerequisites, because it makes
 all later agent work visible while it happens. Its ID is M66 because it was added after M01–M65
-were assigned: IDs are stable, not ordered. It is **opt-in** and **outside every kernel gate**, and
-its scope is being researched. The phase gate does not wait on it.
+were assigned: IDs are stable, not ordered. It is **opt-in** and **outside every kernel gate**. The
+phase gate does not wait on it.
 
-**Outcome (provisional).** By M66, a user who enables `foundry-office` can open a local page and
-watch agents work as they are invoked: who is active, in which plugin, on which tool, and whether
-their last action succeeded. This is measured by session events rendered within 2 s of the hook
-firing (a target, unmeasured), moving from **no visualizer to one**, with hook overhead small enough
-for `doctor` to measure and report it.
+**Decision D5 (maintainer, 2026-11-29).** M66 is both a faithful live monitor and a polished visual
+experience, and neither half may be traded for the other. It ships **both renderers at once over
+one shared event stream**. The delivery design comes from the tech-scout ADR
+(`.foundry/blackboard/office-scouting/tech-scout.json`, `adr.v1`, 2026-11-29). That ADR
+scored a hooks + `node:http` + SSE page (option A) against a mod pane (option B). Its strongest
+counter-argument was that a mod alone needs no port and no process, and the maintainer answered by
+taking both.
 
-**Inspiration and originality.** The maintainer cites github.com/alminisl/agent-office as
-inspiration. This roadmap has **not reviewed** that repository, its licence or its code, and
-nothing from it is used: no code, no sprites, no palettes, no layouts (`AUTHORING.md` §0.2). All
-art is **procedurally drawn** at runtime on a `<canvas>` from a seed derived from the agent name.
-No image assets are shipped.
+**Outcome.** By M66, a user who enables `foundry-office` can watch, beside the chat and in a
+browser, from real hook data only:
 
-**Design sketch (to be confirmed by the opening spike):**
+- **who** is working: each agent, in the room of its plugin;
+- **on what**: its agent type and the tool it is running;
+- **for how long**: the elapsed time of each agent run and each tool call (`duration_ms`);
+- **who is blocked or waiting**: a tool call with no completion past a configured threshold, a
+  failed tool call, or a `handoff.v2` whose `status` is `blocked` or `awaiting-reply`;
+- **handoffs**: which agent started which, from `SubagentStart`/`SubagentStop` pairs and from the
+  `to` and `status` fields of `handoff.v2` artifacts.
 
-| Part | Shape | Constraint |
-|---|---|---|
-| Plugin | `plugins/foundry-office/` (`incubating`, `defaultEnabled: false`) | not in `foundry-core`; no kernel gate depends on it |
-| Event capture | **record-only** hooks on `SubagentStart`, `SubagentStop`, `PreToolUse`, `PostToolUse` and `PostToolUseFailure`. Each appends one JSONL line to `.foundry/scratch/office/events.jsonl`, which is T0 and gitignored. | never returns a decision, always exits 0 with no stdout; a validator rule **(new)** fails if any `foundry-office` hook emits `permissionDecision` or `decision`; hard time budget per hook; fails open |
-| Privacy | each event carries `ts`, `session`, `agent_type`, `plugin`, `tool` and `outcome` only | no command arguments, file contents, prompts or paths; a redaction test proves it; rotation and size cap |
-| Server | `node bin/office.mjs` **(new)**: a `node:http` server bound to **127.0.0.1 only**. It tails the JSONL and pushes events over **Server-Sent Events**. | zero dependencies; refuses any bind address other than loopback; random or configured port; no outbound network; restrictive CSP on the page; prints the URL rather than launching a browser, which is cross-platform |
-| Page | one static HTML file plus inline JS: a canvas office in which **each enabled plugin is a room**. Agents appear at desks as they start, and animate per tool class (read, write, shell, web, MCP). A failure shows a distinct state. | accessible text log beside the canvas (WCAG 2.2: the canvas is not the only channel); honours reduced motion |
-| Cross-platform | path handling through `node:path`; file tailing by polling `fs.stat` size where `fs.watch` is unreliable | runs on the M04 matrix |
+This is measured by state fidelity on replayed sessions, and by both renderers showing the same
+event within the stated latency (exit criteria). Today there is no monitor at all.
 
-**Opening task.** A design spike covering:
+**Inspiration and originality.** alminisl/agent-office has **no licence**: no LICENSE file, a 404
+from the GitHub licence API, and "License: TBD" in its README (tech-scout ADR). No rights are
+granted, so **ideas only** are taken: busy/waiting/idle status, subagents as helpers at the parent's
+desk, a demo mode with fake data, an Origin/Host-checked localhost API, and replay from timestamps.
+No code, sprites, palettes or layouts are used (`AUTHORING.md` §0.2). Unlike agent-office, Foundry
+reads **documented hook fields**, not undocumented session files and transcripts. All art is
+**procedurally generated** from a seeded hash of `agent_type`, and no image asset ships.
 
-- which hook payload fields actually carry `agent_type` and `plugin` on the pinned Claude Code
-  version;
-- the hook overhead;
-- the SSE behaviour on Windows;
-- the accessibility of a canvas-first page.
+**1. The event stream (one source for both renderers).**
 
-The spike's results confirm or cut the scope above.
+| Aspect | Decision |
+|---|---|
+| Hooks | async, exec-form, **record-only** hooks on `SessionStart`, `SubagentStart`, `SubagentStop`, `PreToolUse`, `PostToolUse`, `TaskCreated`, `TaskCompleted` and `Stop`. Each never returns a decision, always exits 0 with no stdout, and fails open. A validator rule **(new)** fails if any `foundry-office` hook emits `permissionDecision` or `decision`. |
+| File | `${CLAUDE_PLUGIN_DATA}/events.jsonl`: one file for all sessions, outside the project tree, size-capped and rotated |
+| Fields (allowlist) | hook-stamped `ts`, `event`, `session_id`, `agent_id`, `agent_type`, `tool_name`, `tool_use_id`, `duration_ms`, `task_id` |
+| Never recorded | `tool_input`, tool output, `last_assistant_message`, `task_description`, prompts, file paths or contents |
+| Hygiene | a `SubagentStop` with an empty `agent_type` is dropped; `SubagentStart` is deduplicated on `agent_id` |
+| Format choice | **plugin-local and documented**, as `plugins/foundry-office/references/event-format.md` plus a JSON Schema in the plugin. It is not a kernel contract while incubating, because only this plugin produces and consumes it and the kernel's frozen surface (§2.1) should not grow for a viewer. If a second plugin ever consumes it, it moves to `plugins/foundry-core/schemas/office-event.v1.schema.json` as a new file, which `fact-0015` permits. |
 
-**Exit criteria (provisional):**
+**2. Browser renderer.**
 
-- [ ] The spike's findings are recorded as `constraint` facts, and the scope above is confirmed or
-      revised in this file.
-- [ ] A test proves the server refuses a non-loopback bind, and that the page loads with no
-      external request.
-- [ ] A test proves no `foundry-office` hook ever emits a decision, and that events contain only
-      the allowed fields.
-- [ ] The full matrix is green. `doctor` reports the hook overhead.
-- [ ] A bilingual docs page states that the visualizer proves nothing about the work (§10).
+- A `/foundry-office:office` command starts `bin/office.mjs`: a `node:http` server bound to
+  **127.0.0.1 only**. It checks `Origin` and `Host`, requires a per-run token in the printed
+  URL, and pushes events over **Server-Sent Events**.
+- The page is one canvas with original procedural sprites, using system fonts only. It makes no
+  external request, under a CSP of `default-src 'self'`.
+- It shows **all sessions**. Each plugin is a room, taken from the `agent_type` prefix before
+  `:`. A lobby holds unprefixed built-in agents, and a corner office holds the main session. Each
+  `agent_id` gets a desk, and subagents work as helpers beside their parent.
+- Poses distinguish working, waiting, blocked and done. A reduced-motion mode exists. An accessible
+  text panel mirrors the state, so the canvas is never the only channel (WCAG 2.2).
+- A port collision fails loudly and names the occupying port. The URL is printed: no browser is
+  launched, which keeps it cross-platform.
 
-**Agents:** `ux-architect`, `accessibility-engineer`, `frontend-performance-engineer` (canvas
-budget), `privacy-engineer` (read-only, on the event fields), `appsec-reviewer` (local server),
-`agent-architect` (hook design).
+**3. Mod-pane renderer.**
 
-**Depends on:** M04, M07 (overhead reporting in `doctor`) and the Phase 1 gate. It is not a
-dependency of anything.
+- A Claude Code mod pane beside the chat reads **the same `events.jsonl`**. It is a Raster view in
+  the terminal and an Svg view in Desktop and VS Code, per the mods reference the ADR read on
+  2026-11-29.
+- It needs no port and no extra process, and shows the current session's office.
+- Known limits from the ADR: the mods API changed between 2.1.287 and 2.1.331; the pane is not
+  available in WSL or SSH Desktop sessions; mod code runs unsandboxed in-process. The browser page
+  covers those cases.
+
+**Shared model.** A pure state reducer (events → sessions, rooms, desks, durations, blocked,
+handoffs) is used by both renderers and by the tests. Fidelity is tested once, and both views draw
+from the same truth. A state the events do not support is shown as **unknown**, never drawn as busy.
+
+**Exit criteria:**
+
+- [ ] **Same event, both renderers, measured latency.** For a scripted session on each of Windows,
+      macOS and Linux, the time from the hook's `ts` to the event appearing is measured in **both**
+      the browser page and the mod pane. The p95 is ≤ 2 s in each, and the figures are recorded in
+      the release notes. A test asserts both renderers reach the same reducer state for the same
+      event sequence.
+- [ ] **Hook overhead measured on all three operating systems.** The p95 wall time per hook
+      invocation is measured on the M04 Windows, macOS and Linux legs and reported by `doctor`.
+      The ADR's threshold is ≤ 100 ms on Windows. Above it, the milestone does not ship.
+- [ ] **Nothing fetched from outside.** A test loads the page and asserts zero requests other than
+      to 127.0.0.1. The mod is checked for network calls. The CSP is asserted.
+- [ ] **No tool input or message recorded.** A fixture session whose `tool_input` and messages
+      contain marker strings is replayed through the hooks, and a test asserts that no marker appears
+      in `events.jsonl` and that every recorded key is in the allowlist.
+- [ ] **Opt-in, and clean removal.** With the plugin not enabled, no hook runs and no file is
+      written. The plugin never edits `~/.claude/settings.json`. Disabling or uninstalling it
+      leaves no hook registered, no process running and no event file. `foundry uninstall` (M06)
+      lists and removes the event file, and a test proves all of this.
+- [ ] **Fidelity.** Replaying at least three recorded fixture sessions (one with a blocked agent,
+      one with a `handoff.v2` chain, one with parallel agents across plugins) matches the ground
+      truth for every agent: who, what, duration within 1 s, blocked state and handoff edges. A gap
+      in events yields **unknown**, never busy.
+- [ ] **Visual quality.** Frame time is ≤ 16.7 ms at p95 with 20 simultaneous agents in the browser
+      page, the reduced-motion mode is tested, and a `ux-architect` review against a written
+      design brief is attached, with every blocking comment closed.
+- [ ] **Local server safety.** A test proves a non-loopback bind is refused, and that a request with
+      a wrong `Origin`, `Host` or token is rejected.
+- [ ] **Docs.** A bilingual page documents the event format, both renderers and their limits, and
+      states that the office shows work but proves nothing about it (§10).
+
+**Agents:** `ux-architect` (design brief and review), `accessibility-engineer`,
+`frontend-performance-engineer` (frame budget), `test-strategist` (replay fixtures and latency
+harness), `privacy-engineer` (read-only, the field allowlist), `appsec-reviewer` (local server
+and mod), `agent-architect` (hook design), `tech-scout` (owner of the ADR).
+
+**Depends on:** M04 (the matrix used to measure latency and overhead), M06 (clean removal through
+`foundry uninstall`), M07 (`doctor` reporting) and the Phase 1 gate. It is not a dependency of
+anything.
 
 #### M18 · Accounting core · target `0.3.2`
 
@@ -1989,7 +2095,9 @@ with no override path, moving from **0 to 6**.
 - CIDR and URL target extraction from M10;
 - ledger rows carrying `engagementId`;
 - a `doctor` line that shows any active engagement and its expiry;
-- ADR `0004`.
+- ADR `0004`, recording D1.
+- The D1 disable path (§4.6): the config key, the audit rows, the `doctor` and `session-start`
+  reports.
 
 **Exit criteria:**
 
@@ -2004,7 +2112,11 @@ with no override path, moving from **0 to 6**.
   - an unextractable target;
   - the same command wrapped in `sh -c`, `wsl` or `docker run`.
 - [ ] A test proves that an unexpired `.foundry/overrides.json` entry naming the gate changes
-      nothing, and that `enforcement: warn` changes nothing.
+      nothing, and that `enforcement: warn` and `enforcement: off` change nothing.
+- [ ] D1 tests: `engagementGate.disabled: true` with an empty or missing `reason` still denies;
+      with a reason it allows, and **each** offensive-category run writes one audit row carrying
+      the reason; `foundry doctor` prints the disabled line with the run count; `session-start`
+      announces it.
 - [ ] A test proves that a documentation heredoc naming a tool is **not** denied (command position
       only).
 - [ ] An allowed run writes one ledger row with the `engagementId`.
@@ -2012,7 +2124,7 @@ with no override path, moving from **0 to 6**.
 
 **Agents:** `security-architect` (threat model of the gate itself), `appsec-reviewer` (adversarial
 bypass attempts), `test-strategist`, `licence-analyst` (read-only, on category data sourcing).
-Legal sufficiency of a Rules of Engagement is for a lawyer (Q1).
+Legal sufficiency of a Rules of Engagement is for a lawyer.
 
 **Depends on:** M05 and M10. It is on the **critical path** of Phase 3.
 
@@ -2873,9 +2985,22 @@ decided**.
 Nothing in this track can be faked by writing more code. It requires installing Foundry somewhere
 that was not built to accommodate it, and people who did not write it.
 
+**Decision D6 (maintainer, 2026-11-29): where the evidence comes from, in this order.**
+
+1. **The maintainer's own real projects**, across several stacks. They come first and feed E1 and
+   E2, because they need no one else's time.
+2. **Colleagues and friends.** They run the clean-machine installs (E4) and the domain and
+   practitioner reviews of §2.6 rule 7 (E1 review rows).
+3. **A public "call for testers" on GitHub**, with a tester-feedback issue template
+   (`.github/ISSUE_TEMPLATE/tester-feedback.yml` **(new)**: OS, Node and Claude Code versions,
+   plugins enabled, what was tried, what broke, time to first success). It feeds E4, E5 and E6.
+   It is opened once the 0.3.0 gate is met, so testers meet the cross-platform kernel.
+
+Each Track E row records which of the three sources produced it.
+
 - [ ] **E1. Real projects.** Foundry is installed and used on **at least three** projects that are
       not this repository, across at least two different stacks. Each run is recorded as a row:
-      project kind, stack, plugins used, date, and what broke. For each plugin's promotion, at
+      project kind, stack, plugins used, date, what broke, and its source (D6). For each plugin's promotion, at
       least one row must use that plugin. This row also carries the **practitioner reviews** that
       §2.6 rule 7 opens for each domain.
 - [ ] **E2. Contracts re-read.** Every contract that a real run produced has been re-read against
@@ -2911,11 +3036,13 @@ that was not built to accommodate it, and people who did not write it.
       unchanged and still valid. Stated per the alternative branch of this criterion:
       **`fact.v1` and `compliance-check.v1` — real usage found nothing that must change.**
 - [ ] **E4. Clean-machine install.** The install path is verified on a clean machine by someone who
-      did not write it, on each of Windows, Linux and macOS. The quickstart duration is recorded
+      did not write it (a colleague or friend first, then call-for-testers reports), on each of
+      Windows, Linux and macOS. The quickstart duration is recorded
       (M03).
 - [ ] **E5. Real triage traffic.** Issue templates are exercised by real reports, and the
       `foundry-oss` triage protocol has been run at least once on real traffic rather than on
-      examples. As of 2026-11-29, all 6 issues were opened by the maintainer.
+      examples. As of 2026-11-29, all 6 issues were opened by the maintainer. The call for testers (D6)
+      is the first source of real reports.
 - [ ] **E6. Real FAQ.** The FAQ holds documented answers to the questions people actually ask,
       replacing the guesses it holds today.
 - [ ] **E7. A real deprecation.** A deprecation is performed end to end on something real, proving
@@ -2984,6 +3111,25 @@ outcomes is unknowable until each is answered:
 | Connector gate behaviour | M17 | the `mcp__` regex matcher; headless `ask` |
 | Research tasks | M22, M26, M33, M36, M49 | each opens with a research task |
 
+### 5.12 Target GitHub milestones (for `github-operator`)
+
+The maintainer approved aligning GitHub with this roadmap (D8). `github-operator` applies this
+list afterwards; this file makes no `gh` writes. One GitHub milestone per phase, plus Track E.
+
+| GitHub milestone title | Action | Issues |
+|---|---|---|
+| `0.2.0 — Earn confidence in the code` | close | close #8, #9, #10 as met (§5.0, with the figures) |
+| `0.3.0 — Foundation` | retitle the existing "0.3.0 — Survive contact with a real project" | one issue per milestone M01–M17 and M67; move #11 and #12 to Track E |
+| `0.4.0 — Business departments` | create | one issue per milestone M66, M18–M33 |
+| `0.5.0 — Security and infrastructure` | create | M34–M43 |
+| `0.6.0 — Stacks and mobile` | create | M44–M54 |
+| `0.7.0 — Standards` | create | M55–M62 |
+| `1.0.0 — Stabilisation` | retitle the existing "1.0.0 — Declare stability" | M63–M65; keep #13 (it is M64) |
+| `Track E — Real-world evidence` | create, no due date | E1–E9; #11 becomes E1, #12 becomes E2; the call-for-testers issue (D6) |
+
+Issue titles take the form `M01 · Truthful surface`, so the stable ID leads. Each issue body links
+to its section in this file and copies its exit-criteria checkboxes. No due dates are set (§10).
+
 ---
 
 ## 6. Cross-domain link map
@@ -3033,7 +3179,7 @@ bands are re-scored at every phase gate.
 | R2 | eleven new plugins add surface | the freeze burden outgrows the maintenance capacity | rename and removal costs land after 1.0 | Likely 0.60 | the incubating status outside the freeze (§2.5); checks before agents | checks-to-agents ratio < 1 in any milestone |
 | R3 | offensive tooling is reachable from a session | a renamed binary or a script wrapper evades the category match | an unauthorized test, which is criminal exposure (C05) | Possible 0.35 | fail-closed gate; adversarial bypass review at 0.5.0; the gate's known limits are documented; legal sufficiency left to a lawyer | a ledger row for an offensive category with no `engagementId` |
 | R4 | rates, deadlines and editions change by instrument | a shipped data file goes stale | wrong guidance with a confident tone | Almost certain 0.85 over the horizon | `expires` on every data file; `changes[]`; `watch`; T4 | a CI job that lists expired data files |
-| R5 | the lateral protocol is a prompt change to every agent | the eval shows no gain, or a cost regression | the mission sentence overstates what ships | Possible 0.35 | the decision rule in §4.1; ship only where it measured a gain; Q3 | the M13 report |
+| R5 | the lateral protocol is a prompt change to every agent | the eval shows no gain, or a cost regression | the mission sentence overstates what ships | Possible 0.35 | off by default and opt-in per project (D3); the default flips only in M67, on a measured gain | the M13 report |
 | R6 | four runtime behaviours are unverified (`SubagentStart` context, headless `ask`, `mcp__` regex matcher, `PowerShell` payload) | one of them behaves differently than assumed | a gate that never fires, which fails open silently | Likely 0.60 | the spikes in §5.11 before any build; facts of type `constraint` | spike result recorded as a fact |
 | R7 | CI has never run on Windows or macOS | M04 surfaces widespread path, CRLF and spawn failures | Phase 1 takes much longer than its sibling milestones | Likely 0.60 | M04 first on the critical path; one regression test per fix | the number of red matrix legs on the first M04 run |
 | R8 | CIS, SigmaHQ DRL 1.1 and ATT&CK licences were not read (C19, C29, C26, all `low`) | a pack or snapshot copies licensed content | a licence breach, or a forced removal | Possible 0.35 | `licence-analyst` verdict before any content enters (M38, M40, M41) | a verdict recorded before the merge |
@@ -3044,22 +3190,30 @@ bands are re-scored at every phase gate.
 | R13 | `foundry-dev` grows from 19 agents | one plugin covers several owners in practice | the owner test fails inside a single plugin | Possible 0.35 | re-test at the 0.6.0 gate | agent count, and whether a single owner uses them |
 | R14 | `foundry-office` hooks run on every tool call | event writing slows sessions or leaks arguments | user friction; privacy exposure in a log | Possible 0.35 | record-only hooks with a time budget and redaction (M66); opt-in only | hook duration in `doctor`; a redaction test |
 
-### 7.2 Open questions for the maintainer
+### 7.2 Maintainer decisions and remaining open questions
+
+**Decided by the maintainer, 2026-11-29.** Each was an open question in the first draft of this
+revision.
+
+| # | Was | Decision | Applied in |
+|---|---|---|---|
+| D1 | Q1: may a project disable the engagement gate? | **Configurable**, never silently: an explicit `engagementGate` key with a reason; every run while disabled recorded in the audit trail; reported by `doctor` and `session-start`; `enforcement: off` and `overrides.json` alone never disable it | §4.6, M34, ADR `0004` |
+| D3 | Q3: what if the lateral eval shows no gain? | **It stays, optional**: shipped off by default, opt-in per project, measurement continues; the default flips only when the eval shows a gain | §1, §4.1, M14, M67 |
+| D4 | Q4: separate `foundry-support`? | **Separate plugin** | §3.3, §3.4, M27 |
+| D5 | Q12: `foundry-office` scope and delivery | **Both** a faithful live monitor and a polished visual. **Both renderers ship together** (a 127.0.0.1 browser page and a Claude Code mod pane) over **one** shared event stream. Delivery is decided from the tech-scout ADR `.foundry/blackboard/office-scouting/tech-scout.json` (2026-11-29). | §3.3, M66 |
+| D6 | Q6: who are the testers and reviewers? | **All three sources**, in order: the maintainer's own real projects, then colleagues and friends, then a public call for testers with a feedback template | §5.9 |
+| D8 | Q8: align GitHub milestones and issues? | **Approved**; `github-operator` does it afterwards, from the target list | M01, §5.12 |
+
+**Still open:**
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | May a project set `engagementGate: "off"` at all? | Yes, but only with a recorded reason, shown by `doctor` at every session start. Never through overrides. |
 | Q2 | Is `pack.v1` (a documented format, not a schema file) a "published contract" under the never-edit rule? | Treat it as one. `pack.v2` is already decided. |
-| Q3 | What ships if the lateral eval shows no gain in a stratum? | §4.1: the C3 pointer plus the skip gate there, and the mission sentence restated. |
-| Q4 | Separate `foundry-support`, or merged with sales? | Separate. A `solo` scale lets one owner hold both. |
 | Q5 | Where do business operations live? | Decided on evidence in M33. The default is `foundry-business`. |
-| Q6 | Who are the second humans: the clean-machine tester (E4) and the practitioner reviewers (an accountant or *commercialista*, a pentest lead, a lead auditor, an HR practitioner, a mobile release manager)? | This needs names. Without them Track E cannot close. |
 | Q7 | Does retiring `handoff.v1` count as E7's "real deprecation"? | Only if it is run through the `api-deprecation` steps (mark, announce, measure, sunset, remove) with real consumers. |
-| Q8 | Retitle the GitHub milestones and close issues #8–#10? | Yes, handed to `github-operator` (M01). |
 | Q9 | Gate `WebFetch` toward targets during an engagement? | Only while an engagement is active, so ordinary research is never gated. |
 | Q10 | Support Windows for offensive tooling natively, or only through WSL? | WSL, with the gate unwrapping `wsl`. Native Windows tooling is out of scope until requested. |
 | Q11 | Must jurisdiction packs reach `lastReviewed` by a qualified professional before stable? | Yes for `critical` controls (§2.5). Others may stay with `verificationRequired`. |
-| Q12 | `foundry-office` (M66): does the scope survive the research? | It is listed as **to be confirmed**. The milestone opens with a design spike. |
 
 ### 7.3 Research unknowns carried forward
 
@@ -3144,7 +3298,7 @@ milestone that depends on it.
 | ISO/IEC 330xx beyond 33001/33002 | **insufficient evidence of value**: not researched | an E1 user asks for process assessment |
 | Kotlin Multiplatform, .NET MAUI, Xamarin | **beyond planning horizon** | M49 and M53 are stable |
 | Automatic skills learned from logged prompts (ECC "instincts") | **deliberately deferred trade**: a privacy and injection risk. M09 keeps corrections as reviewed candidates only. | never automatically. Only through `memory-curator`. |
-| A web dashboard or hosted service for Foundry data | **deliberately deferred trade**: the network surface and data custody. M66 stays local-only on 127.0.0.1. | after 1.0, with a threat model |
+| A web dashboard or hosted service for Foundry data | **deliberately deferred trade**: the network surface and data custody. M66 stays local-only: 127.0.0.1 and an in-process mod pane. | after 1.0, with a threat model |
 
 ---
 
@@ -3202,7 +3356,7 @@ between domains. It added the patch-per-milestone and minor-per-phase versioning
 - The version names `0.3.0` and `0.4.0` now mark the end of the Foundation and Business phases. The
   external-evidence criteria they used to hold moved to Track E (§5.2).
 - The GitHub milestones still carry the old names. Retitling them is handed to `github-operator`
-  (M01, Q8).
+  (M01, D8, §5.12).
 
 **Added.**
 
@@ -3223,6 +3377,22 @@ none of these were written:
 - `fact.v1` decision records.
 
 The first `decision` fact for this roadmap is written at M01, through `memory_write`.
+
+### Revision 2a, 2026-11-29: the maintainer's answers
+
+**Trigger.** The maintainer answered the open questions of revision 2. Decisions D1, D3, D4, D5, D6
+and D8 are recorded in §7.2.
+
+- §4.6 and M34: the engagement gate is configurable through an explicit, reasoned, audited and
+  reported key (D1).
+- §1, §4.1 and M14: the lateral protocol ships opt-in and off by default; new milestone **M67**
+  flips the default only on a measured gain (D3).
+- M66: a faithful live monitor plus a polished visual, delivered by one event stream and two
+  renderers (browser page and mod pane), with fidelity, latency, overhead, privacy and clean-removal
+  criteria (D5).
+- §5.9: tester sources and the call-for-testers template (D6).
+- §5.12 (new): the target GitHub milestones for `github-operator` (D8).
+- `foundry-support` confirmed as a separate plugin (D4).
 
 ### Revision 1, 2026-09-03
 
