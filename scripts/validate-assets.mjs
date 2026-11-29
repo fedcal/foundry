@@ -424,12 +424,17 @@ function validateHooks(file) {
   if (!fs.existsSync(file)) return;
   const cfg = readJson(file);
   if (!cfg) { err(file, 'unparseable hooks.json'); return; }
+  // The 34 events of Claude Code 2.1.332 (binary enum and https://code.claude.com/docs/en/hooks.md,
+  // both read 2026-11-29). PreSkillShellCommand, PreModelSwitch and PostModelSwitch are new since
+  // 2.1.250. The 2.1.330 binary's plugin loader drops an unknown event key from hooks.json with a
+  // warn-level note and still loads the other events; earlier versions were not traced.
   const VALID_EVENTS = new Set([
-    'SessionStart', 'Setup', 'UserPromptSubmit', 'UserPromptExpansion', 'PreToolUse', 'PermissionRequest',
-    'PermissionDenied', 'PostToolUse', 'PostToolUseFailure', 'PostToolBatch', 'Notification', 'MessageDisplay',
-    'SubagentStart', 'SubagentStop', 'TaskCreated', 'TaskCompleted', 'Stop', 'StopFailure', 'TeammateIdle',
-    'InstructionsLoaded', 'ConfigChange', 'CwdChanged', 'DirectoryAdded', 'FileChanged', 'WorktreeCreate',
-    'WorktreeRemove', 'PreCompact', 'PostCompact', 'Elicitation', 'ElicitationResult', 'SessionEnd',
+    'SessionStart', 'Setup', 'UserPromptSubmit', 'UserPromptExpansion', 'PreSkillShellCommand', 'PreToolUse',
+    'PermissionRequest', 'PermissionDenied', 'PostToolUse', 'PostToolUseFailure', 'PostToolBatch', 'Notification',
+    'MessageDisplay', 'SubagentStart', 'SubagentStop', 'TaskCreated', 'TaskCompleted', 'Stop', 'StopFailure',
+    'TeammateIdle', 'InstructionsLoaded', 'ConfigChange', 'CwdChanged', 'DirectoryAdded', 'FileChanged',
+    'WorktreeCreate', 'WorktreeRemove', 'PreCompact', 'PostCompact', 'PreModelSwitch', 'PostModelSwitch',
+    'Elicitation', 'ElicitationResult', 'SessionEnd',
   ]);
   for (const [event, entries] of Object.entries(cfg.hooks || {})) {
     if (!VALID_EVENTS.has(event)) err(file, `"${event}" is not a Claude Code hook event`);

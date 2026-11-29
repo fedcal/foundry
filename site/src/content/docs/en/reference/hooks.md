@@ -18,6 +18,7 @@ Four of them can block. The rest inject context or record a metric.
 | `SessionStart` | `startup\|resume\|clear` | `session-start.mjs` | 15 s | no |
 | `UserPromptSubmit` | — | `prompt-context.mjs` | 20 s | no |
 | `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | **yes** |
+| `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | **yes** (deny only) |
 | `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **yes** |
 | `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
 | `SubagentStop` | — | `subagent-firewall.mjs` | 15 s | **yes** |
@@ -26,15 +27,23 @@ Four of them can block. The rest inject context or record a metric.
 | `SessionEnd` | — | `session-end.mjs` | 5 s | no |
 
 Every guard reads `.foundry/config.json`. When `enforcement` is `off`, every guard returns no
-opinion immediately. When it is `warn`, `guard-bash` downgrades a denial to an `ask`; the secret
-detectors still deny. `subagent-firewall` and `stop-verify` are governed by their own settings —
+opinion immediately. When it is `warn`, `guard-bash` downgrades a denial to an `ask` on
+`PreToolUse` — but not on `PreSkillShellCommand`, where an injected command cannot prompt and
+Claude Code treats `ask` as deny, so it denies and says why. The secret detectors still deny. `subagent-firewall` and `stop-verify` are governed by their own settings —
 `handoffSummaryTokenBudget` and `verifyOnStop` — and are switched off only by `enforcement: off`.
 
 ---
 
 ## Gate: destructive Bash commands
 
-`PreToolUse` on `Bash`. Eight named rules, each with a stated reason and a way out.
+`PreToolUse` on `Bash`, and `PreSkillShellCommand` on `Bash`. Eight named rules, each with a
+stated reason and a way out.
+
+The second event matters because `PreToolUse` never fires for a command that a skill injects while
+it loads (`` !`cmd` `` in a `SKILL.md`). Without it, a destructive command inside any installed
+third-party skill would bypass every rule below. The event exists from Claude Code 2.1.332; on
+older versions injected commands run ungated. Only commands run by the `Bash` tool are checked:
+injected commands that run through `PowerShell` on Windows are not gated by Foundry today.
 
 | Rule id | Blocks | Why |
 |---|---|---|
@@ -57,7 +66,15 @@ If it is genuinely required, add an override to `.foundry/overrides.json`:
 {"overrides":[{"gate":"git-push-force","reason":"<why>","expires":"<YYYY-MM-DD>"}]}
 ```
 
-The decision is `deny` under `enforcement: gate` and `ask` under `enforcement: warn`.
+When the command came from a skill, the first line names it — ``Foundry gate `git-push-force`
+blocked a shell command that skill `acme-tools:deploy` injected while loading.`` — with the
+skill name reduced to letters, digits, `_`, `:`, `.` and `-` and capped at 80 characters, since it
+is third-party text that Claude reads.
+
+The decision is `deny` under `enforcement: gate` and `ask` under `enforcement: warn` — except for a
+skill-injected command, which is always `deny`: it cannot prompt, and Claude Code treats `ask` on
+`PreSkillShellCommand` as deny anyway. The reason then says so. Overrides work the same on both
+events.
 
 ## Gate: secrets and protected paths
 
@@ -282,7 +299,8 @@ Not overridable per rule: credential detection (fix the value instead), the cont
 | Different protected paths | replace `protectedPaths` |
 | Larger subagent returns | raise `handoffSummaryTokenBudget` |
 
-`enforcement: off` disables all four guards. `warn` softens only the Bash rules; it does not
+`enforcement: off` disables all four guards. `warn` softens only the Bash rules, and only for
+Bash tool calls — a skill-injected command cannot prompt, so it is still denied; it does not
 switch off the completion check or the context firewall, because those have their own settings and
 a level called "warn" should not silently disable a gate whose own flag says it is on. Context
 injection, contract validation and metrics are unaffected by `enforcement` and always run.

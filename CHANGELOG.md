@@ -6,6 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Security
+
+- **`guard-bash` now gates commands that skills inject while they load.** `PreToolUse` never
+  fires for an injected command (`` !`cmd` `` or a ```` ```! ```` block in a `SKILL.md`); Claude
+  Code 2.1.332 added `PreSkillShellCommand` for them, and the docs say to register an existing
+  `PreToolUse` script on it too. Until now `guard-bash` was registered on `PreToolUse` alone, so
+  `rm -rf`, `git push --force` or `curl … | sh` inside any installed third-party skill ran with no
+  Foundry gate. No installed skill used injection when this was found, so the gap was latent, not
+  exercised. `guard-bash` is now registered on `PreSkillShellCommand` with matcher `Bash`, and its
+  reason names the skill (sanitised to `[\w:.-]`, at most 80 characters). Under
+  `enforcement: "warn"` it emits an explicit `deny` on this event, saying why: the docs state that
+  `ask`, `defer` and `updatedInput` are treated as deny there, so an `ask` would have been a deny
+  that claimed to be a prompt. Overrides behave as on `PreToolUse`. Before 2.1.332 the event does
+  not exist and injected commands stay ungated. The 2.1.330 binary's plugin loader drops the unknown
+  key with a warning and loads the other events. Versions before 2.1.330 were not traced. Injected commands
+  that run through `PowerShell` on Windows are still not gated, on either event. New test:
+  `plugins/foundry-core/test/skill-shell-command.test.mjs`, which also fails if any `PreToolUse`/`Bash`
+  gate is missing from `PreSkillShellCommand`/`Bash`.
+- `scripts/validate-assets.mjs` accepted 31 hook events and rejected `PreSkillShellCommand`,
+  `PreModelSwitch` and `PostModelSwitch`. It now accepts all 34 events of 2.1.332, checked against
+  the binary enum and the official hooks reference on 2026-11-29. AUTHORING.md §1.5 says the same,
+  and its header now separates what was re-verified from what was not.
+
 ### Added
 
 - **`foundry-business`**, a thirteenth plugin: governance for a business run as an agent fleet.

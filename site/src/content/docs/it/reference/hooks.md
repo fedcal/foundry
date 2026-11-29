@@ -18,6 +18,7 @@ Quattro di essi possono bloccare. Gli altri iniettano contesto o registrano una 
 | `SessionStart` | `startup\|resume\|clear` | `session-start.mjs` | 15 s | no |
 | `UserPromptSubmit` | — | `prompt-context.mjs` | 20 s | no |
 | `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | **sì** |
+| `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | **sì** (solo deny) |
 | `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **sì** |
 | `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
 | `SubagentStop` | — | `subagent-firewall.mjs` | 15 s | **sì** |
@@ -26,8 +27,10 @@ Quattro di essi possono bloccare. Gli altri iniettano contesto o registrano una 
 | `SessionEnd` | — | `session-end.mjs` | 5 s | no |
 
 Ogni guardia legge `.foundry/config.json`. Quando `enforcement` è `off`, ogni guardia restituisce
-subito nessuna opinione. Quando è `warn`, `guard-bash` degrada il diniego a un `ask`; i rilevatori
-di segreti continuano a negare. `subagent-firewall` e `stop-verify` sono governati dalle proprie
+subito nessuna opinione. Quando è `warn`, `guard-bash` degrada il diniego a un `ask` su
+`PreToolUse`, ma non su `PreSkillShellCommand`: un comando iniettato non può chiedere conferma e
+Claude Code tratta `ask` come un diniego, quindi nega e spiega perché. I rilevatori di segreti
+continuano a negare. `subagent-firewall` e `stop-verify` sono governati dalle proprie
 impostazioni — `handoffSummaryTokenBudget` e `verifyOnStop` — e vengono disattivati solo da
 `enforcement: off`.
 
@@ -35,7 +38,15 @@ impostazioni — `handoffSummaryTokenBudget` e `verifyOnStop` — e vengono disa
 
 ## Gate: comandi Bash distruttivi
 
-`PreToolUse` su `Bash`. Otto regole con nome, ciascuna con una ragione dichiarata e una via d'uscita.
+`PreToolUse` su `Bash` e `PreSkillShellCommand` su `Bash`. Otto regole con nome, ciascuna con una
+ragione dichiarata e una via d'uscita.
+
+Il secondo evento conta perché `PreToolUse` non scatta mai per un comando che una skill inietta
+mentre viene caricata (`` !`cmd` `` in uno `SKILL.md`). Senza di esso, un comando distruttivo dentro
+qualsiasi skill di terze parti installata aggirerebbe tutte le regole qui sotto. L'evento esiste da
+Claude Code 2.1.332; nelle versioni precedenti i comandi iniettati girano senza controlli. Vengono
+controllati solo i comandi eseguiti dallo strumento `Bash`: i comandi iniettati che su Windows
+passano per `PowerShell` oggi non sono sorvegliati da Foundry.
 
 | Id regola | Blocca | Perché |
 |---|---|---|
@@ -58,7 +69,15 @@ If it is genuinely required, add an override to `.foundry/overrides.json`:
 {"overrides":[{"gate":"git-push-force","reason":"<why>","expires":"<YYYY-MM-DD>"}]}
 ```
 
-La decisione è `deny` con `enforcement: gate` e `ask` con `enforcement: warn`.
+Quando il comando arriva da una skill, la prima riga la nomina — ``Foundry gate `git-push-force`
+blocked a shell command that skill `acme-tools:deploy` injected while loading.`` — con il nome della
+skill ridotto a lettere, cifre, `_`, `:`, `.` e `-` e limitato a 80 caratteri, perché è testo di
+terze parti che Claude legge.
+
+La decisione è `deny` con `enforcement: gate` e `ask` con `enforcement: warn`, tranne che per un
+comando iniettato da una skill, che è sempre `deny`: non può chiedere conferma, e Claude Code
+tratta comunque `ask` su `PreSkillShellCommand` come un diniego. In quel caso la ragione lo dice.
+Gli override funzionano allo stesso modo su entrambi gli eventi.
 
 ## Gate: segreti e percorsi protetti
 
@@ -273,7 +292,9 @@ firewall di contesto (alza `handoffSummaryTokenBudget`) e `verify-before-claimin
 | Percorsi protetti diversi | sostituisci `protectedPaths` |
 | Ritorni dei subagent più grandi | alza `handoffSummaryTokenBudget` |
 
-`enforcement: off` disattiva tutte e quattro le guardie. `warn` addolcisce solo le regole Bash: non
+`enforcement: off` disattiva tutte e quattro le guardie. `warn` addolcisce solo le regole Bash, e
+solo per le chiamate allo strumento Bash (un comando iniettato da una skill non può chiedere
+conferma, quindi resta negato): non
 spegne il controllo di completamento né il context firewall, perché quelli hanno impostazioni
 proprie e un livello che si chiama "warn" non deve disattivare in silenzio un gate il cui flag dice
 che è attivo. Iniezione di contesto, validazione dei contratti, preparazione dei worktree e

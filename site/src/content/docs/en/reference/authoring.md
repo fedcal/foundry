@@ -149,13 +149,17 @@ Schemas are listed in [Contracts](/foundry/en/reference/contracts/). Breaking a 
 
 ## Hooks
 
-Foundry uses these events, out of the 31 available:
+Foundry uses these events, out of the 34 available in Claude Code 2.1.332 (2.1.250 had 31;
+`PreSkillShellCommand`, `PreModelSwitch` and `PostModelSwitch` are new):
 
 | Event | Blocking | Matcher target |
 |---|---|---|
 | `SessionStart` | no | `startup`, `resume`, `clear`, `compact`, `fork` |
 | `UserPromptSubmit` | yes | — |
+| `PreSkillShellCommand` | yes — deny only | tool that runs the command: `Bash`, `PowerShell` |
 | `PreToolUse` | yes | tool name |
+| `PreModelSwitch` | yes | canonical name of the target model |
+| `PostModelSwitch` | no | canonical name of the target model |
 | `PostToolUse` | no | tool name |
 | `PostToolUseFailure` | no | tool name |
 | `PostToolBatch` | yes | — |
@@ -168,6 +172,14 @@ Foundry uses these events, out of the 31 available:
 | `FileChanged` | no | literal filenames |
 | `WorktreeCreate` | yes | — |
 | `SessionEnd` | no | end reason |
+
+**`PreToolUse` does not see skill-injected commands.** A shell command that a skill runs while it
+loads (`` !`cmd` `` in its Markdown) fires `PreSkillShellCommand`, never `PreToolUse`, so a `Bash`
+gate registered only on `PreToolUse` is bypassed by any installed skill that injects the command.
+Register every `Bash` gate on both events. On `PreSkillShellCommand` the response uses the
+`PreToolUse` format, but only `deny` is meaningful: Claude Code treats `ask`, `defer` and any
+`updatedInput` as `deny` there. Before Claude Code 2.1.332 the event does not exist and injected
+commands run with no hook.
 
 Entry shape, always exec form:
 

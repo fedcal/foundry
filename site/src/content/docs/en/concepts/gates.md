@@ -10,10 +10,11 @@ that fired and what to do instead, because a block with no way forward is just a
 
 ## Every gate
 
-### Destructive commands — `PreToolUse` on `Bash`
+### Destructive commands — `PreToolUse` and `PreSkillShellCommand` on `Bash`
 
 Eight regular expressions against the command string, in `guard-bash.mjs`. Each has an id you can
-override.
+override. The same script also runs on `PreSkillShellCommand` (Claude Code 2.1.332 and later),
+because `PreToolUse` never sees a command that a skill injects while it loads.
 
 | Gate id | Matches | Why it blocks |
 |---|---|---|
@@ -135,7 +136,7 @@ across gates, and the differences matter more than the name suggests.
 
 | Gate | `gate` | `warn` | `off` |
 |---|---|---|---|
-| Bash rules (all eight) | deny | **ask** | no opinion |
+| Bash rules (all eight) | deny | **ask** (skill-injected: **deny**) | no opinion |
 | Secret detectors | deny | **deny** | no opinion |
 | Protected paths | escalate | escalate | no opinion |
 | `verify-before-claiming` | deny | deny (needs `verifyOnStop`) | not run |
@@ -144,7 +145,9 @@ across gates, and the differences matter more than the name suggests.
 
 One row is worth reading twice: at `warn`, the secret detectors still hard-deny. Only the Bash
 rules soften to a prompt, because a leaked credential is not recoverable by moving fast — it has to
-be rotated.
+be rotated. Even the Bash rules stay a deny for a command a skill injects while it loads: there is
+no prompt to show, and Claude Code treats `ask` on `PreSkillShellCommand` as deny, so Foundry says
+so instead of pretending to soften it.
 
 `warn` deliberately does **not** switch off the completion check or the context firewall. Those two
 are governed by their own settings, `verifyOnStop` and `handoffSummaryTokenBudget`. An earlier

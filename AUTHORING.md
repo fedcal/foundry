@@ -5,7 +5,9 @@ MUST comply with it. It is the single source of truth that keeps thirteen plugin
 different authors behaving like one system.
 
 Verified against the installed Claude Code binary — not against documentation, which lags — on
-**2026-08-28** for Claude Code **2.1.250**. Do not author against memory of older schemas, and do
+**2026-08-28** for Claude Code **2.1.250**. The §1.5 hook event set was re-verified on
+**2026-11-29** against the **2.1.332** binary and the official hooks reference; the rest of §1 was
+last verified on 2026-08-28 against 2.1.250. Do not author against memory of older schemas, and do
 not add a field here without confirming the loader actually reads it: a key the loader discards is
 indistinguishable from a key that works, right up to the moment the behaviour it promised is
 missing.
@@ -155,13 +157,18 @@ frontmatter key that actually denies a tool.** Never express a guardrail as an o
 
 ### 1.5 Hooks (`hooks/hooks.json`)
 
-31 events are available. The ones that matter here:
+34 events are available in Claude Code 2.1.332 (binary enum and docs, 2026-11-29); 2.1.250 had
+31. The three added since are `PreSkillShellCommand`, `PreModelSwitch` and `PostModelSwitch`. The
+ones that matter here:
 
 | Event | Blocking | Matcher target |
 |---|---|---|
 | `SessionStart` | no | `startup`,`resume`,`clear`,`compact`,`fork` |
 | `UserPromptSubmit` | yes | — |
+| `PreSkillShellCommand` | yes — deny only | tool that runs the command: `Bash`, `PowerShell` |
 | `PreToolUse` | yes | tool name |
+| `PreModelSwitch` | yes | canonical name of the target model |
+| `PostModelSwitch` | no | canonical name of the target model |
 | `PostToolUse` | no | tool name |
 | `PostToolUseFailure` | no | tool name |
 | `PostToolBatch` | yes | — |
@@ -174,6 +181,24 @@ frontmatter key that actually denies a tool.** Never express a guardrail as an o
 | `FileChanged` | no | literal filenames |
 | `WorktreeCreate` | provider — see §8 | — |
 | `SessionEnd` | no | end reason |
+
+**`PreToolUse` does not see skill-injected commands.** A shell command a skill or command runs
+while it loads (`` !`cmd` `` or a ```` ```! ```` block in its Markdown) fires
+`PreSkillShellCommand`, never `PreToolUse` — so a `Bash` gate registered only on `PreToolUse` is
+bypassed by any installed skill that injects the command. Register every `Bash` gate on both
+events; `plugins/foundry-core/test/skill-shell-command.test.mjs` fails when a `PreToolUse`/`Bash`
+script is missing from `PreSkillShellCommand`/`Bash`. What the docs (2026-11-29) state about the
+event, and this file has not independently traced in the binary beyond its presence: the
+response uses the `PreToolUse` format; a script shared by both events leaves `hookEventName` as
+`"PreToolUse"`; `deny` (or exit 2, or top-level `decision: "block"`) blocks the command and the
+skill loads without its output; **`ask`, `defer` and any `updatedInput` are treated as `deny`** —
+the hook can block, never approve or change; `prompt` and `agent` hook types cannot run on it,
+and Claude Code then **blocks every command such a hook matches**.
+Hence `enforcement: "warn"` cannot soften a rule on this event, and `guard-bash` emits an explicit
+`deny` saying so. A runtime older than 2.1.332 runs injected commands with no hook: traced in the
+2.1.330 binary, its plugin loader drops the unknown `PreSkillShellCommand` key with a warn-level
+note and loads the remaining events, so registering it costs nothing there and gates nothing.
+Versions before 2.1.330 were not traced.
 
 Entry shape (**always exec form**):
 
@@ -199,7 +224,8 @@ Hook output contract (stdout JSON). **There are two channels, and picking the wr
 silent no-op** — the runtime discards output it cannot interpret and the gate simply never fires.
 
 **Channel A — `hookSpecificOutput`.** The event name in the payload must match the event that
-fired, and the fields available differ per event:
+fired — with one documented exception: `PreSkillShellCommand` accepts `"PreToolUse"`, so one
+script can serve both — and the fields available differ per event:
 
 ```json
 { "hookSpecificOutput": {
@@ -213,11 +239,14 @@ fired, and the fields available differ per event:
 
 `permissionDecision` is exactly `allow|deny|ask|defer` — nothing else. A value outside that set
 (`escalate`, `warn`, `block`, …) is rejected by the schema and the call proceeds **ungated**: it
-fails open. `updatedInput` is `PreToolUse` only. `defer` is print-mode and solo-only — in an
+fails open. `updatedInput` is applied on `PreToolUse` only (on `PreSkillShellCommand` it blocks
+the command). `defer` is print-mode and solo-only — in an
 interactive session the runtime logs *"returned permissionDecision=defer in interactive mode;
 ignoring (defer is print-mode only)"* and it is also ignored when other tool calls share the batch
 — so a gate that must hold in an interactive session uses `deny` or `ask`.
-`permissionDecision` exists on `PreToolUse` alone. On `Stop`, `SubagentStop`, `PostToolUse`,
+`permissionDecision` exists on `PreToolUse` alone, plus `PreSkillShellCommand`, which reads the
+`PreToolUse` format but honours only `deny` (`ask` and `defer` there are treated as `deny`; see
+the note above the entry shape). On `Stop`, `SubagentStop`, `PostToolUse`,
 `PostToolBatch`, `UserPromptSubmit` and `PostToolUseFailure` this channel carries
 `additionalContext` — advisory text handed to the model, after which the turn continues — and on
 those events it cannot stop anything.
