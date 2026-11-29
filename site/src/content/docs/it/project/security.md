@@ -3,6 +3,7 @@ title: Sicurezza
 description: Che cosa rientra nel perimetro di una segnalazione di sicurezza per Foundry, che cosa no, e come segnalare.
 sidebar:
   order: 2
+last_reviewed: "2026-09-03"
 ---
 
 [`SECURITY.md`](https://github.com/fedcal/foundry/blob/main/SECURITY.md) nel repository è la

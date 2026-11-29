@@ -3,6 +3,7 @@ title: Strumenti MCP
 description: I nove strumenti e le risorse esposte dal server MCP di Foundry, con i loro schemi di input reali e quando chiamare ciascuno.
 sidebar:
   order: 2
+last_reviewed: "2026-09-03"
 ---
 
 `foundry-core` include un server MCP in `plugins/foundry-core/mcp/server.mjs`, registrato tramite

@@ -3,6 +3,7 @@ title: foundry-core
 description: Il kernel — memoria governata, contratti di I/O, hook di guardia, il server MCP di Foundry e la CLI foundry.
 sidebar:
   order: 1
+last_reviewed: "2026-11-29"
 ---
 
 `foundry-core` è l'unico plugin obbligatorio. Ogni altro plugin Foundry dichiara

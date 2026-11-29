@@ -3,6 +3,7 @@ title: Scrivere asset
 description: Una lettura discorsiva delle regole che ogni agente, skill, hook e workflow di Foundry deve rispettare — la CI le fa rispettare.
 sidebar:
   order: 5
+last_reviewed: "2026-11-29"
 ---
 
 :::note[La fonte normativa è il file, non questa pagina]

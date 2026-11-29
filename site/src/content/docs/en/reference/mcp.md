@@ -3,6 +3,7 @@ title: MCP tools
 description: The nine tools and the resources exposed by the Foundry MCP server, with their real input schemas and when to call each.
 sidebar:
   order: 2
+last_reviewed: "2026-09-03"
 ---
 
 `foundry-core` ships an MCP server at `plugins/foundry-core/mcp/server.mjs`, registered through

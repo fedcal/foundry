@@ -3,6 +3,7 @@ title: foundry-economics
 description: Project cost engineering, TCO and business cases, cloud FinOps, AI and token spend control, grant funding.
 sidebar:
   order: 7
+last_reviewed: "2026-09-03"
 ---
 
 `foundry-economics` puts numbers on decisions: what work will cost, what a system costs to run,

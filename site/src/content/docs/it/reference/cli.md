@@ -3,6 +3,7 @@ title: CLI
 description: Ogni sottocomando di foundry, con i suoi flag e argomenti reali e la forma esatta di ciò che stampa.
 sidebar:
   order: 1
+last_reviewed: "2026-11-29"
 ---
 
 `foundry` è uno script Node.js distribuito in `plugins/foundry-core/bin/foundry.mjs`. Claude Code

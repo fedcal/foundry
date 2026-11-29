@@ -3,6 +3,7 @@ title: Authoring assets
 description: A readable walkthrough of the rules every Foundry agent, skill, hook and workflow must satisfy — CI enforces them.
 sidebar:
   order: 5
+last_reviewed: "2026-11-29"
 ---
 
 :::note[The normative source is the file, not this page]

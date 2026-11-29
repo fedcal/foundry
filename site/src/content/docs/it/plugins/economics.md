@@ -3,6 +3,7 @@ title: foundry-economics
 description: Ingegneria dei costi di progetto, TCO e business case, FinOps cloud, controllo della spesa AI e finanza agevolata.
 sidebar:
   order: 7
+last_reviewed: "2026-09-03"
 ---
 
 `foundry-economics` mette numeri sulle decisioni: quanto costerà il lavoro, quanto costa far girare

@@ -3,6 +3,7 @@ title: Contracts
 description: The twelve versioned schemas agents hand each other, how a validation failure reaches the agent that caused it, how to read a JSON-pointer error, and why a published version is never edited.
 sidebar:
   order: 4
+last_reviewed: "2026-11-29"
 ---
 
 When one agent hands another a paragraph of prose, the receiver has to interpret it, and any

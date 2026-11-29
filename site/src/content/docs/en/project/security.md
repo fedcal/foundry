@@ -3,6 +3,7 @@ title: Security
 description: What is in scope for a Foundry security report, what is not, and how to report it.
 sidebar:
   order: 2
+last_reviewed: "2026-09-03"
 ---
 
 [`SECURITY.md`](https://github.com/fedcal/foundry/blob/main/SECURITY.md) in the repository is the

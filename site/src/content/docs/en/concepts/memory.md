@@ -3,6 +3,7 @@ title: Memory
 description: Four tiers, the fact schema, deduplication and supersedes chains, expiry instead of deletion, and what happens when the index exceeds its token budget.
 sidebar:
   order: 2
+last_reviewed: "2026-09-03"
 ---
 
 A capable agent that forgets last week's decision is not a colleague. Foundry's memory exists to

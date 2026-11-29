@@ -3,6 +3,7 @@ title: foundry-growth
 description: Tutto ciò che sta attorno al progetto invece che dentro — posizionamento, lancio, pubblico, narrativa per i finanziatori, reputazione personale e ricerca di collaboratori nel proprio settore.
 sidebar:
   order: 7.5
+last_reviewed: "2026-11-29"
 ---
 
 Costruire la cosa è la parte che Foundry copriva già. `foundry-growth` copre il resto: decidere per

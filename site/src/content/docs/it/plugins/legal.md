@@ -3,6 +3,7 @@ title: foundry-legal
 description: Un motore di conformità guidato da pacchetti di giurisdizione, più analisi di privacy, governance dell'AI, conformità di accessibilità e licenze.
 sidebar:
   order: 8
+last_reviewed: "2026-09-03"
 ---
 
 :::caution[Valutazione tecnica automatica. Non è consulenza legale.]

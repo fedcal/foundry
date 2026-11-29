@@ -3,6 +3,7 @@ title: foundry-research
 description: Domain research, technology evaluation, claim verification and documentation engineering.
 sidebar:
   order: 2
+last_reviewed: "2026-09-03"
 ---
 
 `foundry-research` covers the work that happens before and around the code: understanding a

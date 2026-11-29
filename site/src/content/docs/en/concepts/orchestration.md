@@ -3,6 +3,7 @@ title: Orchestration
 description: Three execution mechanisms and when each is right, waves and gates, the three-level nesting limit, SendMessage, the context firewall and worktree isolation.
 sidebar:
   order: 5
+last_reviewed: "2026-09-03"
 ---
 
 Orchestration costs real tokens: a plan, a dispatch prompt per agent, a synthesis pass. Pay it only

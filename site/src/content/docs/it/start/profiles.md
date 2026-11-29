@@ -3,6 +3,7 @@ title: Profili
 description: Che cosa seleziona ciascuno dei cinque profili, che cosa cambia davvero su disco applicarne uno e come scriverne uno tuo.
 sidebar:
   order: 3
+last_reviewed: "2026-09-03"
 ---
 
 Un profilo risponde a una sola domanda: per questo tipo di progetto, quali plugin, quali regole di

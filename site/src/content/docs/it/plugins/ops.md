@@ -3,6 +3,7 @@ title: foundry-ops
 description: Pipeline GitHub Actions, container, Kubernetes, Terraform/OpenTofu, target cloud e PaaS, release engineering.
 sidebar:
   order: 5
+last_reviewed: "2026-09-03"
 ---
 
 `foundry-ops` copre tutto ciò che sta fra un commit fuso e un sistema in esecuzione: la pipeline,

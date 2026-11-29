@@ -3,6 +3,7 @@ title: Orchestrazione
 description: Tre meccanismi di esecuzione e quando ciascuno è quello giusto, ondate e gate, il limite di annidamento a tre livelli, SendMessage, il context firewall e l'isolamento in worktree.
 sidebar:
   order: 5
+last_reviewed: "2026-09-03"
 ---
 
 L'orchestrazione costa token veri: un piano, un prompt di dispatch per agente, una passata di

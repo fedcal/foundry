@@ -3,6 +3,7 @@ title: foundry-business
 description: Governo di un'attività gestita come flotta di agenti. Progettazione dei ruoli con dormienza falsificabile, registro delle azioni scritto da una macchina, decisioni verificate rispetto al risultato misurato, ed evidenze valutate per grado.
 sidebar:
   order: 10
+last_reviewed: "2026-11-29"
 ---
 
 `foundry-business` è lo strato di governo per un'attività gestita come flotta di agenti. Fornisce
