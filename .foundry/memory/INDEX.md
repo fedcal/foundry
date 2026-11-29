@@ -5,9 +5,17 @@ Retrieval: ask the `foundry` MCP server (`memory_search`) for the full text of a
 - **fact-0001** · decision · Foundry assets are English; only the docs site is bilingual EN/IT `language` `authoring`
 - **fact-0004** · decision · Foundry depends on superpowers and must never reimplement it `superpowers` `interop`
 - **fact-0009** · decision · An enforcement level never disables a gate whose own flag says it is on `gates` `config` `honesty`
+- **fact-0013** · decision · .foundry/audit/actions.jsonl is a hook-written audit trail, not a memory tier `audit` `hooks` `memory`
+- **fact-0017** · decision · handoff.v2 adds awaiting-reply; v1 stays valid `contracts` `handoff` `orchestration`
+- **fact-0019** · decision · foundry-business ships machinery, not role files `business` `agents` `governance`
 - **fact-0002** · constraint · The kernel has zero runtime dependencies and stays Node standard library only `dependencies` `kernel`
 - **fact-0006** · constraint · Compliance output never asserts compliance from absence of evidence `compliance` `honesty`
+- **fact-0015** · constraint · A contract schema is validated only if it lives in the kernel schemas directory `contracts` `kernel` `mcp`
 - **fact-0003** · convention · Published contract schemas are never edited; a breaking change adds vN+1 `contracts` `versioning`
 - **fact-0007** · convention · GitHub Actions are pinned by commit SHA, never by moving tag `ci` `security`
 - **fact-0010** · convention · Every plugin's tests run from one glob: plugins/*/test/*.test.mjs `testing` `ci` `hooks`
+- **fact-0012** · convention · Every Foundry check distinguishes clean from could-not-measure `checks` `doctor` `validation`
+- **fact-0016** · convention · Enforce handoff deadlines with a sweep, not required fields `contracts` `handoff` `schema`
+- **fact-0018** · convention · Adding a plugin follows the author-new-plugin runbook `runbook` `plugin` `marketplace`
 - **fact-0005** · risk · Bundled Claude Code documentation in plugin caches can be many months stale `documentation` `verification`
+- **fact-0014** · risk · AUTHORING.md verification line lags the installed Claude Code runtime `authoring` `claude-code` `staleness`

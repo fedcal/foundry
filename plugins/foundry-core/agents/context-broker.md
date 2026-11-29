@@ -18,7 +18,7 @@ A task description or question in natural language.
 
 ## Output contract
 
-`handoff.v1` written to `.foundry/blackboard/context/context-broker.json`, plus a returned briefing
+`handoff.v2` written to `.foundry/blackboard/context/context-broker.json`, plus a returned briefing
 of **at most 300 tokens** in this shape:
 
 ```
@@ -44,21 +44,22 @@ UNKNOWNS: <what could not be established>
 4. **Note explicitly what you could not establish.** An honest `UNKNOWNS` line prevents the caller
    from assuming the silence meant "nothing there".
 5. **Write the briefing with `blackboard_write`, never with `Write`.** It validates against
-   `handoff.v1` before writing, so an invalid briefing never lands on disk:
+   `handoff.v2` before writing, so an invalid briefing never lands on disk:
 
    ```
    blackboard_write(
-     wave: "context", agent: "context-broker", schema: "handoff.v1",
+     wave: "context", agent: "context-broker", schema: "handoff.v2",
      data: {
+       to: ["<the agent that asked for the briefing>"],
        wave: "context",          // you run outside any numbered wave; "context" is your wave
        status: "complete" | "partial",
-       artifacts: [{ path: ".foundry/blackboard/context/context-broker.json", schema: "handoff.v1" }],
+       artifacts: [{ path: ".foundry/blackboard/context/context-broker.json", schema: "handoff.v2" }],
        summary: "<the FACTS / RUNBOOK / CODE / UNKNOWNS block, verbatim>"
      })
    ```
 
-   The server fills in `schema` and `producedBy`; `wave`, `status`, `artifacts` and `summary` are
-   required and it rejects the write without them. Then return the same block to your caller.
+   The server fills in `schema` and `producedBy`; `to`, `wave`, `status`, `artifacts` and `summary`
+   are required and it rejects the write without them. Then return the same block to your caller.
 
 ## Hard rules
 

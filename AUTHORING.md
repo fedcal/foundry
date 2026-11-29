@@ -1,7 +1,7 @@
 # Foundry Asset Authoring Contract
 
 **This file is normative.** Every agent, skill, hook, workflow and command in this repository
-MUST comply with it. It is the single source of truth that keeps twelve plugins written by
+MUST comply with it. It is the single source of truth that keeps thirteen plugins written by
 different authors behaving like one system.
 
 Verified against the installed Claude Code binary — not against documentation, which lags — on
@@ -379,7 +379,9 @@ Every agent declares, verbatim, in its body:
 
 Schemas live in `plugins/foundry-core/schemas/*.schema.json` (JSON Schema 2020-12) and are
 versioned by filename: `finding.v1`, `adr.v1`, `plan.v1`, `requirement.v1`, `risk.v1`,
-`estimate.v1`, `compliance-check.v1`, `review.v1`, `handoff.v1`, `fact.v1`.
+`estimate.v1`, `compliance-check.v1`, `review.v1`, `handoff.v1`, `handoff.v2`, `fact.v1`, `tracker-item.v1`.
+`handoff.v2` supersedes `handoff.v1` (addressee, `awaiting-reply`); new work uses v2 and `v1` stays
+valid until nothing references it.
 
 Breaking a schema means adding `*.v2`, never editing `*.v1`.
 

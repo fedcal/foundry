@@ -1,7 +1,7 @@
 {
   "id": "full",
   "name": "Everything",
-  "description": "All twelve plugins. Use to explore Foundry; in a real project pick a narrower profile to keep discovery cheap.",
+  "description": "All thirteen plugins. Use to explore Foundry; in a real project pick a narrower profile to keep discovery cheap.",
   "plugins": [
     "foundry-core",
     "foundry-research",
@@ -11,6 +11,7 @@
     "foundry-data",
     "foundry-ops",
     "foundry-pmo",
+    "foundry-business",
     "foundry-economics",
     "foundry-legal",
     "foundry-growth",
@@ -42,6 +43,6 @@
     "github"
   ],
   "notes": [
-    "Every installed plugin's skill and agent descriptions are loaded for routing. Twelve plugins is a real, if modest, standing cost — narrower is better once you know what you need."
+    "Every installed plugin's skill and agent descriptions are loaded for routing. Thirteen plugins is a real, if modest, standing cost — narrower is better once you know what you need."
   ]
 }

@@ -48,7 +48,7 @@ waves:
       - agent: cost-engineer
         contract: estimate.v1
       - agent: foundry-orchestrator
-        contract: handoff.v1
+        contract: handoff.v2
     gate:
       no_critical_or_high_findings_open: true
       acceptance_criteria_verified_end_to_end: true

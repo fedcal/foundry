@@ -5,7 +5,7 @@
     "url": "https://federicocalo.dev"
   },
   "metadata": {
-    "description": "Foundry for Claude Code — a senior-engineering agent stack: research, development, quality, ops, PMO, economics, legal, OSS governance, with governed memory and token economy.",
+    "description": "Foundry for Claude Code — a senior-engineering agent stack: research, development, quality, ops, PMO, business governance, economics, legal, OSS governance, with governed memory and token economy.",
     "version": "0.2.0"
   },
   "plugins": [
@@ -123,6 +123,21 @@
         "jira",
         "slack",
         "forecasting"
+      ]
+    },
+    {
+      "name": "foundry-business",
+      "source": "./plugins/foundry-business",
+      "description": "Business governance for an agent fleet: role design with falsifiable dormancy, a machine-written ledger of outward and irreversible actions, decisions driven to their measured outcome, and A-E graded evidence.",
+      "category": "management",
+      "tags": [
+        "business",
+        "governance",
+        "agent-fleet",
+        "audit-trail",
+        "decision-review",
+        "evidence",
+        "org-design"
       ]
     },
     {

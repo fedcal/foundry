@@ -1,0 +1,271 @@
+---
+title: foundry-business
+description: Governance for a business run as an agent fleet. Role design with falsifiable dormancy, a machine-written action ledger, decisions checked against their measured outcome, and graded evidence.
+sidebar:
+  order: 10
+---
+
+`foundry-business` is the governance layer for a business run as an agent fleet. It ships
+machinery, not roles. It does not give you a finance agent or a marketing team. It gives you the
+checks that keep a fleet honest once one exists, because a fleet's rules decay unless something
+runs them.
+
+The decision rests on measurement. The plugin was built from a read-only audit of a real,
+four-month-old fleet of 121 role files (30,716 lines), taken on 2026-10-29 from a private
+repository that is not named here. The figures, each with its method, are in
+`references/evidence.md` in the plugin:
+
+- 47 of 121 roles were declared dormant. They held 37.4% of all role text (about 11,500 of 30,716
+  lines).
+- At least 25 of 121 roles left a trace in the message archive. That is a floor for that one
+  trace, not a count of use, and not a ceiling: the traces fell silent between 2026-09-25 and
+  2026-10-09, so how many roles were ever launched is unknown.
+- The fleet's own validator found 621 violations the first time it ran. No process ever ran it
+  again.
+- 41 of 46 parked threads had no review date. Of the 5 that had one, 1 was ever closed.
+- 17 of 272 decision records ever recorded the real outcome. Only 5 recorded a lesson.
+
+The rules in that fleet were good. Compliance went to near zero within days, because nothing
+checked them. Every part of this plugin answers that. A role exists only when it produces an
+artifact. Dormancy is a claim that a command can falsify. The action trail is written by a hook,
+not by the agent that was asked to remember. Every check has a third outcome, "could not
+measure", which is never reported as a pass.
+
+The public ecosystem was also surveyed in the same evidence file. Its figures are not quoted here,
+because they were not independently verified.
+
+## Install
+
+```bash
+/plugin install foundry-business@foundry
+```
+
+Requires `foundry-core`, which is installed automatically as a dependency. The plugin ships with
+`defaultEnabled` set to `false`, like every vertical except `foundry-core`. Its hook does nothing
+until `foundry init` has run (see below).
+
+## When to install it
+
+- Agents push, publish, deploy or post on your behalf, and afterwards you cannot say which of
+  those actions happened.
+- The fleet has grown past what anyone launches, and nobody can say which role files are still
+  true.
+- Roles are marked dormant in prose, and nothing checks that the marker matches the roster or the
+  file.
+- Work is parked "until later" with no date, so it never comes back.
+- Decisions carry an expected result but are never reviewed against it.
+- A market figure, a demand statement or a competitor claim is about to decide something.
+
+## When not to use it
+
+- It is not a gate. Refusing a command is the `guard-bash` hook of `foundry-core`. The ledger only
+  records afterwards.
+- It does not decide whether an action was authorised. The row records a reference you name in
+  configuration, or `null`.
+- It does not write role files, decisions or the first version of an ADR. `foundry-dev:write-adr`
+  writes ADRs.
+- It does not give legal advice (`foundry-legal`), model money (`foundry-economics`) or
+  substantiate outbound copy (`guard-claims.mjs` in `foundry-growth`).
+- It does not hire people or staff a wave. `foundry-pmo` covers delivery roles, and
+  `foundry-core:foundry-orchestrator` runs waves.
+- It does not measure whether a role's output is good. No skill in this plugin does.
+
+## Agents
+
+| Agent | What it does | Model | Effort |
+|---|---|---|---|
+| `fleet-architect` | Decides which roles exist, and argues against adding them. Derives each role from an artifact it produces, gives it a write perimeter, an escalation target and a status, and gives every dormant role a trigger with a `verify:` clause. Emits `plan.v1`. Does not hire people, orchestrate waves or write role files. | `opus` | `high` |
+| `evidence-grader` | Grades each business claim A to E before it can inform a decision. Marks model-generated or simulated input `synthetic`, which never receives a grade and never enters an evidence list. Says `unknown` when nothing supports or refutes a claim. Emits `finding.v1`. Does not collect evidence, run statistics or conduct interviews. | `sonnet` | `medium` |
+| `decision-steward` | Drives a decision to its measured outcome. Before the decision, makes it reviewable. At the due date, runs the command its expected result names, records the real outcome and one lesson. When the outcome contradicts the decision, opens a superseding one rather than editing the old. Emits `adr.v1`. Does not write the ADR itself, and gives no legal or financial opinion. | `opus` | `high` |
+
+Each agent file ends with a "what this agent deliberately does not cover" section. The limits
+above are taken from those sections.
+
+## Skills
+
+| Skill | When it fires |
+|---|---|
+| `design-role-fleet` | Before adding, splitting or merging roles, when a business function has no owner, or when a proposed role cannot name the artifact it will produce this month. Returns a roster table and a `plan.v1` implementation plan. It writes no role file. |
+| `audit-agent-fleet` | When you inherit or review a set of role files, before adding roles, or after a protocol change, to measure drift. Runs both scripts, reports each drift class with its denominator, and marks what it could not measure as `UNKNOWN`. Read-only by intent: the report is returned in the conversation. |
+| `review-decisions` | The recurring pass over decisions whose `reviewOn` date has passed, and before a decision is cited as settled. Each overdue item is closed, renewed with a dated reason, or superseded. It writes nothing without a measurement. |
+| `grade-evidence` | Before a claim about market size, demand, competitors or pricing is used to decide anything. Takes a `claims.json` file and returns one grade table in the conversation. Synthetic items are excluded, and `UNKNOWN` is kept as its own category. |
+
+## Output contracts
+
+| Agent or skill | Input | Output |
+|---|---|---|
+| `fleet-architect` | `plan.v1`, or a prose brief | `plan.v1` |
+| `evidence-grader` | a claim list, or `finding.v1` | `finding.v1`, one artifact per claim |
+| `decision-steward` | `adr.v1` | `adr.v1`, and one `memory_write` fact per closed review |
+| `design-role-fleet` | an inventory of business functions | roster table in the conversation, and a `plan.v1` through `blackboard_write` |
+| `audit-agent-fleet` | an agents directory and a project root | report in the conversation |
+| `review-decisions` | the list produced by `review-due.mjs` | review lines in the decision files under `docs/adr`, and facts through `memory_write` |
+| `grade-evidence` | `claims.json` | grade table in the conversation, not an artifact |
+
+The action ledger has no contract. Its rows have no schema under `schemas/`, and their format is
+fixed by the header comment of the hook itself.
+
+## The action ledger
+
+`hooks/action-ledger.mjs` runs after `Bash`, `Write`, `Edit` and `WebFetch` calls, and after their
+failures. It appends one line to `.foundry/audit/actions.jsonl` for each outward or irreversible
+call. Routine calls are not recorded, because a ledger that records everything is a log nobody
+reads.
+
+The hook has no output channel. It writes nothing to stdout or stderr, exits 0 on every input,
+and cannot block a call. On input it does not understand it writes nothing, because a hook that
+crashes on a payload is worse than no hook.
+
+### Classes
+
+| Class | What it covers | Recorded |
+|---|---|---|
+| `routine` | reads, local writes inside the project, tests, builds | No |
+| `outward` | anything a third party can observe: a `git push` that is not forced, `gh` mutations of issues, pull requests, releases and the API, a package publish, `docker push`, an HTTP request that is not a GET, a copy to a remote host or bucket | Yes |
+| `irreversible` | history rewrites (`git rebase`, `git reset --hard`, `git commit --amend`, a forced push), deploy and infrastructure apply (`terraform apply`, `kubectl apply` and `delete`, every `ansible-playbook` run), destructive commands on a database or the filesystem, account and billing actions | Yes |
+
+The built-in table is a floor, not a census. It is deliberately conservative, and it will miss a
+tool it has never heard of. The project extends it in configuration.
+
+### Configuration
+
+The hook reads `.foundry/config.json`, the same file the kernel reads. It uses three keys:
+
+- `business.actionLedger`: `false` switches the ledger off. Any other value leaves it on.
+- `business.actionClasses`: a list of patterns for each class, `routine`, `outward` or
+  `irreversible`. Each entry is a case-insensitive regular expression, or an object with `tool`
+  and `pattern`. It is matched against one simple command (Bash), a file path (Write, Edit) or a
+  URL (WebFetch). A configured entry is consulted before the built-in table, and for a matching
+  Bash command its class replaces the built-in one, so a project can demote a default. If several
+  classes match, the most severe wins. A pattern that does not compile is ignored, not fatal.
+- `business.authorisation`: a reference, such as an ADR number, copied verbatim into
+  `authorisedBy`. An object keyed by class gives each class its own reference. It is never
+  inferred, and it is `null` when absent.
+
+```json
+{
+  "business": {
+    "actionLedger": true,
+    "actionClasses": {
+      "routine": ["^git push origin docs-preview$"],
+      "outward": [{ "tool": "Bash", "pattern": "\\bmycli\\s+announce\\b" }],
+      "irreversible": ["\\bmycli\\s+wipe\\b"]
+    },
+    "authorisation": "ADR-0012"
+  }
+}
+```
+
+### When it is silent
+
+The hook does nothing until the project opts in. It is silent, and creates nothing, in three
+cases:
+
+1. `.foundry/` does not exist, which means `foundry init` has not run.
+2. `.foundry/config.json` sets `enforcement` to `"off"`.
+3. `business.actionLedger` is `false`.
+
+`enforcement: "warn"` does not switch it off on its own. Only `enforcement: "off"` or the ledger's
+own flag does. There is no override arm, because an override is the escape hatch of a gate, and
+this is not a gate.
+
+### Row format
+
+Each row has these keys, in this order: `ts`, `agent`, `agentId`, `sessionId`, `class`, `tool`,
+`action`, `target`, `permissionMode`, `outcome`, `authorisedBy`. `action` and `target` are capped
+at 300 characters, and credentials are removed on a best-effort basis.
+
+- `agent` and `agentId` are the payload's `agent_type` and `agent_id`, or `"main"` and `null`.
+  They are never guessed from anything else.
+- `outcome` is `ok` only on a `PostToolUse` event whose response is an object with no failure
+  marker. It is `failed` when the failure event fired or the response carries a failure marker,
+  and `pending` in every other case, including a missing response.
+- The hook never writes `supersedes`. A correction is a new row, written by whoever makes it.
+
+## Scripts and exit codes
+
+Both scripts are Node programs (version 20 or later) that use only the standard library and
+import nothing from another plugin. Each exits with one of three codes. The third is the reason
+the scripts exist.
+
+| Exit | `fleet-lint` | `review-due` |
+|---|---|---|
+| 0 | clean: everything named was measured and nothing was found | nothing is overdue |
+| 1 | at least one violation | something is overdue, or, with `--fail-undated`, something is undated |
+| 2 | could not measure: a directory is missing or unreadable, a file cannot be read, a directory holds no agents, the roster cannot be read, or the arguments are unusable | could not measure: `--root` is missing, none of the four locations exists, a file cannot be read, or the arguments are unusable |
+
+Exit 2 answers one question: did the check measure anything? A check must never go green because
+its input moved. A typo in a path, a renamed folder or an empty glob would otherwise look like a
+clean run. When 1 and 2 both apply, the result is 2, and the findings are still printed. An
+uncaught exception is also reported as 2.
+
+### fleet-lint
+
+Usage: `node scripts/fleet-lint.mjs [<dir>...] [--json] [--roster <file>]`. With no directory it
+reads `.claude/agents`. It checks these classes, each named by its id in the output:
+
+1. `name-frontmatter`: `name:` is missing, is not kebab-case, or differs from the filename.
+2. `name-duplicate`: the same name is declared in two scanned files.
+3. `description`: it is shorter than 40 characters, or has no "when to use" clause, which is the
+   routing key.
+4. `dormancy-mismatch`: the body's `## Status: dormant` section and the description's
+   `DORMANT until:` prefix must both be present or both absent.
+5. `trigger-unverifiable`: a dormancy trigger must carry a `verify:` clause that names a command or
+   a file.
+6. `roster-drift`: with `--roster`, every roster entry must exist on disk and every agent must be
+   listed.
+7. `forbidden-key`: `permissionMode`, `mcpServers` or `hooks` in frontmatter, which the plugin
+   loader discards.
+
+A file with no frontmatter block, or with one that is never closed, is reported as `frontmatter`.
+With `--json` the script prints one object, including the agents it found, which is the input a
+roster generator should read.
+
+### review-due
+
+Usage: `node scripts/review-due.mjs [--root <dir>] [--on YYYY-MM-DD] [--json] [--fail-undated]
+[--pending-days <n>]`. It reads four places:
+
+- `.foundry/blackboard`: artifacts whose top-level `status` is `blocked` or `partial`, with a date
+  in `reviewOn`, `review_on`, `reviewDate`, `dueOn`, `due` or `expires`.
+- `docs/adr`: a `reviewOn:` or `expires:` line in the first 60 lines. ADRs whose status is
+  `superseded`, `rejected`, `deprecated`, `closed` or `withdrawn` are skipped.
+- `.foundry/memory/facts`: the same, skipping facts that another fact supersedes.
+- `.foundry/audit/actions.jsonl`: rows whose `outcome` is `pending` and that no later row
+  supersedes. A row carries no promise, so it is overdue once it is older than `--pending-days`,
+  which is one day by default. That default is an assumption, not a measurement.
+
+An item is overdue when its date is strictly before `--on`, so a review due today is not yet late.
+Parked items with no usable date are listed as undated. They are not overdue, and they change the
+exit code only with `--fail-undated`. Failing every project that has an old blocked artifact would
+get the script switched off.
+
+## Not a memory tier
+
+`.foundry/audit/actions.jsonl` is an audit trail. It is not a fifth memory tier, and it does not
+claim to be one. `AUTHORING.md` §3 names four tiers and says never to invent a fifth: T0 scratch,
+T1 facts, T2 runbooks and T3 decisions. The ledger belongs to none of them, because nothing
+retrieves it into context. No agent reads it back into its prompt, and no other file in this
+repository refers to it. Its only reader is `review-due.mjs`, which treats pending rows as work to
+chase. Read it as a record of what happened, and as input for a person or a sweep. Do not read it
+as a memory an agent can rely on.
+
+## Limits
+
+- The hook reads the command text, not its effect. `./deploy.sh` is routine until you add it to
+  `business.actionClasses`. The absence of a row is not evidence that nothing outward happened.
+- It sees calls made through `Bash`, `Write`, `Edit` and `WebFetch`. An MCP tool that posts to
+  Slack or opens an issue is not in the ledger.
+- `foundry init` adds `.foundry/scratch/`, `.foundry/metrics/` and `.foundry/blackboard/` to
+  `.gitignore`, but not `.foundry/audit/`. The ledger is therefore committed unless you ignore
+  it. Redaction is best-effort. Keep secrets off command lines, and decide about the ledger before
+  the first outward action.
+- `review-due.mjs` reads `blocked` and `partial` artifacts. It does not read the `awaiting-reply`
+  status or the `reviewBy` date of `handoff.v2`, so a parked handoff is not swept.
+- The one-day pending default, the 90-day and 30-day decision horizons used by `decision-steward`,
+  and the 15% dormant-text threshold used by `fleet-architect` are working defaults. The sources
+  label them as assumptions or working thresholds, not as measurements.
+- The evidence has a date. The audit could not see traces after about 2026-09-25, so "at least 25
+  of 121" is a floor over the period it covers and says nothing about the period after it.
+- `evidence-grader` grades the evidence, not the claim. An A means the observation can be repeated
+  by someone else with the reference given. It does not mean the inference drawn from it is right.

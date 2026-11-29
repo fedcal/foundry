@@ -107,13 +107,23 @@ Valida ogni asset rispetto a `AUTHORING.md`, inclusi gli enum di modello ed effo
 
 ## Versionamento
 
-Tutti e nove i plugin e il marketplace stesso sono alla **0.1.0**. Le verticali dichiarano
-`"dependencies": [{ "name": "foundry-core", "version": "^0.1.0" }]`, quindi un kernel `0.1.x`
-soddisfa una verticale `0.1.x`.
+**Le versioni dei plugin si muovono in modo indipendente**, e lo fanno dalla `0.1.0`. Al momento
+della scrittura il marketplace è alla `0.2.0`, `foundry-core` alla `0.2.0` - in quel rilascio ha
+preso il salto di minore perché ha guadagnato una variabile d'ambiente documentata - e le verticali
+alla `0.1.1`. Leggi il `.claude-plugin/plugin.json` di ogni plugin invece di dare per scontato che
+un solo numero valga per tutti.
+
+Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`. Il
+caret su una versione `0.x` fissa il **minore**, quindi `^0.2.0` significa `>=0.2.0 <0.3.0`: una
+verticale fissata a `^0.1.0` **non** è soddisfatta da un kernel `0.2.0`. Tutte e dodici le
+verticali hanno dichiarato `^0.1.0` per un certo tempo dopo che il kernel era passato alla
+`0.2.0`, ed è per questo che qui i range sono scritti in modo esplicito.
 
 I contratti sono versionati indipendentemente dai plugin, nel nome del file: `finding.v1`, `adr.v1`
 e così via. Un cambiamento rompente a un contratto aggiunge `*.v2` e lascia `*.v1` al suo posto,
-così un agente più vecchio continua a validare.
+così un agente più vecchio continua a validare. `handoff.v2` è il primo caso: ha allargato un enum
+`status` obbligatorio e chiuso, cosa che non si può fare sul posto senza che ogni consumatore
+scritto sui tre valori originali prenda in silenzio il suo ramo di default.
 
 ## Limiti noti
 

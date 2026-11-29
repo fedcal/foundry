@@ -1,6 +1,6 @@
 ---
 title: Contracts
-description: The eleven versioned JSON Schemas agents use to hand work to each other, with required fields and a valid example for each.
+description: The twelve versioned JSON Schemas agents use to hand work to each other, with required fields and a valid example for each.
 sidebar:
   order: 4
 ---
@@ -29,7 +29,7 @@ Validate anything at any time:
 foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 ```
 
-## The eleven contracts
+## The twelve contracts
 
 | Contract | Purpose | Typical producer |
 |---|---|---|
@@ -43,6 +43,7 @@ foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 | `estimate.v1` | A three-point estimate with assumptions made explicit | economics agents |
 | `compliance-check.v1` | One control assessed against one jurisdiction pack | legal agents |
 | `handoff.v1` | What one wave passes to the next; enforces the context firewall | every wave boundary |
+| `handoff.v2` | What one agent passes to the next, with an addressee and a state such as `awaiting-reply`; supersedes `handoff.v1` for new emitters | `foundry-orchestrator`, `context-broker` |
 | `tracker-item.v1` | One unit of work normalised out of a specific issue tracker into a provider-independent shape | `tracker-operator`, `github-operator` |
 
 ---
@@ -399,6 +400,54 @@ optionally `sizeBytes`. Optional at the top level: `openQuestions`, `blockedBy`,
   "tokensSpent": 41200
 }
 ```
+
+## `handoff.v2`
+
+What one agent passes to the next, with an addressee. It supersedes `handoff.v1` for new emitters.
+`handoff.v1` is unchanged and remains valid, so nothing has to move. The schema was built from 128
+real handoffs between agents, and each field's count is stated in its own description.
+
+**Required:** `schema`, `producedBy`, `to`, `wave`, `status`, `artifacts`, `summary`.
+
+`to` is a list of at least one addressee: the agents or roles that must act on the handoff. `status`
+is one of `complete`, `partial`, `awaiting-reply`, `blocked` or `in-progress`. Use `awaiting-reply`
+when the sender has finished its part and the addressee holds the next move, `blocked` when the
+sender cannot proceed, and `in-progress` while it is still working. Each artifact needs a `path`;
+`schema` and `sizeBytes` are optional. `summary` is capped at 1200 characters.
+
+Optional: `cc`, `unit`, `inReplyTo`, `reviewBy`, `requestedAction`, `expectedOutput`, `assumptions`,
+`openQuestions`, `blockedBy` and `tokensSpent`. `reviewBy` is optional on purpose: made mandatory in a
+real project, it was supplied in 7 of 128 messages. No sweep reads it yet. `review-due.mjs` in
+`foundry-business` reads `blocked` and `partial` artifacts and does not read `reviewBy`. In the same
+128 handoffs, `awaiting-reply` covered 74 and `blocked` covered 1.
+
+```json
+{
+  "schema": "handoff.v2",
+  "producedBy": "requirements-analyst",
+  "to": ["roadmap-planner"],
+  "cc": ["product-manager"],
+  "wave": "analysis",
+  "unit": "product",
+  "status": "awaiting-reply",
+  "artifacts": [
+    { "path": ".foundry/blackboard/analysis/requirements-analyst.json", "schema": "requirement.v1", "sizeBytes": 4821 },
+    { "path": "docs/requirements/password-reset.md" }
+  ],
+  "summary": "Six requirements written, all with Given/When/Then acceptance criteria. The token lifetime is the open question; the roadmap can sequence everything else.",
+  "requestedAction": "Sequence REQ-021 to REQ-026 into the next plan",
+  "expectedOutput": "A plan.v1 with the requirements placed in waves",
+  "assumptions": ["A token lifetime of 30 minutes, as agreed at kickoff"],
+  "reviewBy": "2026-11-05",
+  "inReplyTo": null,
+  "openQuestions": ["Should a reset invalidate existing sessions?"],
+  "tokensSpent": 18400
+}
+```
+
+To move an emitter to v2, set `schema` to `handoff.v2`, add `to`, and map the state. A handoff whose
+sender has finished its part and is waiting on the addressee becomes `awaiting-reply`. One still being
+worked on is `in-progress`. `blocked` keeps its meaning: the sender cannot proceed.
 
 ## `tracker-item.v1`
 

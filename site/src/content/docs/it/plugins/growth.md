@@ -94,7 +94,7 @@ appoggia. Riaprire un posizionamento sostituisce l'ADR precedente invece di modi
 
 ## Il gate sulle affermazioni
 
-È l'unico verticale che porta un hook proprio. `guard-claims.mjs` gira su `PreToolUse` per `Write`
+Questo verticale porta un hook proprio, come fa `foundry-business`. `guard-claims.mjs` gira su `PreToolUse` per `Write`
 ed `Edit`, e chiede conferma — non blocca mai — quando la copy destinata all'esterno contiene un
 rischio di insostenibilità: una percentuale, un moltiplicatore, una cifra in denaro o un conteggio
 di utenti senza una fonte accanto; un superlativo non qualificato; credibilità presa in prestito

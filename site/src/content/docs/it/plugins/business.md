@@ -1,0 +1,280 @@
+---
+title: foundry-business
+description: Governo di un'attività gestita come flotta di agenti. Progettazione dei ruoli con dormienza falsificabile, registro delle azioni scritto da una macchina, decisioni verificate rispetto al risultato misurato, ed evidenze valutate per grado.
+sidebar:
+  order: 10
+---
+
+`foundry-business` è lo strato di governo per un'attività gestita come flotta di agenti. Fornisce
+meccanismi, non ruoli. Non ti dà un agente per la finanza o un team di marketing. Ti dà i controlli
+che mantengono onesta una flotta una volta che esiste, perché le regole di una flotta si
+deteriorano se nulla le fa rispettare.
+
+La scelta si basa su misure. Il plugin è nato da un audit in sola lettura di una flotta reale, di
+quattro mesi, composta da 121 file di ruolo (30.716 righe), eseguito il 2026-10-29 su un repository
+privato che qui non viene nominato. Le cifre, ciascuna con il proprio metodo, stanno in
+`references/evidence.md` nel plugin:
+
+- 47 ruoli su 121 risultavano dichiarati dormienti. Contenevano il 37,4% di tutto il testo dei
+  ruoli (circa 11.500 righe su 30.716).
+- Almeno 25 ruoli su 121 hanno lasciato una traccia nell'archivio dei messaggi. È un pavimento per
+  quella singola traccia, non un conteggio dell'uso e non un tetto: le tracce sono ammutolite tra il
+  2026-09-25 e il 2026-10-09, quindi quanti ruoli siano stati avviati davvero resta ignoto.
+- Il validatore della flotta ha trovato 621 violazioni alla prima esecuzione. Nessun processo lo ha
+  mai rieseguito.
+- 41 thread parcheggiati su 46 non avevano una data di revisione. Di 5 che l'avevano, uno solo è
+  stato chiuso.
+- 17 record di decisione su 272 hanno registrato il risultato reale. Solo 5 contenevano una lezione.
+
+Le regole di quella flotta erano buone. La conformità è scesa quasi a zero in pochi giorni, perché
+nessuno le controllava. Ogni parte di questo plugin risponde a quel dato. Un ruolo esiste solo se
+produce un artefatto. La dormienza è un'affermazione che un comando può smentire. La traccia delle
+azioni la scrive un hook, non l'agente a cui era stato chiesto di ricordarsene. Ogni controllo ha
+un terzo esito, "impossibile da misurare", che non viene mai riportato come superato.
+
+Lo stesso file delle evidenze riporta anche osservazioni sull'ecosistema pubblico. Qui non vengono
+citate, perché non sono state verificate in modo indipendente.
+
+## Installazione
+
+```bash
+/plugin install foundry-business@foundry
+```
+
+Richiede `foundry-core`, installato automaticamente come dipendenza. Il plugin è spedito con
+`defaultEnabled` impostato a `false`, come ogni verticale tranne `foundry-core`. Il suo hook non
+fa nulla finché non è stato eseguito `foundry init` (vedi sotto).
+
+## Quando installarlo
+
+- Gli agenti fanno push, pubblicano, rilasciano o scrivono per tuo conto, e dopo non sai dire quali
+  di quelle azioni siano avvenute.
+- La flotta è cresciuta oltre ciò che qualcuno avvia, e nessuno sa quali file di ruolo siano ancora
+  veri.
+- I ruoli sono marcati come dormienti nel testo, e nulla verifica che il marcatore corrisponda al
+  roster o al file.
+- Del lavoro viene parcheggiato "per dopo" senza data, quindi non ritorna mai.
+- Le decisioni hanno un risultato atteso, ma non vengono mai riviste rispetto a quello.
+- Un dato di mercato, un'affermazione sulla domanda o su un concorrente sta per decidere qualcosa.
+
+## Quando non usarlo
+
+- Non è un gate. Bloccare un comando è compito dell'hook `guard-bash` di `foundry-core`. Il registro
+  si limita a registrare dopo.
+- Non decide se un'azione fosse autorizzata. La riga riporta un riferimento che indichi tu nella
+  configurazione, oppure `null`.
+- Non scrive file di ruolo, decisioni o la prima versione di un ADR. Gli ADR li scrive
+  `foundry-dev:write-adr`.
+- Non dà consulenza legale (`foundry-legal`), non modella il denaro (`foundry-economics`) e non
+  sostanzia i testi destinati all'esterno (`guard-claims.mjs` in `foundry-growth`).
+- Non assume persone e non organizza un'ondata. I ruoli di consegna stanno in `foundry-pmo`, e le
+  ondate le esegue `foundry-core:foundry-orchestrator`.
+- Non misura se l'output di un ruolo sia buono. Nessuna skill di questo plugin lo misura.
+
+## Agenti
+
+| Agente | Che cosa fa | Modello | Effort |
+|---|---|---|---|
+| `fleet-architect` | Decide quali ruoli esistono, e si oppone ad aggiungerne. Ricava ogni ruolo da un artefatto che produce, gli assegna un perimetro di scrittura, un destinatario di escalation e uno stato, e dà a ogni ruolo dormiente un trigger con una clausola `verify:`. Produce `plan.v1`. Non assume persone, non orchestra ondate e non scrive i file di ruolo. | `opus` | `high` |
+| `evidence-grader` | Valuta da A a E ogni affermazione di business prima che possa influenzare una decisione. Marca come `synthetic` l'input generato da un modello o da una simulazione, che non riceve mai un voto e non entra mai in un elenco di evidenze. Dichiara `unknown` quando nulla sostiene né smentisce un'affermazione. Produce `finding.v1`. Non raccoglie evidenze, non fa statistica e non conduce interviste. | `sonnet` | `medium` |
+| `decision-steward` | Porta una decisione fino al suo risultato misurato. Prima che venga presa, la rende verificabile. Alla data di revisione esegue il comando indicato dal risultato atteso, e registra l'esito reale e una lezione. Quando l'esito contraddice la decisione, ne apre una nuova che la sostituisce, invece di modificare la vecchia. Produce `adr.v1`. Non scrive l'ADR e non dà pareri legali o finanziari. | `opus` | `high` |
+
+Ogni file di agente termina con una sezione "cosa questo agente non copre". I limiti qui sopra sono
+ripresi da quelle sezioni.
+
+## Skill
+
+| Skill | Quando si attiva |
+|---|---|
+| `design-role-fleet` | Prima di aggiungere, dividere o unire ruoli, quando una funzione di business non ha un responsabile, o quando un ruolo proposto non sa nominare l'artefatto che produrrà in questo mese. Restituisce una tabella dei ruoli e un piano di implementazione `plan.v1`. Non scrive alcun file di ruolo. |
+| `audit-agent-fleet` | Quando si eredita o si rivede un insieme di file di ruolo, prima di aggiungerne, o dopo un cambio di protocollo, per misurare la deriva. Esegue entrambi gli script, riporta ogni classe di deriva con il proprio denominatore, e segna come `UNKNOWN` ciò che non ha potuto misurare. In sola lettura per intenzione: il rapporto torna in conversazione. |
+| `review-decisions` | Il passaggio ricorrente sulle decisioni la cui data `reviewOn` è passata, e prima che una decisione venga citata come chiusa. Ogni elemento scaduto viene chiuso, rinnovato con una motivazione datata o sostituito. Non scrive nulla senza una misura. |
+| `grade-evidence` | Prima che un'affermazione su dimensione del mercato, domanda, concorrenti o prezzi venga usata per decidere qualcosa. Riceve un file `claims.json` e restituisce in conversazione una sola tabella dei voti. Gli elementi sintetici sono esclusi, e `UNKNOWN` resta una categoria a sé. |
+
+## Contratti di output
+
+| Agente o skill | Input | Output |
+|---|---|---|
+| `fleet-architect` | `plan.v1`, oppure un brief in prosa | `plan.v1` |
+| `evidence-grader` | un elenco di affermazioni, oppure `finding.v1` | `finding.v1`, un artefatto per affermazione |
+| `decision-steward` | `adr.v1` | `adr.v1`, e un fatto `memory_write` per ogni revisione chiusa |
+| `design-role-fleet` | un inventario di funzioni di business | tabella dei ruoli in conversazione, e un `plan.v1` tramite `blackboard_write` |
+| `audit-agent-fleet` | una directory di agenti e una radice di progetto | rapporto in conversazione |
+| `review-decisions` | l'elenco prodotto da `review-due.mjs` | righe di revisione nei file di decisione sotto `docs/adr`, e fatti tramite `memory_write` |
+| `grade-evidence` | `claims.json` | tabella dei voti in conversazione, non un artefatto |
+
+Il registro delle azioni non ha un contratto. Le sue righe non hanno uno schema in `schemas/`, e il
+loro formato è fissato dal commento di intestazione dell'hook stesso.
+
+## Il registro delle azioni
+
+`hooks/action-ledger.mjs` gira dopo le chiamate a `Bash`, `Write`, `Edit` e `WebFetch`, e dopo i
+loro fallimenti. Aggiunge una riga a `.foundry/audit/actions.jsonl` per ogni chiamata verso
+l'esterno o irreversibile. Le chiamate di routine non vengono registrate, perché un registro che
+registra tutto è un log che nessuno legge.
+
+L'hook non ha un canale di output. Non scrive nulla su stdout né su stderr, esce con 0 qualunque sia
+l'input e non può bloccare una chiamata. Su un input che non riconosce non scrive nulla, perché un
+hook che va in crash su un payload è peggio di nessun hook.
+
+### Classi
+
+| Classe | Che cosa comprende | Registrata |
+|---|---|---|
+| `routine` | letture, scritture locali nel progetto, test, build | No |
+| `outward` | qualunque cosa sia osservabile da una terza parte: un `git push` non forzato, mutazioni tramite `gh` di issue, pull request, release e API, la pubblicazione di un pacchetto, `docker push`, una richiesta HTTP che non sia una GET, una copia verso un host o un bucket remoto | Sì |
+| `irreversible` | riscritture della cronologia (`git rebase`, `git reset --hard`, `git commit --amend`, un push forzato), deploy e apply dell'infrastruttura (`terraform apply`, `kubectl apply` e `delete`, ogni esecuzione di `ansible-playbook`), comandi distruttivi su un database o sul filesystem, azioni su account e fatturazione | Sì |
+
+La tabella integrata è un minimo, non un censimento. È volutamente prudente, e perderà uno
+strumento che non conosce. Il progetto la estende nella configurazione.
+
+### Configurazione
+
+L'hook legge `.foundry/config.json`, lo stesso file che legge il kernel. Usa tre chiavi:
+
+- `business.actionLedger`: `false` spegne il registro. Qualunque altro valore lo lascia acceso.
+- `business.actionClasses`: un elenco di pattern per ciascuna classe, `routine`, `outward` o
+  `irreversible`. Ogni voce è un'espressione regolare senza distinzione fra maiuscole e minuscole,
+  oppure un oggetto con `tool` e `pattern`. Viene confrontata con un singolo comando semplice (per
+  Bash), con un percorso di file (per Write ed Edit) o con un URL (per WebFetch). Una voce
+  configurata viene consultata prima della tabella integrata, e per un comando Bash che corrisponde
+  la sua classe sostituisce quella integrata, così un progetto può declassare un valore
+  predefinito. Se più classi corrispondono, vince la più grave. Un pattern che non compila viene
+  ignorato, non è fatale.
+- `business.authorisation`: un riferimento, per esempio il numero di un ADR, copiato così com'è in
+  `authorisedBy`. Un oggetto con una chiave per classe assegna a ciascuna classe il proprio
+  riferimento. Non viene mai dedotto, ed è `null` quando manca.
+
+```json
+{
+  "business": {
+    "actionLedger": true,
+    "actionClasses": {
+      "routine": ["^git push origin docs-preview$"],
+      "outward": [{ "tool": "Bash", "pattern": "\\bmycli\\s+announce\\b" }],
+      "irreversible": ["\\bmycli\\s+wipe\\b"]
+    },
+    "authorisation": "ADR-0012"
+  }
+}
+```
+
+### Quando è silenzioso
+
+L'hook non fa nulla finché il progetto non lo attiva. Resta silenzioso, e non crea nulla, in tre
+casi:
+
+1. `.foundry/` non esiste, cioè `foundry init` non è stato eseguito.
+2. `.foundry/config.json` imposta `enforcement` a `"off"`.
+3. `business.actionLedger` è `false`.
+
+`enforcement: "warn"` non lo spegne da solo. Lo spengono soltanto `enforcement: "off"` o il flag del
+registro. Non esiste un canale di override, perché un override è la via d'uscita di un gate, e
+questo non è un gate.
+
+### Formato della riga
+
+Ogni riga ha queste chiavi, in quest'ordine: `ts`, `agent`, `agentId`, `sessionId`, `class`, `tool`,
+`action`, `target`, `permissionMode`, `outcome`, `authorisedBy`. `action` e `target` sono limitati a
+300 caratteri, e le credenziali vengono rimosse in modo best-effort.
+
+- `agent` e `agentId` sono `agent_type` e `agent_id` del payload, oppure `"main"` e `null`. Non
+  vengono mai dedotti da nient'altro.
+- `outcome` è `ok` solo su un evento `PostToolUse` la cui risposta è un oggetto senza alcun segno di
+  errore. È `failed` quando scatta l'evento di fallimento o la risposta porta un segno di errore, e
+  `pending` in ogni altro caso, compresa una risposta mancante.
+- L'hook non scrive mai `supersedes`. Una correzione è una riga nuova, scritta da chi la fa.
+
+## Script e codici di uscita
+
+Entrambi gli script sono programmi Node (versione 20 o successiva) che usano solo la libreria
+standard e non importano nulla da altri plugin. Ciascuno esce con uno di tre codici, e il terzo è
+la ragione per cui gli script esistono.
+
+| Uscita | `fleet-lint` | `review-due` |
+|---|---|---|
+| 0 | pulito: tutto ciò che è stato dichiarato è stato misurato e non è stato trovato nulla | nulla è scaduto |
+| 1 | almeno una violazione | qualcosa è scaduto, oppure, con `--fail-undated`, qualcosa è senza data |
+| 2 | impossibile da misurare: una directory è mancante o illeggibile, un file non si può leggere, una directory non contiene agenti, il roster non si può leggere, oppure gli argomenti non sono utilizzabili | impossibile da misurare: `--root` manca, nessuna delle quattro posizioni esiste, un file non si può leggere, oppure gli argomenti non sono utilizzabili |
+
+Il codice 2 risponde a una domanda: il controllo ha misurato qualcosa? Un controllo non deve mai
+risultare verde perché il suo input si è spostato. Un refuso nel percorso, una cartella rinominata o
+un glob vuoto risulterebbero altrimenti come un'esecuzione pulita. Quando valgono sia 1 sia 2, il
+risultato è 2, e i rilievi vengono comunque stampati. Anche un'eccezione non gestita viene riportata
+con 2.
+
+### fleet-lint
+
+Uso: `node scripts/fleet-lint.mjs [<dir>...] [--json] [--roster <file>]`. Senza directory legge
+`.claude/agents`. Controlla queste classi, ciascuna indicata con il proprio id nell'output:
+
+1. `name-frontmatter`: `name:` manca, non è in kebab-case, oppure differisce dal nome del file.
+2. `name-duplicate`: lo stesso nome è dichiarato in due file scansionati.
+3. `description`: è più corta di 40 caratteri, oppure non ha una clausola "quando usare", che è la
+   chiave di instradamento.
+4. `dormancy-mismatch`: la sezione `## Status: dormant` nel corpo e il prefisso `DORMANT until:`
+   nella description devono essere presenti entrambi, oppure assenti entrambi.
+5. `trigger-unverifiable`: un trigger di dormienza deve contenere una clausola `verify:` che nomini
+   un comando o un file.
+6. `roster-drift`: con `--roster`, ogni voce del roster deve esistere su disco, e ogni agente deve
+   essere elencato.
+7. `forbidden-key`: `permissionMode`, `mcpServers` o `hooks` nel frontmatter, che il caricatore del
+   plugin scarta.
+
+Un file senza blocco frontmatter, o con un blocco che non viene mai chiuso, viene segnalato come
+`frontmatter`. Con `--json` lo script stampa un oggetto unico, che include gli agenti trovati: è
+l'input che dovrebbe leggere un generatore di roster.
+
+### review-due
+
+Uso: `node scripts/review-due.mjs [--root <dir>] [--on YYYY-MM-DD] [--json] [--fail-undated]
+[--pending-days <n>]`. Legge quattro posti:
+
+- `.foundry/blackboard`: artefatti il cui `status` di primo livello è `blocked` o `partial`, con una
+  data in `reviewOn`, `review_on`, `reviewDate`, `dueOn`, `due` o `expires`.
+- `docs/adr`: una riga `reviewOn:` o `expires:` nelle prime 60 righe. Gli ADR il cui stato è
+  `superseded`, `rejected`, `deprecated`, `closed` o `withdrawn` vengono saltati.
+- `.foundry/memory/facts`: lo stesso, saltando i fatti che un altro fatto sostituisce.
+- `.foundry/audit/actions.jsonl`: righe con `outcome` uguale a `pending` che nessuna riga successiva
+  sostituisce. Una riga non porta alcuna promessa, quindi risulta scaduta quando è più vecchia di
+  `--pending-days` giorni, che per impostazione predefinita sono uno. Quel valore predefinito è
+  un'ipotesi, non una misura.
+
+Un elemento è scaduto quando la sua data è strettamente precedente a `--on`: una revisione prevista
+oggi non è ancora in ritardo. Gli elementi parcheggiati senza una data utilizzabile vengono
+elencati come senza data. Non sono scaduti, e cambiano il codice di uscita solo con
+`--fail-undated`, perché far fallire ogni progetto con un vecchio artefatto bloccato significherebbe
+far disattivare lo script.
+
+## Non è un livello di memoria
+
+`.foundry/audit/actions.jsonl` è una traccia di audit. Non è un quinto livello di memoria e non
+pretende di esserlo. `AUTHORING.md` §3 ne elenca quattro e vieta di inventarne un quinto: T0
+scratch, T1 fatti, T2 runbook e T3 decisioni. Il registro non appartiene a nessuno di questi,
+perché non viene recuperato nel contesto. Nessun agente lo rilegge nel proprio prompt, e nessun
+altro file di questo repository lo cita. Il suo unico lettore è `review-due.mjs`, che tratta le
+righe in sospeso come lavoro da sollecitare. Va letto come registro di ciò che è accaduto, e come
+input per una persona o per una verifica. Non va letto come una memoria su cui un agente possa
+contare.
+
+## Limiti
+
+- L'hook legge il testo del comando, non il suo effetto. `./deploy.sh` è di routine finché non lo
+  aggiungi a `business.actionClasses`. L'assenza di una riga non è prova che nulla di verso
+  l'esterno sia avvenuto.
+- Vede le chiamate fatte tramite `Bash`, `Write`, `Edit` e `WebFetch`. Uno strumento MCP che
+  pubblica su Slack o apre una issue non compare nel registro.
+- `foundry init` aggiunge `.foundry/scratch/`, `.foundry/metrics/` e `.foundry/blackboard/` a
+  `.gitignore`, ma non `.foundry/audit/`. Il registro quindi viene versionato, a meno che tu non lo
+  escluda. La redazione è best-effort. Tieni i segreti fuori dalle righe di comando, e decidi del
+  registro prima della prima azione verso l'esterno.
+- `review-due.mjs` legge gli artefatti `blocked` e `partial`. Non legge lo stato `awaiting-reply` né
+  la data `reviewBy` di `handoff.v2`, quindi un handoff parcheggiato non viene sollecitato.
+- Il valore predefinito di un giorno per le righe in sospeso, gli orizzonti di 90 e 30 giorni usati
+  da `decision-steward` e la soglia del 15% di testo dormiente usata da `fleet-architect` sono
+  valori di lavoro. Le fonti li dichiarano ipotesi o soglie di lavoro, non misure.
+- Le evidenze hanno una data. L'audit non ha potuto vedere tracce successive a circa il 2026-09-25,
+  quindi "almeno 25 su 121" è un pavimento sul periodo che copre e non dice nulla sul periodo dopo.
+- `evidence-grader` valuta l'evidenza, non l'affermazione. Un voto A significa che l'osservazione
+  può essere ripetuta da chiunque con il riferimento fornito. Non significa che l'inferenza tratta
+  da essa sia corretta.

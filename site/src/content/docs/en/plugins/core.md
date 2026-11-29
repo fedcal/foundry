@@ -9,7 +9,7 @@ sidebar:
 `dependencies: [foundry-core]`, so installing any vertical pulls the kernel with it.
 
 It ships no domain expertise. What it ships is the machinery the verticals rely on: the memory
-tiers, the eleven JSON Schemas agents hand each other, the hooks that block unverified claims and
+tiers, the twelve JSON Schemas agents hand each other, the hooks that block unverified claims and
 oversized subagent returns, the MCP server that makes memory retrieval cheap, and the `foundry`
 command line.
 

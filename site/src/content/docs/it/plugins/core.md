@@ -10,7 +10,7 @@ sidebar:
 essa.
 
 Non contiene competenza di dominio. Contiene il meccanismo su cui le verticali si appoggiano: i
-livelli di memoria, gli undici schemi JSON che gli agenti si passano, gli hook che bloccano le
+livelli di memoria, i dodici schemi JSON che gli agenti si passano, gli hook che bloccano le
 affermazioni non verificate e i ritorni sovradimensionati dei subagent, il server MCP che rende
 economico il recupero della memoria, e la riga di comando `foundry`.
 

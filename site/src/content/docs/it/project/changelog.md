@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Storico dei rilasci del marketplace Foundry e dei suoi dodici plugin.
+description: Storico dei rilasci del marketplace Foundry e dei suoi tredici plugin.
 sidebar:
   order: 3
 ---

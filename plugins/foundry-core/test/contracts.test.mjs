@@ -1,0 +1,350 @@
+// One conforming and several non-conforming instances for each published contract, plus the
+// validator's own keyword audit. Fixtures are built from each schema's real fields and are
+// synthetic on purpose. A fixture that needs a NUL writes the escape, never the raw byte.
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { validate, loadSchema } from '../lib/foundry.mjs';
+
+const SCHEMA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'schemas');
+
+const without = (obj, key) => Object.fromEntries(Object.entries(obj).filter(([k]) => k !== key));
+const check = (id, doc) => {
+  const loaded = loadSchema(id, SCHEMA_DIR);
+  assert.ok(loaded, `${id} did not load`);
+  return validate(loaded.schema, doc, { schemaDir: loaded.dir });
+};
+
+const evidence = { kind: 'file', ref: 'src/example.js:10', excerpt: 'const x = 1;' };
+
+const VALID = {
+  'fact.v1': {
+    schema: 'fact.v1', producedBy: 'test-agent', id: 'fact-0001', type: 'convention', scope: 'project',
+    title: 'Use two-space indent', body: 'All source files use two-space indentation.',
+    tags: ['style'], confidence: 'high', source: 'test', created: '2026-01-15',
+    expires: null, supersedes: null, links: [],
+  },
+  'finding.v1': {
+    schema: 'finding.v1', producedBy: 'test-agent', id: 'F-1', severity: 'high', category: 'security',
+    title: 'Endpoint has no rate limit', summary: 'Credentials can be enumerated.',
+    failureScenario: 'Ten thousand requests per minute to the login route are all accepted.',
+    location: { file: 'src/login.js', line: 42, component: 'auth' },
+    standard: 'OWASP ASVS V2.1.1', remediation: 'Add a lockout.', effortHours: 4,
+    confidence: 'medium', verdict: 'plausible', evidence: [evidence],
+  },
+  'review.v1': {
+    schema: 'review.v1', producedBy: 'test-agent', target: 'src/', dimension: 'security',
+    verdict: 'pass-with-comments', findings: [], metrics: { filesRead: 3 }, summary: 'One minor comment.',
+  },
+  'adr.v1': {
+    schema: 'adr.v1', producedBy: 'test-agent', number: 1, title: 'Use a queue', status: 'accepted',
+    date: '2026-01-15', deciders: ['team'], context: 'Work arrives in bursts.', drivers: ['latency'],
+    options: [
+      { name: 'Queue', pros: ['smooths bursts'], cons: ['one more component'], cost: 'low' },
+      { name: 'Direct call', pros: ['simple'], cons: ['drops bursts'] },
+    ],
+    decision: 'Adopt the queue.',
+    consequences: { positive: ['stable latency'], negative: ['operational load'], risks: ['backlog growth'] },
+    supersedes: null,
+  },
+  'requirement.v1': {
+    schema: 'requirement.v1', producedBy: 'test-agent', id: 'REQ-1', kind: 'functional',
+    title: 'Export a report', userStory: 'As a user I want to export a report.',
+    acceptanceCriteria: [{ given: 'a finished report', when: 'the user clicks export', then: 'a file is downloaded' }],
+    priority: 'must', tracesTo: ['ADR-1'], owner: 'team',
+  },
+  'plan.v1': {
+    schema: 'plan.v1', producedBy: 'test-agent', goal: 'Ship the example feature',
+    waves: [{
+      id: 'wave-1',
+      tasks: [
+        { id: 't1', description: 'Write the code', agent: 'builder', estimateHours: 3, isolation: 'worktree' },
+        { id: 't2', description: 'Review the code', agent: 'reviewer', dependsOn: ['t1'], isolation: 'none' },
+      ],
+      gate: { all_artifacts_valid: true },
+    }],
+    rollback: 'Revert the merge.', outOfScope: ['migration'],
+  },
+  'risk.v1': {
+    schema: 'risk.v1', producedBy: 'test-agent', id: 'R-1', title: 'Vendor lock-in', category: 'vendor',
+    probability: 0.25, impactEur: 40000, exposureEur: 10000, detection: 'Quarterly review',
+    mitigation: 'Keep an export path.', contingency: 'Migrate.', owner: 'lead', reviewBy: '2026-06-01', status: 'open',
+  },
+  'estimate.v1': {
+    schema: 'estimate.v1', producedBy: 'test-agent', scope: 'Example feature', currency: 'EUR',
+    items: [{ label: 'Build', role: 'developer', optimistic: 2, likely: 4, pessimistic: 9, unit: 'days' }],
+    expected: 4.5, confidenceInterval: { p50: 4, p80: 6, p95: 9 },
+    assumptions: ['The API is stable.'], excluded: ['Hosting'],
+  },
+  'compliance-check.v1': {
+    schema: 'compliance-check.v1', producedBy: 'test-agent', controlId: 'CTRL-1', jurisdiction: 'eu',
+    instrument: 'GDPR Art. 30', requirement: 'Keep a record of processing.', status: 'partial',
+    rationale: 'A record exists but is incomplete.', gap: 'No retention periods.', remediation: 'Add them.',
+    evidence: [{ kind: 'standard', ref: 'GDPR Art. 30' }], assessedOn: '2026-01-15',
+    disclaimer: 'Automated technical assessment. Not legal advice.',
+  },
+  'handoff.v1': {
+    schema: 'handoff.v1', producedBy: 'test-agent', wave: 'analysis', status: 'partial',
+    artifacts: [{ path: '.foundry/blackboard/analysis/a.json', schema: 'review.v1', sizeBytes: 1200 }],
+    summary: 'Analysis finished for two of three modules.', openQuestions: ['Is module C in scope?'],
+    blockedBy: ['module C access'], tokensSpent: 5000,
+  },
+  'handoff.v2': {
+    schema: 'handoff.v2', producedBy: 'test-agent', to: ['next-agent'], cc: ['lead-agent'],
+    wave: 'analysis', unit: 'platform', status: 'awaiting-reply', inReplyTo: null, reviewBy: '2026-02-01',
+    requestedAction: 'Confirm the interface before the build starts.', expectedOutput: 'One correction per message, or nothing.',
+    assumptions: ['The interface is frozen.'],
+    artifacts: [{ path: '.foundry/blackboard/analysis/a.json', schema: 'review.v1', sizeBytes: 1200 }, { path: 'docs/example.md' }],
+    summary: 'Analysis finished; waiting on the addressee.', openQuestions: ['Is module C in scope?'],
+    blockedBy: [], tokensSpent: 5000,
+  },
+  'tracker-item.v1': {
+    schema: 'tracker-item.v1', producedBy: 'test-agent', provider: 'jira', sourceId: 'PROJ-1',
+    sourceUrl: 'https://tracker.example.test/PROJ-1', title: 'Fix the example', type: 'bug',
+    nativeType: 'Bug', state: 'in-progress', nativeState: 'In Progress', assignees: ['someone'],
+    labels: ['example'], estimate: { value: 3, unit: 'points' }, parent: 'PROJ-0',
+    sprint: { id: 's1', name: 'Sprint 1', startedAt: '2026-01-05T09:00:00Z', endsAt: '2026-01-19T09:00:00Z', state: 'active' },
+    createdAt: '2026-01-02T09:00:00Z', updatedAt: '2026-01-06T09:00:00Z', closedAt: '2026-01-07T09:00:00Z',
+    flow: { enteredInProgress: '2026-01-05T10:00:00Z', enteredReview: '2026-01-06T10:00:00Z', enteredDone: '2026-01-07T09:00:00Z', blockedDays: 0, historyRead: true },
+    blockedBy: ['PROJ-2'], tracesTo: ['REQ-1'],
+  },
+};
+
+// Each case: [label, mutate(valid) -> broken, substring every report must contain]
+const INVALID = {
+  'fact.v1': [
+    ['missing required body', (d) => without(d, 'body'), 'missing required property "body"'],
+    ['id breaks its pattern', (d) => ({ ...d, id: 'fact-1' }), 'does not match'],
+    ['type outside enum', (d) => ({ ...d, type: 'opinion' }), '#/type: must be one of'],
+    ['title over maxLength', (d) => ({ ...d, title: 'x'.repeat(81) }), 'longer than 80'],
+    ['body over maxLength', (d) => ({ ...d, body: 'x'.repeat(901) }), 'longer than 900'],
+    ['created is not a date', (d) => ({ ...d, created: '15/01/2026' }), 'is not a valid date'],
+  ],
+  'finding.v1': [
+    ['missing failureScenario', (d) => without(d, 'failureScenario'), 'missing required property "failureScenario"'],
+    ['severity outside enum', (d) => ({ ...d, severity: 'urgent' }), '#/severity: must be one of'],
+    ['line is not an integer type', (d) => ({ ...d, location: { line: 'ten' } }), 'expected integer'],
+    ['title over maxLength', (d) => ({ ...d, title: 'x'.repeat(121) }), 'longer than 120'],
+    ['summary over maxLength', (d) => ({ ...d, summary: 'x'.repeat(601) }), 'longer than 600'],
+    ['negative effort', (d) => ({ ...d, effortHours: -1 }), 'below minimum 0'],
+    ['evidence excerpt over maxLength', (d) => ({ ...d, evidence: [{ ...evidence, excerpt: 'x'.repeat(601) }] }), 'longer than 600'],
+    ['unexpected property', (d) => ({ ...d, extra: 1 }), 'unexpected property "extra"'],
+  ],
+  'review.v1': [
+    ['missing summary', (d) => without(d, 'summary'), 'missing required property "summary"'],
+    ['verdict outside enum', (d) => ({ ...d, verdict: 'approve' }), '#/verdict: must be one of'],
+    ['findings is not an array', (d) => ({ ...d, findings: 'none' }), 'expected array'],
+    ['summary over maxLength', (d) => ({ ...d, summary: 'x'.repeat(901) }), 'longer than 900'],
+  ],
+  'adr.v1': [
+    ['missing decision', (d) => without(d, 'decision'), 'missing required property "decision"'],
+    ['status outside enum', (d) => ({ ...d, status: 'maybe' }), '#/status: must be one of'],
+    ['number is not an integer', (d) => ({ ...d, number: 'one' }), 'expected integer'],
+    ['number below minimum', (d) => ({ ...d, number: 0 }), 'below minimum 1'],
+    ['a single option', (d) => ({ ...d, options: d.options.slice(0, 1) }), 'needs at least 2 items'],
+    ['option without cons', (d) => ({ ...d, options: [without(d.options[0], 'cons'), d.options[1]] }), 'missing required property "cons"'],
+    ['title over maxLength', (d) => ({ ...d, title: 'x'.repeat(121) }), 'longer than 120'],
+  ],
+  'requirement.v1': [
+    ['missing priority', (d) => without(d, 'priority'), 'missing required property "priority"'],
+    ['kind outside enum', (d) => ({ ...d, kind: 'wish' }), '#/kind: must be one of'],
+    ['no acceptance criteria', (d) => ({ ...d, acceptanceCriteria: [] }), 'needs at least 1 items'],
+    ['criterion without then', (d) => ({ ...d, acceptanceCriteria: [{ given: 'a', when: 'b' }] }), 'missing required property "then"'],
+    ['title over maxLength', (d) => ({ ...d, title: 'x'.repeat(121) }), 'longer than 120'],
+    ['tracesTo is not an array', (d) => ({ ...d, tracesTo: 'ADR-1' }), 'expected array'],
+  ],
+  'plan.v1': [
+    ['missing goal', (d) => without(d, 'goal'), 'missing required property "goal"'],
+    ['no waves', (d) => ({ ...d, waves: [] }), 'needs at least 1 items'],
+    ['wave without gate', (d) => ({ ...d, waves: [without(d.waves[0], 'gate')] }), 'missing required property "gate"'],
+    ['wave without tasks', (d) => ({ ...d, waves: [{ ...d.waves[0], tasks: [] }] }), 'needs at least 1 items'],
+    ['isolation outside enum', (d) => ({ ...d, waves: [{ ...d.waves[0], tasks: [{ ...d.waves[0].tasks[0], isolation: 'vm' }] }] }), 'must be one of'],
+    ['estimateHours is a string', (d) => ({ ...d, waves: [{ ...d.waves[0], tasks: [{ ...d.waves[0].tasks[0], estimateHours: 'three' }] }] }), 'expected number'],
+    ['gate is not an object', (d) => ({ ...d, waves: [{ ...d.waves[0], gate: 'ok' }] }), 'expected object'],
+  ],
+  'risk.v1': [
+    ['missing owner', (d) => without(d, 'owner'), 'missing required property "owner"'],
+    ['category outside enum', (d) => ({ ...d, category: 'weather' }), '#/category: must be one of'],
+    ['probability above 1', (d) => ({ ...d, probability: 1.5 }), 'above maximum 1'],
+    ['probability below 0', (d) => ({ ...d, probability: -0.1 }), 'below minimum 0'],
+    ['impact is a string', (d) => ({ ...d, impactEur: 'lots' }), 'expected number'],
+    ['status outside enum', (d) => ({ ...d, status: 'forgotten' }), '#/status: must be one of'],
+    ['title over maxLength', (d) => ({ ...d, title: 'x'.repeat(121) }), 'longer than 120'],
+  ],
+  'estimate.v1': [
+    ['missing assumptions', (d) => without(d, 'assumptions'), 'missing required property "assumptions"'],
+    ['empty assumptions', (d) => ({ ...d, assumptions: [] }), 'needs at least 1 items'],
+    ['no items', (d) => ({ ...d, items: [] }), 'needs at least 1 items'],
+    ['item without pessimistic', (d) => ({ ...d, items: [without(d.items[0], 'pessimistic')] }), 'missing required property "pessimistic"'],
+    ['unit outside enum', (d) => ({ ...d, items: [{ ...d.items[0], unit: 'weeks' }] }), 'must be one of'],
+    ['likely is a string', (d) => ({ ...d, items: [{ ...d.items[0], likely: 'four' }] }), 'expected number'],
+  ],
+  'compliance-check.v1': [
+    ['missing rationale', (d) => without(d, 'rationale'), 'missing required property "rationale"'],
+    ['status outside enum', (d) => ({ ...d, status: 'mostly' }), '#/status: must be one of'],
+    ['altered disclaimer', (d) => ({ ...d, disclaimer: 'This is legal advice.' }), '#/disclaimer: must equal'],
+    ['evidence kind outside enum', (d) => ({ ...d, evidence: [{ kind: 'rumour', ref: 'x' }] }), 'must be one of'],
+    ['evidence excerpt over maxLength', (d) => ({ ...d, evidence: [{ kind: 'file', ref: 'x', excerpt: 'x'.repeat(601) }] }), 'longer than 600'],
+    ['assessedOn is not a date', (d) => ({ ...d, assessedOn: 'yesterday' }), 'is not a valid date'],
+  ],
+  'handoff.v1': [
+    ['missing summary', (d) => without(d, 'summary'), 'missing required property "summary"'],
+    ['status outside enum', (d) => ({ ...d, status: 'awaiting-reply' }), '#/status: must be one of'],
+    ['no artifacts', (d) => ({ ...d, artifacts: [] }), 'needs at least 1 items'],
+    ['artifact without schema', (d) => ({ ...d, artifacts: [{ path: 'a.json' }] }), 'missing required property "schema"'],
+    ['sizeBytes is not an integer', (d) => ({ ...d, artifacts: [{ path: 'a.json', schema: 'review.v1', sizeBytes: 'big' }] }), 'expected integer'],
+    ['summary over maxLength', (d) => ({ ...d, summary: 'x'.repeat(1201) }), 'longer than 1200'],
+    ['tokensSpent is a string', (d) => ({ ...d, tokensSpent: 'many' }), 'expected integer'],
+    ['schema id of another contract', (d) => ({ ...d, schema: 'review.v1' }), '#/schema: must equal "handoff.v1"'],
+  ],
+  'handoff.v2': [
+    ['missing to', (d) => without(d, 'to'), 'missing required property "to"'],
+    ['empty to', (d) => ({ ...d, to: [] }), 'needs at least 1 items'],
+    ['to is a bare string', (d) => ({ ...d, to: 'next-agent' }), 'expected array'],
+    ['missing summary', (d) => without(d, 'summary'), 'missing required property "summary"'],
+    ['missing wave', (d) => without(d, 'wave'), 'missing required property "wave"'],
+    ['status outside enum', (d) => ({ ...d, status: 'pending' }), '#/status: must be one of'],
+    ['no artifacts', (d) => ({ ...d, artifacts: [] }), 'needs at least 1 items'],
+    ['artifact without path', (d) => ({ ...d, artifacts: [{ schema: 'review.v1' }] }), 'missing required property "path"'],
+    ['reviewBy is not a date', (d) => ({ ...d, reviewBy: 'next week' }), 'is not a valid date'],
+    ['inReplyTo is a number', (d) => ({ ...d, inReplyTo: 7 }), 'expected string|null'],
+    ['cc is a bare string', (d) => ({ ...d, cc: 'lead-agent' }), 'expected array'],
+    ['assumptions is a bare string', (d) => ({ ...d, assumptions: 'none' }), 'expected array'],
+    ['summary over maxLength', (d) => ({ ...d, summary: 'x'.repeat(1201) }), 'longer than 1200'],
+    ['schema id of v1', (d) => ({ ...d, schema: 'handoff.v1' }), '#/schema: must equal "handoff.v2"'],
+    ['unexpected property', (d) => ({ ...d, priority: 'high' }), 'unexpected property "priority"'],
+  ],
+  'tracker-item.v1': [
+    ['missing nativeState', (d) => without(d, 'nativeState'), 'missing required property "nativeState"'],
+    ['provider outside enum', (d) => ({ ...d, provider: 'trello' }), '#/provider: must be one of'],
+    ['type outside enum', (d) => ({ ...d, type: 'feature' }), '#/type: must be one of'],
+    ['state outside enum', (d) => ({ ...d, state: 'finished' }), '#/state: must be one of'],
+    ['title over maxLength', (d) => ({ ...d, title: 'x'.repeat(201) }), 'longer than 200'],
+    ['estimate without unit', (d) => ({ ...d, estimate: { value: 3 } }), 'missing required property "unit"'],
+    ['negative estimate', (d) => ({ ...d, estimate: { value: -1, unit: 'points' } }), 'below minimum 0'],
+    ['createdAt is not a date-time', (d) => ({ ...d, createdAt: 'last week' }), 'is not a valid date-time'],
+    ['historyRead is a string', (d) => ({ ...d, flow: { historyRead: 'yes' } }), 'expected boolean'],
+    ['sprint without name', (d) => ({ ...d, sprint: { id: 's1' } }), 'missing required property "name"'],
+  ],
+};
+
+describe('published contracts', () => {
+  const shipped = fs.readdirSync(SCHEMA_DIR).filter((f) => f.endsWith('.schema.json')).map((f) => f.replace('.schema.json', '')).sort();
+
+  test('every shipped contract has a fixture here, and no fixture is orphaned', () => {
+    assert.deepEqual(Object.keys(VALID).sort(), shipped);
+    assert.deepEqual(Object.keys(INVALID).sort(), shipped);
+  });
+
+  for (const id of shipped) {
+    describe(id, () => {
+      test('passes the validator keyword audit', () => {
+        const { schema } = loadSchema(id, SCHEMA_DIR);
+        // An unusable schema is reported on its own, ahead of any data error.
+        const report = validate(schema, {}, { schemaDir: SCHEMA_DIR });
+        assert.ok(!report.some((e) => /unsupported schema keyword|implements only|only "additionalProperties"|tuple form/.test(e)), report.join('; '));
+      });
+
+      test('accepts a conforming instance', () => {
+        assert.deepEqual(check(id, VALID[id]), []);
+      });
+
+      for (const [label, mutate, expected] of INVALID[id]) {
+        test(`rejects: ${label}`, () => {
+          const errors = check(id, mutate(VALID[id]));
+          assert.ok(errors.length > 0, 'a broken instance was accepted');
+          assert.ok(errors.some((e) => e.includes(expected)), `expected "${expected}" in: ${errors.join('; ')}`);
+        });
+      }
+    });
+  }
+});
+
+describe('contract boundaries', () => {
+  const finding = (n) => ({ ...VALID['finding.v1'], id: `F-${n}` });
+
+  test('review.v1 embeds a conforming finding.v1', () => {
+    assert.deepEqual(check('review.v1', { ...VALID['review.v1'], findings: [finding(1)] }), []);
+  });
+
+  test('review.v1 reports a broken embedded finding at its own pointer', () => {
+    const broken = without(finding(1), 'failureScenario');
+    const errors = check('review.v1', { ...VALID['review.v1'], findings: [finding(0), broken] });
+    assert.ok(errors.some((e) => e.startsWith('#/findings/1') && e.includes('failureScenario')), errors.join('; '));
+    assert.ok(!errors.some((e) => e.startsWith('#/findings/0')), errors.join('; '));
+  });
+
+  test('review.v1 enforces the embedded finding enum and maxLength', () => {
+    const errors = check('review.v1', {
+      ...VALID['review.v1'],
+      findings: [{ ...finding(1), severity: 'urgent' }, { ...finding(2), title: 'x'.repeat(121) }],
+    });
+    assert.ok(errors.some((e) => e.startsWith('#/findings/0/severity') && e.includes('must be one of')), errors.join('; '));
+    assert.ok(errors.some((e) => e.startsWith('#/findings/1/title') && e.includes('longer than 120')), errors.join('; '));
+  });
+
+  test('review.v1 holds the boundary with two hundred embedded findings', () => {
+    const findings = Array.from({ length: 200 }, (_, i) => (i === 137 ? without(finding(i), 'summary') : finding(i)));
+    const errors = check('review.v1', { ...VALID['review.v1'], findings });
+    assert.equal(errors.length, 1, errors.join('; '));
+    assert.ok(errors[0].startsWith('#/findings/137') && errors[0].includes('summary'), errors[0]);
+  });
+
+  test('a control character in a string field does not crash the validator', () => {
+    const errors = check('fact.v1', { ...VALID['fact.v1'], body: 'before\x00after' });
+    assert.ok(Array.isArray(errors));
+  });
+});
+
+describe('handoff.v2 against handoff.v1', () => {
+  const v2 = VALID['handoff.v2'];
+  const v1 = VALID['handoff.v1'];
+  const STATUSES = ['complete', 'partial', 'awaiting-reply', 'blocked', 'in-progress'];
+
+  for (const status of STATUSES) {
+    test(`handoff.v2 accepts status ${status}`, () => {
+      assert.deepEqual(check('handoff.v2', { ...v2, status }), []);
+    });
+  }
+
+  test('awaiting-reply and in-progress are legal in v2 and illegal in v1', () => {
+    for (const status of ['awaiting-reply', 'in-progress']) {
+      assert.deepEqual(check('handoff.v2', { ...v2, status }), [], `v2 must accept ${status}`);
+      const errors = check('handoff.v1', { ...v1, status });
+      assert.ok(errors.some((e) => e.includes('#/status: must be one of')), `v1 must reject ${status}: ${errors.join('; ')}`);
+    }
+  });
+
+  test('the three statuses v1 already had are legal in both', () => {
+    for (const status of ['complete', 'partial', 'blocked']) {
+      assert.deepEqual(check('handoff.v1', { ...v1, status }), []);
+      assert.deepEqual(check('handoff.v2', { ...v2, status }), []);
+    }
+  });
+
+  test('an artifact without a schema id is legal in v2 and illegal in v1', () => {
+    const artifacts = [{ path: 'src/example.js' }];
+    assert.deepEqual(check('handoff.v2', { ...v2, artifacts }), []);
+    const errors = check('handoff.v1', { ...v1, artifacts });
+    assert.ok(errors.some((e) => e.includes('missing required property "schema"')), errors.join('; '));
+  });
+
+  test('a v1 document is not a v2 document, and the reverse', () => {
+    assert.ok(check('handoff.v2', v1).some((e) => e.includes('#/schema: must equal "handoff.v2"')));
+    assert.ok(check('handoff.v2', { ...v1, schema: 'handoff.v2' }).some((e) => e.includes('missing required property "to"')));
+    assert.ok(check('handoff.v1', v2).some((e) => e.includes('#/schema: must equal "handoff.v1"')));
+  });
+
+  test('reviewBy is optional in v2', () => {
+    assert.deepEqual(check('handoff.v2', without(v2, 'reviewBy')), []);
+    assert.equal(loadSchema('handoff.v2', SCHEMA_DIR).schema.required.includes('reviewBy'), false);
+  });
+
+  test('only to is newly required relative to v1', () => {
+    const required = (id) => loadSchema(id, SCHEMA_DIR).schema.required;
+    assert.deepEqual(required('handoff.v2').filter((r) => !required('handoff.v1').includes(r)), ['to']);
+  });
+});

@@ -107,13 +107,21 @@ Validates every asset against `AUTHORING.md`, including the model and effort enu
 
 ## Versioning
 
-All twelve plugins and the marketplace itself are at **0.1.0**. Verticals declare
-`"dependencies": [{ "name": "foundry-core", "version": "^0.1.0" }]`, so a `0.1.x` kernel satisfies
-a `0.1.x` vertical.
+**Plugin versions move independently**, and have since `0.1.0`. At the time of writing the
+marketplace is at `0.2.0`, `foundry-core` at `0.2.0` — it took the minor bump in that release
+because it gained a documented environment variable — and the verticals at `0.1.1`. Read each
+plugin's own `.claude-plugin/plugin.json` rather than assuming one number covers them all.
+
+Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`. The
+caret on a `0.x` version pins the **minor**, so `^0.2.0` means `>=0.2.0 <0.3.0`: a vertical pinned
+to `^0.1.0` is **not** satisfied by a `0.2.0` kernel. All twelve verticals once declared `^0.1.0`
+after the kernel moved to `0.2.0`, which is why the ranges are stated here explicitly.
 
 Contracts are versioned independently of the plugins, by filename: `finding.v1`, `adr.v1` and so
 on. A breaking change to a contract adds `*.v2` and leaves `*.v1` in place, so an older agent keeps
-validating.
+validating. `handoff.v2` is the first instance: it widened a required, closed `status` enum, which
+cannot be done in place without making every consumer written against the three original values
+silently take its default branch.
 
 ## Known limits
 

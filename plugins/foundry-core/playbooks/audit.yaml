@@ -7,7 +7,7 @@ waves:
   - id: scope
     sequential:
       - agent: context-broker
-        contract: handoff.v1
+        contract: handoff.v2
     gate:
       scope_is_bounded: true
 
@@ -42,7 +42,7 @@ waves:
     inputs_from: verify
     sequential:
       - agent: foundry-orchestrator
-        contract: handoff.v1
+        contract: handoff.v2
 
 notes:
   - A finding without a concrete failure scenario is speculation and must not reach the user.

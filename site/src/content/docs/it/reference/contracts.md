@@ -1,6 +1,6 @@
 ---
 title: Contratti
-description: Gli undici schemi JSON versionati con cui gli agenti si passano il lavoro, con i campi obbligatori e un esempio valido per ciascuno.
+description: I dodici schemi JSON versionati con cui gli agenti si passano il lavoro, con i campi obbligatori e un esempio valido per ciascuno.
 sidebar:
   order: 4
 ---
@@ -29,7 +29,7 @@ Puoi validare qualsiasi cosa in qualsiasi momento:
 foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 ```
 
-## Gli undici contratti
+## I dodici contratti
 
 | Contratto | Scopo | Produttore tipico |
 |---|---|---|
@@ -43,6 +43,7 @@ foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 | `estimate.v1` | Una stima a tre punti con le assunzioni esplicitate | agenti di economia |
 | `compliance-check.v1` | Un controllo valutato su un pacchetto di giurisdizione | agenti legali |
 | `handoff.v1` | Ciò che un'ondata passa alla successiva; incarna il firewall di contesto | ogni confine fra ondate |
+| `handoff.v2` | Ciò che un agente passa al successivo, con un destinatario e uno stato come `awaiting-reply`; sostituisce `handoff.v1` per i nuovi emittenti | `foundry-orchestrator`, `context-broker` |
 | `tracker-item.v1` | Un'unità di lavoro normalizzata da uno specifico issue tracker in una forma indipendente dal fornitore | `tracker-operator`, `github-operator` |
 
 ---
@@ -91,8 +92,8 @@ caratteri, `summary` a 600. Facoltativi: `category`, `location` (`file`, `line`,
 `standard`, `remediation`, `effortHours`, `verdict` (`confirmed` \| `plausible` \| `refuted`),
 `evidence`.
 
-Ogni voce di `evidence` richiede `kind` — uno fra `file`, `command`, `url`, `standard`,
-`measurement` — e `ref`, con un `excerpt` facoltativo limitato a 600 caratteri.
+Ogni voce di `evidence` richiede `kind` - uno fra `file`, `command`, `url`, `standard`,
+`measurement` - e `ref`, con un `excerpt` facoltativo limitato a 600 caratteri.
 
 ```json
 {
@@ -403,6 +404,58 @@ facoltativamente `sizeBytes`. Facoltativi al livello superiore: `openQuestions`,
 }
 ```
 
+## `handoff.v2`
+
+Ciò che un agente passa al successivo, con un destinatario. Sostituisce `handoff.v1` per i nuovi
+emittenti. `handoff.v1` non cambia e resta valido, quindi nulla va spostato. Lo schema è stato
+costruito su 128 handoff reali fra agenti, e il conteggio di ogni campo è riportato nella sua
+descrizione.
+
+**Obbligatori:** `schema`, `producedBy`, `to`, `wave`, `status`, `artifacts`, `summary`.
+
+`to` è un elenco di almeno un destinatario: gli agenti o i ruoli che devono agire sull'handoff.
+`status` è uno fra `complete`, `partial`, `awaiting-reply`, `blocked` o `in-progress`. Usa
+`awaiting-reply` quando il mittente ha finito la propria parte e il destinatario ha la mossa
+successiva, `blocked` quando il mittente non può andare avanti, e `in-progress` mentre sta ancora
+lavorando. Ogni artefatto richiede un `path`; `schema` e `sizeBytes` sono facoltativi. `summary` è
+limitato a 1200 caratteri.
+
+Facoltativi: `cc`, `unit`, `inReplyTo`, `reviewBy`, `requestedAction`, `expectedOutput`,
+`assumptions`, `openQuestions`, `blockedBy` e `tokensSpent`. `reviewBy` è facoltativo di proposito:
+reso obbligatorio in un progetto reale, è stato fornito in 7 messaggi su 128. Nessuna scansione
+periodica lo legge ancora. `review-due.mjs` di `foundry-business` legge gli artefatti `blocked` e
+`partial`, e non legge `reviewBy`. Negli stessi 128 handoff, `awaiting-reply` copriva 74 casi e
+`blocked` 1.
+
+```json
+{
+  "schema": "handoff.v2",
+  "producedBy": "requirements-analyst",
+  "to": ["roadmap-planner"],
+  "cc": ["product-manager"],
+  "wave": "analysis",
+  "unit": "product",
+  "status": "awaiting-reply",
+  "artifacts": [
+    { "path": ".foundry/blackboard/analysis/requirements-analyst.json", "schema": "requirement.v1", "sizeBytes": 4821 },
+    { "path": "docs/requirements/password-reset.md" }
+  ],
+  "summary": "Six requirements written, all with Given/When/Then acceptance criteria. The token lifetime is the open question; the roadmap can sequence everything else.",
+  "requestedAction": "Sequence REQ-021 to REQ-026 into the next plan",
+  "expectedOutput": "A plan.v1 with the requirements placed in waves",
+  "assumptions": ["A token lifetime of 30 minutes, as agreed at kickoff"],
+  "reviewBy": "2026-11-05",
+  "inReplyTo": null,
+  "openQuestions": ["Should a reset invalidate existing sessions?"],
+  "tokensSpent": 18400
+}
+```
+
+Per portare un emittente alla v2, imposta `schema` a `handoff.v2`, aggiungi `to` e mappa lo stato.
+Un handoff il cui mittente ha finito la propria parte e attende il destinatario diventa
+`awaiting-reply`. Uno ancora in lavorazione è `in-progress`. `blocked` conserva il suo significato: il
+mittente non può andare avanti.
+
 ## `tracker-item.v1`
 
 Un'unità di lavoro normalizzata da uno specifico issue tracker in una forma indipendente dal
@@ -416,7 +469,7 @@ payload del fornitore, così una squadra può cambiare tracker senza riscrivere 
 `type` è uno fra `epic`, `story`, `task`, `bug`, `spike`, `chore`, `unmapped`; `state` è uno fra
 `triage`, `ready`, `in-progress`, `in-review`, `blocked`, `done`, `cancelled`, `unmapped`.
 
-Ogni campo normalizzato conserva accanto a sé il valore grezzo del fornitore — `type` accanto a
+Ogni campo normalizzato conserva accanto a sé il valore grezzo del fornitore - `type` accanto a
 `nativeType`, `state` accanto a `nativeState`. Questo accoppiamento è il senso del contratto: una
 normalizzazione che scarta in silenzio ciò che non è riuscita a mappare è un difetto, quindi tutto
 ciò che non rientra nell'enum viene registrato come `unmapped` conservando l'originale, invece di
@@ -472,7 +525,7 @@ Facoltativi: `sourceUrl`, `nativeType`, `assignees`, `labels`, `estimate` (`{val
    2020-12, con `additionalProperties: false` e `schema`/`producedBy` obbligatori.
 2. Referenzialo alla lettera nella sezione `## Output contract` dell'agente.
 3. Diventa disponibile automaticamente per `foundry validate`, `contract_validate`,
-   `blackboard_write` e il validatore `PostToolUse` — tutti e quattro enumerano la directory anziché
+   `blackboard_write` e il validatore `PostToolUse` - tutti e quattro enumerano la directory anziché
    un elenco fisso.
 
 Non modificare mai un file `.v1` in modo che respinga un artefatto prima valido. Aggiungi `.v2`.

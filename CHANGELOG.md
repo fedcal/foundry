@@ -6,6 +6,88 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **`foundry-business`**, a thirteenth plugin: governance for a business run as an agent fleet.
+  It ships **machinery, not roles** — three agents, four skills, one hook and two scripts — and
+  that is the whole design decision. It comes out of a read-only audit of a real 121-role fleet
+  (30,716 lines, 47 roles dormant, at least 25 leaving any trace in its message archive and the
+  true number launched unknowable because its traces went silent) whose rules were sound and whose
+  enforcement was absent: its own handoff validator found 621 violations the first time anyone ran
+  it and nothing ever ran it again; 41 of 46 parked threads carried no review date; 17 of 272
+  decisions ever recorded their real outcome. The transferable part was never the role files.
+  Every figure, with the command that produced it, is in
+  `plugins/foundry-business/references/evidence.md`.
+  - `fleet-architect`, `decision-steward`, `evidence-grader`.
+  - `audit-agent-fleet`, `design-role-fleet`, `review-decisions`, `grade-evidence`.
+  - `hooks/action-ledger.mjs` — a `PostToolUse`/`PostToolUseFailure` hook that appends one row per
+    **outward** or **irreversible** action to `.foundry/audit/actions.jsonl`, taking the actor from
+    the hook input's `agent_type`/`agent_id` rather than asking the agent to report itself. Routine
+    actions are not recorded. It records and never gates: `foundry-core:guard-bash` already gates
+    commands. `.foundry/audit/` is an audit trail and **not** a fifth memory tier — nothing
+    retrieves it into context.
+  - `scripts/fleet-lint.mjs` and `scripts/review-due.mjs`, both with **three** exit codes: 0 clean,
+    1 violations, 2 could not measure. The third exists because the audited fleet's own validator
+    had it and wrote down why: a check must not go green because its input moved.
+- **`handoff.v2`** (`foundry-core`), a new contract beside `handoff.v1`. It is built from a
+  measurement of 128 real inter-agent handoffs, and every field it adds carries its count in the
+  schema's own `description`:
+  - `to` (required, at least one) and `cc`: the recipient was populated in 128 of 128 messages and
+    a cc list in 47. `handoff.v1` had no addressee at all.
+  - `status` gains `awaiting-reply` (74 of 128) and `in-progress` (3 of 128) beside `complete`,
+    `partial` and `blocked`.
+  - `artifacts[].schema` is no longer required: none of 118 real artifact references named a
+    contract, and 80 of them were plain file paths.
+  - Optional: `inReplyTo` (11 of 128), `reviewBy` (7 of 128), `requestedAction` (115),
+    `expectedOutput` (117), `assumptions` (76 with content) and `unit` (127).
+  - `reviewBy` is optional deliberately. The real project made it mandatory and got it in 7 of
+    128 messages; 94.3 % of its in-scope messages failed its own checker. Expiry belongs in a
+    sweep, not in the schema.
+- **`plugins/foundry-core/test/contracts.test.mjs`**: a conforming instance, several
+  non-conforming ones and the validator's keyword audit for each of the twelve contracts,
+  including `review.v1` embedding 200 `finding.v1` documents. Five contracts had no instance in
+  any test before.
+
+### Changed
+
+- The `audit` and `feature-delivery` playbooks, `foundry-orchestrator`, `context-broker`, the
+  `handoff` and `contracts` skills and `AUTHORING.md` §4 now name `handoff.v2`.
+- `tracker-item.v1` is now listed in `AUTHORING.md` §4, the `contracts` skill and the
+  `contract_validate` description. It shipped but was missing from all three.
+
+### Fixed
+
+- **`foundry doctor` no longer reports success for an empty measurement.** `invalidArtifacts()`
+  skipped every blackboard entry that was not a directory, and inside a wave directory every file
+  that was not `.json` — then printed `ok every blackboard artifact validates against its
+  contract` whether it had validated ten artifacts or none. It now states the count it checked
+  (`(N checked)`), says `no blackboard artifacts to validate (0 checked — nothing was measured)`
+  when there were none, and lists the files it did not check with the reason for each. The first
+  run after the change caught a real non-conforming artifact that the old code had waved through.
+  A check that cannot tell *clean* from *could not measure* reports absence of input as success.
+- **Every vertical plugin declared a `foundry-core` range that the shipped kernel no longer
+  satisfies.** All eleven pinned `^0.1.0` while `foundry-core` is `0.2.0`, and under SemVer the
+  caret on a `0.x` version pins the minor, so `^0.1.0` means `>=0.1.0 <0.2.0`. The 0.2.0 release
+  bumped the kernel's minor and left the dependents' ranges behind. All twelve now declare
+  `^0.2.0`. `claude plugin validate` does not catch this — it checks manifest shape, not
+  dependency resolution — so what the runtime does with an out-of-range relative-path dependency
+  remains unverified here; the defect fixed is the declaration.
+
+### Migration
+
+`handoff.v1` is unchanged and remains valid; nothing has to move. The other plugins still emit it
+and keep working. To move an emitter to v2, set `schema` to `handoff.v2`, add `to`, and map the
+state: a handoff whose sender finished its part and is waiting on the addressee is
+`awaiting-reply`; one still being worked is `in-progress`; `blocked` keeps meaning that the sender
+cannot proceed.
+
+Why `awaiting-reply` could not be added to v1: `status` is a required, closed enum, and a
+consumer written against three values takes its default branch on a fourth without failing.
+Reusing `blocked` was no option either: 74 of 128 real handoffs were waiting on a reply and 1
+was blocked, so the blocked count would have been 75 times too high. Reusing `partial` would have
+merged those 74 with the 11 that are genuinely complete for part of their scope. Widening the enum
+in place and dropping the requirement on `artifacts[].schema` are both breaking, hence a new id.
+
 ## [0.2.0] — 2026-09-03
 
 Earning confidence in the code. Every exit criterion in `ROADMAP.md` for this phase is met and

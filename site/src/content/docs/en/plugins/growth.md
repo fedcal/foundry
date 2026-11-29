@@ -91,7 +91,7 @@ on it. Reopening a position supersedes the previous ADR rather than editing it.
 
 ## The claim gate
 
-This is the only vertical that ships a hook of its own. `guard-claims.mjs` runs on `PreToolUse` for
+This vertical ships a hook of its own, as `foundry-business` does. `guard-claims.mjs` runs on `PreToolUse` for
 `Write` and `Edit`, and asks for confirmation — never blocks — when outbound copy contains a
 substantiation risk: a percentage, a multiple, a money figure or a user count with no source beside
 it; an unqualified superlative; borrowed credibility (`trusted by`, `as seen in`, a testimonial

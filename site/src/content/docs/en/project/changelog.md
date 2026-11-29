@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Release history for the Foundry marketplace and its twelve plugins.
+description: Release history for the Foundry marketplace and its thirteen plugins.
 sidebar:
   order: 3
 ---

@@ -80,6 +80,7 @@ foundry-ai          RAG pipelines, LLM evaluation, agent architecture, prompt en
 foundry-data        exploratory analysis, model training and evaluation, MLOps
 foundry-ops         GitHub Actions, containers, Kubernetes, Terraform, cloud and PaaS, releases
 foundry-pmo         roadmap, backlog, requirements, risk, GitHub operations, reporting
+foundry-business    agent-fleet governance: role design, action ledger, decision review, evidence grading
 foundry-economics   cost engineering, FinOps, AI spend, business cases, funding
 foundry-legal       compliance engine plus jurisdiction packs: global, EU/IT, North America, UK/APAC/LATAM
 foundry-growth      positioning, launch, audience, fundraising narrative, personal brand, collaborators

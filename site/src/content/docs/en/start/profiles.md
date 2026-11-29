@@ -21,7 +21,7 @@ foundry profile oss-library  # apply
 | `oss-library` | core, oss, research, quality, dev | `gate` | 3000 | A public library lives or dies on governance and documentation. `LICENSE` and `NOTICE` are protected because changing them has legal consequences for every downstream user. |
 | `pa-italia` | core, legal, dev, quality, pmo, oss, economics | `gate` | 5000 | Italian public-sector software must produce an audit trail. Accessibility is a legal obligation, not a quality goal, and ADRs are evidence for procurement. The largest index budget of the five, because compliance context is worth carrying. |
 | `startup-mvp` | core, dev, economics, research | `warn` | 2500 | Speed matters more than ceremony, but the mistakes that are not recoverable by moving fast — leaked secrets, destroyed history — still stop you. |
-| `full` | all twelve | `gate` | 6000 | For exploring Foundry. In a real project a narrower profile keeps routing cheap. |
+| `full` | all thirteen | `gate` | 6000 | For exploring Foundry. In a real project a narrower profile keeps routing cheap. |
 
 ### Permissions each profile sets
 

@@ -5,7 +5,7 @@ model: haiku
 effort: low
 metadata:
   foundry.vertical: core
-  foundry.io: "work -> handoff.v1"
+  foundry.io: "work -> handoff.v2"
 ---
 
 # Handoff
@@ -38,11 +38,20 @@ NEXT: <the single most useful next step>
 
 3. Nothing else. No file contents, no diffs, no listings, no restatement of the task.
 
+## The handoff artifact
+
+`handoff.v2` requires `to` (who must act), `wave`, `status`, `artifacts` and `summary`. Pick `status`
+by what the addressee must do: `complete` (nothing), `partial` (part of the scope is done),
+`awaiting-reply` (your part is done and the baton is theirs), `in-progress` (you are still working),
+`blocked` (you cannot proceed; name the cause in `blockedBy`, never the addressee). `reviewBy`,
+`inReplyTo`, `requestedAction`, `expectedOutput` and `assumptions` are optional: fill them when they
+are true and useful, and leave them out otherwise. An older `handoff.v1` still validates.
+
 ## Pausing work for a human
 
 When the handoff is to a person rather than an agent, add to the artifact: the current state, the
 next concrete action, anything half-done that would confuse someone arriving fresh, and where the
-work in progress lives. Write it as a `handoff.v1` artifact and record a memory fact if any
+work in progress lives. Write it as a `handoff.v2` artifact and record a memory fact if any
 decision was taken along the way.
 
 ## Why the limit is hard

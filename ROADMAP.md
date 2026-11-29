@@ -8,7 +8,7 @@ becomes `1.0.0`, not when it will happen.
 Under [SemVer 2.0.0](https://semver.org/), `1.0.0` is a promise of a stable public API. Foundry's
 public API is larger than a function signature:
 
-- the **eleven contract schemas** — once `1.0.0` ships, a breaking change to any of them requires
+- the **twelve contract schemas** — once `1.0.0` ships, a breaking change to any of them requires
   `v2` of that schema, never an edit (see `AUTHORING.md`);
 - the **agent and skill names** other projects invoke;
 - the **MCP tool names and their arguments**;
@@ -64,9 +64,32 @@ was not built to accommodate it.
       least two different stacks.
 - [ ] Every contract that a real run produced has been re-read against its schema: fields that
       went unused, and fields that were missing and had to be worked around, are both recorded.
-- [ ] At least one **breaking** schema change identified and made — or a written statement, per
+      **Partly done, 2026-10-29.** All eleven `v1` schemas were read field by field against the
+      artefacts of one real four-month, 121-agent project — 128 inter-agent handoffs, 408 decision
+      records, 835 tracker definitions, and the rest — and the dead fields and the missing ones are
+      recorded per schema. Verdicts: `compliance-check.v1` and `fact.v1` fit; `finding.v1`,
+      `review.v1` and `plan.v1` need non-breaking additions; `adr.v1`, `estimate.v1`,
+      `handoff.v1`, `requirement.v1`, `risk.v1` and `tracker-item.v1` need a `v2`.
+      **What is still missing:** those artefacts were produced by *that* project's own format, not
+      by a Foundry run, so this measures whether the schemas can model real work, not whether
+      Foundry's pipeline produces conforming artefacts. Five contracts — `estimate.v1`,
+      `handoff.v1`, `plan.v1`, `requirement.v1`, `tracker-item.v1` — had **no** test instance
+      anywhere until that day, and `fact.v1` has been stressed against ten in-house instances
+      only. Closing this criterion needs one multi-wave run that writes every contract through
+      `blackboard_write`, and a project that has run `memory_write` for months.
+- [x] At least one **breaking** schema change identified and made — or a written statement, per
       contract, that real usage found nothing to change. A contract nobody has stressed is not
       stable, it is merely unused.
+      **Met, 2026-10-29: `handoff.v2`.** `handoff.v1.status` is a required, closed enum of
+      `complete | partial | blocked`. Of 128 real handoffs, **74 (57.8%)** were "my part is
+      finished, the baton is with you, I will return by this date" — a state the enum cannot
+      express — while `blocked`, the member one would be tempted to reuse, described **1 of 128**.
+      No optional addition can widen a required discriminator, and reusing `blocked` would have
+      made an orchestrator read 74 healthy handovers as escalations. v2 adds `awaiting-reply` and
+      `in-progress`, adds the addressee the contract never had, and drops the requirement on
+      `artifacts[].schema` (no real artefact reference named a contract). `handoff.v1` is
+      unchanged and still valid. Stated per the alternative branch of this criterion:
+      **`fact.v1` and `compliance-check.v1` — real usage found nothing that must change.**
 - [ ] The install path verified on a clean machine by someone who did not write it.
 
 ### 0.4.0 — Close the loop with users
@@ -80,7 +103,7 @@ was not built to accommodate it.
 ### 1.0.0 — Declare stability
 
 - [ ] Every 0.2–0.4 criterion met.
-- [ ] No known breaking change pending against any of the eleven schemas.
+- [ ] No known breaking change pending against any of the twelve schemas.
 - [ ] `CHANGELOG.md` documents the compatibility promise explicitly: what may change in a minor
       release, and what may not.
 - [ ] The `publish-release` runbook executed at least twice, so its steps are proven repeatable

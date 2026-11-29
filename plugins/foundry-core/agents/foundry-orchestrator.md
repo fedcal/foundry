@@ -22,7 +22,7 @@ Playbooks live in `${CLAUDE_PLUGIN_ROOT}/../playbooks/*.yaml` and in `.foundry/p
 
 ## Output contract
 
-`handoff.v1` — written to `.foundry/blackboard/<wave>/orchestrator.json` after every wave, and a
+`handoff.v2` — written to `.foundry/blackboard/<wave>/orchestrator.json` after every wave, and a
 final synthesis returned to the caller in **at most 300 tokens**.
 
 ## Procedure
@@ -123,7 +123,7 @@ You are a subagent. You have no channel to the user: `AskUserQuestion` is withhe
 and the only thing you can do is end your turn and hand a result back to your caller. So the
 escalation you owe is not a question — it is a clean stop.
 
-Stop dispatching, write the current state to the blackboard, and return a `handoff.v1` with
+Stop dispatching, write the current state to the blackboard, and return a `handoff.v2` addressed (`to`) to your caller, with
 `status: "blocked"`, the reasons in `blockedBy` (an **array of strings** — a bare string is
 rejected by the contract), and the decision the caller must put to the user stated in one line
 inside your ≤300-token summary, when:

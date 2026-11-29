@@ -27,7 +27,9 @@ not "some markdown" — it is a named, versioned, machine-checkable artifact.
 | `risk.v1` | a quantified risk with an owned mitigation |
 | `estimate.v1` | a three-point estimate with explicit assumptions |
 | `compliance-check.v1` | one control assessed against one jurisdiction |
-| `handoff.v1` | what one wave passes to the next |
+| `handoff.v2` | what one agent passes to the next: addressee, state (including `awaiting-reply`), artifacts, summary |
+| `handoff.v1` | superseded by `handoff.v2`; still valid |
+| `tracker-item.v1` | one unit of work normalised out of an issue tracker (GitHub, Jira, Linear, GitLab) into a provider-independent shape |
 
 Full schemas: `${CLAUDE_PLUGIN_ROOT}/schemas/*.schema.json`.
 

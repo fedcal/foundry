@@ -69,6 +69,8 @@ foundry-ai          pipeline RAG, valutazione LLM, architettura di agenti, promp
 foundry-data        analisi esplorativa, addestramento e valutazione di modelli, MLOps
 foundry-ops         GitHub Actions, container, Kubernetes, Terraform, cloud e PaaS, rilasci
 foundry-pmo         roadmap, backlog, requisiti, rischi, operazioni GitHub, reportistica
+foundry-business    governance della flotta di agenti: progetto dei ruoli, registro delle azioni,
+                    riesame delle decisioni, gradazione delle evidenze
 foundry-economics   cost engineering, FinOps, spesa AI, business case, finanziamenti
 foundry-legal       motore di compliance più jurisdiction pack: globale, UE/IT, Nord America, UK/APAC/LATAM
 foundry-growth      posizionamento, lancio, pubblico, finanziatori, reputazione, collaboratori

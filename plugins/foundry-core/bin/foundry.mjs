@@ -159,8 +159,22 @@ function doctor() {
   const expired = overrides.filter((o) => o.expires && o.expires < today);
   add(expired.length === 0, 'no expired gate overrides still in the file', expired.map((o) => o.gate).join(', '));
 
-  const bad = invalidArtifacts();
-  add(bad.length === 0, 'every blackboard artifact validates against its contract', bad.join('; '));
+  // Clean and "could not measure" are different results, so the line states its count.
+  // Zero artifacts is still `ok` — a fresh or markdown-only blackboard is a legitimate state
+  // and failing it would make `init` then `doctor` red — but the wording changes to say that
+  // nothing was validated, so "0 checked" can never be read as "all good". Files that were
+  // not looked at are listed under the line as information, never as a failure.
+  const scan = scanBlackboard();
+  if (scan.checked === 0) {
+    add(scan.bad.length === 0, 'no blackboard artifacts to validate (0 checked — nothing was measured)',
+      scan.unchecked.length ? `not checked, not contract artifacts:\n         ${scan.unchecked.join('\n         ')}` : '');
+  } else {
+    const detail = [scan.bad.join('; ')];
+    if (scan.unchecked.length) detail.push(`not checked, not contract artifacts:\n         ${scan.unchecked.join('\n         ')}`);
+    add(scan.bad.length === 0,
+      `every blackboard artifact validates against its contract (${scan.checked} checked)`,
+      detail.filter(Boolean).join('\n         '));
+  }
 
   let failures = 0;
   for (const c of checks) {
@@ -564,23 +578,27 @@ function duplicateTitles(facts) {
   }
   return dupes;
 }
-function invalidArtifacts() {
-  const bad = [];
-  if (!fs.existsSync(P.blackboard)) return bad;
-  for (const wave of fs.readdirSync(P.blackboard)) {
+function scanBlackboard() {
+  const out = { checked: 0, bad: [], unchecked: [] };
+  if (!fs.existsSync(P.blackboard)) return out;
+  for (const entry of fs.readdirSync(P.blackboard, { withFileTypes: true })) {
+    const wave = entry.name;
+    if (!entry.isDirectory()) { out.unchecked.push(`${wave}: not in a wave directory`); continue; }
     const dir = path.join(P.blackboard, wave);
-    if (!fs.statSync(dir).isDirectory()) continue;
-    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-      const full = path.join(dir, file);
-      const data = readJson(full);
-      if (!data) { bad.push(`${wave}/${file}: not valid JSON`); continue; }
+    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = item.name;
+      if (item.isDirectory()) { out.unchecked.push(`${wave}/${file}: subdirectory, not descended into`); continue; }
+      if (!file.endsWith('.json')) { out.unchecked.push(`${wave}/${file}: not .json`); continue; }
+      out.checked += 1;
+      const data = readJson(path.join(dir, file));
+      if (!data) { out.bad.push(`${wave}/${file}: not valid JSON`); continue; }
       const loaded = data.schema ? loadSchema(data.schema, SCHEMA_DIR) : null;
-      if (!loaded) { bad.push(`${wave}/${file}: unknown or missing schema`); continue; }
+      if (!loaded) { out.bad.push(`${wave}/${file}: unknown or missing schema`); continue; }
       const errors = validate(loaded.schema, data, { schemaDir: loaded.dir });
-      if (errors.length) bad.push(`${wave}/${file}: ${errors.length} violation(s)`);
+      if (errors.length) out.bad.push(`${wave}/${file}: ${errors.length} violation(s)`);
     }
   }
-  return bad;
+  return out;
 }
 function dirTokens(dir) {
   if (!fs.existsSync(dir)) return 0;

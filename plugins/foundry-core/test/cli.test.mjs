@@ -903,13 +903,87 @@ describe('foundry doctor deep checks', () => {
 
     const r = runCli(dir, ['doctor']);
     assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stdout, /FAIL\s+every blackboard artifact validates against its contract/);
+    assert.match(r.stdout, /FAIL\s+every blackboard artifact validates against its contract \(5 checked\)/);
     assert.match(r.stdout, /wave-1\/truncated\.json: not valid JSON/);
     assert.match(r.stdout, /wave-1\/no-schema\.json: unknown or missing schema/);
     assert.match(r.stdout, /wave-1\/unknown-schema\.json: unknown or missing schema/);
     assert.match(r.stdout, /wave-1\/incomplete\.json: 1 violation\(s\)/);
     assert.doesNotMatch(r.stdout, /good\.json/, 'an artifact that validates must not be listed as broken');
-    assert.doesNotMatch(r.stdout, /notes\.md|README\.txt/, 'only .json files inside a wave directory are artifacts');
+    assert.match(r.stdout, /wave-1\/notes\.md: not \.json/, 'unchecked files are listed, as information');
+    assert.match(r.stdout, /README\.txt: not in a wave directory/);
+  });
+});
+
+describe('foundry doctor blackboard claim matches what was measured', () => {
+  const OK0 = /ok\s+no blackboard artifacts to validate \(0 checked/;
+  const bb = (dir) => path.join(dir, '.foundry', 'blackboard');
+
+  test('artifacts found and all valid: states the count', () => {
+    const dir = makeProject();
+    runCli(dir, ['init']);
+    fs.mkdirSync(path.join(bb(dir), 'w1'), { recursive: true });
+    fs.writeFileSync(path.join(bb(dir), 'w1', 'a.json'), JSON.stringify(VALID_ARTIFACT));
+    const r = runCli(dir, ['doctor']);
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /ok\s+every blackboard artifact validates against its contract \(1 checked\)/);
+    assert.doesNotMatch(r.stdout, /not checked/);
+  });
+
+  test('files present but none looked at: never says every artifact validates; lists them, exit 0', () => {
+    const dir = makeProject();
+    runCli(dir, ['init']);
+    fs.mkdirSync(path.join(bb(dir), 'w1'), { recursive: true });
+    fs.writeFileSync(path.join(bb(dir), 'report.md'), '# report');
+    fs.writeFileSync(path.join(bb(dir), 'w1', 'notes.md'), 'n');
+    const r = runCli(dir, ['doctor']);
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, OK0);
+    assert.doesNotMatch(r.stdout, /every blackboard artifact validates/);
+    assert.match(r.stdout, /report\.md: not in a wave directory/);
+    assert.match(r.stdout, /w1\/notes\.md: not \.json/);
+  });
+
+  test('empty blackboard: ok with an explicit 0 checked', () => {
+    const dir = makeProject();
+    runCli(dir, ['init']);
+    const r = runCli(dir, ['doctor']);
+    assert.match(r.stdout, OK0);
+    assert.doesNotMatch(r.stdout, /every blackboard artifact validates/);
+    assert.doesNotMatch(r.stdout, /not checked/);
+  });
+
+  test('blackboard directory absent: same 0 checked line, no crash, directory not created', () => {
+    const dir = makeProject();
+    // Never initialised: once .foundry/ exists, doctor's index build re-creates blackboard/
+    // (pre-existing side effect, out of scope here), so absence is only reachable this way.
+    // Other checks fail for the missing state; this one must still report 0 checked, not green.
+    const r = runCli(dir, ['doctor']);
+    assert.match(r.stdout, OK0);
+    assert.equal(fs.existsSync(bb(dir)), false);
+  });
+
+  test('a real violation still fails, with the count and exit 1', () => {
+    const dir = makeProject();
+    runCli(dir, ['init']);
+    fs.mkdirSync(path.join(bb(dir), 'w1'), { recursive: true });
+    const { body, ...withoutBody } = VALID_ARTIFACT; // eslint-disable-line no-unused-vars
+    fs.writeFileSync(path.join(bb(dir), 'w1', 'bad.json'), JSON.stringify(withoutBody));
+    fs.writeFileSync(path.join(bb(dir), 'w1', 'good.json'), JSON.stringify(VALID_ARTIFACT));
+    const r = runCli(dir, ['doctor']);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /FAIL\s+every blackboard artifact validates against its contract \(2 checked\)/);
+    assert.match(r.stdout, /w1\/bad\.json: 1 violation\(s\)/);
+  });
+
+  test('an unparseable JSON artifact fails and counts as checked', () => {
+    const dir = makeProject();
+    runCli(dir, ['init']);
+    fs.mkdirSync(path.join(bb(dir), 'w1'), { recursive: true });
+    fs.writeFileSync(path.join(bb(dir), 'w1', 'broken.json'), '{"schema": ');
+    const r = runCli(dir, ['doctor']);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /FAIL\s+every blackboard artifact validates against its contract \(1 checked\)/);
+    assert.match(r.stdout, /w1\/broken\.json: not valid JSON/);
   });
 });
 

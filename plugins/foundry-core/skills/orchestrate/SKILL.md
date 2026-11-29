@@ -4,7 +4,7 @@ description: Run multi-agent work in waves against a Foundry playbook — delive
 argument-hint: "[playbook] [goal]"
 metadata:
   foundry.vertical: core
-  foundry.io: "goal -> plan.v1 -> handoff.v1 per wave"
+  foundry.io: "goal -> plan.v1 -> handoff.v2 per wave"
 ---
 
 # Orchestrate a multi-agent run
@@ -68,9 +68,11 @@ gate nobody could ever execute.
 Do steps 1 and 2, then dispatch the `foundry-core:foundry-orchestrator` agent with the plan
 *path*. It runs every wave inside its own turn and returns exactly once, so there is no moment at
 which control comes back to you mid-run: **you cannot gate between its waves, and it gates its own.**
-When it returns, read its `handoff.v1`, verify with `contract_validate` the artifacts it names, and
+When it returns, read its `handoff.v2`, verify with `contract_validate` the artifacts it names, and
 if `status` is `"blocked"` put the decision it states to the user — the orchestrator is a subagent
-and cannot ask anyone anything. Then do step 6 yourself.
+and cannot ask anyone anything. A `status` of `"awaiting-reply"` is not an escalation: the wave
+finished its part and named who holds the baton, so re-dispatch or wait, and only `"blocked"` goes
+to the user. Then do step 6 yourself.
 
 ## Isolation
 
