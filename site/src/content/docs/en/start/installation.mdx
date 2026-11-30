@@ -21,7 +21,7 @@ Foundry installs as a Claude Code plugin marketplace. Nothing is downloaded at r
 | [superpowers](https://github.com/obra/superpowers) | optional | Foundry delegates TDD discipline, systematic debugging and completion verification to it instead of reimplementing them, and degrades to a reduced checklist when it is absent. |
 
 <Aside type="caution" title="Node 22 is the tested floor">
-CI runs every check on Node 22. Older versions were not tested. If the CLI exits immediately with a
+CI runs the unit tests on every supported Node LTS line, on Linux, macOS and Windows. Node 22 is the oldest of them. Older versions were not tested. If the CLI exits immediately with a
 syntax or import error, check `node --version` before anything else.
 </Aside>
 

@@ -21,7 +21,7 @@ richiede mai `npm install`: il kernel usa soltanto la libreria standard di Node.
 | [superpowers](https://github.com/obra/superpowers) | facoltativo | Foundry gli delega disciplina TDD, debugging sistematico e verifica del completamento invece di reimplementarli, e ripiega su una checklist ridotta quando non è presente. |
 
 <Aside type="caution" title="Node 22 è il limite verificato">
-La CI esegue ogni controllo su Node 22. Le versioni precedenti non sono state provate. Se la CLI
+La CI esegue i test unitari su ogni linea LTS di Node supportata, su Linux, macOS e Windows. Node 22 è la più vecchia. Le versioni precedenti non sono state provate. Se la CLI
 termina subito con un errore di sintassi o di import, controlla `node --version` prima di ogni altra
 cosa.
 </Aside>
