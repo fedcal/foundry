@@ -337,3 +337,11 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
   pinned at 2.1.259); two traps added. Step 9 (`/plugin install`) remains unverified by hand.
 - 2026-11-29 - M02 trap: the security pages carried "Foundry is at 0.1.0" through 0.2.1 and the
   0.2.2 bump; the new counts gate caught it. Lockstep step 4 now names those pages.
+- 2026-11-30 - Executed "Subsequent releases" for 0.2.2 (tag on `e6ffbef`, `--latest=false`) and 0.2.3
+  (tag on `ed43368`, fast-forwarded from `release/0.2.3`). Both `Validate` and `Documentation` were
+  green before each tag; Pages `/`, `/en/`, `/it/` returned 200 and the security page showed 0.2.3.
+  Traps hit: `gh run list --commit <short-sha>` returns `[]`, so use the full SHA or look up the run
+  by id; merging `main` into the milestone branch conflicts on the three CHANGELOG files (diff3
+  style) because main re-dated the released section, so keep the branch's `[Unreleased]` body and
+  take main's heading line; build the release branch in a separate `git worktree` so the main
+  checkout stays on `main` for the fast-forward. Install check (step 9) still not done by hand.
