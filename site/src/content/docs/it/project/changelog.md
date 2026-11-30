@@ -13,6 +13,37 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+### Aggiunto
+
+- **Pagina «Perché Foundry» (M03).** `start/why-foundry` in inglese e in italiano, collegata da
+  entrambe le home. Ogni cifra riporta la data e un link alla fonte; la pagina dichiara i punti
+  deboli e i non-obiettivi di Foundry accanto al confronto con `superpowers` ed ECC.
+- **Tempi del quickstart (M03).** I «dieci minuti» del quickstart sono sostituiti da tempi
+  misurati per passo: macOS, 2026-11-30, Claude Code 2.1.332. I passi interattivi di `/plugin` non
+  sono stati cronometrati. Le misure su Windows e Linux sono rimandate a M04.
+
+### Modificato
+
+- **Il README dichiara un meccanismo, non una cura (M03).** «Foundry fixes it» diventa
+  un'affermazione sul meccanismo, collegata ai test degli hook che mostrano lo scatto dei gate
+  `guard-bash`, `guard-write`, `subagent-firewall` e `stop-verify`. Il README ora rimanda al
+  quickstart.
+
+### Corretto
+
+- **Numero di controlli di `foundry doctor`.** Le pagine italiane di quickstart, installazione e
+  riferimento CLI indicavano dieci controlli; il comando ne esegue undici (dieci quando `config.json`
+  manca o non è analizzabile, perché il controllo sui tipi viene saltato). Il riferimento CLI
+  italiano ora elenca il controllo sui tipi di `config.json` che mancava. Le pagine inglesi erano
+  già corrette.
+
+### Lacune note
+
+- L'hook `guard-claims` di `foundry-growth` salta i percorsi sotto `site/`, quindi le pagine del
+  sito non vengono controllate automaticamente. Le pagine di M03 sono state verificate eseguendo
+  l'hook su copie collocate sotto `growth/`.
+
+
 ## 0.2.3, 2026-11-30
 
 ### Aggiunto

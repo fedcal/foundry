@@ -1310,12 +1310,12 @@ unevidenced claims on the front page and in the quickstart moving from **2 to 0*
 
 **Exit criteria:**
 
-- [ ] `site/src/content/docs/{en,it}/start/why-foundry.md` exist and are linked from both indexes.
+- [x] `site/src/content/docs/{en,it}/start/why-foundry.md` exist and are linked from both indexes.
 - [ ] The quickstart page states its measured duration, with the date and the Claude Code version
       of each run.
-- [ ] `grep -n 'fixes it' README.md README.it.md` prints nothing, or prints a sentence linked to
+- [x] `grep -n 'fixes it' README.md README.it.md` prints nothing, or prints a sentence linked to
       evidence.
-- [ ] `foundry-growth`'s `guard-claims` hook raises no unevidenced-claim warning on the two pages.
+- [x] `foundry-growth`'s `guard-claims` hook raises no unevidenced-claim warning on the two pages.
 
 **Agents:** `positioning-strategist`, `technical-writer`, `docs-architect`.
 

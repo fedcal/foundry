@@ -61,13 +61,15 @@ Su un progetto che aveva già `.foundry/`, la prima parola è `Repaired` invece 
 
 Nessun argomento.
 
-Esegue dieci controlli e stampa una riga ciascuno, con prefisso `  ok  ` oppure ` FAIL `. Un
-controllo fallito aggiunge una seconda riga rientrata con il dettaglio.
+Esegue undici controlli e stampa una riga ciascuno, con prefisso `  ok  ` oppure ` FAIL `. Un
+controllo fallito aggiunge una seconda riga rientrata con il dettaglio. (Dieci, quando `config.json`
+manca o non è analizzabile: il controllo sui tipi non ha allora nulla da ispezionare e viene saltato.)
 
 | Controllo | Fallisce quando |
 |---|---|
 | esiste la directory di stato `.foundry` | la directory manca |
-| `config.json` presente | il file manca |
+| `config.json` presente e analizzabile come JSON | il file manca, oppure non è JSON valido — e in tal caso ogni impostazione al suo interno viene ignorata |
+| ogni impostazione di `config.json` ha il tipo giusto | un'impostazione è analizzabile ma ha il tipo sbagliato, per esempio `"protectedPaths": "**/*.lock"` dove era atteso un array |
 | livello di enforcement valido | `enforcement` non è `gate`, `warn` o `off` |
 | numero di fatti attivi | mai — è informativo |
 | indice dentro il budget | dei fatti sono stati esclusi per rientrare in `indexTokenBudget` |
@@ -80,7 +82,8 @@ controllo fallito aggiunge una seconda riga rientrata con il dettaglio.
 ```
   ok   .foundry state directory exists
          /home/me/project/.foundry
-  ok   config.json present
+  ok   config.json present and parses as JSON
+  ok   every setting in config.json has the right type
   ok   enforcement level is valid ("gate")
   ok   12 active facts (3 expired or superseded)
   ok   index within budget (~1840/4000 tokens)

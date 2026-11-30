@@ -7,6 +7,34 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- **"Why Foundry" page (M03).** `start/why-foundry` in English and Italian, linked from both home
+  pages. Every figure carries its date and a link to its source; the page states Foundry's
+  weaknesses and non-goals next to the comparison with `superpowers` and ECC.
+- **Quickstart timings (M03).** The quickstart's "ten minutes" is replaced by measured step
+  timings: macOS, 2026-11-30, Claude Code 2.1.332. The interactive `/plugin` steps were not timed.
+  Windows and Linux runs are pending M04.
+
+### Changed
+
+- **README claims a mechanism, not a cure (M03).** "Foundry fixes it" becomes a claim about
+  mechanism, linked to the hook tests that show the `guard-bash`, `guard-write`,
+  `subagent-firewall` and `stop-verify` gates fire. README now links the quickstart.
+
+### Fixed
+
+- **`foundry doctor` check count.** The Italian quickstart, installation and CLI reference pages
+  said ten checks; the command runs eleven (ten when `config.json` is missing or unparseable, because
+  the type check is then skipped). The Italian CLI reference now lists the missing `config.json`
+  type check. The English pages were already correct.
+
+### Known gaps
+
+- `foundry-growth`'s `guard-claims` hook skips `site/` paths, so site pages are not checked
+  automatically. The M03 pages were checked by running the hook on copies placed under `growth/`.
+
+
 ## [0.2.3] — 2026-11-30
 
 ### Added
