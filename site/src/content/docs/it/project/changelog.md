@@ -33,6 +33,14 @@ fede il file nel repository.
   `plugins/*/packs/`. Con un solo maintainer indicano tutte lo stesso account: registrano
   un'intenzione e non riducono il bus factor.
 
+### Sicurezza
+
+- **Il `.claude/settings.json` versionato non imposta più `"defaultMode": "bypassPermissions"`.**
+  Chiunque clonasse il repository e considerasse attendibile il progetto usava Claude Code senza
+  alcuna richiesta di permesso, ciò che la skill `audit-agent-surface` di Foundry classifica come la
+  sua segnalazione più grave. Un maintainer che vuole quella modalità può impostarla nel file
+  `.claude/settings.local.json`, ignorato da git.
+
 ### Corretto
 
 - Le pagine sulla sicurezza dicevano «Foundry è alla 0.1.0»; ora indicano la release corrente. Lo

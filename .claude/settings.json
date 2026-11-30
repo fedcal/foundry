@@ -50,7 +50,6 @@
       "Edit(**)"
     ],
     "ask": [],
-    "deny": [],
-    "defaultMode": "bypassPermissions"
+    "deny": []
   }
 }

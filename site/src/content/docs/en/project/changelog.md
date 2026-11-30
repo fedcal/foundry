@@ -32,6 +32,13 @@ repository is authoritative.
   `plugins/*/packs/`. With one maintainer they all name the same account: this records intent and
   does not reduce the bus factor.
 
+### Security
+
+- **The committed `.claude/settings.json` no longer sets `"defaultMode": "bypassPermissions"`.**
+  Anyone who cloned the repository and trusted the project ran Claude Code with no permission
+  prompt, which Foundry's own `audit-agent-surface` skill rates its highest-consequence finding.
+  A maintainer who wants that mode can set it in the gitignored `.claude/settings.local.json`.
+
 ### Fixed
 
 - The security pages said "Foundry is at 0.1.0"; they now name the current release. The counts
