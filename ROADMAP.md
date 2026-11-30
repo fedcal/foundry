@@ -1,6 +1,6 @@
 # Foundry roadmap
 
-Foundry is at **`0.2.2`**, released and tagged on 2026-11-30. This document says what has to be
+Foundry is at **`0.2.3`**, released and tagged on 2026-11-30. This document says what has to be
 **true** before each version number moves, and in what order the work is done. It does not say
 when. Every criterion below is measured or observed, and none of them is scheduled.
 
@@ -3866,7 +3866,7 @@ milestone that depends on it.
 ## 10. What is deliberately not a criterion
 
 - **A number of agents, skills or plugins.** Foundry shipped 78 agents and 80 skills at `0.1.0`.
-  The tree holds 81 agents and 84 skills at `0.2.2`, and this roadmap may take it to 24 plugins.
+  The tree holds 81 agents and 84 skills at `0.2.3`, and this roadmap may take it to 24 plugins.
   None of that is progress toward stability. It is more surface to freeze. Progress is real-task
   coverage (§2.2).
 - **A number of jurisdictions, standards or controls.** A pack with more controls is not a more

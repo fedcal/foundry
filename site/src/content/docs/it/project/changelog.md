@@ -13,6 +13,8 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+## 0.2.3, 2026-11-30
+
 ### Aggiunto
 
 - **Controllo dei conteggi (M02).** `scripts/validate-assets.mjs` confronta ogni numero di plugin,

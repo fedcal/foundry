@@ -7,6 +7,8 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.3] — 2026-11-30
+
 ### Added
 
 - **Counts gate (M02).** `scripts/validate-assets.mjs` now compares every plugin, agent, skill,
