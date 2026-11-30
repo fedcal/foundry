@@ -12,7 +12,7 @@ repository is authoritative.
 
 ## Unreleased
 
-## 0.2.2, 2026-11-29
+## 0.2.2, 2026-11-30
 
 ### Fixed
 

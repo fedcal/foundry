@@ -1,6 +1,6 @@
 # Foundry roadmap
 
-Foundry is at **`0.2.2`**, released and tagged on 2026-11-29. This document says what has to be
+Foundry is at **`0.2.2`**, released and tagged on 2026-11-30. This document says what has to be
 **true** before each version number moves, and in what order the work is done. It does not say
 when. Every criterion below is measured or observed, and none of them is scheduled.
 
