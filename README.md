@@ -8,6 +8,7 @@ Thirteen plugins. One kernel. Governed memory, contracts between agents, gates t
 themselves, and a token budget you can measure.
 
 [Documentation](https://fedcal.github.io/foundry) ·
+[Quickstart](https://fedcal.github.io/foundry/en/start/quickstart/) ·
 [Italiano](./README.it.md) ·
 [Authoring contract](./AUTHORING.md) ·
 [federicocalo.dev](https://federicocalo.dev)
@@ -60,7 +61,9 @@ alias foundry='foundry.mjs'
 
 A capable coding agent still forgets what you decided last week, re-reads the same files every
 session, claims work is finished without running it, and produces confident output that nobody
-checked. Adding more prompts does not fix that. Foundry fixes it with mechanism:
+checked. Adding more prompts does not address that. Foundry addresses it with a mechanism for each failure, and the hook tests prove
+the gates fire: [`guard-bash`](./plugins/foundry-core/test/hooks.test.mjs), [`guard-write`](./plugins/foundry-core/test/hooks.test.mjs),
+[`subagent-firewall`](./plugins/foundry-core/test/hooks.test.mjs) and [`stop-verify`](./plugins/foundry-core/test/hooks.test.mjs).
 
 | Failure | Mechanism |
 |---|---|

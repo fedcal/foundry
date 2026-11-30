@@ -1,9 +1,9 @@
 ---
 title: Guida rapida
-description: Dieci minuti su un progetto reale — creare lo stato, seminare la memoria, interrogarla da un prompt, vedere scattare un gate e leggere il report dei token.
+description: Creare lo stato, seminare la memoria, interrogarla da un prompt, vedere scattare un gate e leggere il report dei token, su un progetto reale. Tempi dei comandi misurati su macOS.
 sidebar:
   order: 2
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-11-30"
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
@@ -13,6 +13,27 @@ mostrare: ogni meccanismo qui opera su fatti relativi a un codice reale.
 
 L'esempio presuppone un servizio Spring Boot con frontend Angular, ma nessuno dei passi dipende da
 quello stack.
+
+## Quanto ci vuole
+
+Misurato il 2026-11-30 su macOS 27.2.1, Node v26.13.1 e Claude Code 2.1.332, in una directory
+temporanea vuota con un fatto seminato. Ogni comando è stato eseguito tre volte; ogni esecuzione è
+durata da 0,025 a 0,028 s.
+
+| Passo | Misurato | Note |
+|---|---|---|
+| 1. `foundry init` | da 0,027 a 0,028 s | |
+| 2. Seminare un fatto | da 0,026 a 0,027 s | Misurato con la chiamata di libreria dietro `memory_write`, non tramite un agente |
+| 3. `foundry memory index` | da 0,025 a 0,028 s | |
+| 4. `foundry memory search database` | da 0,025 a 0,026 s | Il prompt che attiva l'hook non è stato cronometrato |
+| 6. `foundry tokens` | 0,026 s | |
+| 7. `foundry doctor` | da 0,025 a 0,027 s | |
+| Totale dei comandi sopra | da 0,196 a 0,200 s | |
+
+Non cronometrati: l'installazione dei plugin (i comandi `/plugin` richiedono l'interfaccia
+interattiva di Claude Code), i turni dell'agente nei passi 2, 4 e 5, e la lettura di questa pagina.
+Windows e Linux non sono stati misurati. I comandi durano ben meno di un secondo: il tempo che
+impieghi qui è quello di leggere e di scegliere i tuoi fatti.
 
 <Steps>
 

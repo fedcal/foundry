@@ -8,6 +8,7 @@ Tredici plugin. Un kernel. Memoria governata, contratti fra agenti, gate che spi
 e un budget di token davvero misurabile.
 
 [Documentazione](https://fedcal.github.io/foundry/it/) ·
+[Guida rapida](https://fedcal.github.io/foundry/it/start/quickstart/) ·
 [English](./README.md) ·
 [Contratto di authoring](./AUTHORING.md) ·
 [federicocalo.dev](https://federicocalo.dev)
@@ -53,8 +54,10 @@ Profili disponibili: `angular-spring-enterprise`, `oss-library`, `pa-italia`, `s
 
 Un agente di coding capace continua comunque a dimenticare quello che hai deciso la settimana
 scorsa, rilegge gli stessi file a ogni sessione, dichiara finito un lavoro senza averlo eseguito e
-produce output sicuri di sé che nessuno ha verificato. Aggiungere prompt non risolve niente.
-Foundry lo risolve con dei meccanismi:
+produce output sicuri di sé che nessuno ha verificato. Aggiungere prompt non basta.
+Foundry lo affronta con un meccanismo per ogni difetto, e i test degli hook provano che i gate scattano:
+[`guard-bash`](./plugins/foundry-core/test/hooks.test.mjs), [`guard-write`](./plugins/foundry-core/test/hooks.test.mjs),
+[`subagent-firewall`](./plugins/foundry-core/test/hooks.test.mjs) e [`stop-verify`](./plugins/foundry-core/test/hooks.test.mjs).
 
 | Problema | Meccanismo |
 |---|---|
