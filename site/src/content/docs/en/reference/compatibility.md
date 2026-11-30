@@ -11,7 +11,7 @@ last_reviewed: "2026-11-29"
 | Requirement | Version | Notes |
 |---|---|---|
 | Claude Code | **2.1.332** | The runtime Foundry is verified against. No minimum version was tested; see below |
-| Node.js | **22 or later** | For the kernel: CLI, MCP server, hooks. CI tests Node 22 |
+| Node.js | **22 or later** | For the kernel: CLI, MCP server, hooks. CI tests every supported Node LTS line |
 | `superpowers` | optional | Foundry delegates to it and degrades gracefully when absent |
 
 There are no other runtime dependencies. `npm install` is never required to use Foundry — every
@@ -78,7 +78,7 @@ The version is shown in the header. Foundry is verified against 2.1.332.
 node --version
 ```
 
-CI tests Node 22. If this prints anything below `v22`, the CLI, the hooks and the MCP server were
+CI tests every supported Node LTS line (`scripts/data/node-lts.json`) on Linux, macOS and Windows. If this prints anything below `v22`, the CLI, the hooks and the MCP server were
 not tested on your version and may fail. Nothing else in Foundry depends on Node.
 
 ### Foundry itself

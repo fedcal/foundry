@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCounts, checkReviewDates } from './lib/counts-gate.mjs';
+import { checkNodeFloor } from './lib/node-lts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGINS = path.join(ROOT, 'plugins');
@@ -593,6 +594,7 @@ function checkLanguage(file, source) {
 const driftGates = [
   ['counts gate', checkCounts({ root: ROOT, tally: stats, perPlugin })],
   ['review dates', checkReviewDates({ root: ROOT })],
+  ['node floor', checkNodeFloor({ root: ROOT })],
 ];
 for (const [name, r] of driftGates) {
   for (const e of r.errors) errors.push(e);
@@ -620,7 +622,8 @@ console.log('Foundry asset validation\n');
 console.log(`  ${stats.plugins} plugins · ${stats.agents} agents · ${stats.skills} skills · ${stats.hooks} hooks · ${stats.workflows} workflows · ${stats.schemas} schemas · ${stats.outputStyles} output styles\n`);
 
 for (const [name, r] of driftGates) {
-  const measured = r.figuresChecked !== undefined ? `${r.figuresChecked} figures in ${r.filesScanned} files` : `${r.pagesChecked} pages`;
+  const measured = r.figuresChecked !== undefined ? `${r.figuresChecked} figures in ${r.filesScanned} files`
+    : r.claimsChecked !== undefined ? `${r.claimsChecked} statements, floor Node ${r.floor}` : `${r.pagesChecked} pages`;
   console.log(`  ${name}: ${r.status} (${measured})`);
 }
 console.log('');
