@@ -46,7 +46,7 @@ fede il file nel repository.
 - Le pagine sulla sicurezza dicevano «Foundry è alla 0.1.0»; ora indicano la release corrente. Lo
   ha trovato il controllo dei conteggi.
 
-## 0.2.2, 2026-11-29
+## 0.2.2, 2026-11-30
 
 ### Corretto
 

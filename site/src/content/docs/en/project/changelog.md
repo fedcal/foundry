@@ -44,7 +44,7 @@ repository is authoritative.
 - The security pages said "Foundry is at 0.1.0"; they now name the current release. The counts
   gate found it.
 
-## 0.2.2, 2026-11-29
+## 0.2.2, 2026-11-30
 
 ### Fixed
 
