@@ -43,7 +43,8 @@ function makeProject() {
 function run(file, args, cwd) {
   const r = spawnSync(process.execPath, [file, ...args], {
     cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, FOUNDRY_PROJECT_DIR: cwd },
+    // A person in a terminal: inside Claude Code `uninstall --apply` refuses (profile-guard).
+    env: { ...process.env, FOUNDRY_PROJECT_DIR: cwd, CLAUDECODE: '' },
   });
   return { status: typeof r.status === 'number' ? r.status : 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }

@@ -729,7 +729,9 @@ function profile(args) {
   // loosen defaultMode and reports every rule it added; printing is the caller's job.
   // In an existing project, run from inside Claude Code, loosening parts wait for a person
   // (lib/profile-guard.mjs, re-review of fdbe3cf F1). Decided before anything is written.
-  const existing = fs.existsSync(P.config);
+  // Existing means a .foundry/ is there at all: one without config.json is armed by defaults
+  // (gatePolicy), so it is no more "fresh" than one with it.
+  const existing = fs.existsSync(P.base);
   const trusted = personAtKeyboard({ force });
   const guardedPerms = guardPermissions(prof.permissions, { trusted, existing });
   const { permissions, notices } = mergePermissions(current.permissions || {}, guardedPerms.permissions);
@@ -752,7 +754,14 @@ function profile(args) {
   // A scale writes `scale` and nothing else into config.json: it never changes enforcement,
   // verifyOnStop or any other gate's own flag (fact-0009). Without --scale, an existing scale stays.
   const guardedCfg = guardConfig(config(ROOT), prof.foundryConfig || {}, { trusted, existing, protectedDefault: DEFAULT_PROTECTED_PATHS });
-  const cfg = { ...guardedCfg.config, ...(scale !== undefined ? { scale } : {}) };
+  // A lower scale drops rules such as the distinct approver: withheld like a lower enforcement.
+  let scaleWithheld = null;
+  const curScale = guardedCfg.config.scale;
+  if (scale !== undefined && existing && !trusted && typeof curScale === 'string' && scales) {
+    const at = (id) => (scales.order.includes(id) ? scales.order.indexOf(id) : scales.order.length - 1);
+    if (at(scale) < at(curScale)) scaleWithheld = `scale "${curScale}" kept (the command asks for "${scale}", which is less strict)`;
+  }
+  const cfg = { ...guardedCfg.config, ...(scale !== undefined && !scaleWithheld ? { scale } : {}) };
   fs.writeFileSync(P.config, JSON.stringify(cfg, null, 2) + '\n');
 
   console.log(`Applied profile "${prof.id}".`);
@@ -760,7 +769,7 @@ function profile(args) {
   console.log(`  settings: ${path.relative(ROOT, settingsPath)}`);
   for (const line of notices) console.log(`  ${line}`);
   console.log(`  config:   ${path.relative(ROOT, P.config)} (enforcement: ${cfg.enforcement})`);
-  const withheld = [...guardedCfg.withheld, ...guardedPerms.withheld];
+  const withheld = [...guardedCfg.withheld, ...guardedPerms.withheld, ...(scaleWithheld ? [scaleWithheld] : [])];
   if (withheld.length) {
     console.log('  Not applied: this project is already initialised and this command runs inside Claude Code,');
     console.log('  so nothing that loosens its gates or permissions is changed without a person:');
@@ -800,12 +809,20 @@ function profile(args) {
  */
 function installRecord(action) {
   const flags = rest.filter((a) => a.startsWith('--'));
-  const unknown = flags.filter((f) => f !== '--apply' && f !== '--dry-run');
+  const unknown = flags.filter((f) => f !== '--apply' && f !== '--dry-run' && f !== '--force');
   if (unknown.length || (flags.includes('--apply') && flags.includes('--dry-run'))) {
     console.error(`foundry ${action} takes --dry-run (default) or --apply, not both${unknown.length ? `; unknown: ${unknown.join(' ')}` : ''}.`);
     process.exit(1);
   }
   const apply = flags.includes('--apply');
+  // `uninstall --apply` removes .foundry/ and the Foundry plugins from settings: every gate goes
+  // silent. Like a loosening profile, the model must not be able to run it on its own
+  // (lib/profile-guard.mjs, re-review of fdbe3cf).
+  if (apply && action === 'uninstall' && !personAtKeyboard({ force: flags.includes('--force') })) {
+    console.error('Refusing `foundry uninstall --apply` inside Claude Code: it switches every Foundry gate off.');
+    console.error(`Run it yourself in a terminal outside Claude Code: node "${fileURLToPath(import.meta.url)}" uninstall --apply`);
+    process.exit(1);
+  }
 
   const read = readState(ROOT);
   if (read.error) {

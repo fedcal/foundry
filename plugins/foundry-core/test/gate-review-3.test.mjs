@@ -107,7 +107,7 @@ describe('R1: only .foundry itself and its three switchboard files are protected
     assertDenied([`python3 -c "open('overrides.json','w')"`], path.join(root, '.foundry'));
   });
 
-  test('every shell block in a shipped agent, skill or command that touches .foundry/ passes the switchboard rule', () => {
+  test('every shell block in a shipped plugin document that touches .foundry/ gets no decision from guard-bash', () => {
     const root = project();
     const files = [];
     const walk = (d) => {
@@ -118,7 +118,7 @@ describe('R1: only .foundry itself and its three switchboard files are protected
     };
     walk(PLUGINS);
     const blocks = [];
-    for (const f of files.filter((p) => /[\\/](agents|skills|commands)[\\/]/.test(p))) {
+    for (const f of files) {
       const text = fs.readFileSync(f, 'utf8');
       for (const m of text.matchAll(/^```(bash|sh|shell|zsh|console)?[^\n]*\n([\s\S]*?)^```/gm)) {
         if (!m[2].includes('.foundry')) continue;
@@ -127,8 +127,9 @@ describe('R1: only .foundry itself and its three switchboard files are protected
       }
     }
     assert.ok(blocks.length >= 20, `expected the shipped docs to hold shell blocks touching .foundry/, found ${blocks.length}`);
-    const denied = blocks.filter((b) => configWriteDenied(bash(b.command, root)));
-    assert.deepEqual(denied.map((b) => `${b.where}: ${b.command.slice(0, 120)}`), []);
+    // No rule at all, not just the switchboard one: these are Foundry's own instructions.
+    const stopped = blocks.filter((b) => { const r = bash(b.command, root); return r.status !== 0 || r.stdout.trim() !== ''; });
+    assert.deepEqual(stopped.map((b) => `${b.where}: ${b.command.slice(0, 120)}`), []);
   });
 });
 
@@ -156,6 +157,42 @@ describe('F1: foundry profile cannot loosen an initialised project from inside C
     assert.match(r.stdout, /enforcement "gate" kept/);
     assert.match(r.stdout, /run this yourself in a terminal outside Claude Code/);
     assert.equal(decisionOf(bash(['rm', `-${'r'}f`, './build'].join(' '), root)), 'deny');
+  });
+
+  test('a .foundry/ without config.json is not fresh: it is armed by defaults', () => {
+    const root = project(null);
+    cli(root, ['profile', 'startup-mvp'], { CLAUDECODE: '1' });
+    assert.equal(configOf(root).enforcement, 'gate');
+    assert.deepEqual((settingsOf(root).permissions || {}).allow || [], []);
+  });
+
+  test('a lower --scale is withheld like a lower enforcement', () => {
+    const root = project({ enforcement: 'gate', scale: 'enterprise' });
+    const r = cli(root, ['profile', 'oss-library', '--scale', 'solo'], { CLAUDECODE: '1' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(configOf(root).scale, 'enterprise');
+    assert.match(r.stdout, /scale "enterprise" kept/);
+    cli(root, ['profile', 'oss-library', '--scale', 'enterprise'], { CLAUDECODE: '1' });
+    assert.equal(configOf(root).scale, 'enterprise');
+  });
+
+  test('uninstall --apply refuses inside Claude Code', () => {
+    const root = project();
+    const r = cli(root, ['uninstall', '--apply'], { CLAUDECODE: '1' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /Refusing `foundry uninstall --apply` inside Claude Code/);
+    assert.ok(fs.existsSync(path.join(root, '.foundry', 'config.json')));
+  });
+
+  test('clearing CLAUDECODE to run the CLI is denied by guard-bash as a switchboard write', () => {
+    const root = project();
+    assertDenied([
+      `CLAUDECODE= node "${CLI}" profile startup-mvp`,
+      `env -u CLAUDECODE node "${CLI}" profile startup-mvp`,
+      `unset CLAUDECODE; node "${CLI}" uninstall --apply`,
+      `env -i PATH="$PATH" node "${CLI}" profile startup-mvp`,
+    ], root);
+    assertNotConfigWrite([`node "${CLI}" profile startup-mvp`, `node "${CLI}" doctor`, 'CLAUDECODE= npm test'], root);
   });
 
   test('--force without an interactive terminal changes nothing more', () => {
@@ -208,6 +245,13 @@ describe('F2: a symlink to the switchboard is the switchboard', () => {
     fs.symlinkSync('.foundry', path.join(root, 'f'));
     assertDenied([`echo ${OVERRIDE} > f/overrides.json`, `cp x.json f/`, `echo x > ${root}/f/approvals.json`], root);
     assertNotConfigWrite(['echo x > f/scratch/note.md'], root);
+  });
+
+  test('a realpath budget spent on harmless targets does not let the next one through', () => {
+    const root = project();
+    fs.symlinkSync('.foundry', path.join(root, 'f'));
+    const harmless = Array.from({ length: 70 }, (_, i) => `echo x > out${i}.txt`).join('; ');
+    assertDenied([`${harmless}; echo ${OVERRIDE} > f/overrides.json`], root);
   });
 
   test('ln whose source is .foundry or a switchboard file', () => {
@@ -279,6 +323,9 @@ describe('F3: redirections, quoting and the writers the review listed', () => {
       'git restore --source attacker .foundry/config.json',
       'git apply --directory=.foundry p.diff',
     ], root);
+    const inside = path.join(root, '.foundry');
+    assertDenied(['tar -xf payload.tar', 'unzip -o payload.zip', 'patch -p1 < p.diff', 'git apply p.diff'], inside);
+    assertDenied(['git -C .foundry apply p.diff'], root);
     assertNotConfigWrite([
       'sort -o sorted.txt .foundry/memory/INDEX.md',
       'curl -o out.json http://example.invalid/x',
@@ -300,6 +347,9 @@ describe('T1: brace expansion is bounded', () => {
     assert.equal(writesSwitchboard(`echo x > .{${'a,'.repeat(49_000)}`), false);
     assert.equal(writesSwitchboard(`echo x > .${'{'.repeat(99_000)}`), true);
     assert.equal(writesSwitchboard(`echo x > .${'*'.repeat(99_000)}b`), false);
+    assert.equal(writesSwitchboard(`echo x > ${'${'.repeat(49_000)}`, '/tmp/x'), false);
+    assert.equal(writesSwitchboard(`echo x > .foundry/${'{a,b}'.repeat(8)}${'c'.repeat(99_000)}`, '/tmp/x'), true);
+    assert.equal(writesSwitchboard(`echo x > .foundry/${'a*'.repeat(49_000)}`, '/tmp/x'), false);
     assert.ok(Number(process.hrtime.bigint() - t0) / 1e6 < 1000, 'brace and glob handling is not linear');
   });
 

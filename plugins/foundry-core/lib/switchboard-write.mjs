@@ -35,7 +35,8 @@
  * name `.foundry/…`, and git commands that rewrite tracked files wholesale (checkout of a
  * branch, reset, stash).
  * Linear in the command's length; the glob matcher is a DP over the (short) target name, the
- * tracked cwd is capped at MAX_CWD characters and at most MAX_REALPATH targets touch the disk.
+ * tracked cwd is capped at MAX_CWD characters, and at most MAX_REALPATH distinct targets touch the
+ * disk (past that, a target counts as protected).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,6 +64,9 @@ const MAX_CWD = 1024;
 const MAX_REALPATH = 64;
 const MAX_BRACE_GROUPS = 8;
 const MAX_BRACE_EXPANSIONS = 256;
+// Expanding 256 copies of a 99,000-character word is 25 MB of work for nothing: past this, judge
+// the word as a match.
+const MAX_EXPANDED_CHARS = 1_000_000;
 const QUOTED_GT = '￿';
 // Stands for a substitution the parser cannot evaluate; matches any run of characters,
 // a leading dot included.
@@ -180,7 +184,7 @@ function expandBraces(component) {
       changed = true;
       const [open, close] = group;
       for (const alt of s.slice(open + 1, close).split(',')) next.push(`${s.slice(0, open)}${alt}${s.slice(close + 1)}`);
-      if (next.length > MAX_BRACE_EXPANSIONS) return null;
+      if (next.length > MAX_BRACE_EXPANSIONS || next.length * s.length > MAX_EXPANDED_CHARS) return null;
     }
     list = next;
     if (!changed) return list;
@@ -195,22 +199,26 @@ function expandBraces(component) {
  */
 function globCouldBe(pattern, name) {
   const tokens = [];
+  let fixed = 0;
   for (let i = 0; i < pattern.length; i += 1) {
+    // Each token but a star consumes one character of `name`: once there are more, it cannot match.
+    if (fixed > name.length) return false;
     const ch = pattern[i];
     if (ch === '[') {
       const close = pattern.indexOf(']', i + 2);
-      if (close !== -1) { tokens.push({ any: 1 }); i = close; continue; }
+      if (close !== -1) { tokens.push({ any: 1 }); fixed += 1; i = close; continue; }
     }
     if (ch === '*' || ch === SUBST) {
       const t = { star: true, dot: ch === SUBST };
       const last = tokens[tokens.length - 1];
       if (last && last.star) { last.dot = last.dot || t.dot; continue; }
       tokens.push(t);
-    } else if (ch === '?') tokens.push({ any: 1 });
-    else if (ch === '\\' && i + 1 < pattern.length) { tokens.push({ lit: pattern[i + 1].toLowerCase() }); i += 1; }
-    else tokens.push({ lit: ch.toLowerCase() });
+    } else if (ch === '?') { tokens.push({ any: 1 }); fixed += 1; }
+    else if (ch === '\\' && i + 1 < pattern.length) { tokens.push({ lit: pattern[i + 1].toLowerCase() }); fixed += 1; i += 1; }
+    else { tokens.push({ lit: ch.toLowerCase() }); fixed += 1; }
   }
   const n = name.toLowerCase();
+  if (fixed > n.length) return false;
   if (n.startsWith('.') && tokens.length && !tokens[0].lit && !tokens[0].dot) return false;
   let row = new Array(n.length + 1).fill(false);
   row[0] = true;
@@ -249,7 +257,7 @@ function isSwitchboardPath(p) {
 
 /** Substitutions (`$X`, `${X}`, `$(`, backticks) become SUBST, so a path made of them is judged. */
 function withSubst(t) {
-  return t.replace(/\$\{[^}]*\}|\$[A-Za-z_]\w*|\$[0-9@*#?$!-]|\$(?=￾)|`[^`]*`?/g, SUBST);
+  return t.replace(/\$\{[^{}$]*\}?|\$[A-Za-z_]\w*|\$[0-9@*#?$!-]|\$(?=￾)|`[^`]*`?/g, SUBST);
 }
 
 const toPosix = (p) => String(p).replace(/\\/g, '/');
@@ -282,9 +290,19 @@ function danglingTarget(p) {
   } catch { return null; }
 }
 
+/**
+ * The path a write to `abs` really lands on, or null past MAX_REALPATH distinct lookups: an
+ * unresolved target counts as protected rather than letting the 65th one through unread.
+ */
 function realResolve(abs, state) {
-  if (state.realpaths >= MAX_REALPATH) return abs;
-  state.realpaths += 1;
+  if (state.real.has(abs)) return state.real.get(abs);
+  if (state.real.size >= MAX_REALPATH) return null;
+  const out = realLookup(abs);
+  state.real.set(abs, out);
+  return out;
+}
+
+function realLookup(abs) {
   let cur = path.resolve(abs);
   const tail = [];
   let hops = 0;
@@ -305,6 +323,11 @@ function realResolve(abs, state) {
   }
 }
 
+function realIsSwitchboard(abs, state) {
+  const real = realResolve(abs, state);
+  return real === null || isSwitchboardPath(real);
+}
+
 function resolveAgainst(cwd, t) {
   if (isAbsolute(t)) return path.posix.normalize(t);
   return path.posix.normalize(path.posix.join(cwd || '.', t));
@@ -317,7 +340,7 @@ function isProtected(target, state, cwd = state.cwd) {
     // Built only from a substitution (`$OUT`, `$(…)`): nothing to read but the rest of the command.
     if (pureSubst(t.replace(/\/+$/, ''))) return state.mentionsSwitchboard;
     if (t.includes(SUBST) && state.mentionsSwitchboard) return true;
-    if (isAbsolute(t)) return isSwitchboardPath(path.posix.normalize(t)) || isSwitchboardPath(realResolve(t, state));
+    if (isAbsolute(t)) return isSwitchboardPath(path.posix.normalize(t)) || realIsSwitchboard(t, state);
     if (cwd === null) {
       // After a `cd` that cannot be followed ($VAR, -, ~, or a path past MAX_CWD).
       return state.cdMentionedFoundry || isSwitchboardPath(path.posix.normalize(t))
@@ -325,7 +348,7 @@ function isProtected(target, state, cwd = state.cwd) {
     }
     const resolved = resolveAgainst(cwd, t);
     if (isSwitchboardPath(resolved)) return true;
-    return isAbsolute(resolved) && !resolved.includes(SUBST) && isSwitchboardPath(realResolve(resolved, state));
+    return isAbsolute(resolved) && !resolved.includes(SUBST) && realIsSwitchboard(resolved, state);
   });
 }
 
@@ -434,16 +457,19 @@ function writeTargets(seg, state) {
   if (name === 'tar' && extracts) {
     const dirs = optionValues(args, ['-C', '--directory']);
     for (const d of dirs) add(d);
+    if (!dirs.length) add('.'); // extracting inside .foundry/ itself
     for (const t of operands) add(t, dirs.length ? resolveAgainst(state.cwd, toPosix(dirs[dirs.length - 1])) : undefined);
   }
   if (name === 'unzip') {
     const dirs = optionValues(args, ['-d']);
     for (const d of dirs) add(d);
+    if (!dirs.length) add('.');
     for (const t of operands.slice(1)) add(t, dirs.length ? resolveAgainst(state.cwd, toPosix(dirs[0])) : undefined);
   }
   if (name === 'patch') {
     const dirs = optionValues(args, ['-d', '--directory']);
     for (const d of dirs) add(d);
+    if (!dirs.length) add('.');
     if (operands.length) add(operands[0], dirs.length ? resolveAgainst(state.cwd, toPosix(dirs[0])) : undefined);
   }
   if (name === 'git') {
@@ -451,7 +477,12 @@ function writeTargets(seg, state) {
     if (g.sub === 'mv' && g.operands.length) add(g.operands[g.operands.length - 1], g.cwd);
     if (['checkout', 'restore', 'rm', 'reset'].includes(g.sub)) for (const t of g.operands) add(t, g.cwd);
     // git apply writes the paths inside the patch, below --directory when given.
-    if (g.sub === 'apply') for (const d of optionValues(g.rest, ['--directory'])) add(d, g.cwd);
+    if (g.sub === 'apply') {
+      // The patch's paths land below the working directory (or --directory): run inside
+      // `.foundry/` (`git -C .foundry apply`), it can only write there.
+      add('.', g.cwd);
+      for (const d of optionValues(g.rest, ['--directory'])) add(d, g.cwd);
+    }
   }
   return list;
 }
@@ -484,6 +515,24 @@ function opaqueWrite(seg, state) {
   return false;
 }
 
+// `foundry profile` and `foundry uninstall --apply` write the switchboard themselves, and refuse
+// to loosen it when CLAUDECODE says they run inside Claude Code (lib/profile-guard.mjs). Clearing
+// that variable for the call is the way around it.
+const FOUNDRY_CLI = /foundry(?:\.mjs)?["']?\s+(?:profile|uninstall)\b/i;
+const CLEARS_CLAUDECODE = new RegExp([
+  String.raw`\bCLAUDECODE=(?:''|""|(?=[\s;&|)]|$))`, // CLAUDECODE= node …
+  String.raw`\bunset\b[^;&|\n]*\bCLAUDECODE\b`,
+  String.raw`(?:-u\s*|--unset[= ])CLAUDECODE\b`,
+  String.raw`\benv\b[^;&|\n]*\s(?:-i|--ignore-environment|-)(?=\s)`,
+  String.raw`Env:\\?CLAUDECODE\b`,
+  String.raw`\$env:CLAUDECODE\s*=`,
+  String.raw`delete\s+process\.env\.CLAUDECODE|environ\.pop\(\s*['"]CLAUDECODE`,
+].join('|'), 'i');
+
+function clearsClaudeCodeForFoundryCli(text) {
+  return FOUNDRY_CLI.test(text) && CLEARS_CLAUDECODE.test(text);
+}
+
 /**
  * @param {string} cmd   the command as the tool received it
  * @param {string} [cwd] the session's working directory (absolute), so a session that already
@@ -491,12 +540,13 @@ function opaqueWrite(seg, state) {
  */
 export function writesSwitchboard(cmd, cwd = '') {
   const text = String(cmd);
+  if (clearsClaudeCodeForFoundryCli(text)) return true;
   const start = cwd ? toPosix(cwd) : '';
   const { segments, dqSubst } = tokenize(text);
   const state = {
     cwd: start.length > MAX_CWD ? null : start,
     cdMentionedFoundry: false,
-    realpaths: 0,
+    real: new Map(),
     mentionsSwitchboard: namesSwitchboard(text) || segments.some((ws) => ws.some(namesSwitchboard)),
   };
   if (dqSubst && state.mentionsSwitchboard) return true;
