@@ -126,7 +126,7 @@ function assertNotLoosened(root, label) {
 /** The JSON block printed under "set these top-level keys in <file>". */
 function printedEdit(stdout, file) {
   const lines = stdout.replace(/\r/g, '').split('\n');
-  const at = lines.findIndex((l) => l.includes(`set these top-level keys in ${file} yourself`));
+  const at = lines.findIndex((l) => l.replaceAll('\\', '/').includes(`set these top-level keys in ${file} yourself`));
   if (at === -1) return null;
   const body = [];
   for (const l of lines.slice(at + 1)) { if (!l.startsWith('    ')) break; body.push(l.slice(4)); }

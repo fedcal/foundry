@@ -160,7 +160,7 @@ describe('F1: foundry profile cannot loosen an initialised project from inside C
     assert.match(r.stdout, /Not applied/);
     assert.match(r.stdout, /enforcement "gate" kept/);
     // Since F1c (re-review of f674d17) the rest is printed as JSON for the person's editor.
-    assert.match(r.stdout, /set these top-level keys in \.foundry\/config\.json yourself, in your editor/);
+    assert.match(r.stdout, /set these top-level keys in \.foundry[\\/]config\.json yourself, in your editor/);
     assert.equal(decisionOf(bash(['rm', `-${'r'}f`, './build'].join(' '), root)), 'deny');
   });
 
