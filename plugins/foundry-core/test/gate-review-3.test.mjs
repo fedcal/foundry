@@ -206,7 +206,7 @@ describe('F1: foundry profile cannot loosen an initialised project from inside C
     assert.equal(r.status, 1);
     assert.match(r.stderr, /unknown option --force/);
     assert.equal(configOf(root).enforcement, 'gate');
-    assert.equal((settingsOf(root).permissions || {}).defaultMode, undefined);
+    assert.ok(!fs.existsSync(path.join(root, '.claude', 'settings.json')), 'refused before anything is written');
   });
 
   test('foundry-init steps 2 and 6 from inside Claude Code: init, then a profile, both exit 0', () => {
