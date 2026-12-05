@@ -3,7 +3,7 @@ title: foundry-legal
 description: A compliance engine driven by pluggable jurisdiction packs, plus privacy, AI governance, accessibility conformance and licensing analysis.
 sidebar:
   order: 8
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-11-30"
 ---
 
 :::caution[Automated technical assessment. Not legal advice.]
@@ -96,6 +96,13 @@ accessibility guidelines, the Codice dell'Amministrazione Digitale (D.Lgs. 82/20
 contratti pubblici (D.Lgs. 36/2023) and the Italian NIS2 transposition supervised by ACN.
 
 ### Pack format
+
+Packs are read by the kernel loader in `foundry-core` (`foundry packs`), so any enabled plugin can
+ship them. Two formats load side by side (ADR-0003): `pack.v1`, frozen, and `pack.v2`
+(`packs/PACK-FORMAT.v2.md`), which adds `kind` (`jurisdiction`, `tax`, `standard`), a `parent` chain,
+`subdivisions`, editions, normative force (`guidance` never yields `non-compliant`), owners,
+crosswalks with sources, runnable `checks[]`, evidence scope, validator `data`, dated `changes` and a
+`rateTableSource` pointer. No rate value is ever shipped. The five shipped packs are still `pack.v1`.
 
 `packs/PACK-FORMAT.md` is the normative description of `pack.v1`. In summary:
 

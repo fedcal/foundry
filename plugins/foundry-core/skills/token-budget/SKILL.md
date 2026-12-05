@@ -13,6 +13,10 @@ metadata:
 
 Cost control is an engineering problem with measurable levers, not an attitude. Measure first.
 
+## Measured figures first
+
+Run `foundry tokens` and read the `[measured]` block before the `[estimated]` figures; ingest real counts with `foundry usage ingest` (docs: reference/token-accounting). Budgets (`tokenBudgets`) only warn.
+
 ## report
 
 ```bash
@@ -52,6 +56,14 @@ project — use them, they are specific to it.
 Extraction, classification, formatting and lint triage do not need a frontier model. Architecture,
 threat modelling and legal analysis do. Every Foundry agent declares `model:` and `effort:`;
 an agent doing cheap work on an expensive model is a defect worth fixing.
+
+Run `foundry models audit`: it compares each agent's declared model and effort with its work class
+and with `plugins/foundry-core/data/models.json`, and lists pinned ids that are deprecated or retired.
+Effort is a lever independent of the model, but only where the model accepts it: `haiku` is Haiku 5.5
+on the Anthropic API and Haiku 4.5 (no effort) on Bedrock, Google Cloud and Microsoft Foundry.
+`CLAUDE_CODE_SUBAGENT_MODEL` does not override an agent's own `model:`; only the `_FORCE` variant does
+(AUTHORING.md §2). Prices are not in the registry: they live only in `pricing.json`
+(`foundry-economics:ai-spend-report`).
 
 ### 4. Progressive disclosure
 

@@ -1,0 +1,11 @@
+{
+  "algorithm": "sha256",
+  "normalisation": "CRLF to LF before hashing; bytes otherwise exact",
+  "files": {
+    "hooks/guard-claims.mjs": "e6f641d7202da7a33184960d4511dfd6e78f244de546ac92043ce05e916970b4",
+    "hooks/hooks.json": "36f6be50c16d94125442503ce2e29cb5ce85798aa54287ce598ce07307d4b5b7"
+  },
+  "entries": {
+    "PreToolUse#0.0": "4267e09c7588e79f5b8b7629f87130feb0cdde69a36237354b2e05192dd271fe"
+  }
+}

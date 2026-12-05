@@ -1,0 +1,12 @@
+{
+  "_comment": "The M13 pilot set for \"Scan wide, strike narrow\" (ROADMAP.md §4.1). scripts/sync-lateral-card.mjs keeps the Card block current in exactly these agents, and hooks/strike-check.mjs inspects only these. M14 widens the set to every agent; until then an agent outside it carries no block.",
+  "version": 1,
+  "agents": [
+    { "name": "solution-architect", "file": "plugins/foundry-dev/agents/solution-architect.md", "family": "architect" },
+    { "name": "test-strategist", "file": "plugins/foundry-quality/agents/test-strategist.md", "family": "architect" },
+    { "name": "evidence-grader", "file": "plugins/foundry-business/agents/evidence-grader.md", "family": "reviewer" },
+    { "name": "context-broker", "file": "plugins/foundry-core/agents/context-broker.md", "family": "haiku-extractor" },
+    { "name": "appsec-reviewer", "file": "plugins/foundry-dev/agents/appsec-reviewer.md", "family": "reviewer" },
+    { "name": "technical-writer", "file": "plugins/foundry-research/agents/technical-writer.md", "family": "writer" }
+  ]
+}

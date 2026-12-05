@@ -47,6 +47,20 @@
         ]
       },
       {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Foundry: checking PowerShell command safety",
+            "timeout": 15,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
+            ]
+          }
+        ]
+      },
+      {
         "matcher": "Write|Edit|NotebookEdit",
         "hooks": [
           {
@@ -75,6 +89,20 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Foundry: checking skill PowerShell command safety",
+            "timeout": 15,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
+            ]
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -91,6 +119,19 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "Read|Grep|Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/track-read.mjs"
+            ]
+          }
+        ]
       }
     ],
     "SubagentStop": [
@@ -103,6 +144,14 @@
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/subagent-firewall.mjs"
+            ]
+          },
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/strike-check.mjs"
             ]
           }
         ]
@@ -147,6 +196,20 @@
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-end.mjs"
+            ]
+          }
+        ]
+      }
+    ],
+    "PostModelSwitch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/model-switch.mjs"
             ]
           }
         ]

@@ -31,7 +31,8 @@ const CLI = path.join(HERE, '..', 'bin', 'foundry.mjs');
 const FANOUT = path.join(HERE, '..', 'scripts', 'fanout.mjs');
 const INSTALL = path.join(REPO, 'scripts', 'install.mjs');
 const PROFILES_DIR = path.join(REPO, 'profiles');
-const PROFILE_IDS = fs.readdirSync(PROFILES_DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+// scales.json sits beside the context profiles but is the scale axis (M16), not a profile.
+const PROFILE_IDS = fs.readdirSync(PROFILES_DIR).filter((f) => f.endsWith('.json') && f !== 'scales.json').map((f) => f.replace(/\.json$/, ''));
 
 /* ------------------------------------------------------------------ setup */
 
@@ -105,6 +106,15 @@ describe('foundry init', () => {
     assert.deepEqual(overrides.overrides, []);
 
     assert.ok(fs.existsSync(path.join(base, 'memory', 'INDEX.md')), 'init must build the memory index');
+  });
+
+  test('writes the library default protectedPaths, not a shorter private copy', async () => {
+    const { DEFAULT_PROTECTED_PATHS } = await import('../lib/foundry.mjs');
+    const dir = makeProject();
+    assert.equal(runCli(dir, ['init']).status, 0);
+    const config = readJson(path.join(dir, '.foundry', 'config.json'));
+    assert.deepEqual(config.protectedPaths, [...DEFAULT_PROTECTED_PATHS]);
+    assert.ok(config.protectedPaths.includes('**/eslint.config.*'), 'lint config must be protected by default');
   });
 
   test('adds .foundry/scratch/ and .foundry/metrics/ to .gitignore', () => {
@@ -594,12 +604,12 @@ describe('foundry help', () => {
 });
 
 describe('foundry memory argument handling', () => {
-  test('an unrecognised subcommand exits 1 and lists the three that exist', () => {
+  test('an unrecognised subcommand exits 1 and lists the four that exist', () => {
     const dir = makeProject();
     runCli(dir, ['init']);
     const r = runCli(dir, ['memory', 'forget']);
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /Usage: foundry memory \[index\|search <query>\|prune\]/);
+    assert.match(r.stderr, /Usage: foundry memory \[index\|search <query>\|prune\|candidates\]/);
   });
 
   test('`memory search` with no query is rejected as an unknown subcommand rather than matching everything', () => {
@@ -1120,9 +1130,20 @@ describe('foundry runbooks listing', () => {
  * module load rather than in a before() hook so that every fan-out describe below shares one
  * set of fixtures with no hook-ordering coupling between suites.
  */
-function makeFakeCli(name, body) {
+function makeFakeCli(name, body, winBody) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `foundry-fake-${name}-`));
   tempDirs.push(dir);
+  if (process.platform === 'win32') {
+    // No shebangs on Windows: an extensionless script cannot be executed at all. An npm-style
+    // claude.cmd shim is what fanout.mjs has to cope with there, so that is what is faked.
+    fs.writeFileSync(path.join(dir, 'claude.cmd'), winBody.replaceAll('\n', '\r\n'));
+    if (winBody.includes('argv.js')) {
+      fs.writeFileSync(path.join(dir, 'argv.js'),
+        "let input = ''; try { input = require('node:fs').readFileSync(0, 'utf8'); } catch {}\n"
+        + "console.log(JSON.stringify({ result: process.argv.slice(2).join(' ') + ' ' + input }));\n");
+    }
+    return dir;
+  }
   const script = path.join(dir, 'claude');
   fs.writeFileSync(script, body);
   fs.chmodSync(script, 0o755);
@@ -1130,15 +1151,16 @@ function makeFakeCli(name, body) {
 }
 
 /** Ignores its arguments and prints the minimal JSON shape fanout.mjs expects. */
-const fakeClaudeDir = makeFakeCli('claude', '#!/usr/bin/env bash\necho \'{"result":"ok"}\'\n');
+const fakeClaudeDir = makeFakeCli('claude', '#!/usr/bin/env bash\necho \'{"result":"ok"}\'\n', '@echo {"result":"ok"}\n');
 /** Writes a diagnostic to stderr and exits non-zero, like an overloaded or unauthenticated CLI. */
-const failingClaudeDir = makeFakeCli('failing', '#!/usr/bin/env bash\necho "claude: model overloaded" >&2\nexit 3\n');
+const failingClaudeDir = makeFakeCli('failing', '#!/usr/bin/env bash\necho "claude: model overloaded" >&2\nexit 3\n', '@echo claude: model overloaded 1>&2\n@exit /b 3\n');
 /** Exits non-zero saying nothing at all — the case where only the exit code is left to report. */
-const silentFailingClaudeDir = makeFakeCli('silent', '#!/usr/bin/env bash\nexit 7\n');
+const silentFailingClaudeDir = makeFakeCli('silent', '#!/usr/bin/env bash\nexit 7\n', '@exit /b 7\n');
 /** Succeeds but prints prose rather than JSON, as the real CLI does on some error surfaces. */
-const proseClaudeDir = makeFakeCli('prose', '#!/usr/bin/env bash\necho "not json at all"\n');
+const proseClaudeDir = makeFakeCli('prose', '#!/usr/bin/env bash\necho "not json at all"\n', '@echo not json at all\n');
 /** Echoes its own argv back as the result, so a test can see exactly what was forwarded to it. */
-const argvClaudeDir = makeFakeCli('argv', '#!/usr/bin/env node\nconsole.log(JSON.stringify({ result: process.argv.slice(2).join(" ") }));\n');
+const argvClaudeDir = makeFakeCli('argv', '#!/usr/bin/env node\nconsole.log(JSON.stringify({ result: process.argv.slice(2).join(" ") }));\n',
+  '@node "%~dp0argv.js" %*\n');
 
 /** An empty directory holding no `claude` at all — a PATH on which the CLI cannot be found. */
 const noClaudeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-no-claude-'));
@@ -1157,7 +1179,10 @@ const PATH_WITH_FAKE_CLAUDE = `${fakeClaudeDir}${path.delimiter}${process.env.PA
  * would be invisible to the assertions.
  */
 function runFanout(dir, args, pathValue = PATH_WITH_FAKE_CLAUDE, input) {
-  const env = { ...process.env, PATH: pathValue };
+  // Windows spells the variable `Path`; a spread copy of process.env keeps that spelling, so
+  // adding a second `PATH` would leave two entries and an unspecified winner.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'path'));
+  env.PATH = pathValue;
   const opts = { cwd: dir, encoding: 'utf8', env };
   if (input === undefined) opts.stdio = ['ignore', 'pipe', 'pipe'];
   else opts.input = input;
@@ -1786,5 +1811,216 @@ describe('scripts/install.mjs permission merging', () => {
 
     const settings = readJson(path.join(dir, '.claude', 'settings.json'));
     assert.equal(settings.permissions.defaultMode, 'default');
+  });
+});
+
+/* ----------------------------------------------- install record (M06) */
+
+/** Install foundry-core in local mode into a fresh project and return it with its record. */
+function localInstall(extraArgs = []) {
+  const dir = makeProject();
+  const r = runInstall(['--target', dir, '--mode', 'local', '--plugins', 'foundry-core', ...extraArgs]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const state = readJson(path.join(dir, '.foundry', 'install-state.json'));
+  return { dir, state };
+}
+const recordedFull = (dir, state) => state.files.map((f) => path.join(dir, ...f.path.split('/')));
+/** Lines of the form `<verb> <path>` in a command's output. */
+const linesFor = (out, verb) => out.split('\n').filter((l) => l.startsWith(`  ${verb} `)).map((l) => l.slice(verb.length + 3).trim());
+
+describe('install record: .foundry/install-state.json', () => {
+  test('local install records every copied file with its sha256, as a relative POSIX path', () => {
+    const { dir, state } = localInstall();
+    assert.equal(state.version, 1);
+    assert.equal(state.mode, 'local');
+    assert.deepEqual(state.plugins, ['foundry-core']);
+    assert.ok(state.files.length > 10, 'foundry-core ships agents and skills');
+    for (const f of state.files) {
+      assert.match(f.path, /^\.claude\/(agents|skills)\//, f.path);
+      assert.doesNotMatch(f.path, /\\|^\//);
+      assert.match(f.sha256, /^[0-9a-f]{64}$/);
+      assert.ok(fs.existsSync(path.join(dir, ...f.path.split('/'))), `${f.path} must exist`);
+    }
+  });
+
+  test('marketplace install records no files but still writes the record', () => {
+    const dir = makeProject();
+    assert.equal(runInstall(['--target', dir]).status, 0);
+    const state = readJson(path.join(dir, '.foundry', 'install-state.json'));
+    assert.equal(state.mode, 'marketplace');
+    assert.deepEqual(state.files, []);
+  });
+
+  test('--dry-run install writes no record', () => {
+    const dir = makeProject();
+    assert.equal(runInstall(['--target', dir, '--mode', 'local', '--dry-run']).status, 0);
+    assert.equal(fs.existsSync(path.join(dir, '.foundry')), false);
+  });
+});
+
+describe('foundry uninstall', () => {
+  test('dry-run (the default) lists exactly the recorded files and removes nothing', () => {
+    const { dir, state } = localInstall();
+    const r = runCli(dir, ['uninstall']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /dry run/i);
+    assert.deepEqual(linesFor(r.stdout, 'remove').sort(), state.files.map((f) => f.path).sort());
+    for (const f of recordedFull(dir, state)) assert.ok(fs.existsSync(f), `${f} must survive a dry run`);
+  });
+
+  test('--apply removes every recorded file and leaves an unrelated file alone', () => {
+    const { dir, state } = localInstall();
+    const mine = path.join(dir, '.claude', 'agents', 'my-own-agent.md');
+    const notes = path.join(dir, 'notes.txt');
+    fs.writeFileSync(mine, 'mine\n');
+    fs.writeFileSync(notes, 'notes\n');
+    const memory = path.join(dir, '.foundry', 'memory');
+    assert.ok(fs.existsSync(memory));
+
+    const r = runCli(dir, ['uninstall', '--apply']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    for (const f of recordedFull(dir, state)) assert.equal(fs.existsSync(f), false, `${f} must be gone`);
+    assert.equal(fs.readFileSync(mine, 'utf8'), 'mine\n', 'an unrecorded file in a Foundry directory survives');
+    assert.equal(fs.readFileSync(notes, 'utf8'), 'notes\n');
+    assert.ok(fs.existsSync(memory), 'project memory is never removed');
+    assert.equal(fs.existsSync(path.join(dir, '.foundry', 'install-state.json')), false, 'the record goes with the install');
+    // Skill directories emptied by the removal are pruned; the one holding the user's file is not.
+    assert.ok(fs.existsSync(path.dirname(mine)));
+  });
+
+  test('removes only what the installer added to settings.json and .mcp.json', () => {
+    const dir = makeProject();
+    fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
+    const userHook = { matcher: 'Bash', hooks: [{ type: 'command', command: 'my-audit' }] };
+    fs.writeFileSync(path.join(dir, '.claude', 'settings.json'), JSON.stringify({
+      enabledPlugins: { 'theirs@elsewhere': true },
+      hooks: { PreToolUse: [userHook] },
+    }));
+    fs.writeFileSync(path.join(dir, '.mcp.json'), JSON.stringify({ mcpServers: { theirs: { command: 'x' } } }));
+    const r = runInstall(['--target', dir, '--mode', 'local', '--plugins', 'foundry-core']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const installed = readJson(path.join(dir, '.claude', 'settings.json'));
+    assert.ok(installed.enabledPlugins === undefined || installed.enabledPlugins['theirs@elsewhere']);
+    assert.ok(installed.hooks.PreToolUse.length > 1, 'foundry hooks joined the user\'s');
+
+    const u = runCli(dir, ['uninstall', '--apply']);
+    assert.equal(u.status, 0, u.stdout + u.stderr);
+    const settings = readJson(path.join(dir, '.claude', 'settings.json'));
+    assert.deepEqual(settings.hooks, { PreToolUse: [userHook] });
+    assert.deepEqual(settings.enabledPlugins, { 'theirs@elsewhere': true });
+    assert.deepEqual(readJson(path.join(dir, '.mcp.json')), { mcpServers: { theirs: { command: 'x' } } });
+  });
+
+  test('a modified recorded file is reported as drift and kept; exit 1', () => {
+    const { dir, state } = localInstall();
+    const [victim] = recordedFull(dir, state);
+    fs.appendFileSync(victim, '\nlocal edit\n');
+    const r = runCli(dir, ['uninstall', '--apply']);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.deepEqual(linesFor(r.stdout, 'drift'), [state.files[0].path]);
+    assert.match(fs.readFileSync(victim, 'utf8'), /local edit/);
+    assert.ok(fs.existsSync(path.join(dir, '.foundry', 'install-state.json')), 'the record stays while a file remains');
+  });
+
+  test('a file that existed before the install is never removed', () => {
+    const dir = makeProject();
+    const agents = path.join(dir, '.claude', 'agents');
+    fs.mkdirSync(agents, { recursive: true });
+    fs.writeFileSync(path.join(agents, 'context-broker.md'), 'my own agent with a colliding name\n');
+    assert.equal(runInstall(['--target', dir, '--mode', 'local', '--plugins', 'foundry-core']).status, 0);
+    const state = readJson(path.join(dir, '.foundry', 'install-state.json'));
+    assert.equal(state.files.find((f) => f.path === '.claude/agents/context-broker.md').preexisting, true);
+    const r = runCli(dir, ['uninstall', '--apply']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(fs.existsSync(path.join(agents, 'context-broker.md')));
+  });
+
+  test('exits 2 when there is no record: could not measure, not clean', () => {
+    const dir = makeProject();
+    assert.equal(runCli(dir, ['init']).status, 0);
+    const r = runCli(dir, ['uninstall']);
+    assert.equal(r.status, 2);
+    assert.match(r.stdout + r.stderr, /no install record/i);
+  });
+
+  test('refuses a recorded path that escapes the project', () => {
+    const { dir, state } = localInstall();
+    const outside = path.join(path.dirname(dir), `outside-${path.basename(dir)}.txt`);
+    fs.writeFileSync(outside, 'x');
+    tempDirs.push(outside);
+    const evil = [
+      { path: `../${path.basename(outside)}`, sha256: '0'.repeat(64) },
+      { path: outside, sha256: '0'.repeat(64) },
+    ];
+    fs.writeFileSync(path.join(dir, '.foundry', 'install-state.json'), JSON.stringify({ ...state, files: evil }));
+    const r = runCli(dir, ['uninstall', '--apply']);
+    assert.notEqual(r.status, 0);
+    assert.ok(fs.existsSync(outside), 'a path outside the project is never touched');
+    assert.match(r.stdout, /unsafe/);
+  });
+});
+
+describe('foundry repair', () => {
+  test('restores a deleted recorded file and reports a modified one as drift without overwriting it', () => {
+    const { dir, state } = localInstall();
+    const [deleted, modified] = recordedFull(dir, state);
+    const original = fs.readFileSync(deleted);
+    fs.rmSync(deleted);
+    fs.appendFileSync(modified, '\nmy tweak\n');
+    const tweaked = fs.readFileSync(modified);
+
+    const dry = runCli(dir, ['repair']);
+    assert.equal(dry.status, 1, 'a damaged install is a finding, even in a dry run');
+    assert.deepEqual(linesFor(dry.stdout, 'restore'), [state.files[0].path]);
+    assert.equal(fs.existsSync(deleted), false, 'dry run restores nothing');
+
+    const r = runCli(dir, ['repair', '--apply']);
+    assert.deepEqual(linesFor(r.stdout, 'drift'), [state.files[1].path]);
+    assert.equal(r.status, 1, 'drift remains, so the exit is 1');
+    assert.deepEqual(fs.readFileSync(deleted), original, 'the deleted file is restored byte for byte');
+    assert.deepEqual(fs.readFileSync(modified), tweaked, 'a modified file is never overwritten');
+  });
+
+  test('exits 0 on an intact install, and 2 without a record', () => {
+    const { dir } = localInstall();
+    const ok = runCli(dir, ['repair']);
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    const bare = makeProject();
+    assert.equal(runCli(bare, ['repair']).status, 2);
+  });
+});
+
+describe('install record: edge cases', () => {
+  test('an unreadable record exits 2 and touches nothing', () => {
+    const { dir, state } = localInstall();
+    fs.writeFileSync(path.join(dir, '.foundry', 'install-state.json'), '{ not json');
+    const r = runCli(dir, ['uninstall', '--apply']);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /unreadable/);
+    for (const f of recordedFull(dir, state)) assert.ok(fs.existsSync(f));
+  });
+
+  test('installing twice then uninstalling leaves no Foundry hook behind', () => {
+    const { dir } = localInstall();
+    assert.equal(runInstall(['--target', dir, '--mode', 'local', '--plugins', 'foundry-core']).status, 0);
+    assert.equal(runCli(dir, ['uninstall', '--apply']).status, 0);
+    const file = path.join(dir, '.claude', 'settings.json');
+    assert.equal(fs.existsSync(file), false, 'a settings.json the installer created, and now emptied, is removed');
+    assert.equal(fs.existsSync(path.join(dir, '.mcp.json')), false, 'a .mcp.json the installer created is removed');
+  });
+
+  test('repair reports a deleted file whose source changed as unrestorable', () => {
+    const { dir, state } = localInstall();
+    const bad = { ...state.files[0], sha256: '0'.repeat(64) };
+    fs.writeFileSync(path.join(dir, '.foundry', 'install-state.json'), JSON.stringify({ ...state, files: [bad] }));
+    fs.rmSync(path.join(dir, ...bad.path.split('/')));
+    const r = runCli(dir, ['repair', '--apply']);
+    assert.equal(r.status, 1);
+    assert.deepEqual(linesFor(r.stdout, 'unrestorable'), [bad.path]);
+  });
+
+  test('--apply and --dry-run together are rejected', () => {
+    const { dir } = localInstall();
+    assert.equal(runCli(dir, ['uninstall', '--apply', '--dry-run']).status, 1);
   });
 });

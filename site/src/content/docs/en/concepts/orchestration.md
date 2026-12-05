@@ -103,8 +103,11 @@ a third level almost always means the decomposition above it was wrong.
 
 These tools are **always withheld** from subagents at any depth:
 
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `ScheduleWakeup`,
-`TaskOutput`, `Workflow`.
+`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `propose_skills`,
+`ScheduleWakeup`, `WaitForMcpServers`, `Workflow`.
+
+`TaskOutput` was removed from Claude Code altogether (2.1.332); a background task's output file is
+read with `Read`.
 
 Two consequences that shape every design here. A subagent cannot ask the user anything, so a
 question must travel back up as an open question in its handoff and be asked by the main

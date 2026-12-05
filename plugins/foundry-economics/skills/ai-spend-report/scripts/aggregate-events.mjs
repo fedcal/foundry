@@ -58,6 +58,8 @@ const acc = {
   contractValid: 0,
   contractViolations: 0,
   worktrees: 0,
+  usageEvents: [],
+  usage: {},           // model -> measured counts from `usage` events
 };
 
 for (const line of readLines(eventsFile)) {
@@ -111,12 +113,24 @@ for (const line of readLines(eventsFile)) {
     case 'contract_violation':
       acc.contractViolations += 1;
       break;
+    case 'usage': {
+      // Measured counts (M69). An otel-sourced session is not also counted from its transcript.
+      acc.usageEvents.push(e);
+      break;
+    }
     case 'worktree_created':
       acc.worktrees += 1;
       break;
     default:
       break;
   }
+}
+
+const otelSessions = new Set(acc.usageEvents.filter((e) => e.source === 'otel').map((e) => e.session));
+for (const e of acc.usageEvents) {
+  if (e.source === 'transcript' && otelSessions.has(e.session)) continue;
+  const r = (acc.usage[e.model || '(unknown model)'] ||= { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 });
+  for (const k of ['input', 'output', 'cacheRead', 'cacheCreation']) r[k] += Number(e[k]) || 0;
 }
 
 /* -------------------------------------------------------------- derive */
@@ -173,6 +187,22 @@ if (pricing.ok && args.model) {
   pricing.warnings.push('No pricing file found; monetary output suppressed.');
 }
 
+/** Usage x pricing.json per model. A price that is absent, zero or unreadable gives null: rendered <<UNPRICED>>, never 0. */
+const usageCost = Object.entries(acc.usage).map(([model, t]) => {
+  const p = pricing.ok ? pricing.data.models?.[model] : null;
+  const price = (per) => (p && Number(per) > 0 ? Number(per) : null);
+  const parts = [['input', 'inputPerMTok'], ['output', 'outputPerMTok'], ['cacheCreation', 'cacheWritePerMTok'], ['cacheRead', 'cacheReadPerMTok']]
+    .map(([k, pk]) => (t[k] > 0 ? (price(p?.[pk]) === null ? null : (t[k] * price(p[pk])) / 1e6) : 0));
+  const cost = parts.some((x) => x === null) ? null : round(parts.reduce((a, b) => a + b, 0), 4);
+  const all = t.input + t.cacheRead + t.cacheCreation;
+  return { model, ...t, cacheReadRatio: all ? round(t.cacheRead / all, 3) : null, basis: 'measured', cost, currency: cost === null ? null : pricing.data.currency || null };
+});
+const staleDays = pricing.ok && pricing.data.asOf && !Number.isNaN(Date.parse(pricing.data.asOf))
+  ? Math.floor((Date.now() - Date.parse(pricing.data.asOf)) / 864e5) : null;
+if (staleDays !== null && staleDays > 90) {
+  pricing.warnings.push(`Prices are STALE: asOf ${pricing.data.asOf} is ${staleDays} days old (limit 90). Re-read the provider page before relying on any cost.`);
+}
+
 const report = {
   generatedFrom: eventsFile,
   window: {
@@ -183,6 +213,7 @@ const report = {
   parsing: { linesRead: acc.linesRead, linesInWindow: acc.linesInWindow, linesMalformed: acc.linesMalformed },
   eventCounts: acc.byKind,
   agents,
+  usage: usageCost,
   blackboardBytes: acc.blackboardBytes,
   memory: {
     searches: acc.memorySearches,
@@ -300,6 +331,17 @@ function renderMarkdown(r) {
       L.push(`| ${a.agent} | ${a.runs} | ${a.runsWithTokenCount} | ${a.totalTokens} | ${a.p50Tokens ?? '—'} | ${a.p80Tokens ?? '—'} | ${a.maxTokens ?? '—'} |`);
     }
     L.push('', 'Use the **p80** when setting a token budget for an agent, not the mean.', '');
+  }
+
+  L.push('## Measured usage and cost (basis: measured)', '');
+  if (!r.usage.length) {
+    L.push('No `usage` events. Ingest them with `foundry usage ingest <file>`; every figure elsewhere is an estimate.', '');
+  } else {
+    L.push('| model | input | output | cache-read | cache-write | cache-read ratio | cost |', '|---|---|---|---|---|---|---|');
+    for (const u of r.usage) {
+      L.push(`| ${u.model} | ${u.input} | ${u.output} | ${u.cacheRead} | ${u.cacheCreation} | ${u.cacheReadRatio ?? 'could-not-measure'} | ${u.cost === null ? '<<UNPRICED>>' : `${u.cost} ${u.currency || ''}`.trim()} |`);
+    }
+    L.push('');
   }
 
   L.push('## Waste signals', '');

@@ -3,7 +3,7 @@ title: foundry-core
 description: Il kernel — memoria governata, contratti di I/O, hook di guardia, il server MCP di Foundry e la CLI foundry.
 sidebar:
   order: 1
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 `foundry-core` è l'unico plugin obbligatorio. Ogni altro plugin Foundry dichiara
@@ -11,7 +11,7 @@ last_reviewed: "2026-11-29"
 essa.
 
 Non contiene competenza di dominio. Contiene il meccanismo su cui le verticali si appoggiano: i
-livelli di memoria, i dodici schemi JSON che gli agenti si passano, gli hook che bloccano le
+livelli di memoria, i quindici schemi JSON che gli agenti si passano, gli hook che bloccano le
 affermazioni non verificate e i ritorni sovradimensionati dei subagent, il server MCP che rende
 economico il recupero della memoria, e la riga di comando `foundry`.
 
@@ -74,16 +74,16 @@ deliberato e non installando `full`.
 
 ### Contratti
 
-Dodici file JSON Schema 2020-12 in `plugins/foundry-core/schemas/`: `fact.v1`, `finding.v1`,
+Quattordici file JSON Schema 2020-12 in `plugins/foundry-core/schemas/`: `fact.v1`, `finding.v1`,
 `adr.v1`, `plan.v1`, `requirement.v1`, `risk.v1`, `estimate.v1`, `compliance-check.v1`,
-`review.v1`, `handoff.v1`, `handoff.v2`, `tracker-item.v1`. L'elenco completo dei campi è in
+`review.v1`, `handoff.v1`, `handoff.v2`, `tracker-item.v1`, `check-result.v1`, `pack.v2`, `strike.v1`. L'elenco completo dei campi è in
 [Contratti](/foundry/it/reference/contracts/).
 
 ### Hook
 
-Nove script di hook collegati tramite `hooks/hooks.json` su otto eventi: `SessionStart`, `UserPromptSubmit`,
+Dodici script di hook collegati tramite `hooks/hooks.json` su nove eventi: `SessionStart`, `UserPromptSubmit`,
 `PreToolUse` (Bash e Write/Edit/NotebookEdit), `PostToolUse`, `SubagentStop`, `Stop`,
-`PreCompact` e `SessionEnd`. Vedi [Hook](/foundry/it/reference/hooks/).
+`PreCompact`, `SessionEnd` e `PostModelSwitch`. Vedi [Hook](/foundry/it/reference/hooks/).
 
 ### Server MCP
 

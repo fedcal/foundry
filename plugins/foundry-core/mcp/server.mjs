@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readEvents, summarizeUsage } from '../lib/usage.mjs';
 import {
   projectRoot, paths, ensureDirs, config,
   searchFacts, writeFact, buildIndex, activeFacts,
@@ -96,7 +97,7 @@ const TOOLS = [
   {
     name: 'contract_validate',
     description:
-      'Validate a JSON artifact against a Foundry contract schema (finding.v1, adr.v1, plan.v1, requirement.v1, risk.v1, estimate.v1, compliance-check.v1, review.v1, handoff.v2 (supersedes handoff.v1, which stays valid), handoff.v1, fact.v1, tracker-item.v1). Returns the list of violations. To dry-run the artifact you are about to hand to blackboard_write, pass `agent` as well: the envelope fields blackboard_write injects for you (`schema`, `producedBy`) are then injected here too, so the dry run and the real write agree.',
+      'Validate a JSON artifact against a Foundry contract schema (finding.v1, adr.v1, plan.v1, requirement.v1, risk.v1, estimate.v1, compliance-check.v1, review.v1, handoff.v2 (supersedes handoff.v1, which stays valid), handoff.v1, fact.v1, tracker-item.v1, check-result.v1, pack.v2, strike.v1). Returns the list of violations. To dry-run the artifact you are about to hand to blackboard_write, pass `agent` as well: the envelope fields blackboard_write injects for you (`schema`, `producedBy`) are then injected here too, so the dry run and the real write agree.',
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',
@@ -320,12 +321,14 @@ const handlers = {
       [
         '# Foundry token report',
         '',
-        `- Memory index: ~${estimateTokens(idx)} tokens of a ${cfg.indexTokenBudget} budget (always in context)`,
-        `- Facts stored: ${facts.length}, ~${factBytes} tokens total (retrieved on demand only)`,
-        `- Blackboard artifacts: ~${bbBytes} tokens (never enter context wholesale)`,
+        `- Memory index: ~${estimateTokens(idx)} tokens of a ${cfg.indexTokenBudget} budget (always in context) "basis": "estimated"`,
+        `- Facts stored: ${facts.length}, ~${factBytes} tokens total (retrieved on demand only) "basis": "estimated"`,
+        `- Blackboard artifacts: ~${bbBytes} tokens (never enter context wholesale) "basis": "estimated"`,
         `- Recorded events: ${Object.entries(events).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'}`,
         '',
-        `Loading all memory eagerly would cost ~${factBytes + bbBytes} tokens per session; the index-first path costs ~${estimateTokens(idx)}.`,
+        `Loading all memory eagerly would cost ~${factBytes + bbBytes} tokens per session; the index-first path costs ~${estimateTokens(idx)}. "basis": "estimated"`,
+        '',
+        ...measuredLines(),
       ].join('\n'),
     );
   },
@@ -484,6 +487,13 @@ function dirTokens(dir) {
   }
   return total;
 }
+function measuredLines() {
+  const s = summarizeUsage(readEvents(ROOT));
+  if (!s.events) return ['Measured usage: none recorded, so every figure above is estimated. See `foundry usage ingest`.'];
+  const t = s.total;
+  return [`Measured usage: input ${t.input}, output ${t.output}, cache-read ${t.cacheRead}, cache-write ${t.cacheCreation}, cache-read ratio ${t.cacheReadRatio} "basis": "measured"`];
+}
+
 function countEvents() {
   const file = path.join(P.metrics, 'events.jsonl');
   if (!fs.existsSync(file)) return {};

@@ -251,7 +251,20 @@ apply once `fedcal/foundry` exists. Use this section for every release after `v0
    X.Y.Z"), which 0.2.2 missed. From M02 on, `validate-assets` fails on a stale version figure, so
    run it after the bump rather than trusting the grep alone.
 5. Hook-event and asset counts: they must match `node scripts/validate-assets.mjs`.
-6. Commit as `chore(release): prepare X.Y.Z`.
+6. Hook integrity (M07). Review every change to hook code since the last tag, then regenerate the
+   manifests and confirm the check is clean:
+
+   ```bash
+   git diff "v<previous>"..HEAD -- 'plugins/*/hooks/' plugins/foundry-core/lib/
+   node scripts/hook-integrity.mjs --write
+   node scripts/hook-integrity.mjs            # expect: ok ... match for every plugin with hooks
+   ```
+
+   `validate-assets` fails on a stale `hooks/integrity.json`, naming the file. Regenerating is a
+   statement that the hook code was read: never run `--write` only to turn the validator green.
+   Merging two milestone branches that both touched hook code or `lib/foundry.mjs` leaves the
+   manifest stale; regenerate after the merge, not on either branch.
+7. Commit as `chore(release): prepare X.Y.Z`.
 
 ### Steps
 
@@ -345,3 +358,6 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
   style) because main re-dated the released section, so keep the branch's `[Unreleased]` body and
   take main's heading line; build the release branch in a separate `git worktree` so the main
   checkout stays on `main` for the fast-forward. Install check (step 9) still not done by hand.
+- 2026-11-30 - M07: lockstep step 6 regenerates `hooks/integrity.json` with
+  `node scripts/hook-integrity.mjs --write` after reviewing the hook diff; `validate-assets` now
+  fails on a stale manifest. Not yet executed in a release, so `lastVerified` is unchanged.

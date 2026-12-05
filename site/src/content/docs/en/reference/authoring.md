@@ -3,7 +3,7 @@ title: Authoring assets
 description: A readable walkthrough of the rules every Foundry agent, skill, hook and workflow must satisfy — CI enforces them.
 sidebar:
   order: 5
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 :::note[The normative source is the file, not this page]
@@ -59,8 +59,11 @@ Subagents nest up to three levels below the main conversation and communicate wi
 At the depth limit the `Agent` tool is withheld. These tools are **always** withheld from
 subagents, so never write an agent that depends on them:
 
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `ScheduleWakeup`,
-`TaskOutput`, `Workflow`.
+`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `propose_skills`,
+`ScheduleWakeup`, `WaitForMcpServers`, `Workflow`.
+
+`TaskOutput` was removed from Claude Code altogether (2.1.332); a background task's output file is
+read with `Read`.
 
 Cap the depth explicitly with `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`.
 
@@ -215,8 +218,12 @@ Output contract on stdout:
 } }
 ```
 
-Budgets that matter: `SessionEnd` hooks share **1.5 s** across all plugins; `UserPromptSubmit` has
-a 30 s timeout and every prompt pays it. Exit 0 with no stdout means *no opinion*.
+Budgets that matter: `SessionEnd` hooks share **1.5 s** across all plugins, and a plugin's own
+`timeout` does not raise it (traced in the 2.1.332 binary; the hooks reference says a per-hook
+timeout raises it to 60 s, which holds only for settings-file hooks); `UserPromptSubmit` has a 30 s
+timeout and every prompt pays it. On `PostToolUse`, `decision: "block"` tells the model why a result
+is unacceptable but cannot undo the call, which has already run. Foundry ships only `command` hooks
+and does not set `onFailure`. Exit 0 with no stdout means *no opinion*.
 
 ## Workflows
 

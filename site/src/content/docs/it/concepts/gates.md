@@ -26,7 +26,7 @@ perché `PreToolUse` non vede mai un comando che una skill inietta mentre viene 
 | `git-clean-force` | `git clean` con `-d`, `-f` o `-x` | Cancella file non tracciati e ignorati, inclusi i `.env`. Elencali prima con `git clean -n` |
 | `db-drop` | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE TABLE`, senza distinzione di maiuscole | Modifica distruttiva dello schema. Passala per una migrazione rivista |
 | `chmod-777` | `chmod 777` | Permessi scrivibili da chiunque. Concedi il modo più stretto che funziona |
-| `curl-pipe-shell` | `curl` o `wget` in pipe verso `sh`, `bash` o `sudo sh` | Esegue codice remoto non rivisto. Scarica, leggi, poi esegui |
+| `curl-pipe-shell` | `curl` o `wget` in pipe verso `sh`, `bash` o `sudo sh` | Esegue codice che nessuno ha letto: un download inviato in pipe a una shell o a un interprete, oppure (PowerShell) un comando codificato che non si può decodificare. Scarica o decodifica, leggi, poi esegui |
 | `history-rewrite` | `git filter-branch`, `git filter-repo`, `bfg` | Riscrive l'intera storia del repository. Prima coordinati con ogni collaboratore |
 
 Il messaggio di blocco nomina la regola, dà il motivo e stampa il JSON esatto da aggiungere a

@@ -3,7 +3,7 @@ title: Scrivere asset
 description: Una lettura discorsiva delle regole che ogni agente, skill, hook e workflow di Foundry deve rispettare — la CI le fa rispettare.
 sidebar:
   order: 5
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 :::note[La fonte normativa è il file, non questa pagina]
@@ -60,8 +60,11 @@ I subagent si annidano fino a tre livelli sotto la conversazione principale e co
 `SendMessage`. Al limite di profondità lo strumento `Agent` viene rimosso. Questi strumenti sono
 **sempre** negati ai subagent, quindi non scrivere mai un agente che dipenda da essi:
 
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `ScheduleWakeup`,
-`TaskOutput`, `Workflow`.
+`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `propose_skills`,
+`ScheduleWakeup`, `WaitForMcpServers`, `Workflow`.
+
+`TaskOutput` è stato rimosso del tutto da Claude Code (2.1.332); il file di output di un task in
+background si legge con `Read`.
 
 Limita esplicitamente la profondità con `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`.
 
@@ -217,8 +220,13 @@ Contratto di output su stdout:
 } }
 ```
 
-Budget che contano: gli hook `SessionEnd` condividono **1,5 s** fra tutti i plugin;
-`UserPromptSubmit` ha un timeout di 30 s e ogni prompt lo paga. Uscire con 0 senza stdout significa
+Budget che contano: gli hook `SessionEnd` condividono **1,5 s** fra tutti i plugin, e il `timeout`
+dichiarato da un plugin non lo alza (tracciato nel binario della 2.1.332; il riferimento degli hook
+dice che un timeout per hook lo porta fino a 60 s, il che vale solo per gli hook dei file di
+impostazioni); `UserPromptSubmit` ha un timeout di 30 s e ogni prompt lo paga. Su `PostToolUse`,
+`decision: "block"` spiega al modello perché un risultato è inaccettabile ma non può annullare la
+chiamata, che è già stata eseguita. Foundry distribuisce solo hook `command` e non imposta
+`onFailure`. Uscire con 0 senza stdout significa
 *nessuna opinione*.
 
 ## Workflow

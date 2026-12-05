@@ -184,6 +184,12 @@ function buildCases(root) {
       eventName: 'SubagentStop',
       input: { agent_type: 'tech-scout', last_assistant_message: 'x'.repeat(5000) },
     },
+    {
+      file: 'strike-check.mjs',
+      label: 'sends back a pilot agent with no STRIKE line under lateralStrike block',
+      eventName: 'SubagentStop',
+      input: { agent_type: 'foundry-dev:solution-architect', last_assistant_message: 'Here is the ADR.' },
+    },
   ];
 }
 
@@ -228,6 +234,13 @@ describe('protocol conformance for every decision-emitting hook', () => {
   test('subagent-firewall.mjs — rejects an oversized handoff (SubagentStop/block)', () => {
     const c = cases().find((x) => x.label === 'rejects a handoff that blows the token budget');
     assertProtocolConformance(c.eventName, runHook(c.file, c.input, root));
+  });
+
+  test('strike-check.mjs — sends back a pilot agent with no trace (SubagentStop/block, opted in)', () => {
+    const strikeRoot = initRoot();
+    fs.writeFileSync(path.join(strikeRoot, '.foundry', 'config.json'), JSON.stringify({ lateral: { enabled: true }, lateralStrike: 'block' }));
+    const c = cases().find((x) => x.file === 'strike-check.mjs');
+    assertProtocolConformance(c.eventName, runHook(c.file, c.input, strikeRoot));
   });
 
   test('every hook that calls decide() has a protocol fixture above', () => {

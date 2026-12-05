@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { readHookInput, projectRoot, paths, config, buildIndex, listRunbooks, estimateTokens, addContext, noOpinion } from '../lib/foundry.mjs';
+import { pendingCount } from '../lib/corrections.mjs';
 
 const input = await readHookInput();
 const root = projectRoot(input.cwd);
@@ -24,6 +25,11 @@ const books = listRunbooks(root);
 if (books.length) {
   parts.push('', '## Runbooks available', books.map((b) => `- \`${b.slug}\`${b.trigger ? ` — ${b.trigger}` : ''}`).join('\n'));
   parts.push('Before any recurring or error-prone task, call `runbook_list`/`runbook_get` on the `foundry` MCP server and follow the runbook rather than improvising.');
+}
+
+const pending = pendingCount(root);
+if (pending > 0) {
+  parts.push('', `## Correction candidates\n${pending} candidates pending review. Dispatch the \`memory-curator\` agent to judge them (\`foundry memory candidates\` lists them); nothing is stored as memory until it does.`);
 }
 
 try {

@@ -3,14 +3,14 @@ title: foundry-core
 description: The kernel — governed memory, I/O contracts, guard hooks, the Foundry MCP server and the foundry CLI.
 sidebar:
   order: 1
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 `foundry-core` is the only mandatory plugin. Every other Foundry plugin declares
 `dependencies: [foundry-core]`, so installing any vertical pulls the kernel with it.
 
 It ships no domain expertise. What it ships is the machinery the verticals rely on: the memory
-tiers, the twelve JSON Schemas agents hand each other, the hooks that block unverified claims and
+tiers, the fifteen JSON Schemas agents hand each other, the hooks that block unverified claims and
 oversized subagent returns, the MCP server that makes memory retrieval cheap, and the `foundry`
 command line.
 
@@ -74,16 +74,16 @@ deliberately rather than installing `full`.
 
 ### Contracts
 
-Twelve JSON Schema 2020-12 files in `plugins/foundry-core/schemas/`: `fact.v1`, `finding.v1`,
+Fourteen JSON Schema 2020-12 files in `plugins/foundry-core/schemas/`: `fact.v1`, `finding.v1`,
 `adr.v1`, `plan.v1`, `requirement.v1`, `risk.v1`, `estimate.v1`, `compliance-check.v1`,
-`review.v1`, `handoff.v1`, `handoff.v2`, `tracker-item.v1`. Full field lists in
+`review.v1`, `handoff.v1`, `handoff.v2`, `tracker-item.v1`, `check-result.v1`, `pack.v2`, `strike.v1`. Full field lists in
 [Contracts](/foundry/en/reference/contracts/).
 
 ### Hooks
 
-Nine hook scripts wired through `hooks/hooks.json` across eight events: `SessionStart`, `UserPromptSubmit`,
+Twelve hook scripts wired through `hooks/hooks.json` across nine events: `SessionStart`, `UserPromptSubmit`,
 `PreToolUse` (Bash and Write/Edit/NotebookEdit), `PostToolUse`, `SubagentStop`, `Stop`,
-`PreCompact` and `SessionEnd`. See [Hooks](/foundry/en/reference/hooks/).
+`PreCompact`, `SessionEnd` and `PostModelSwitch`. See [Hooks](/foundry/en/reference/hooks/).
 
 ### MCP server
 

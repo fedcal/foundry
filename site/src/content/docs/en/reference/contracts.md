@@ -1,9 +1,9 @@
 ---
 title: Contracts
-description: The twelve versioned JSON Schemas agents use to hand work to each other, with required fields and a valid example for each.
+description: The fifteen versioned JSON Schemas agents use to hand work to each other, with required fields and a valid example for each.
 sidebar:
   order: 4
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 Agents do not hand each other prose. They hand each other JSON that validates against a schema, and
@@ -30,7 +30,7 @@ Validate anything at any time:
 foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 ```
 
-## The twelve contracts
+## The fifteen contracts
 
 | Contract | Purpose | Typical producer |
 |---|---|---|
@@ -46,6 +46,9 @@ foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 | `handoff.v1` | What one wave passes to the next; enforces the context firewall | every wave boundary |
 | `handoff.v2` | What one agent passes to the next, with an addressee and a state such as `awaiting-reply`; supersedes `handoff.v1` for new emitters | `foundry-orchestrator`, `context-broker` |
 | `tracker-item.v1` | One unit of work normalised out of a specific issue tracker into a provider-independent shape | `tracker-operator`, `github-operator` |
+| `check-result.v1` | One run of one deterministic check, its exit code mapped to a status | the kernel check runner, `lib/checks.mjs` |
+| `pack.v2` | A jurisdiction, tax or standard pack: controls, normative force, crosswalks, runnable checks, validator data | any plugin's `packs/`, read by the kernel loader `lib/packs.mjs` |
+| `strike.v1` | The trace of one "Scan wide, strike narrow" pass; opt-in pilot, off by default | a pilot agent, through `blackboard_write` under `<agent>.strike` |
 
 ---
 
@@ -512,6 +515,88 @@ Optional: `sourceUrl`, `nativeType`, `assignees`, `labels`, `estimate` (`{value,
 }
 ```
 
+## `pack.v2`
+
+A pack file a plugin ships in its `packs/` directory, read by the kernel loader
+`plugins/foundry-core/lib/packs.mjs`. It is data, not a blackboard artifact, so it carries `schema`
+but no `producedBy`. `pack.v1` (no `schema` key, `plugins/foundry-legal/packs/PACK-FORMAT.md`) stays
+frozen and loadable (ADR-0003). The full format is in `plugins/foundry-legal/packs/PACK-FORMAT.v2.md`.
+
+Required: `schema`, `pack` (`id`, `kind`, `name`, `scope`, `lastReviewed`, `sources`,
+`verificationRequired`) and `controls`. Each control requires `controlId`, `theme`, `instrument`,
+`requirement`, `appliesWhen`, `evidenceHints`, `severity`, `normative` and `repoObservable`.
+
+Rules the validator subset cannot express are enforced by `packProblems()` in `lib/pack-rules.mjs`,
+which both the loader and `validate-assets` call:
+
+- a `mapsTo` entry without `source` and `sourceDate` is `[UNVERIFIED]`: the loader labels it, and
+  `validate-assets` fails a shipped pack that has one;
+- no rate value anywhere in `data`; rates live behind `rateTableSource`;
+- retention is a pointer to its source, never a period count;
+- a `kind: standard` pack applies by adoption (`pack.appliesWhen` names an `adopts.*` fact) and never
+  uses `always: true`;
+- check fields belong to their kind, targets stay inside the plugin (scripts) or the project (the rest).
+
+```json
+{
+  "schema": "pack.v2",
+  "pack": {
+    "id": "fx-std", "kind": "standard", "name": "Fixture standard (fictitious)",
+    "scope": "Test fixture only.", "lastReviewed": null, "sources": [],
+    "verificationRequired": "Fictitious fixture.", "edition": "2026",
+    "appliesWhen": { "allOf": ["adopts.fx-std"] }
+  },
+  "controls": [{
+    "controlId": "std-fxstd-2026-g1-advice", "theme": "quality",
+    "instrument": "Fixture Standard 0000:2026 guidance G1 (fictitious)",
+    "requirement": "Fixture guidance: keep a changelog.",
+    "appliesWhen": { "allOf": ["adopts.fx-std"] },
+    "evidenceHints": ["doc: CHANGELOG.md", "ask: is a changelog kept elsewhere"],
+    "severity": "low", "normative": "guidance", "repoObservable": "none",
+    "checks": [{ "id": "changelog", "kind": "glob", "target": "CHANGELOG.md" }]
+  }]
+}
+```
+
+## `check-result.v1`
+
+One run of one deterministic check by the kernel check runner, `plugins/foundry-core/lib/checks.mjs`.
+The check's exit code is mapped to a status, and every abnormal ending is `could-not-measure` with a
+`reason`, never `pass`. The full mapping, the reason codes and the rules the schema cannot express
+are on the [Checks and task coverage](/foundry/en/reference/checks/) page.
+
+**Required:** `schema`, `producedBy`, `checkId`, `plugin`, `kind`, `target`, `status`, `exitCode`,
+`reason`, `evidence`, `startedAt`, `finishedAt`, `durationMs`, `tool`.
+
+`status` is `pass`, `review` (a heuristic check that exited 0), `fail` or `could-not-measure`.
+`exitCode` is an integer or `null`. `reason` is `null` for `pass` and `fail`, and one of the closed
+codes otherwise. Evidence excerpts are capped at
+600 characters.
+
+```json
+{
+  "schema": "check-result.v1",
+  "producedBy": "foundry-core/lib/checks.mjs",
+  "checkId": "review-due",
+  "plugin": "foundry-business",
+  "kind": "script",
+  "target": "scripts/review-due.mjs",
+  "args": ["--root", "."],
+  "status": "could-not-measure",
+  "exitCode": 2,
+  "signal": null,
+  "reason": "exit-2",
+  "reasonDetail": "The check exited 2: it could not measure its input.",
+  "evidence": [{ "kind": "command", "ref": "node scripts/review-due.mjs --root ." }],
+  "startedAt": "2026-11-30T10:00:00.000Z",
+  "finishedAt": "2026-11-30T10:00:00.140Z",
+  "durationMs": 140,
+  "timeoutMs": 60000,
+  "tool": { "name": "foundry-core/lib/checks.mjs", "version": "0.2.3" },
+  "runtime": { "node": "v22.12.0", "platform": "linux" }
+}
+```
+
 ## Adding a contract
 
 1. Add `<noun>.v<major>.schema.json` to `plugins/foundry-core/schemas/`, JSON Schema 2020-12, with
@@ -530,3 +615,18 @@ Never edit a `.v1` file in a way that rejects a previously valid artifact. Add `
   reject a malformed date.
 - `plan.v1.gate` and `review.v1.metrics` are free-form objects. Their contents are conventions
   between agents, not validated structure.
+
+## `strike.v1`
+
+The trace of one "Scan wide, strike narrow" pass (`plugins/foundry-core/references/lateral-strike.md`). The protocol is an opt-in M13 pilot, off by default, and no eval has measured it yet. Required: `schema`, `producedBy`, `mode` (`skip` or `scan`), `class`, `why`. The cross-field rules (a scan has 3 or more angles, 2 at `effort: medium`; a cross-domain angle has `carriesOver` and `breaks`; `chosen` indexes a real angle) live in `lib/strike.mjs` `strikeProblems()`, because the validator implements no conditional keyword.
+
+```json
+{
+  "schema": "strike.v1",
+  "producedBy": "context-broker.strike",
+  "agent": "context-broker",
+  "mode": "skip",
+  "class": "clear",
+  "why": "single lookup of a recorded fact"
+}
+```

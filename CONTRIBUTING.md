@@ -29,7 +29,7 @@ removing the domain words would leave a generic template, it is not ready.
 
 ## Before you open a pull request
 
-Use Node.js 22 or later: CI runs the checks on 22.
+Use Node.js 22 or later. CI runs the unit tests on every supported Node LTS line (listed in `scripts/data/node-lts.json`) on Linux, macOS and Windows.
 
 ```bash
 node scripts/validate-assets.mjs                    # every asset against AUTHORING.md

@@ -15,6 +15,7 @@
  * addressed accordingly.
  */
 import { readHookInput, projectRoot, paths, activeFacts, noOpinion } from '../lib/foundry.mjs';
+import { pendingCount } from '../lib/corrections.mjs';
 import fs from 'node:fs';
 
 const input = await readHookInput();
@@ -29,7 +30,8 @@ const text =
   'agreed; every risk identified; every approach that was tried and rejected, with why it failed. ' +
   'Preserve any commitment made to the user, including anything deferred to a stated time.\n' +
   'Then state, as the final line of the summary, which of those are not yet written to Foundry memory, ' +
-  'so the next turn can persist them with `memory_write` on the `foundry` MCP server. ' +
+  'so the next turn can hand them to the `memory-curator` agent, which alone persists facts with `memory_write`. ' +
+  `${pendingCount(root)} candidates pending review from user corrections (kept in scratch, not in memory). ` +
   'Facts survive compaction; the transcript does not.';
 
 // Plain text, synchronously, then exit: process.exit does not flush an async pipe.

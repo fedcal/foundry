@@ -109,8 +109,11 @@ di esso era sbagliata.
 
 Questi strumenti sono **sempre sottratti** ai subagenti, a qualsiasi profondità:
 
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `ScheduleWakeup`,
-`TaskOutput`, `Workflow`.
+`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `propose_skills`,
+`ScheduleWakeup`, `WaitForMcpServers`, `Workflow`.
+
+`TaskOutput` è stato rimosso del tutto da Claude Code (2.1.332); il file di output di un task in
+background si legge con `Read`.
 
 Due conseguenze che modellano ogni progetto qui. Un subagente non può chiedere nulla all'utente,
 quindi una domanda deve risalire come domanda aperta nel suo handoff ed essere posta dalla

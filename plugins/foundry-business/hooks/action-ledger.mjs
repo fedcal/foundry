@@ -99,6 +99,12 @@
  *     new row written by whoever corrects, carrying the superseded row's ts and agent.
  * 11. A 12 MB payload completes well inside the hooks.json timeout: only the command, path or
  *     URL fields are read, and at most 4_000 characters of a command are classified.
+ * 12. On PreSkillShellCommand (a command a skill injects while loading, which PostToolUse never
+ *     sees; matcher Bash|PowerShell, M05) the hook still returns no opinion. An outward or
+ *     irreversible injected command appends exactly one row with the item-6 keys followed by
+ *     `phase: "pre"`, `source: "skill-injection"` and `skill` (command_name cut to [\w:.-],
+ *     at most 80 characters, "unnamed" when absent); `outcome` is "pending". A routine
+ *     injected command appends nothing (item 5). PostToolUse rows never carry these keys.
  *
  * DEGRADATION: nothing to degrade to. No dependency on foundry-core, an MCP server, git, gh,
  * network access or superpowers. Every failure resolves to silence, which is the same as not
@@ -514,8 +520,13 @@ function configured(table, tool, text) {
   return hit;
 }
 
+const SKILL_EVENT = 'PreSkillShellCommand';
+const SKILL_NAME_MAX = 80;
+const skillName = (raw) => String(raw ?? '').replace(/[^\w:.-]/g, '').slice(0, SKILL_NAME_MAX) || 'unnamed';
+
 function classifyCall(tool, ti, table, root) {
-  if (tool === 'Bash') {
+  // External programs (git, gh, npm, curl) read the same under PowerShell as under Bash.
+  if (tool === 'Bash' || tool === 'PowerShell') {
     const command = typeof ti.command === 'string' ? ti.command.slice(0, MAX_CLASSIFY) : '';
     if (!command.trim()) return null;
     let best = { cls: 'routine', target: null };
@@ -611,6 +622,7 @@ async function main() {
     permissionMode: short(input.permission_mode),
     outcome: outcomeOf(input.hook_event_name, input.tool_response),
     authorisedBy: authorisation(cfg, verdict.cls),
+    ...(input.hook_event_name === SKILL_EVENT && { phase: 'pre', source: 'skill-injection', skill: skillName(input.command_name) }),
   };
 
   const dir = path.join(root, '.foundry', 'audit');

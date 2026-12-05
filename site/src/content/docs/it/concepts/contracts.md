@@ -1,9 +1,9 @@
 ---
 title: Contratti
-description: I dodici schemi versionati che gli agenti si passano, come un errore di validazione raggiunge l'agente che lo ha causato, come si legge un errore con JSON pointer e perché una versione pubblicata non si modifica mai.
+description: I quindici schemi versionati che gli agenti si passano, come un errore di validazione raggiunge l'agente che lo ha causato, come si legge un errore con JSON pointer e perché una versione pubblicata non si modifica mai.
 sidebar:
   order: 4
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 Quando un agente passa a un altro un paragrafo di prosa, chi riceve deve interpretarlo, e ogni
@@ -38,11 +38,12 @@ Togli `failureScenario` e l'artefatto viene rifiutato. Un finding senza scenario
 lo schema lo rifiuta — senza nessuna persona nel ciclo, perché il rifiuto torna direttamente
 all'agente che lo ha scritto.
 
-Tutti e dodici gli schemi richiedono `schema` e `producedBy`, e tutti impostano
+Ogni schema di artefatto richiede `schema` e `producedBy`; `pack.v2` descrive un file di dati che un plugin
+distribuisce, quindi richiede solo `schema`. Tutti e quindici impostano
 `additionalProperties: false`. Un campo inatteso è un errore invece di essere ignorato in silenzio,
 quindi un refuso nel nome di una proprietà viene intercettato invece che scartato.
 
-## I dieci contratti
+## I quindici contratti
 
 Vivono in `plugins/foundry-core/schemas/` come JSON Schema 2020-12, con nome
 `<sostantivo>.v<major>.schema.json`.
@@ -60,6 +61,9 @@ Vivono in `plugins/foundry-core/schemas/` come JSON Schema 2020-12, con nome
 | `review.v1` | L'esito di una revisione, con i finding ordinati per severità | `target`, `dimension`, `verdict`, `findings`, `summary` |
 | `risk.v1` | Un rischio con esposizione quantificata e una mitigazione con un responsabile | `id`, `title`, `category`, `probability`, `impactEur`, `mitigation`, `owner`, `status` |
 | `tracker-item.v1` | Un'unità di lavoro normalizzata da uno specifico issue tracker | `provider`, `sourceId`, `title` (≤200), `type`, `state`, `nativeState` |
+| `check-result.v1` | Un'esecuzione di un controllo deterministico, con il codice di uscita tradotto in `pass`, `review`, `fail` o `could-not-measure` | `checkId`, `plugin`, `kind`, `target`, `status`, `exitCode`, `reason`, `evidence`, `startedAt`, `finishedAt`, `durationMs`, `tool` |
+| `pack.v2` | Un pacchetto di giurisdizione, fiscale o di standard letto dal loader del kernel (un file di dati, non un artefatto della lavagna; niente `producedBy`) | `pack` (`id`, `kind`, `name`, `scope`, `lastReviewed`, `sources`, `verificationRequired`), `controls` |
+| `strike.v1` | La traccia di un passaggio "Scan wide, strike narrow" (pilota opzionale, M13): skip o scan, gli angoli, quello scelto, i controlli di inversione | `mode`, `class`, `why` |
 
 Tre di questi codificano una regola più che una forma. `adr.v1` richiede almeno due opzioni, perché
 un record di decisione con una sola opzione è una giustificazione scritta a posteriori.
@@ -144,7 +148,7 @@ posizione in un array.
 | `#/probability: above maximum 1` | Il campo `probability` | Un limite numerico |
 | `#/schema: must equal "finding.v1"` | Il campo `schema` | L'artefatto dichiara un contratto diverso da quello contro cui viene verificato |
 
-Il validatore copre il sottoinsieme di parole chiave usato dai dieci contratti: `const`, `enum`,
+Il validatore copre il sottoinsieme di parole chiave usato dai quindici contratti: `const`, `enum`,
 `type`, `required`, `properties`, `additionalProperties: false`,
 `minLength`/`maxLength`/`pattern`/`format` (`date`, `date-time`, `uri`), `minimum`/`maximum`,
 `minItems`/`maxItems`/`items` e `$ref` risolto per nome di file nella stessa directory di schemi.

@@ -443,13 +443,51 @@ incident in progress) stabilises first and scans afterwards for the durable fix.
 The roughly 190 tokens per agent run for the block is a model estimate from research-05, not a
 measurement.
 
-Four runtime assumptions are verified by a spike **before** M13 builds on them:
+Four runtime assumptions were to be verified by a spike **before** M13 built on them. They are
+**answered (2026-11-30)** by a static read of the installed Claude Code 2.1.332 binary
+(`~/.local/share/claude/versions/2.1.332`, its embedded hook descriptions and Zod schemas) and of
+this repository. No live session was run, so behaviour at runtime remains to be observed once.
+The `fact.v1` entries are not written yet.
 
-1. whether `SubagentStart` honours `additionalContext`. If it does, a hook could inject the card and
-   remove the per-agent text altogether (Option B);
-2. whether `blackboard_write` accepts a second artifact per agent per wave (`<agent>.strike.json`);
-3. which JSON Schema keywords the home-grown validator implements for `strike.v1`;
-4. whether `SubagentStop` exposes a loop-guard flag.
+1. **`SubagentStart` honours `additionalContext`: yes.**
+   - The binary's hook table reads "SubagentStart … Input to command is JSON with agent_id and
+     agent_type. Exit code 0 - JSON additionalContext shown to subagent".
+   - Its output schema is `{hookEventName: "SubagentStart", additionalContext?: string}`.
+   - The collected contexts become a `hook_additional_context` attachment in the subagent's
+     messages.
+   - That attachment is skipped when the agent runs with an isolated context, or when a skill
+     preload already carried the hook context.
+
+   So Option B is feasible. `SessionStart` output reaching a non-fork subagent is
+   **[UNVERIFIED]**, so the marker emitter, if one is used, is a `SubagentStart` hook.
+2. **`blackboard_write` accepts a second artifact per agent per wave: no.**
+   - `mcp/server.mjs` writes `<wave>/<sanitize(agent)>.json`, so a second write overwrites the
+     first.
+   - The workable path is the agent name `<agent>.strike`. `sanitize` keeps the dot, so the file
+     is `<agent>.strike.json`, with `producedBy: "<agent>.strike"`.
+   - `strike.v1` carries an optional `agent` field for the bare name.
+3. **Validator keywords: 16 assertion keywords, no conditionals.**
+   - `lib/foundry.mjs` `SUPPORTED_KEYWORDS` lists `$ref`, `type`, `const`, `enum`, `required`,
+     `properties`, `additionalProperties` (false only), `items` (single schema), `minItems`,
+     `maxItems`, `minLength`, `maxLength`, `pattern`, `format`, `minimum` and `maximum`.
+   - It has no `if`/`then`, `oneOf`, `allOf` or `dependentRequired`, and any unlisted keyword
+     makes the schema refuse to validate.
+   - The cross-field rules of `strike.v1` therefore live in `lib/strike.mjs` `strikeProblems()`.
+4. **`SubagentStop` exposes a loop guard: yes.**
+   - Its input schema carries `stop_hook_active: boolean`, together with `agent_id`, `agent_type`,
+     `agent_transcript_path` and `last_assistant_message`.
+   - The runtime also overrides a hook that blocks too many consecutive times: the default cap is
+     8, raised with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`.
+   - `strike-check.mjs` returns no opinion whenever `stop_hook_active` is true.
+
+**Consequence for D3 (recorded, not yet resolved).** M13 puts a static Card in the six pilot agents.
+Its first line makes the Card conditional on a `Foundry lateral: on` marker, which nothing emits
+yet. A dormant Card is still text the agent receives, about 190 tokens by model estimate. M14's
+test "with `lateral.enabled` false an agent receives no protocol text" can therefore pass only if
+one of two things happens:
+
+- M14 switches to Option B, where a `SubagentStart` hook injects the Card only when the key is on;
+- the eval adds a C0-dormant arm and shows the dormant Card is harmless.
 
 ### 4.2 Cross-domain links: `signal.v1` and `change-impact.v1` (M15)
 
@@ -907,6 +945,33 @@ For M69:
    mode and in headless `claude -p` mode.
 10. Whether cache-read and cache-write counts are exposed at all.
 
+**M69 spike answers, recorded 2026-11-30** from https://code.claude.com/docs/en/monitoring-usage.md
+(read 2026-11-30) and the Claude Code 2.1.332 binary (metric registration and attribute allowlist
+read out of the binary the same day). Nothing is implemented; the M69 boxes stay open.
+
+- **Q6 — answered 2026-11-30 from the docs page and the binary.** The export exists, opt-in with
+  `CLAUDE_CODE_ENABLE_TELEMETRY=1` and `OTEL_METRICS_EXPORTER` / `OTEL_EXPORTER_OTLP_*`. Metric
+  names: `claude_code.token.usage` (unit `tokens`, attribute `type` = `input`, `output`,
+  `cacheRead`, `cacheCreation`), `claude_code.cost.usage` (USD), `claude_code.session.count`,
+  `claude_code.lines_of_code.count`, `claude_code.pull_request.count`, `claude_code.commit.count`,
+  `claude_code.code_edit_tool.decision`, `claude_code.active_time.total`. Attributes in the 2.1.332
+  allowlist include `model`, `query_source` (`main`, `subagent`, `auxiliary`,
+  `plugin_model_complete`, `plugin_model_classify`), `effort`, `speed`, `agent.name`, `skill.name`,
+  `plugin.name`, `marketplace.name`, `mcp_server.name`, `mcp_tool.name`. So usage **is**
+  attributable to a subagent and to a plugin. Caveats from the docs: names were redacted before
+  2.1.273, and `plugin_model_*` requests are counted only from 2.1.324, so totals step up there.
+  Events (`api_request` with token and cache counts) go to the logs exporter.
+- **Q7 — not answered.** No page read documents transcript usage fields; [UNVERIFIED]. The OTel
+  export is the documented source.
+- **Q8 — partly answered from the 2.1.332 binary.** `PostModelSwitch` carries the common fields plus
+  a switch source (`command`, `picker`, `sdk`, `auto`, `resume`). Whether a switch invalidates the
+  prompt cache: not answered.
+- **Q9 — not answered.** Nothing read shows a hook that can stop a running wave or workflow; `stop`
+  stays unshipped as this section requires.
+- **Q10 — answered 2026-11-30 from the docs page and the binary.** Yes: `cacheRead` and
+  `cacheCreation` values of `type` on `claude_code.token.usage`; the docs add
+  `cache_creation_5m_tokens` and `cache_creation_1h_tokens` on the `api_request` event.
+
 ### 4.13 Connector catalogue (M70)
 
 M17 decides **how** a connector call is gated (§4.10). M70 records **which** connectors Foundry
@@ -1341,9 +1406,9 @@ lines from **1 to 3** (22, 24 and 26 as read on 2026-11-29).
 - [ ] `gh run list --workflow validate.yml --branch main --limit 1 --json conclusion --jq '.[0].conclusion'`
       returns `success` for a run that contains **9** test jobs (3 operating systems × 3 Node
       lines).
-- [ ] `grep -rn 'runs-on' .github/workflows/validate.yml` shows the matrix expression, not a single
+- [x] `grep -rn 'runs-on' .github/workflows/validate.yml` shows the matrix expression, not a single
       `ubuntu-latest` for the test job.
-- [ ] The documented floor in `README.md`, `AUTHORING.md` and `compatibility.md` equals the oldest
+- [x] The documented floor in `README.md`, `AUTHORING.md` and `compatibility.md` equals the oldest
       line in `node-lts.json`. The counts gate from M02 checks this.
 - [ ] Coverage thresholds hold on every leg.
 
@@ -1369,10 +1434,10 @@ routes from **2 (skill-injected commands and `mcp__*` tools) to 1**. M17 closes 
 
 **Exit criteria:**
 
-- [ ] A test spawns the gate on a PowerShell recursive forced delete, and on a download piped into
+- [x] A test spawns the gate on a PowerShell recursive forced delete, and on a download piped into
       an expression evaluator. It asserts `deny` on both events, exit 0 and empty stderr.
-- [ ] The test fails if any `Bash` gate lacks its `PowerShell` twin.
-- [ ] The ledger test asserts one `skill-injection` row per injected command.
+- [x] The test fails if any `Bash` gate lacks its `PowerShell` twin.
+- [x] The ledger test asserts one `skill-injection` row per injected command.
 - [ ] The Windows legs of M04 run these tests.
 
 **Agents:** `appsec-reviewer` (rule review), `test-strategist`, `agent-architect` (hook design
@@ -1396,11 +1461,11 @@ did not write. This is measured by `foundry uninstall --dry-run` listing exactly
 
 **Exit criteria:**
 
-- [ ] A test installs into a temporary directory, adds an unrelated file, runs `uninstall --apply`,
+- [x] A test installs into a temporary directory, adds an unrelated file, runs `uninstall --apply`,
       and asserts that the unrelated file survives and every recorded file is gone.
-- [ ] `repair` restores a deleted recorded file and reports a modified one as `drift` without
+- [x] `repair` restores a deleted recorded file and reports a modified one as `drift` without
       overwriting it.
-- [ ] `install.mjs` coverage stays ≥ 85% line and ≥ 75% branch.
+- [x] `install.mjs` coverage stays ≥ 85% line and ≥ 75% branch.
 
 **Agents:** `release-engineer`, `test-strategist`.
 
@@ -1423,10 +1488,10 @@ the integrity regeneration step.
 
 **Exit criteria:**
 
-- [ ] Editing a single byte of any hook script makes `validate-assets` fail, with the file named.
-- [ ] `doctor`, run with the MCP server binary missing, prints `could-not-measure` and exits 2, not
+- [x] Editing a single byte of any hook script makes `validate-assets` fail, with the file named.
+- [x] `doctor`, run with the MCP server binary missing, prints `could-not-measure` and exits 2, not
       0.
-- [ ] `doctor` lists overlapping hook events when a fixture plugin registers `PreToolUse`/`Bash`.
+- [x] `doctor` lists overlapping hook events when a fixture plugin registers `PreToolUse`/`Bash`.
 
 **Agents:** `agent-architect`, `test-strategist`, `runbook-author`.
 
@@ -1443,14 +1508,14 @@ the gate saying so. This is measured by unread-overwrite events that are gated m
 
 **Exit criteria:**
 
-- [ ] A test proves the first `Write` to an unread existing file escalates. It also proves the
+- [x] A test proves the first `Write` to an unread existing file escalates. It also proves the
       gate:
   - is silent after a `Read`;
   - is silent before `foundry init`;
   - is silent under `enforcement: off`;
   - is silent under an unexpired override;
   - fires under an expired override.
-- [ ] Writing a new file is never gated.
+- [x] Writing a new file is never gated.
 
 **Agents:** `agent-architect`, `test-strategist`.
 
@@ -1468,10 +1533,10 @@ by the corrections captured as candidates in the fixture transcripts moving from
 
 **Exit criteria:**
 
-- [ ] A test proves only the matched sentence is stored, under `.foundry/scratch/`. That directory
+- [x] A test proves only the matched sentence is stored, under `.foundry/scratch/`. That directory
       is gitignored.
-- [ ] `session-start` reports `N candidates pending`.
-- [ ] No code path calls `memory_write` without the curator.
+- [x] `session-start` reports `N candidates pending`.
+- [x] No code path calls `memory_write` without the curator.
 
 **Agents:** `memory-curator`, `prompt-engineer` (matching rules), `privacy-engineer` (read-only
 review of what is captured).
@@ -1490,11 +1555,11 @@ and documentation in the reference pages.
 
 **Exit criteria:**
 
-- [ ] Each parser has fixtures for CRLF, BOM, empty input and malformed input. Malformed input
+- [x] Each parser has fixtures for CRLF, BOM, empty input and malformed input. Malformed input
       returns a `could-not-measure` value, never a throw that surfaces to a hook.
-- [ ] The sshd fixture includes the `50-cloud-init.conf` drop-in case, and asserts that
+- [x] The sshd fixture includes the `50-cloud-init.conf` drop-in case, and asserts that
       first-value-wins makes `PasswordAuthentication yes` effective (research-02 FM1).
-- [ ] Line and branch coverage of `lib/parse/` are ≥ 95% and ≥ 85%.
+- [x] Line and branch coverage of `lib/parse/` are ≥ 95% and ≥ 85%.
 - [ ] The full matrix is green.
 
 **Agents:** `test-strategist`, `protocol-engineer` (CIDR and URL extraction), `appsec-reviewer`
@@ -1520,11 +1585,11 @@ running in CI.
 
 **Exit criteria:**
 
-- [ ] `validate-assets` fails on a plugin with no `metadata.foundry.status`, and on an incubating
+- [x] `validate-assets` fails on a plugin with no `metadata.foundry.status`, and on an incubating
       plugin whose marketplace description lacks `[incubating]`.
-- [ ] `node scripts/task-coverage.mjs foundry-business` prints `covered/total` and exits 0.
+- [x] `node scripts/task-coverage.mjs foundry-business` prints `covered/total` and exits 0.
       Pointing the catalogue at a deleted script makes it exit 1.
-- [ ] The runner maps a check that exits 2 to `could-not-measure`, never to `pass`, and a test
+- [x] The runner maps a check that exits 2 to `could-not-measure`, never to `pass`, and a test
       asserts it.
 
 **Agents:** `solution-architect` (contract), `test-strategist`, `fleet-architect` (catalogue
@@ -1550,14 +1615,14 @@ This is measured by `pack.v2` fields that a fixture pack exercises moving from *
 
 **Exit criteria:**
 
-- [ ] `node --test` loads all five existing packs through the new loader, with identical control
+- [x] `node --test` loads all five existing packs through the new loader, with identical control
       counts: global-baseline 40, eu 39, and the it, north-america and uk-apac-latam counts read
       before the change.
-- [ ] A fixture `kind: tax` pack with `parent: eu` inherits `invoice.requiredFields[]`, and a test
+- [x] A fixture `kind: tax` pack with `parent: eu` inherits `invoice.requiredFields[]`, and a test
       asserts it.
-- [ ] A `normative: guidance` control can never yield `non-compliant`, and a test asserts it.
-- [ ] A `mapsTo` entry without `source` and `sourceDate` fails validation.
-- [ ] ADR `0003` records the decision and the open question Q2.
+- [x] A `normative: guidance` control can never yield `non-compliant`, and a test asserts it.
+- [x] A `mapsTo` entry without `source` and `sourceDate` fails validation.
+- [x] ADR `0003` records the decision and the open question Q2.
 
 **Agents:** `solution-architect`, `compliance-engine` (read-only review), `domain-modeler`,
 `test-strategist`.
@@ -1584,9 +1649,10 @@ pilot agents, with paired confidence intervals per stratum. Today there is no ev
 **Exit criteria:**
 
 - [ ] The spike's four answers are recorded as `fact.v1` entries of type `constraint` through
-      `memory_write`.
-- [ ] `node scripts/sync-lateral-card.mjs --check` exits 0 on the pilot set, and exits 1 after a
-      one-character edit to a block.
+      `memory_write`. (The answers are in §4.1; the facts are not written yet.)
+- [x] `node scripts/sync-lateral-card.mjs --check` exits 0 on the pilot set, and exits 1 after a
+      one-character edit to a block. Verified by `plugins/foundry-core/test/lateral.test.mjs`,
+      2026-11-30.
 - [ ] The eval report states, per stratum:
   - rigor non-inferiority;
   - the quality deltas, with bootstrap confidence intervals;
@@ -1595,6 +1661,23 @@ pilot agents, with paired confidence intervals per stratum. Today there is no ev
 - [ ] Any LLM-as-judge used was calibrated against human labels first.
 - [ ] The decision rule's outcome is recorded as a `decision` fact, with the dataset version and
       the run id.
+
+**State (2026-11-30).** The following parts of the scope are built:
+
+- the spike (§4.1);
+- `references/lateral-strike.md` (120 lines);
+- `strike.v1`, with `lib/strike.mjs`;
+- `sync-lateral-card.mjs`;
+- the conditional block in the six pilot agents (`data/lateral-pilot.json`);
+- `strike-check.mjs`, registered at `lateralStrike: "off"`;
+- the eval harness and the frozen `evals/lateral-strike/dataset.v1.jsonl`, which holds 99 items
+  from 55 commits with a held-out slice of 33.
+
+`appsec-reviewer` and `test-strategist` gained the `blackboard_write` tool the Card names.
+
+**No eval has run.** The eval-report, judge and decision boxes stay unticked. The dataset's classes
+are heuristic labels, its chaotic stratum is empty, and its minimum detectable effect is about
+15 points on the dev slice. Those limits are stated in `evals/lateral-strike/README.md`.
 
 **Agents:** `llm-evaluator`, `prompt-engineer`, `agent-architect`, and the six pilot agents.
 
@@ -1694,10 +1777,10 @@ flag. This is measured by the dimensions in §4.9 driven by the `scale` key movi
 
 **Exit criteria:**
 
-- [ ] Applying each of the 5 context profiles × 3 scales produces a valid `config.json`, and a test
+- [x] Applying each of the 5 context profiles × 3 scales produces a valid `config.json`, and a test
       covers all 15 combinations.
-- [ ] `scale: enterprise` makes a Tier 2 fixture action demand a distinct approver. `solo` does not.
-- [ ] The existing profile names are unchanged.
+- [x] `scale: enterprise` makes a Tier 2 fixture action demand a distinct approver. `solo` does not.
+- [x] The existing profile names are unchanged.
 
 **Agents:** `fleet-architect`, `requirements-analyst`, `technical-writer`.
 
@@ -1770,18 +1853,18 @@ Today there is no registry, no audit and no rule for `fable`, `inherit` or pinne
 - [ ] The five spike answers are recorded as `constraint` facts through `memory_write`, each with its
       source URL or binary version. A question the sources cannot settle is recorded as unsettled,
       not answered.
-- [ ] `node plugins/foundry-core/bin/foundry.mjs models audit` **(new)** exits 0 at the release
+- [x] `node plugins/foundry-core/bin/foundry.mjs models audit` **(new)** exits 0 at the release
       commit. A deviation counts as clean only when the agent body carries its one-line
       justification (`AUTHORING.md` §2), and the output lists every such justified deviation by
       agent name.
-- [ ] Fixtures, one each:
+- [x] Fixtures, one each:
   - an adversarial-verification agent declared `haiku` with `low` exits 1;
   - a pinned id whose registry entry has a past retirement date exits 1;
   - a missing, unparseable or expired `models.json` exits 2;
   - an agent with no `agent-classes.json` entry is reported `could-not-measure` and exits 2;
   - a `scales.json` override that changes the adversarial class's model or effort exits 1;
   - the unmodified tree, with a complete registry fixture, exits 0.
-- [ ] `node --test plugins/foundry-core/test/models.test.mjs` **(new)** passes. It shows that every
+- [x] `node --test plugins/foundry-core/test/models.test.mjs` **(new)** passes. It shows that every
       registry entry has `source`, `checkedOn` and `expires`, and that the file has no `price`,
       `cost` or free-text capability key.
 - [ ] On a fixture branch that changes an `opus` agent to `sonnet`,
@@ -1790,9 +1873,13 @@ Today there is no registry, no audit and no rule for `fable`, `inherit` or pinne
 - [ ] `AUTHORING.md` §2 has a rule for each of `fable`, `inherit` and pinned ids, and each rule cites
       its fact id. A rule the evidence could not settle says so, and defaults to "declare only with a
       justification".
-- [ ] Under `scale: solo` with a fixture override, `foundry doctor` prints the override and the
+- [x] Under `scale: solo` with a fixture override, `foundry doctor` prints the override and the
       profile that set it, and still shows the adversarial class at `opus` with `xhigh`.
-- [ ] `node scripts/validate-assets.mjs` exits 0.
+- [x] `node scripts/validate-assets.mjs` exits 0.
+
+**Progress (2026-11-30, branch wip/m68).** Done: `models.json` and `agent-classes.json`, `foundry models audit` (no `--json` `check-result.v1` shape, no `--diff`, no `scales.json` check, no `doctor` line), the validator warning, `AUTHORING.md` §2 rules (without fact ids). Not done: the five spike facts through `memory_write`, `model-change-evals.json`, the `scales.json` `models` block (M16 is not built), the fixtures for the last three. Unticked boxes are not met.
+
+**Progress (2026-11-30, branch wip/m16).** Done with M16: the `scales.json` `models` block, the `models audit` scales check (`--scales`; the adversarial-override fixture exits 1) and the `doctor` lines; the Fixtures and `doctor` boxes are ticked on tests in `scales.test.mjs` and `models.test.mjs`. Not done: the session-start override line (§4.12 invariant 2).
 
 **Agents:** `ai-cost-controller`, `llm-evaluator`, `agent-architect`, `fleet-architect`.
 
@@ -1844,33 +1931,33 @@ Only the boxes marked **(source path)** below are skipped on that path. The spik
 
 - [ ] The five spike answers are recorded as `constraint` facts through `memory_write`, each with its
       source.
-- [ ] With no measured source configured, `foundry tokens` labels every figure `estimated` and prints
+- [x] With no measured source configured, `foundry tokens` labels every figure `estimated` and prints
       why, and every figure in the `token_report` response carries `"basis": "estimated"`. A test
       fails on any unlabelled figure.
-- [ ] **(source path)** On a fixture source of the confirmed shape, `foundry tokens` prints per-session, per-agent and
+- [x] **(source path)** On a fixture source of the confirmed shape, `foundry tokens` prints per-session, per-agent and
       per-model counts labelled `measured`, and they equal the fixture totals exactly.
-- [ ] **(source path)** A fixture source without cache counts prints the cache-read ratio as `could-not-measure`,
+- [x] **(source path)** A fixture source without cache counts prints the cache-read ratio as `could-not-measure`,
       never `0`.
-- [ ] Redaction test: every key written in a `usage` or `model_switch` event is in the allowlist, and
+- [x] Redaction test: every key written in a `usage` or `model_switch` event is in the allowlist, and
       a fixture source that contains prompt text produces no prompt text in `events.jsonl`.
 - [ ] A fixture `PostModelSwitch` payload produces exactly one `model_switch` event. The
       cache-invalidation notice appears only if the recorded spike fact says a switch invalidates the
       cache, and the test reads that fact rather than hard-coding the answer.
-- [ ] A budget fixture: a wave that exceeds its `tokenBudgets` entry in `warn` mode prints one
+- [x] A budget fixture: a wave that exceeds its `tokenBudgets` entry in `warn` mode prints one
       warning and records it as a field on the existing `session_end` event, so no third event kind
       is added. The warning states whether the figures are `estimated` or `measured`.
-- [ ] If spike question 9 found `stop` unenforceable, configuration validation rejects `stop` with a
+- [x] If spike question 9 found `stop` unenforceable, configuration validation rejects `stop` with a
       message, and a test proves it is not accepted silently. If it found `stop` enforceable, a
       fixture wave over budget in `stop` mode is stopped, in interactive and in headless mode, and
       produces one ledger row.
-- [ ] `node plugins/foundry-economics/skills/ai-spend-report/scripts/aggregate-events.mjs`, extended
+- [x] `node plugins/foundry-economics/skills/ai-spend-report/scripts/aggregate-events.mjs`, extended
       by this milestone if it does not yet read `usage` events, run on the fixture with no `pricing.json` prints `<<UNPRICED>>` on every cost
       line, never `0`. With a fixture `pricing.json` whose `asOf` is older than 90 days, it flags the
       date.
-- [ ] If `usage.v1` was added, it lives in `plugins/foundry-core/schemas/`, has tests, and its §4.11
+- [x] If `usage.v1` was added, it lives in `plugins/foundry-core/schemas/`, has tests, and its §4.11
       row with the E9 evidence is in the same patch. If not, `CHANGELOG.md` says no contract was
       needed and why.
-- [ ] `node --test 'plugins/*/test/*.test.mjs'` passes, and the kernel still has no runtime
+- [x] `node --test 'plugins/*/test/*.test.mjs'` passes, and the kernel still has no runtime
       dependency.
 
 **Agents:** `ai-cost-controller`, `observability-engineer`, `privacy-engineer` (read-only),

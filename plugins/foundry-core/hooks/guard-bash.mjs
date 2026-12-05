@@ -11,8 +11,15 @@
  * the hook can block an injected command but never prompt for it. So `enforcement: "warn"`,
  * which softens these rules to `ask` on PreToolUse, cannot soften them here, and the reason says
  * so instead of emitting an `ask` that silently means deny.
+ *
+ * The same script is registered with matcher `PowerShell` on both events (M05): the PowerShell
+ * tool on Windows used to run every one of these commands ungated. The dialect comes from
+ * `tool_name`, never from which entry fired. For PowerShell, each rule's Bash test runs on the
+ * normalised text AND its PowerShell twin from `lib/shell-pwsh.mjs` runs beside it, under the
+ * same gate id, so one override covers an action whichever shell runs it.
  */
 import { readHookInput, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised } from '../lib/foundry.mjs';
+import { PWSH_TWINS, normalisePwsh, isPwshMentionOnly } from '../lib/shell-pwsh.mjs';
 
 // bash executes `r\m -rf x` as `rm -rf x`, so the escapes come out before anything matches.
 const unescape = (cmd) => cmd.replace(/\\(?=[A-Za-z])/g, '');
@@ -138,7 +145,7 @@ const RULES = [
   },
   { id: 'db-drop', re: /\b(?:DROP\s+(?:DATABASE|SCHEMA|TABLE)|TRUNCATE\s+(?:TABLE\s+)?["'`[]?[A-Za-z_])/i, why: 'Destructive schema change. Route it through a reviewed migration.' },
   { id: 'chmod-777', re: /\bchmod\s+(-[a-zA-Z]+\s+)*0?777\b/, why: 'World-writable permissions. Grant the narrowest mode that works.' },
-  { id: 'curl-pipe-shell', re: /\b(curl|wget)\b[^\n]*\|[^\n]*\b(sudo\s+)?(ba|z|k|da)?sh\b/, why: 'Executes unreviewed remote code. Download, read, then run.' },
+  { id: 'curl-pipe-shell', re: /\b(curl|wget)\b[^\n]*\|[^\n]*\b(sudo\s+)?(ba|z|k|da)?sh\b/, why: 'Executes code nobody has read: a download piped into a shell or evaluator, or (PowerShell) an encoded command that cannot be decoded. Download or decode it, read it, then run it.' },
   { id: 'history-rewrite', re: /\bgit\s+(filter-branch|filter-repo)\b|\bbfg\b/, why: 'Rewrites the whole repository history. Coordinate with every collaborator first.' },
 ];
 
@@ -166,16 +173,22 @@ const input = await readHookInput();
 const command = String(input.tool_input?.command || '');
 if (!command) noOpinion();
 const fromSkill = input.hook_event_name === SKILL_EVENT;
+const POWERSHELL = 'PowerShell';
+const tool = input.tool_name === POWERSHELL ? POWERSHELL : 'Bash';
 
 const root = projectRoot(input.cwd);
 if (!foundryInitialised(root)) noOpinion();
 const cfg = config(root);
 if (cfg.enforcement === 'off') noOpinion();
-if (isMentionOnly(command)) noOpinion();
+if (tool === POWERSHELL ? isPwshMentionOnly(command) : isMentionOnly(command)) noOpinion();
 
-const normalised = unescape(command);
+const text = tool === POWERSHELL ? normalisePwsh(command) : command;
+const normalised = unescape(text);
+// A rule with no entry in the twin table still runs its Bash test on the normalised text;
+// test/powershell-gate.test.mjs fails until the twin is written.
+const pwshTwin = (rule) => Boolean(PWSH_TWINS[rule.id]?.(text));
 for (const rule of RULES) {
-  const hit = rule.test ? rule.test(command) : rule.re.test(normalised);
+  const hit = (rule.test ? rule.test(text) : rule.re.test(normalised)) || (tool === POWERSHELL && pwshTwin(rule));
   if (!hit) continue;
   const override = activeOverride(root, rule.id);
   if (override) {
@@ -183,7 +196,7 @@ for (const rule of RULES) {
     noOpinion();
   }
   const skill = fromSkill ? skillName(input.command_name) : null;
-  recordMetric(root, { kind: 'gate_blocked', gate: rule.id, tool: 'Bash', ...(fromSkill && { event: SKILL_EVENT, skill }) });
+  recordMetric(root, { kind: 'gate_blocked', gate: rule.id, tool, ...(fromSkill && { event: SKILL_EVENT, skill }) });
   const warn = cfg.enforcement === 'warn';
   const reason = blockReason(rule, fromSkill, skill, warn);
   if (warn && !fromSkill) decide('PreToolUse', 'ask', reason);

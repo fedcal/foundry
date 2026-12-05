@@ -3,10 +3,10 @@ title: Hooks and gates
 description: Every Foundry hook — event, matcher, what it blocks, the exact message it returns and the documented override path.
 sidebar:
   order: 3
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
-`foundry-core` registers nine hook scripts across eight events in `plugins/foundry-core/hooks/hooks.json`. All of them use
+`foundry-core` registers twelve hook scripts across nine events in `plugins/foundry-core/hooks/hooks.json`. All of them use
 hook *exec form* (`command` + `args`, never a shell pipeline), so they run unmodified on Linux,
 macOS and Windows.
 
@@ -22,10 +22,13 @@ Four of them can block. The rest inject context or record a metric.
 | `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | **yes** (deny only) |
 | `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **yes** |
 | `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
+| `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | no |
 | `SubagentStop` | — | `subagent-firewall.mjs` | 15 s | **yes** |
+| `SubagentStop` | — | `strike-check.mjs` | 10 s | only at `lateralStrike: "block"`; ships `"off"` |
 | `Stop` | — | `stop-verify.mjs` | 25 s | **yes** |
 | `PreCompact` | — | `precompact-persist.mjs` | 20 s | no |
 | `SessionEnd` | — | `session-end.mjs` | 5 s | no |
+| `PostModelSwitch` | — | `model-switch.mjs` | 5 s | no |
 
 Every guard reads `.foundry/config.json`. When `enforcement` is `off`, every guard returns no
 opinion immediately. When it is `warn`, `guard-bash` downgrades a denial to an `ask` on
@@ -54,7 +57,7 @@ injected commands that run through `PowerShell` on Windows are not gated by Foun
 | `git-clean-force` | `git clean` with `-d`, `-f` or `-x` | Deletes untracked and ignored files, including `.env` files. List them with `git clean -n` first. |
 | `db-drop` | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE TABLE` | Destructive schema change. Route it through a reviewed migration. |
 | `chmod-777` | `chmod 777` | World-writable permissions. Grant the narrowest mode that works. |
-| `curl-pipe-shell` | `curl … \| sh` or `wget … \| bash`, with or without `sudo` | Executes unreviewed remote code. Download, read, then run. |
+| `curl-pipe-shell` | `curl … \| sh` or `wget … \| bash`, with or without `sudo` | Executes code nobody has read: a download piped into a shell or evaluator, or (PowerShell) an encoded command that cannot be decoded. Download or decode it, read it, then run it. |
 | `history-rewrite` | `git filter-branch`, `git filter-repo`, `bfg` | Rewrites the whole repository history. Coordinate with every collaborator first. |
 
 The message is always the same shape:
@@ -255,6 +258,13 @@ than the agent.
 
 Appends one `session_end` metric line with the end reason and session id. `SessionEnd` hooks share
 a 1.5-second budget across all plugins, so this does the minimum and never touches the network.
+When a `tokenBudgets` entry is exceeded it also adds a `budgetWarnings` field to that line and prints one
+line to stderr; it never blocks. See [Token accounting](/foundry/en/reference/token-accounting/).
+
+### `PostModelSwitch`
+
+Record-only. Writes one `model_switch` event (`session`, `from`, `to`, switch source) and prints
+nothing. It makes no claim about the prompt cache.
 
 ## Environment hooks
 

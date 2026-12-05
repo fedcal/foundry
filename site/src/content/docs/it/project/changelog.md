@@ -3,7 +3,7 @@ title: Changelog
 description: Storico dei rilasci del marketplace Foundry e dei suoi tredici plugin.
 sidebar:
   order: 3
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 Le versioni dei plugin avanzano in lockstep, come dichiara il
@@ -15,15 +15,141 @@ fede il file nel repository.
 
 ### Aggiunto
 
+- **Contabilità dei token misurata e budget (M69, parziale).** `foundry usage ingest` registra eventi
+  `usage` con soli conteggi da file di metriche OTLP/JSON (`claude_code.token.usage`) o, come ripiego
+  non documentato osservato su una macchina il 30/11/2026, dalle trascrizioni di sessione.
+  `foundry tokens` e `token_report` etichettano ogni cifra `estimated` o `measured` e stampano il
+  rapporto di cache-read (`could-not-measure` senza conteggi di cache). Un hook `PostModelSwitch` solo
+  registrazione scrive `model_switch`. `tokenBudgets` avvisa tramite un campo di `session_end`;
+  `stop` è rifiutato dalla validazione perché nessun hook è verificato nel fermare un'ondata.
+  `ai-spend-report` prezza l'uso da `pricing.json` (`<<UNPRICED>>` se assente, prezzi scaduti
+  segnalati). Nessun nuovo contratto (`usage.v1`): gli eventi restano in `events.jsonl` e nessun
+  record di uso attraversa un confine fra agenti. Manca: i fatti dello spike via `memory_write`, la
+  domanda sull'invalidazione della cache, una prova con un collector reale.
+- **Profili di scala (M16).** `foundry profile <ctx> --scale solo|sme|enterprise` scrive la nuova
+  chiave `scale` di `config.json` e nient'altro: non cambia mai `enforcement` né il flag di un altro
+  gate (fact-0009). La matrice del §4.9 è un dato in `profiles/scales.json` (8 dimensioni x 3 scale,
+  ognuna con il proprio consumatore); `lib/scales.mjs` la risolve. Una scala non impostata vale
+  `solo` ed è segnalata; una sconosciuta ripiega su `enterprise`. `sme` ed `enterprise` abilitano
+  `foundry-business` per la riga di registro obbligatoria, e `doctor` fallisce se il registro è
+  spento. La regola dei quattro occhi è risolta e testata su un'azione Tier 2 di fixture, ma nessun
+  hook la applica prima di M17. `doctor` mostra la scala, la classe avversariale e ogni override di
+  modello di `scales.json`; `models audit` esce con 1 su un override che tocca la classe
+  avversariale. Nessun override viene distribuito. Non ancora: la riga di avvio sessione.
+- **`pack.v2` e il loader dei pacchetti nel kernel (M12).** `pack.v2.schema.json` è il quattordicesimo
+  schema: `kind` (`jurisdiction`, `tax`, `standard`), catena `parent` risolta dentro lo stesso tipo,
+  `subdivisions`, edizioni e `watch`, `normative` (`guidance` non produce mai `non-compliant`:
+  `boundStatus` lo limita a `partial`), `owner`, `mapsTo` (senza `source` e `sourceDate` è
+  `[UNVERIFIED]` e `validate-assets` fallisce), `checks[]` eseguibili, `repoObservable`, `data` per i
+  validatori, `changes` datati e il puntatore `rateTableSource`; nessuna aliquota viene mai
+  distribuita. `lib/packs.mjs` trova `packs/` in ogni plugin abilitato e carica `pack.v1` invariato
+  (global-baseline 40, eu 39, it 16, north-america 26, uk-apac-latam 26 controlli). Il runner esegue
+  ora `glob`, `regex` e `json-path` nel processo; attendere un'assenza e non trovare nulla è `review`.
+  `compliance-engine` legge i pacchetti con `foundry packs list|show|check`. `validate-assets`
+  controlla ora l'enum `theme` e le chiavi sconosciute di `pack.v1`, e avvisa che
+  `eu-en301549-conformance` nomina `product.desktop-app`, fatto fuori dal vocabolario §4 (vale
+  sconosciuto). I pacchetti fixture di ogni tipo sono fittizi; non viene distribuito alcun contenuto
+  fiscale o di standard reale.
+- **Pilota "Scan wide, strike narrow", spento per default (M13, parziale).**
+  - **Spike.** Le quattro domande di runtime di `ROADMAP.md` §4.1 hanno risposta, ricavata dal
+    binario di Claude Code 2.1.332 e dal repository. `SubagentStart` accetta `additionalContext`.
+    `blackboard_write` tiene un file per agente per wave. Il validatore non ha parole chiave
+    condizionali. `SubagentStop` porta `stop_hook_active`.
+  - **Aggiunti:**
+    - `references/lateral-strike.md`;
+    - il contratto `strike.v1`, con le regole tra campi in `lib/strike.mjs`;
+    - `scripts/sync-lateral-card.mjs --check`;
+    - un blocco Card condizionale in sei agenti pilota;
+    - `hooks/strike-check.mjs`, con la nuova impostazione `lateralStrike: "off"` accanto a
+      `lateral: { "enabled": false }`;
+    - un harness di eval con un dataset congelato di 99 casi ricavati dalla storia del repository.
+  - **Modificati.** `appsec-reviewer` e `test-strategist` possono chiamare `blackboard_write`.
+  - **Non fatto.** Nessuna eval è stata eseguita, quindi nulla mostra che il protocollo aiuti. Le
+    risposte dello spike non sono ancora salvate come fatti.
+- **Registro dei modelli e audit (M68, parziale).** `plugins/foundry-core/data/models.json` registra
+  alias di Claude Code, id, stato e data di ritiro, supporto all'effort, nota sul tokenizer e
+  avvertenze per provider, ciascuno con `source`, `checkedOn` ed `expires`, senza prezzi.
+  `foundry models audit` confronta modello ed effort dichiarati con la classe di lavoro, segnala id
+  fissati deprecati o ritirati, effort non accettati e `effortLevel` a `max` (exit 0, 1 o 2).
+  `validate-assets.mjs` ricava gli alias accettati dal registro. `AUTHORING.md` §2 aggiunge regole per
+  `fable` (non assegnato ad alcun agente di default), `inherit`, id fissati, effort per modello e
+  precedenza di `CLAUDE_CODE_SUBAGENT_MODEL(_FORCE)`. Non ancora: i fatti dello spike, `--diff`. Nessun modello o effort di agente è stato cambiato.
+- **Template dei prezzi e note sulla cache.** `pricing.template.json` nomina i quattro id correnti
+  (prezzi a zero); `ai-cost-controller` e `token-budget` citano lunghezze minime cacheable, moltiplicatori
+  di lettura per modello e la differenza di tokenizer, letti il 2026-11-30.
 - **Pagina «Perché Foundry» (M03).** `start/why-foundry` in inglese e in italiano, collegata da
   entrambe le home. Ogni cifra riporta la data e un link alla fonte; la pagina dichiara i punti
   deboli e i non-obiettivi di Foundry accanto al confronto con `superpowers` ed ECC.
 - **Tempi del quickstart (M03).** I «dieci minuti» del quickstart sono sostituiti da tempi
   misurati per passo: macOS, 2026-11-30, Claude Code 2.1.332. I passi interattivi di `/plugin` non
   sono stati cronometrati. Le misure su Windows e Linux sono rimandate a M04.
+- **Matrice CI: 3 sistemi operativi x 3 linee Node (M04).** `validate.yml` esegue i test unitari su
+  Linux, macOS e Windows sulle linee Node LTS supportate lette da `scripts/data/node-lts.json`; il
+  validatore confronta con quel file il minimo di Node documentato, e sono incluse le correzioni di
+  portabilità per Windows (spawn, percorsi, espansione delle macro in `install.mjs`). Verificato qui: il
+  controllo del minimo e la suite locale su macOS. Non verificato: Windows e le altre linee Node. La CI
+  sulla PR in bozza #18 ha eseguito la matrice prima delle correzioni per Windows: Linux 3/3 e macOS
+  verdi, Windows 0/3 con 15 fallimenti, ora corretti ma non rieseguiti. Le soglie di copertura per
+  ogni gamba e il criterio `gh run list` non sono verificati.
+- **Gate PowerShell (M05).** `guard-bash` e il registro delle azioni di business scattano anche per lo
+  strumento `PowerShell`, con regole gemelle per cancellazione ricorsiva forzata e download passato a
+  un valutatore di espressioni, e per i comandi di shell iniettati dalle skill. Verificato: test con
+  fixture per il gemello di ogni gate Bash. Non verificato: la forma del payload dell'hook è stata
+  letta dal binario 2.1.332; non è stata eseguita alcuna sessione PowerShell reale.
+- **`foundry uninstall` e `foundry repair` (M06).** `install.mjs` registra ciò che scrive;
+  `uninstall --apply` rimuove solo i file registrati e lascia quelli estranei; `repair` ripristina un
+  file registrato cancellato e segnala come `drift` uno modificato, senza sovrascriverlo. Verificato
+  con test, con copertura di `install.mjs` al 99,5% delle righe e al 78,7% dei rami. Non verificato su Windows.
+- **Integrità degli hook e coesistenza in doctor (M07).** Ogni plugin con hook include
+  `hooks/integrity.json` (SHA-256 di script, voci e librerie importate);
+  `node scripts/hook-integrity.mjs --write` lo rigenera e `validate-assets` fallisce sulla deriva,
+  indicando il file. `foundry doctor` aggiunge quattro righe: integrità degli hook, salute dei server
+  MCP, coesistenza degli hook e file di regole, ed esce con `2` quando qualcosa non è misurabile.
+  Verificato con test e con la modifica di un solo byte. Il manifest rileva le modifiche, non la
+  malizia: chi può modificare un hook può riscrivere il suo manifest.
+- **Gate di lettura prima della scrittura (M08).** Il primo `Write` o `Edit` su un file esistente non
+  letto dalla sessione passa a conferma; i file nuovi non sono mai bloccati. I `protectedPaths`
+  predefiniti ora coprono anche configurazioni di lint, formattatore e soglie di copertura, e i glob
+  `**/` corrispondono anche alla radice (prima non accadeva). Verificato con test. Non verificato: il
+  comportamento con versioni di Claude Code diverse dalla 2.1.332.
+- **Candidati di correzione (M09).** I prompt che correggono l'agente vengono salvati come frasi
+  candidate in `.foundry/scratch/corrections/` e `session-start` riporta `N candidates pending`; solo
+  il `memory-curator` trasforma un candidato in fatto. Verificato con test. Il riconoscimento si basa
+  su pattern: non coglie correzioni formulate diversamente e la sua precisione non è stata misurata.
+- **Parser (M10).** `lib/parse/` legge CSV, INI, properties, un sottoinsieme di YAML, XML, plist,
+  pbxproj, configurazione sshd (vale il primo valore, con i frammenti `Include`), CIDR e calendari,
+  restituendo `could-not-measure` invece di sollevare eccezioni. Verificato: fixture con CRLF, BOM,
+  input vuoto e malformato; ogni parser con almeno il 98,5% delle righe e il 93,9% dei rami. Non
+  verificato: la matrice completa, né corpora reali oltre le fixture. Il lettore YAML è un
+  sottoinsieme, non YAML 1.2.
+- **Runner dei controlli, `check-result.v1` e copertura dei task (M11).** `lib/checks.mjs` esegue un
+  controllo `scripts/*.mjs` con `execFile` e senza shell, traduce l'uscita 0/1/2 in `pass`/`fail`/
+  `could-not-measure` e ogni altra terminazione (un altro codice, un crash, un timeout, un segnale,
+  un output eccessivo, un errore di avvio, uno script mancante) in `could-not-measure` con un motivo,
+  mai in `pass`. Un preload trasforma un errore non gestito in `crash` invece dell'uscita 1, che si
+  leggerebbe come «violazioni trovate». Un controllo euristico (`heuristic: true` nella sua voce, o
+  dichiarato nel suo stdout JSON) che esce con 0 è `review`, mai `pass` (ROADMAP §2.3). Il nuovo
+  contratto `check-result.v1` è il tredicesimo schema, con quattro stati. `scripts/task-coverage.mjs`
+  stampa coperti/totale per plugin da `references/tasks.json` e gira in CI. Solo un controllo o una
+  skill coprono un task (lettura rigorosa del §2.2), quindi `foundry-business`, il catalogo di
+  riferimento, è a 2/7: l'hook del registro delle azioni non conta. Ogni plugin dichiara ora
+  `metadata.foundry.status`; tutti e tredici sono `stable` (ROADMAP §2.5), e `validate-assets`
+  fallisce se il marcatore manca o se un plugin incubating non ha il prefisso `[incubating]`.
+  Verificato con i test su macOS con Node 26.13.1, preload compreso. Non verificato: il preload e i
+  percorsi di segnale e timeout su Windows e su Node 22 e 24. `claude plugin validate --strict`
+  (Claude Code 2.1.332) accetta il nuovo oggetto annidato `metadata.foundry` su `foundry-core` e
+  `foundry-business`.
 
 ### Modificato
 
+- **`AUTHORING.md` riverificato su Claude Code 2.1.332.** Intestazione, eventi degli hook (elencati
+  tutti e 34), blocco su `PostToolUse` (`decision: "block"` e `updatedToolOutput`: lo strumento è già
+  stato eseguito), budget di `SessionEnd` (binario e documentazione non concordano; si mantiene la
+  regola del binario), elenco degli strumenti negati ai subagent (`TaskOutput` rimosso; aggiunti
+  `propose_skills` e `WaitForMcpServers`), nuovi campi di agenti, skill, manifest e hook con l'uso
+  che ne fa Foundry, e la modalità veloce. Verificato: gli schemi nel binario e
+  `claude plugin validate --strict` su ogni plugin. Non verificato: quali eventi accetta un blocco
+  `hooks` di una skill.
 - **Il README dichiara un meccanismo, non una cura (M03).** «Foundry fixes it» diventa
   un'affermazione sul meccanismo, collegata ai test degli hook che mostrano lo scatto dei gate
   `guard-bash`, `guard-write`, `subagent-firewall` e `stop-verify`. Il README ora rimanda al
@@ -31,11 +157,31 @@ fede il file nel repository.
 
 ### Corretto
 
+- **`foundry init` scriveva quattro percorsi protetti (M08).** Ora scrive i valori predefiniti della
+  libreria, così un nuovo progetto è protetto come uno senza `config.json`.
 - **Numero di controlli di `foundry doctor`.** Le pagine italiane di quickstart, installazione e
   riferimento CLI indicavano dieci controlli; il comando ne esegue undici (dieci quando `config.json`
   manca o non è analizzabile, perché il controllo sui tipi viene saltato). Il riferimento CLI
   italiano ora elenca il controllo sui tipi di `config.json` che mancava. Le pagine inglesi erano
   già corrette.
+
+### Sicurezza
+
+- **Gestione dei percorsi.** Il record di installazione viene scritto solo dentro la propria
+  cartella. La guardia di scrittura risolve i collegamenti simbolici e confronta i percorsi senza
+  distinguere maiuscole e minuscole dove il filesystem lo fa, così un percorso protetto non è
+  raggiungibile tramite un alias.
+- **Oscuramento delle credenziali.** Le credenziali incorporate negli URL vengono oscurate nelle
+  correzioni registrate e in altro testo persistito, tramite un modulo condiviso `lib/secrets.mjs`.
+- **Analisi dei comandi PowerShell.** La guardia Bash ora suddivide l'input PowerShell in istruzioni
+  e ispeziona i comandi codificati prima di applicare i propri controlli; un comando codificato che non
+  si può decodificare è bloccato sotto `curl-pipe-shell`, il cui messaggio è stato riformulato.
+- **Manifesti di integrità.** Il controllo di integrità degli hook confronta ogni manifesto con quello
+  committato in `HEAD`, e i file del controllo stesso sono fissati, così un manifesto non può essere
+  riscritto per approvare la propria modifica. Nello stesso passaggio è rafforzato l'avvio dei
+  processi su Windows.
+- **Non verificato.** La gestione della sintassi PowerShell non è stata eseguita su un vero `pwsh`, e
+  il comportamento su Windows non è verificato finché la CI non esegue la matrice.
 
 ### Lacune note
 

@@ -1,0 +1,134 @@
+{
+  "_README": "Maps each agent to one row of AUTHORING.md section 2 (ROADMAP M68). Seeded from the declarations on 2026-11-30 and reviewed by hand; an entry with `borderline` is a judgement call, listed by `foundry models audit` and not changed without an eval. An agent with no entry is reported could-not-measure.",
+  "schema": "agent-classes.v1",
+  "checkedOn": "2026-11-30",
+  "expires": "2027-02-28",
+  "classes": {
+    "extraction": {
+      "model": "haiku",
+      "effort": "low"
+    },
+    "implementation": {
+      "model": "sonnet",
+      "effort": "medium"
+    },
+    "architecture": {
+      "model": "opus",
+      "effort": "high"
+    },
+    "adversarial-verification": {
+      "model": "opus",
+      "effort": "xhigh"
+    }
+  },
+  "agents": {
+    "agent-architect": "architecture",
+    "llm-evaluator": "architecture",
+    "prompt-engineer": "implementation",
+    "rag-engineer": "implementation",
+    "decision-steward": "architecture",
+    "evidence-grader": "implementation",
+    "fleet-architect": "architecture",
+    "context-broker": "extraction",
+    "foundry-orchestrator": "architecture",
+    "memory-curator": "extraction",
+    "runbook-author": "implementation",
+    "data-analyst": "implementation",
+    "ml-engineer": "implementation",
+    "mlops-engineer": "implementation",
+    "model-evaluator": "implementation",
+    "accessibility-engineer": "implementation",
+    "angular-engineer": "implementation",
+    "appsec-reviewer": {
+      "class": "architecture",
+      "borderline": "Adversarial code review: arguably adversarial-verification (opus/xhigh) or implementation review (sonnet/medium). Gated class, so a change needs an llm-evaluator eval (M68)."
+    },
+    "database-architect": "architecture",
+    "domain-modeler": "architecture",
+    "fastapi-engineer": "implementation",
+    "frontend-performance-engineer": "implementation",
+    "identity-engineer": "architecture",
+    "integration-architect": "architecture",
+    "migration-engineer": "implementation",
+    "persistence-engineer": "implementation",
+    "protocol-engineer": "implementation",
+    "python-engineer": "implementation",
+    "security-architect": "architecture",
+    "service-versioning-engineer": {
+      "class": "architecture",
+      "borderline": "Compatibility rules and release coordination; arguably implementation (sonnet/medium)."
+    },
+    "solution-architect": "architecture",
+    "spring-engineer": "implementation",
+    "supply-chain-guardian": "implementation",
+    "ux-architect": "architecture",
+    "ai-cost-controller": "architecture",
+    "business-case-analyst": "architecture",
+    "cost-engineer": "architecture",
+    "finops-analyst": "architecture",
+    "funding-analyst": "architecture",
+    "audience-builder": "implementation",
+    "collaborator-scout": "implementation",
+    "fundraising-strategist": "architecture",
+    "launch-strategist": {
+      "class": "implementation",
+      "borderline": "Planning and drafting; sonnet/medium is consistent, but the work is judgement under uncertainty and could be architecture."
+    },
+    "personal-brand-strategist": "implementation",
+    "positioning-strategist": "implementation",
+    "accessibility-compliance-analyst": "architecture",
+    "ai-governance-analyst": "architecture",
+    "compliance-engine": "architecture",
+    "licence-analyst": "architecture",
+    "privacy-engineer": "architecture",
+    "cloud-architect": "architecture",
+    "container-engineer": "implementation",
+    "iac-engineer": {
+      "class": "architecture",
+      "borderline": "Module boundaries and policy-as-code; arguably implementation (sonnet/medium)."
+    },
+    "kubernetes-engineer": {
+      "class": "architecture",
+      "borderline": "Workload design and rollout strategy; arguably implementation (sonnet/medium)."
+    },
+    "pipeline-engineer": "implementation",
+    "release-engineer": "implementation",
+    "community-manager": "implementation",
+    "governance-architect": "architecture",
+    "issue-triager": {
+      "class": "implementation",
+      "borderline": "Triage and labelling is classification; arguably extraction (haiku/low), but severity judgement is not mechanically checkable."
+    },
+    "release-communicator": "implementation",
+    "backlog-manager": "implementation",
+    "delivery-reporter": "implementation",
+    "flow-analyst": "implementation",
+    "github-operator": "implementation",
+    "requirements-analyst": {
+      "class": "architecture",
+      "borderline": "Requirement authoring is documentation; arguably implementation (sonnet/medium)."
+    },
+    "risk-manager": "architecture",
+    "roadmap-planner": "architecture",
+    "scrum-facilitator": "implementation",
+    "slack-operator": "implementation",
+    "tracker-operator": {
+      "class": "implementation",
+      "borderline": "Normalising tracker items is mechanical; arguably extraction (haiku/low)."
+    },
+    "contract-tester": "implementation",
+    "e2e-engineer": "implementation",
+    "observability-engineer": "implementation",
+    "performance-engineer": {
+      "class": "architecture",
+      "borderline": "Measurement and profiling work; arguably implementation (sonnet/medium)."
+    },
+    "sre-planner": "architecture",
+    "test-strategist": "architecture",
+    "docs-architect": "architecture",
+    "domain-researcher": "architecture",
+    "evidence-verifier": "adversarial-verification",
+    "tech-scout": "architecture",
+    "technical-writer": "implementation"
+  }
+}

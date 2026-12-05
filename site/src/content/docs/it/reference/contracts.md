@@ -1,9 +1,9 @@
 ---
 title: Contratti
-description: I dodici schemi JSON versionati con cui gli agenti si passano il lavoro, con i campi obbligatori e un esempio valido per ciascuno.
+description: I quindici schemi JSON versionati con cui gli agenti si passano il lavoro, con i campi obbligatori e un esempio valido per ciascuno.
 sidebar:
   order: 4
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 Gli agenti non si passano prosa. Si passano JSON che valida su uno schema, e un hook `PostToolUse`
@@ -30,7 +30,7 @@ Puoi validare qualsiasi cosa in qualsiasi momento:
 foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 ```
 
-## I dodici contratti
+## I quindici contratti
 
 | Contratto | Scopo | Produttore tipico |
 |---|---|---|
@@ -46,6 +46,9 @@ foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 | `handoff.v1` | Ciò che un'ondata passa alla successiva; incarna il firewall di contesto | ogni confine fra ondate |
 | `handoff.v2` | Ciò che un agente passa al successivo, con un destinatario e uno stato come `awaiting-reply`; sostituisce `handoff.v1` per i nuovi emittenti | `foundry-orchestrator`, `context-broker` |
 | `tracker-item.v1` | Un'unità di lavoro normalizzata da uno specifico issue tracker in una forma indipendente dal fornitore | `tracker-operator`, `github-operator` |
+| `check-result.v1` | Un'esecuzione di un controllo deterministico, con il codice di uscita tradotto in uno stato | il runner dei controlli del kernel, `lib/checks.mjs` |
+| `pack.v2` | Un pacchetto di giurisdizione, fiscale o di standard: controlli, forza normativa, corrispondenze, controlli eseguibili, dati per i validatori | la cartella `packs/` di qualunque plugin, letta dal loader del kernel `lib/packs.mjs` |
+| `strike.v1` | La traccia di un passaggio "Scan wide, strike narrow"; pilota opzionale, spento per default | un agente pilota, con `blackboard_write` sotto `<agente>.strike` |
 
 ---
 
@@ -520,6 +523,72 @@ Facoltativi: `sourceUrl`, `nativeType`, `assignees`, `labels`, `estimate` (`{val
 }
 ```
 
+## `pack.v2`
+
+Un file di pacchetto che un plugin distribuisce nella propria cartella `packs/`, letto dal loader del
+kernel `plugins/foundry-core/lib/packs.mjs`. È un dato, non un artefatto della lavagna: porta `schema`
+ma non `producedBy`. `pack.v1` (senza chiave `schema`, `plugins/foundry-legal/packs/PACK-FORMAT.md`)
+resta congelato e caricabile (ADR-0003). Il formato completo è in
+`plugins/foundry-legal/packs/PACK-FORMAT.v2.md`.
+
+Obbligatori: `schema`, `pack` (`id`, `kind`, `name`, `scope`, `lastReviewed`, `sources`,
+`verificationRequired`) e `controls`. Ogni controllo richiede `controlId`, `theme`, `instrument`,
+`requirement`, `appliesWhen`, `evidenceHints`, `severity`, `normative` e `repoObservable`.
+
+Le regole che il sottoinsieme del validatore non esprime sono applicate da `packProblems()` in
+`lib/pack-rules.mjs`, chiamata sia dal loader sia da `validate-assets`:
+
+- una voce `mapsTo` senza `source` e `sourceDate` è `[UNVERIFIED]`: il loader la etichetta e
+  `validate-assets` rifiuta un pacchetto distribuito che ne contiene una;
+- nessun valore di aliquota in `data`: le aliquote stanno dietro `rateTableSource`;
+- la conservazione è un puntatore alla fonte, mai un numero di anni;
+- un pacchetto `kind: standard` si applica per adozione (`pack.appliesWhen` nomina un fatto
+  `adopts.*`) e non usa mai `always: true`;
+- i campi di un controllo eseguibile appartengono al suo tipo, e i target restano dentro il plugin
+  (script) o il progetto (gli altri).
+
+L'esempio valido è lo stesso della pagina inglese.
+
+## `check-result.v1`
+
+Un'esecuzione di un controllo deterministico da parte del runner del kernel,
+`plugins/foundry-core/lib/checks.mjs`. Il codice di uscita del controllo diventa uno stato, e ogni
+terminazione anomala è `could-not-measure` con un `reason`, mai `pass`. La mappatura completa, i
+codici di `reason` e le regole che lo schema non può esprimere sono nella pagina
+[Controlli e copertura dei task](/foundry/it/reference/checks/).
+
+**Obbligatori:** `schema`, `producedBy`, `checkId`, `plugin`, `kind`, `target`, `status`, `exitCode`,
+`reason`, `evidence`, `startedAt`, `finishedAt`, `durationMs`, `tool`.
+
+`status` vale `pass`, `review` (un controllo euristico uscito con 0), `fail` o
+`could-not-measure`. `exitCode` è un intero o `null`. `reason` è `null` per `pass` e `fail`,
+altrimenti uno dei codici chiusi. Gli estratti delle evidenze sono
+limitati a 600 caratteri.
+
+```json
+{
+  "schema": "check-result.v1",
+  "producedBy": "foundry-core/lib/checks.mjs",
+  "checkId": "review-due",
+  "plugin": "foundry-business",
+  "kind": "script",
+  "target": "scripts/review-due.mjs",
+  "args": ["--root", "."],
+  "status": "could-not-measure",
+  "exitCode": 2,
+  "signal": null,
+  "reason": "exit-2",
+  "reasonDetail": "The check exited 2: it could not measure its input.",
+  "evidence": [{ "kind": "command", "ref": "node scripts/review-due.mjs --root ." }],
+  "startedAt": "2026-11-30T10:00:00.000Z",
+  "finishedAt": "2026-11-30T10:00:00.140Z",
+  "durationMs": 140,
+  "timeoutMs": 60000,
+  "tool": { "name": "foundry-core/lib/checks.mjs", "version": "0.2.3" },
+  "runtime": { "node": "v22.12.0", "platform": "linux" }
+}
+```
+
 ## Aggiungere un contratto
 
 1. Aggiungi `<sostantivo>.v<major>.schema.json` a `plugins/foundry-core/schemas/`, JSON Schema
@@ -540,3 +609,18 @@ Non modificare mai un file `.v1` in modo che respinga un artefatto prima valido.
   respingere una data malformata.
 - `plan.v1.gate` e `review.v1.metrics` sono oggetti liberi. Il loro contenuto è una convenzione fra
   agenti, non una struttura validata.
+
+## `strike.v1`
+
+La traccia di un passaggio "Scan wide, strike narrow" (`plugins/foundry-core/references/lateral-strike.md`). Il protocollo è un pilota M13 opzionale, spento per default, e nessuna eval lo ha ancora misurato. Obbligatori: `schema`, `producedBy`, `mode` (`skip` o `scan`), `class`, `why`. Le regole tra campi (uno scan ha 3 o più angoli, 2 con `effort: medium`; un angolo cross-domain ha `carriesOver` e `breaks`; `chosen` indica un angolo esistente) stanno in `lib/strike.mjs` `strikeProblems()`, perché il validatore non implementa parole chiave condizionali.
+
+```json
+{
+  "schema": "strike.v1",
+  "producedBy": "context-broker.strike",
+  "agent": "context-broker",
+  "mode": "skip",
+  "class": "clear",
+  "why": "single lookup of a recorded fact"
+}
+```

@@ -3,7 +3,7 @@ title: Profiles
 description: What each of the five profiles selects, exactly what applying one changes on disk, and how to write your own.
 sidebar:
   order: 3
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 A profile answers one question: for this kind of project, which plugins, which permission rules and
@@ -54,6 +54,51 @@ completion claims and still enforces the subagent context firewall — the last 
 in [Gates](/foundry/en/concepts/gates/).
 :::
 
+## Scale: solo, SME, enterprise
+
+The five profiles above answer *what kind of project*. A second, independent axis answers *how big
+an organisation stands behind it*. Pick one with `--scale`:
+
+```bash
+foundry profile startup-mvp --scale solo
+foundry profile angular-spring-enterprise --scale enterprise
+```
+
+The scale is stored as `scale` in `.foundry/config.json`. The matrix is data, not code:
+`profiles/scales.json`. It is the scale axis, not a context profile, so `foundry profile` never
+lists or applies it.
+
+| Dimension | `solo` | `sme` | `enterprise` | Read by |
+|---|---|---|---|---|
+| Domain checks | warn | gate on accounting, invoice and security; warn on marketing | gate everywhere | the kernel resolver; domain packs arrive with `pack.v2` (M12) |
+| Tier 2 actions | per-action confirmation | confirmation and a mandatory ledger row | two-person rule: preparer is not the approver | ledger: `foundry-business`; confirmation and approver: the M17 gate |
+| Packs loaded | home country plus the markets sold into | plus subdivision packs as nexus facts become known | every pack for every legal entity | `pack.v2` (M12) |
+| Accounting | local-GAAP pointer | local GAAP, plus IFRS if the group requires it | IFRS or US GAAP with a performance-obligation register | M18 to M22 |
+| HR checks | off unless hiring | job ads, onboarding, offboarding | plus the AI Act Annex III(4) screening flag and pay-transparency reporting | M28 |
+| Vendor register | optional | required, with the renewal sweep | required, with DORA register fields when `org.financial-entity` | M29 |
+| Security | engagement gate, host checks warn | plus detection linting | plus period-locked evidence and an audit-trail export | M34, M38, M40 to M42 |
+| Merged roles | sales and support may share one owner | separate owners | separate owners with segregation of duties | M24, M27 |
+
+What a scale does today, and what it does not:
+
+- **It writes `scale` and nothing else** into `config.json`. It never changes `enforcement`,
+  `verifyOnStop` or any other gate's own setting. `startup-mvp --scale enterprise` keeps
+  `enforcement: "warn"`.
+- **`sme` and `enterprise` also enable `foundry-business`**, because that plugin writes the action
+  ledger these scales make mandatory. `foundry doctor` fails when such a scale is set and the ledger
+  is off (`business.actionLedger: false`, `enforcement: "off"` or the plugin disabled).
+- **The two-person rule is not enforced by any hook yet.** The kernel resolves it, and a test shows
+  that a Tier 2 fixture action needs a distinct approver under `enterprise` and not under `solo`.
+  The `PreToolUse` gate that applies it to MCP connector calls is M17.
+- The other six dimensions are resolved from the key and shown by `foundry doctor`. The verticals
+  named in the last column read them once they ship.
+- **An unset scale** resolves to `solo`, which is what Foundry did before scales existed, and
+  `doctor` says so in a `note`. **An unknown scale** (a typo) is treated as `enterprise`, the
+  strictest, and `doctor` fails until it is fixed.
+- `scales.json` may carry a per-scale `models` block that overrides a work class's model and effort.
+  None ships. No entry may touch the adversarial-verification class: `foundry models audit` exits `1`
+  and `doctor` fails if one does. See [Models and routing](/foundry/en/reference/models/).
+
 ## What applying a profile actually changes
 
 `foundry profile <id>` touches exactly two files.
@@ -66,7 +111,8 @@ in [Gates](/foundry/en/concepts/gates/).
 - `permissions.defaultMode` is overwritten if the profile declares one.
 
 **`.foundry/config.json`** — rewritten as the current effective configuration merged with the
-profile's `foundryConfig`. Keys the profile does not mention keep their current values.
+profile's `foundryConfig`, plus `scale` when `--scale` is given. Keys the profile does not mention
+keep their current values, including an existing `scale`.
 
 Then it prints the plugin list and reminds you to restart or run `/reload-plugins`.
 

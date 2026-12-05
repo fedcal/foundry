@@ -7,6 +7,7 @@
  */
 
 import fs from 'node:fs';
+import { validateTokenBudgets } from './token-budgets.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
@@ -55,15 +56,42 @@ function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
+/**
+ * Paths whose edit escalates to the user. Beyond CI, lockfiles and applied migrations, the lint,
+ * formatter and coverage-threshold configs (ROADMAP M08): loosening a rule or lowering a threshold
+ * is the cheapest way for an agent to make a failing check pass. Only dedicated config files are
+ * listed — package.json and pyproject.toml also carry those settings, but gating every manifest
+ * edit would teach people to click through. `globMatch` has no brace expansion: one form per line.
+ */
+export const DEFAULT_PROTECTED_PATHS = Object.freeze([
+  '.github/workflows/**', '**/*.lock', 'package-lock.json', 'db/migrations/**',
+  // lint
+  '**/.eslintrc', '**/.eslintrc.*', '**/eslint.config.*', '**/.stylelintrc', '**/.stylelintrc.*',
+  '**/stylelint.config.*', '**/ruff.toml', '**/.ruff.toml', '**/.flake8', '**/.pylintrc',
+  '**/.golangci.yml', '**/.golangci.yaml', '**/.golangci.toml', '**/clippy.toml', '**/.clippy.toml',
+  // formatter
+  '**/.prettierrc', '**/.prettierrc.*', '**/prettier.config.*', '**/biome.json', '**/biome.jsonc',
+  '**/.editorconfig', '**/rustfmt.toml', '**/.rustfmt.toml', '**/.clang-format',
+  // coverage thresholds
+  '**/.nycrc', '**/.nycrc.*', '**/.c8rc', '**/.c8rc.*', '**/.coveragerc', '**/codecov.yml',
+  '**/.codecov.yml', '**/jest.config.*', '**/vitest.config.*', '**/karma.conf.*',
+]);
+
 function configDefaults() {
   return {
     indexTokenBudget: 4000,
     handoffSummaryTokenBudget: 300,
     enforcement: 'gate', // 'gate' | 'warn' | 'off'
-    protectedPaths: ['.github/workflows/**', '**/*.lock', 'package-lock.json', 'db/migrations/**'],
+    protectedPaths: [...DEFAULT_PROTECTED_PATHS],
+    readBeforeWrite: true,
     secretScan: true,
     verifyOnStop: true,
     memoryRetrieval: { maxFacts: 8, minScore: 1 },
+    tokenBudgets: {},
+    // "Scan wide, strike narrow" (ROADMAP §4.1): the protocol is opt-in (decision D3) and its
+    // trace check ships switched off. Neither may change without the M13 eval.
+    lateral: { enabled: false },
+    lateralStrike: 'off', // 'off' | 'warn' | 'block'
   };
 }
 
@@ -89,9 +117,20 @@ const CONFIG_RULES = {
     check: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
     expected: 'an array of glob strings (note the plural: ["**/*.lock"], not "**/*.lock")',
   },
+  readBeforeWrite: bool,
   secretScan: bool,
   verifyOnStop: bool,
   memoryRetrieval: { check: isPlainObject, expected: 'an object' },
+  tokenBudgets: { check: isPlainObject, expected: 'an object' },
+  // M16: the scale axis. Only the id's shape is checked here; whether it names a scale in
+  // profiles/scales.json is doctor's job, and an unknown id fails closed to the strictest scale
+  // (lib/scales.mjs). There is no default: an unset scale is reported, never invented.
+  scale: { check: (v) => typeof v === 'string' && /^[a-z][a-z0-9-]*$/.test(v), expected: 'a scale id such as "solo", "sme" or "enterprise"' },
+  lateral: {
+    check: (v) => isPlainObject(v) && typeof v.enabled === 'boolean' && Object.keys(v).every((k) => k === 'enabled'),
+    expected: 'an object of the form { "enabled": true } or { "enabled": false }',
+  },
+  lateralStrike: { check: (v) => ['off', 'warn', 'block'].includes(v), expected: 'one of "off", "warn", "block"' },
 };
 
 const MEMORY_RETRIEVAL_RULES = {
@@ -127,6 +166,13 @@ export function readConfig(root) {
   for (const [key, value] of Object.entries(raw)) {
     if (key.startsWith('_')) { merged[key] = value; continue; } // by convention a comment, as in overrides.json
     if (key === 'memoryRetrieval') continue; // handled below, sub-key by sub-key
+    if (key === 'tokenBudgets') {
+      // Entry by entry: a budget with mode "stop" is rejected with a message, never accepted and ignored.
+      const v = validateTokenBudgets(value);
+      merged.tokenBudgets = v.budgets;
+      issues.push(...v.issues);
+      continue;
+    }
     const rule = CONFIG_RULES[key];
     if (!rule) {
       merged[key] = value;

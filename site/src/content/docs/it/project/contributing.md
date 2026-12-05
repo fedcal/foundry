@@ -16,7 +16,7 @@ I contributi sono benvenuti. Due documenti li governano:
 
 ## I tre controlli in locale
 
-Eseguili tutti e tre prima di aprire una pull request. Sono gli stessi controlli che esegue la CI. La CI li esegue su Node.js 22, quindi usa la 22 o successiva.
+Eseguili tutti e tre prima di aprire una pull request. Sono gli stessi controlli che esegue la CI. La CI esegue i test unitari su ogni linea LTS di Node supportata (elencate in `scripts/data/node-lts.json`) su Linux, macOS e Windows. La linea più vecchia è il minimo, quindi usa la 22 o successiva.
 
 ```bash
 node scripts/validate-assets.mjs                    # every asset against AUTHORING.md

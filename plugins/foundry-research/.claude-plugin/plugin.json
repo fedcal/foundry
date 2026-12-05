@@ -21,7 +21,10 @@
   ],
   "metadata": {
     "foundry.vertical": "research",
-    "foundry.contracts": "v1"
+    "foundry.contracts": "v1",
+    "foundry": {
+      "status": "stable"
+    }
   },
   "dependencies": [
     {
