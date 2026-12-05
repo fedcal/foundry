@@ -323,12 +323,19 @@ describe('item 3 — malformed, empty, non-object or unexpectedly shaped stdin p
     });
   }
 
-  test('an event other than PreToolUse is not this hook\'s business, even with a firing payload', () => {
+  // Until the appsec review of 0873b87 this test asserted silence on any event other than
+  // PreToolUse. The hook is registered on PreToolUse alone, so another event name means a harness
+  // re-wired it with its own payload (BeforeTool, preToolUse): that silence was a fail-open. It
+  // is now an unreadable payload, denied on stderr; still zero bytes of stdout (item 3).
+  test('an event other than PreToolUse is a foreign payload: denied as unreadable, nothing on stdout', () => {
     const root = initRoot();
-    const input = { hook_event_name: 'PostToolUse', ...write(root, 'growth/landing.md', EVERY_TRIGGER) };
-    // permissionDecision exists on PreToolUse alone; emitting it on PostToolUse is output
-    // nothing interprets, so answering the wrong event is a no-op that looks like a working gate.
-    assert.equal(runHook(input, root).stdout, '');
+    for (const hook_event_name of ['PostToolUse', 'BeforeTool', 'preToolUse']) {
+      const input = { hook_event_name, ...write(root, 'growth/landing.md', EVERY_TRIGGER) };
+      const r = spawnHook(JSON.stringify({ cwd: root, ...input }), root);
+      assert.equal(r.status, 2, hook_event_name);
+      assert.equal(r.stdout.length, 0);
+      assert.match(r.stderr.toString('utf8'), new RegExp(`unreadable: hook_event_name is "${hook_event_name}", not PreToolUse`));
+    }
   });
 
   test('a tool other than Write or Edit is ignored even when its input is full of claims', () => {

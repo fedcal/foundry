@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  readGateInput, toolInputOf, payloadCwd, failClosed, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised,
+  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, projectRoot, activeOverride, decide, noOpinion, recordMetric,
 } from '../lib/foundry.mjs';
 import { isKnown, sessionDirName } from '../lib/read-ledger.mjs';
 import { SECRETS, DOCUMENTED_EXAMPLES } from '../lib/secrets.mjs';
@@ -21,31 +21,49 @@ import { SECRETS, DOCUMENTED_EXAMPLES } from '../lib/secrets.mjs';
 // On a case-sensitive volume of either platform this only adds prompts, never removes one.
 const FOLD_CASE = process.platform === 'darwin' || process.platform === 'win32';
 
+failClosedOnCrash('guard-write');
 const { input, problem } = await readGateInput();
+setGateCwd(payloadCwd(input));
 const ti = toolInputOf(input);
 const pathField = [ti?.file_path, ti?.notebook_path].find((v) => typeof v === 'string');
-// The text a Write or Edit is about to put in the file must be readable too: a call whose text
-// cannot be found would skip the secret scan, which is the same fail-open by another route.
-// Edit's `edits` batch form is the one guard-claims also reads; its new strings are scanned.
-const editTexts = Array.isArray(ti?.edits) ? ti.edits.map((e) => e?.new_string).filter((v) => typeof v === 'string') : null;
-const textMissing = (input.tool_name === 'Write' && typeof ti?.content !== 'string') ? 'tool_input.content is missing or not a string on a Write'
-  : (input.tool_name === 'Edit' && typeof ti?.new_string !== 'string' && !editTexts) ? 'tool_input.new_string is missing or not a string on an Edit'
-    : null;
+
+/**
+ * Every text the call could put in the file, whatever the tool is called. An earlier version
+ * read `content ?? new_string ?? new_source` — the first field present, regardless of the tool —
+ * so an Edit carrying a stray `content` hid the secret in its `new_string`, and a foreign tool
+ * whose text sat under `text` was never scanned (appsec review of 0873b87). Now every top-level
+ * string field is scanned except the path fields and `old_string` (removing a secret must pass),
+ * plus the new strings of an `edits` batch. Bounded: at most MAX_EDITS batch entries.
+ */
+const NOT_TEXT = new Set(['file_path', 'notebook_path', 'old_string']);
+const MAX_EDITS = 1000;
+const editEntries = Array.isArray(ti?.edits) ? ti.edits.slice(0, MAX_EDITS).filter((e) => e && typeof e === 'object') : null;
+const texts = [
+  ...Object.entries(ti || {}).filter(([k, v]) => !NOT_TEXT.has(k) && typeof v === 'string').map(([, v]) => v),
+  ...(editEntries || []).flatMap((e) => Object.entries(e).filter(([k, v]) => k !== 'old_string' && typeof v === 'string').map(([, v]) => v)),
+];
+const tool = typeof input.tool_name === 'string' ? input.tool_name : '';
+// What must be readable. Write and Edit name their text field; NotebookEdit may carry none (a
+// cell delete). Any other or missing tool name with a path but no text at all is a write this
+// gate cannot see into, so it is unreadable rather than "nothing to scan".
+const textMissing = tool === 'Write' ? (typeof ti?.content !== 'string' ? 'tool_input.content is missing or not a string on a Write' : null)
+  : tool === 'Edit' ? (typeof ti?.new_string !== 'string' && !editEntries ? 'tool_input.new_string is missing or not a string on an Edit' : null)
+    : tool === 'NotebookEdit' ? null
+      : (texts.length ? null : `no text field found for tool "${tool.replace(/[^\w.-]/g, '').slice(0, 40) || '(none)'}"`);
 const unreadable = problem
   || (!ti ? 'tool_input is missing or not an object' : null)
   || (pathField === undefined ? 'tool_input.file_path (or notebook_path) is missing or not a string' : null)
   || textMissing;
 const file = pathField || '';
-// NotebookEdit delivers the text as new_source; without it the notebook path was
-// matched by the hook but never actually scanned.
-const content = String(
-  ti?.content ?? ti?.new_string ?? ti?.new_source ?? (editTexts ? editTexts.join('\n') : ''),
-);
+const content = texts.join('\n');
 
-// Fail closed (Hazard H1, 2026-12-05), after the off-switches: see guard-bash.mjs.
-const root = projectRoot(payloadCwd(input));
-if (!foundryInitialised(root)) noOpinion();
-const cfg = config(root);
+// Fail closed (Hazard H1, 2026-12-05), after the off-switches: see guard-bash.mjs. The policy
+// root, not projectRoot(): a nested `.git` must not switch the gate off (gatePolicy). The read
+// ledger stays where track-read.mjs writes it, under projectRoot().
+const stateRoot = projectRoot(payloadCwd(input));
+const policy = gatePolicy(payloadCwd(input));
+if (!policy) noOpinion();
+const { root, cfg } = policy;
 if (cfg.enforcement === 'off') noOpinion();
 if (unreadable) failClosed(root, 'guard-write', unreadable, input);
 if (!file) noOpinion();
@@ -68,25 +86,41 @@ if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/
 }
 
 const protectedGlobs = cfg.protectedPaths || [];
+// .foundry/config.json decides whether every gate is on. It is in DEFAULT_PROTECTED_PATHS, but a
+// project's own protectedPaths replaces that list and an override for `protected-path` would
+// silence it, so it is checked here on its own: always asked, never overridable. Before the
+// protected-path check, so the reason names the real stake.
+const CONFIG_GLOB = '**/.foundry/config.json';
+const configNames = [rel, ...(realRelative(root, path.resolve(root, file)) ? [realRelative(root, path.resolve(root, file))] : [])];
+if (configNames.some((n) => globMatch(CONFIG_GLOB, n, FOLD_CASE)) || /(^|[\\/])\.foundry[\\/]+config\.json$/i.test(file)) {
+  recordMetric(root, { kind: 'gate_escalated', gate: 'foundry-config', file: rel });
+  decide('PreToolUse', 'ask',
+    `\`${rel}\` is Foundry's configuration: it decides whether every Foundry gate is on, so a change to it is always confirmed by a person.\n` +
+    'Confirm only if you asked for this change.');
+}
 // Both the path as written and the path it really lands on: a write through a symlinked
 // directory (wf/ci.yml -> .github/workflows/ci.yml) must be judged by its destination.
 const realRel = realRelative(root, path.resolve(root, file));
-const names = realRel && realRel !== rel ? [rel, realRel] : [rel];
+// Also relative to the nearest repository: a nested project's own `.github/workflows/` is
+// protected there even when the policy comes from an outer `.foundry/`.
+const stateRel = stateRoot !== root ? path.relative(stateRoot, path.resolve(stateRoot, file)).replace(/\\/g, '/') : null;
+const names = [...new Set([rel, realRel, stateRel].filter((n) => n && !n.startsWith('..')))];
+if (!names.length) names.push(rel);
 const hit = protectedGlobs.find((g) => names.some((n) => globMatch(g, n, FOLD_CASE)));
 if (hit && !activeOverride(root, 'protected-path')) {
   recordMetric(root, { kind: 'gate_escalated', gate: 'protected-path', file: rel });
-  const shown = names.length > 1 ? `\`${rel}\` (resolves to \`${realRel}\`)` : `\`${rel}\``;
+  const shown = realRel && realRel !== rel ? `\`${rel}\` (resolves to \`${realRel}\`)` : `\`${rel}\``;
   decide('PreToolUse', 'ask',
     `${shown} matches the protected pattern \`${hit}\`.\nChanges here affect CI, dependency integrity, applied migrations or the checks that judge the code (lint, format, coverage thresholds). Confirm this is intended.`);
 }
 
 if (cfg.readBeforeWrite !== false && sessionDirName(input.session_id)) {
   // Relative to the session's working directory, as track-read.mjs resolves it.
-  const base = typeof input.cwd === 'string' && input.cwd ? path.resolve(input.cwd) : root;
+  const base = typeof input.cwd === 'string' && input.cwd ? path.resolve(input.cwd) : stateRoot;
   const target = path.resolve(base, file);
   let exists = false;
   try { exists = fs.statSync(target).isFile(); } catch { /* a new file is never gated */ }
-  if (exists && !isKnown(root, input.session_id, target) && !activeOverride(root, 'read-before-write')) {
+  if (exists && !isKnown(stateRoot, input.session_id, target) && !activeOverride(root, 'read-before-write')) {
     recordMetric(root, { kind: 'gate_escalated', gate: 'read-before-write', file: rel });
     decide('PreToolUse', 'ask',
       `\`${rel}\` already exists and has not been read in this session, so this write would replace content that was never seen.\n` +

@@ -322,6 +322,24 @@ function emit(payload) {
   process.exit(0);
 }
 
+/** The catch-all at the bottom of the file: deny when armed, silence otherwise. */
+function denyOnCrash(err) {
+  let policy = null;
+  try {
+    policy = claimPolicy(crashCwd);
+  } catch {
+    policy = { root: process.cwd(), off: false };
+  }
+  if (!policy || policy.off) silent();
+  const name = String((err && err.name) || 'Error').replace(/[^\w]/g, '').slice(0, 40);
+  const reason = `Foundry gate \`guard-claims\` failed (${name}) while checking this call, so it denied it instead of letting it through.\n` +
+    'This is a defect in the gate. Tell the person running this session; see https://fedcal.github.io/foundry/en/reference/hooks/.\n';
+  try { fs.writeSync(2, reason); } catch { /* nothing else to try */ }
+  process.exit(2);
+}
+
+let crashCwd = '';
+
 function silent() {
   process.exit(0);
 }
@@ -368,7 +386,7 @@ function denyUnreadable(root, problem, input) {
     (keys.length ? `Top-level fields received: ${keys.join(', ')}.\n` : '') +
     'Claude Code sends a JSON object carrying every field this gate reads. If this session runs in another tool that imports .claude/ hooks ' +
     '(its payload is not the Claude Code shape), Foundry\'s gates do not support that tool yet. ' +
-    `To work without this gate, set {"growth":{"claimGuard":false}} or "enforcement": "off" in .foundry/config.json, a change reviewed in git.\n`;
+    'Tell the person running this session; what they can do is described at https://fedcal.github.io/foundry/en/reference/hooks/.\n';
   try {
     fs.writeSync(2, reason);
   } catch {
@@ -399,16 +417,44 @@ function overridden(root, gateId) {
   }
 }
 
-/** Walk up for `.foundry` or `.git`, exactly as foundry-core's projectRoot does. */
-function projectRoot(cwd) {
-  const start = cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-  let dir = path.resolve(start);
-  for (;;) {
-    if (fs.existsSync(path.join(dir, '.foundry')) || fs.existsSync(path.join(dir, '.git'))) return dir;
-    const parent = path.dirname(dir);
-    if (parent === dir) return path.resolve(start);
-    dir = parent;
+/**
+ * The `.foundry/` directories governing `cwd`, nearest first — the self-contained twin of
+ * foundry-core's policyChain(). Every ancestor up to the OUTERMOST one holding a `.git` takes
+ * part, so a nested `.git` (`mkdir x/.git`, a submodule, a nested clone) cannot resolve the gate
+ * to a root with no `.foundry/` and switch it off (appsec review of 0873b87, 2026-12-05). With no
+ * `.git` above, only the nearest `.foundry/` does, as before.
+ */
+function policyChain(cwd) {
+  const start = path.resolve(cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  const ancestors = [];
+  for (let dir = start; ; dir = path.dirname(dir)) {
+    ancestors.push(dir);
+    if (path.dirname(dir) === dir) break;
   }
+  const hasFoundry = (d) => fs.existsSync(path.join(d, '.foundry'));
+  let top = -1;
+  ancestors.forEach((d, i) => { if (fs.existsSync(path.join(d, '.git'))) top = i; });
+  if (top === -1) {
+    const nearest = ancestors.find(hasFoundry);
+    return nearest ? [nearest] : [];
+  }
+  return ancestors.slice(0, top + 1).filter(hasFoundry);
+}
+
+/**
+ * `{ root, off }` for this gate, or null before `foundry init`. Same invariant as
+ * foundry-core's gatePolicy(): `root` (overrides, metrics) is the nearest `.foundry/` with a
+ * config.json; the gate is off only when EVERY governing config.json switches it off, so nothing
+ * planted below an initialised project, and nothing set above an inner one, can disarm it.
+ */
+function claimPolicy(cwd) {
+  const chain = policyChain(cwd);
+  if (!chain.length) return null;
+  const configured = chain.filter((d) => fs.existsSync(path.join(d, '.foundry', 'config.json')));
+  const root = configured[0] || chain[0];
+  const cfgs = (configured.length ? configured : [root]).map(readConfig);
+  const off = cfgs.every((c) => c.enforcement === 'off' || (c.growth && c.growth.claimGuard === false));
+  return { root, off };
 }
 
 function recordMetric(root, event) {
@@ -451,27 +497,28 @@ function newText(toolName, ti) {
 
 try {
   const { input, problem: parseProblem } = await readPayload();
+  crashCwd = typeof input.cwd === 'string' ? input.cwd : '';
   const toolName = typeof input.tool_name === 'string' ? input.tool_name : null;
   const ti = isObject(input.tool_input) ? input.tool_input : null;
   // What this gate needs to place the write: a payload naming the tool and the file. Without
   // them it is unreadable, never "nothing to check" (Hazard H1, 2026-12-05).
-  // An explicit event other than PreToolUse is readable and is not this hook's business:
-  // permissionDecision means nothing there (contract test "an event other than PreToolUse").
-  if (!parseProblem && typeof input.hook_event_name === 'string' && input.hook_event_name !== 'PreToolUse') silent();
+  // This hook is registered on PreToolUse alone, so any other event name means a harness re-wired
+  // it with a payload of its own (Gemini's BeforeTool, Copilot's preToolUse). That is unreadable,
+  // not "not my business": the silent exit here let such payloads through (appsec review of
+  // 0873b87).
   const problem = parseProblem
+    || (typeof input.hook_event_name === 'string' && input.hook_event_name !== 'PreToolUse'
+      ? `hook_event_name is "${safeName(input.hook_event_name)}", not PreToolUse` : null)
     || (toolName === null ? 'tool_name is missing or not a string' : null)
     || (toolName !== 'Write' && toolName !== 'Edit' ? null
       : !ti ? 'tool_input is missing or not an object'
         : typeof ti.file_path !== 'string' ? 'tool_input.file_path is missing or not a string' : null);
   if (!problem && toolName !== 'Write' && toolName !== 'Edit') silent();
 
-  const root = projectRoot(typeof input.cwd === 'string' ? input.cwd : '');
-
   // Opt-in, kernel convention: nothing happens until `foundry init` created `.foundry/`.
-  if (!fs.existsSync(path.join(root, '.foundry'))) silent();
-  const cfg = readConfig(root);
-  if (cfg.enforcement === 'off') silent();
-  if (cfg.growth && cfg.growth.claimGuard === false) silent();
+  const policy = claimPolicy(typeof input.cwd === 'string' ? input.cwd : '');
+  if (!policy || policy.off) silent();
+  const { root } = policy;
   if (overridden(root, GATE)) silent();
   if (problem) denyUnreadable(root, problem, input);
 
@@ -527,7 +574,9 @@ try {
         `To turn it off permanently instead, set \`{"growth":{"claimGuard":false}}\` in \`.foundry/config.json\`.`,
     },
   });
-} catch {
-  // Any unforeseen shape, encoding or filesystem error: no opinion, no noise, no crash.
-  silent();
+} catch (err) {
+  // An unforeseen error. hooks.json marks this entry `onFailure: "block"`, so letting it crash
+  // would block even an uninitialised project; and silence here, in a project where the gate is
+  // on, is the gate failing open. So: armed means deny, not armed means no opinion.
+  denyOnCrash(err);
 }
