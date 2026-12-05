@@ -395,7 +395,7 @@ describe('foundry doctor: the active scale and model overrides', () => {
     const dir = applied('enterprise');
     const r = runCli(dir, ['doctor']);
     assert.match(r.stdout, /ok {3}scale: enterprise \(set in config\.json\); 8 of 8 dimensions resolved/);
-    assert.match(r.stdout, /distinct approver.*M17/);
+    assert.match(r.stdout, /distinct approver.*enforced by hooks\/connector-gate\.mjs.*\(M17\)/);
   });
 
   test('under scale: solo with a fixture override, prints the override and the profile that set it, and the adversarial class at opus/xhigh', () => {

@@ -6,7 +6,7 @@ sidebar:
 last_reviewed: "2026-11-30"
 ---
 
-`foundry-core` registers thirteen hook scripts across ten events in `plugins/foundry-core/hooks/hooks.json`. All of them use
+`foundry-core` registers fourteen hook scripts across ten events in `plugins/foundry-core/hooks/hooks.json`. All of them use
 hook *exec form* (`command` + `args`, never a shell pipeline), so they run unmodified on Linux,
 macOS and Windows.
 

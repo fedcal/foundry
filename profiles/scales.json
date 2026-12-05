@@ -24,7 +24,7 @@
     "tier2Actions": {
       "label": "Tier 2 actions",
       "status": "enforced",
-      "readBy": "ledger: foundry-business hooks/action-ledger.mjs (enabled by the scale's plugins) and the doctor ledger line; confirmation and the distinct approver: evaluateTier2Action() in lib/scales.mjs, called by no hook until the M17 PreToolUse mcp__ gate",
+      "readBy": "ledger: foundry-business hooks/action-ledger.mjs (enabled by the scale's plugins) and the doctor ledger line; confirmation and the distinct approver: evaluateTier2Action() in lib/scales.mjs, called by the M17 PreToolUse mcp__ gate (hooks/connector-gate.mjs), approver attested in .foundry/approvals.json",
       "values": {
         "solo": { "summary": "per-action confirmation", "confirm": true, "ledger": "recorded", "distinctApprover": false },
         "sme": { "summary": "confirmation and a mandatory ledger row", "confirm": true, "ledger": "mandatory", "distinctApprover": false },

@@ -117,8 +117,8 @@ const person = (v) => (typeof v === 'string' ? v.trim().toLowerCase() : '');
 /**
  * Evaluate a Tier 2 action ({ preparer, approver, confirmed, ledgerRow }) against a scale.
  * Returns { scale, satisfied, missing[] } where missing names each unmet requirement:
- * `confirmation`, `ledger-row`, `distinct-approver`. The M17 gate is its first caller; until then
- * no hook enforces the result (ROADMAP 4.10).
+ * `confirmation`, `ledger-row`, `distinct-approver`. Its caller is the M17 connector gate
+ * (hooks/connector-gate.mjs), which denies a Tier 2 call when `distinct-approver` is missing.
  */
 export function evaluateTier2Action(scales, requested, action = {}) {
   const req = tier2Requirements(scales, requested);

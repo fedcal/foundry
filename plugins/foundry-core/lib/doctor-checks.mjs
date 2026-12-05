@@ -1,6 +1,6 @@
 /**
  * The `foundry doctor` lines added by ROADMAP M07: hook integrity, MCP server health, hook
- * coexistence and rule files. Each returns `{status, label, detail}` where status is one of
+ * coexistence and rule files, plus the M17 connector-tier line (lib/connector-tiers.mjs). Each returns `{status, label, detail}` where status is one of
  *
  *   ok    measured, nothing to report
  *   fail  measured, defect found                       -> exit 1
@@ -17,6 +17,7 @@ import path from 'node:path';
 import { checkIntegrity } from './integrity.mjs';
 import { declaredServers, probeServer } from './mcp-probe.mjs';
 import { installedPlugins, hookOverlaps, ruleFileAgents } from './coexistence.mjs';
+import { connectorTierCheck, defaultFiles } from './connector-tiers.mjs';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -38,12 +39,13 @@ function integrityCheck(roots) {
   return { status: 'ok', label: `hook integrity: match (${results.map((r) => `${r.name}: ${r.files} files, ${r.entries} entries`).join('; ')})` };
 }
 
-async function mcpChecks(pluginRoot, projectRoot) {
+async function mcpChecks(pluginRoot, projectRoot, results = []) {
   const { servers, error } = declaredServers(pluginRoot, projectRoot);
   if (error) return [{ status: 'cnm', label: `MCP server: could-not-measure — ${error}` }];
   const out = [];
   for (const server of servers) {
     const r = await probeServer(server);
+    results.push({ name: server.name, ...r });
     const name = `MCP server "${server.name}"`;
     if (r.status === 'healthy') out.push({ status: 'ok', label: `${name} answers: ${plural(r.tools.length, 'tool', 'tools')}`, detail: r.tools.join(', ') });
     else if (r.status === 'unhealthy') out.push({ status: 'fail', label: `${name}: unhealthy — ${r.reason}` });
@@ -90,7 +92,7 @@ function ruleCheck(ctx) {
 /**
  * @param {{pluginRoot: string, projectRoot: string, home: string, enabled: Set<string>|null}} opts
  */
-export async function coexistenceChecks({ pluginRoot, projectRoot, home, enabled }) {
+export async function coexistenceChecks({ pluginRoot, projectRoot, home, enabled, cfg = {} }) {
   const foundryName = pluginName(pluginRoot);
   const inventory = installedPlugins(home, projectRoot, enabled);
   const foundryRoots = [{ name: foundryName, root: pluginRoot }];
@@ -104,9 +106,12 @@ export async function coexistenceChecks({ pluginRoot, projectRoot, home, enabled
     const root = path.join(parent, name);
     if (root !== pluginRoot && fs.existsSync(path.join(root, '.claude-plugin', 'plugin.json'))) pluginRoots.push({ name: pluginName(root), root });
   }
+  const probed = [];
   return [
     integrityCheck(foundryRoots),
-    ...(await mcpChecks(pluginRoot, projectRoot)),
+    ...(await mcpChecks(pluginRoot, projectRoot, probed)),
+    // M17: Tier 1 from the healthy servers just probed, Tier 2 tools and whether the gate holds.
+    connectorTierCheck({ results: probed, cfg, ...defaultFiles(pluginRoot) }),
     coexistenceCheck({ pluginRoot, foundryName, inventory, home, projectRoot }),
     ruleCheck({ home, projectRoot, pluginRoots }),
   ];

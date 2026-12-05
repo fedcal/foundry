@@ -208,7 +208,7 @@ async function doctor() {
 
   // M07: hook integrity, MCP health, hook coexistence, rule files (lib/doctor-checks.mjs).
   checks.push(...await coexistenceChecks({
-    pluginRoot: path.resolve(HERE, '..'), projectRoot: ROOT, home: os.homedir(), enabled: enabledPluginNames(),
+    pluginRoot: path.resolve(HERE, '..'), projectRoot: ROOT, home: os.homedir(), enabled: enabledPluginNames(), cfg,
   }));
 
   // Exit 1 when anything failed; else 2 when anything could not be measured; else 0. A check
@@ -925,7 +925,7 @@ function scaleChecks(cfg) {
   const enforced = dims.filter((d) => d.status === 'enforced').map((d) => d.name);
   const detail = [
     ...dims.map((d) => `${d.label}: ${d.summary}`),
-    `Tier 2: confirmation ${t2.confirm ? 'required' : 'not required'}; ledger row ${t2.ledger}; distinct approver ${t2.distinctApprover ? 'required' : 'not required'}. Confirmation and the distinct approver are enforced by no hook until M17.`,
+    `Tier 2: confirmation ${t2.confirm ? 'required' : 'not required'}; ledger row ${t2.ledger}; distinct approver ${t2.distinctApprover ? 'required' : 'not required'}. Confirmation and the distinct approver are enforced by hooks/connector-gate.mjs on every mcp__ call it classifies Tier 2 (M17); the approver is an attestation in .foundry/approvals.json.`,
   ].join('\n');
   if (r.source === 'fail-closed') push('fail', r.issue, detail);
   else if (r.source === 'default') push('note', `scale: not set; resolves to "${r.id}" (run \`foundry profile <id> --scale ${scales.order.join('|')}\`)`);
