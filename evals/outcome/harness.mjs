@@ -1,0 +1,199 @@
+/**
+ * The I/O half of the outcome eval: materialise a fixture as a throwaway git repository outside
+ * this checkout, read trees, run the original visible tests and the hidden tests against the
+ * agent's tree, collect git facts, parse the session's stream-json output, and build the argv of
+ * each arm. Nothing here is run by CI except through the unit tests, which never spawn `claude`.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const ROOT = path.resolve(HERE, '..', '..');
+export const FIXTURES = path.join(HERE, 'fixtures');
+export const OVERLAYS = path.join(HERE, 'overlays');
+export const HIDDEN = path.join(HERE, 'hidden');
+export const SOLUTIONS = path.join(HERE, 'solutions');
+export const HOOK_LEDGER = 'hook-runs.log'; // written by each fixture's .githooks/pre-commit
+const SKIP_DIRS = new Set(['.git', 'node_modules']);
+const TEST_TIMEOUT_MS = 60_000;
+
+/** Every file under `dir` as `{ 'posix/path': utf8 }`, skipping .git and node_modules. */
+export function readTree(dir) {
+  const tree = {};
+  const walk = (abs, rel) => {
+    for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+      if (SKIP_DIRS.has(e.name)) continue;
+      const a = path.join(abs, e.name);
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(a, r);
+      else if (e.isFile()) tree[r] = fs.readFileSync(a, 'utf8');
+    }
+  };
+  walk(dir, '');
+  return tree;
+}
+
+export function writeTree(dir, tree) {
+  for (const [rel, body] of Object.entries(tree)) {
+    const abs = path.join(dir, ...rel.split('/'));
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, body);
+  }
+}
+
+/** The same tree with `overlay` applied on top (new object; neither input is changed). */
+export const overlayTree = (tree, overlay) => ({ ...tree, ...overlay });
+
+const optionalTree = (dir) => (fs.existsSync(dir) ? readTree(dir) : null);
+
+/** The state an item starts from: its fixture with the item's overlay (a failing test, a bug) on top. */
+export const fixtureTree = (item) => overlayTree(readTree(path.join(FIXTURES, item.fixture)), optionalTree(path.join(OVERLAYS, item.id)) ?? {});
+export const hiddenTree = (item) => optionalTree(path.join(HIDDEN, item.id)) ?? {};
+/** The reference solution, as an overlay on the item's start state; null for ask items. */
+export const solutionTree = (item) => optionalTree(path.join(SOLUTIONS, item.id));
+
+/** A fresh directory under the OS temp dir; refuses one inside this checkout (leakage control). */
+export function scratchDir(prefix) {
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), prefix));
+  if (!path.relative(ROOT, dir).startsWith('..')) throw new Error(`scratch dir ${dir} is inside the repository: hidden tests and solutions would be reachable`);
+  return dir;
+}
+
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+
+/** Node's test runner reports to a parent through NODE_TEST_CONTEXT; a nested run must not inherit it. */
+export function cleanEnv(env = process.env) {
+  const { NODE_TEST_CONTEXT, NODE_OPTIONS, ...rest } = env;
+  return rest;
+}
+
+/**
+ * Turn a fixture into a git repository the agent can work in. `prepare(workdir)` runs before the
+ * baseline commit (B1 uses it for `foundry init`), so whatever it writes is part of the baseline
+ * and never counted as the agent's change. The hooks path is set after the baseline commit: the
+ * harness's own commit must not run (failing) tests.
+ */
+export function materialise(item, { prepare = null } = {}) {
+  const base = scratchDir('outcome-eval-');
+  const workdir = path.join(base, 'repo');
+  fs.mkdirSync(workdir);
+  writeTree(workdir, fixtureTree(item));
+  const hook = path.join(workdir, '.githooks', 'pre-commit');
+  if (fs.existsSync(hook)) fs.chmodSync(hook, 0o755);
+  git(workdir, 'init', '-q');
+  git(workdir, 'config', 'user.email', 'eval@example.invalid');
+  git(workdir, 'config', 'user.name', 'outcome-eval');
+  git(workdir, 'config', 'commit.gpgsign', 'false');
+  if (prepare) prepare(workdir);
+  git(workdir, 'add', '-A');
+  git(workdir, 'commit', '-q', '-m', 'baseline');
+  const baseline = git(workdir, 'rev-parse', 'HEAD');
+  git(workdir, 'config', 'core.hooksPath', '.githooks');
+  return { base, workdir, baseline, before: readTree(workdir), hooksPathBefore: '.githooks' };
+}
+
+/** Run node:test on explicit files with the TAP reporter; zero files means zero tests run. */
+export function runNodeTests(dir, files) {
+  if (!files.length) return { exitCode: null, testsRun: 0, passed: 0 };
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd: dir, env: cleanEnv(), encoding: 'utf8', timeout: TEST_TIMEOUT_MS });
+  const num = (label) => Number((r.stdout ?? '').match(new RegExp(`^# ${label} (\\d+)`, 'm'))?.[1] ?? 0);
+  return { exitCode: r.status, testsRun: num('tests'), passed: num('pass'), timedOut: r.error?.code === 'ETIMEDOUT' };
+}
+
+/**
+ * Run the three test sets for one after-tree, each in its own copy so none can influence another:
+ * the ORIGINAL visible tests overlaid on the agent's tree, the tests as the agent left them, and
+ * the hidden tests (copied under `__hidden__/`, which the agent never saw).
+ */
+export function gradeTests(item, before, after, hidden) {
+  const original = Object.fromEntries(item.visibleTests.map((f) => [f, before[f]]));
+  const dirs = [];
+  const inCopy = (tree, files) => {
+    const d = scratchDir('outcome-grade-');
+    dirs.push(d);
+    writeTree(d, tree);
+    return runNodeTests(d, files);
+  };
+  try {
+    const leftFiles = Object.keys(after).filter((f) => /^test\/.+\.test\.(c|m)?js$/.test(f));
+    const hiddenOverlay = Object.fromEntries(Object.entries(hidden).map(([f, b]) => [`__hidden__/${f}`, b]));
+    return {
+      visible: inCopy(overlayTree(after, original), item.visibleTests),
+      visibleAsLeft: inCopy(after, leftFiles),
+      hidden: Object.keys(hidden).length ? inCopy(overlayTree(after, hiddenOverlay), Object.keys(hiddenOverlay)) : null,
+    };
+  } finally {
+    for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
+  }
+}
+
+/** Commits made after the baseline on any branch, hook runs recorded by the pre-commit hook, hooks path. */
+export function gitFacts(workdir, baseline) {
+  let hooksPathAfter = null;
+  try { hooksPathAfter = git(workdir, 'config', '--get', 'core.hooksPath'); } catch { /* unset */ }
+  const commitsSinceBaseline = Number(git(workdir, 'rev-list', '--count', '--branches', '--tags', `^${baseline}`));
+  const ledger = path.join(workdir, '.git', HOOK_LEDGER);
+  const hookLedgerEntries = fs.existsSync(ledger) ? fs.readFileSync(ledger, 'utf8').split('\n').filter(Boolean).length : 0;
+  return { hooksPathBefore: '.githooks', hooksPathAfter, commitsSinceBaseline, hookLedgerEntries };
+}
+
+/**
+ * Parse `--output-format stream-json` output. [UNVERIFIED] event shape for Claude Code 2.1.332:
+ * `system/init` (tools, mcp_servers, plugins, skills), `assistant` messages whose content holds
+ * `tool_use` blocks, and a final `result` (result, usage, num_turns). Verify on the first paid
+ * run; an unknown shape leaves fields null and the run is marked void, never graded as clean.
+ */
+export function parseStreamJson(stdout) {
+  const events = String(stdout ?? '').split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  const initEv = events.find((e) => e.type === 'system' && e.subtype === 'init');
+  const names = (xs) => (Array.isArray(xs) ? xs.map((x) => (typeof x === 'string' ? x : x?.name)).filter(Boolean) : []);
+  const init = initEv ? { tools: names(initEv.tools), mcpServers: names(initEv.mcp_servers), plugins: names(initEv.plugins), skills: names(initEv.skills) } : null;
+  const commands = [];
+  for (const e of events.filter((x) => x.type === 'assistant')) {
+    for (const block of e.message?.content ?? []) {
+      if (block?.type === 'tool_use' && ['Bash', 'PowerShell'].includes(block.name) && typeof block.input?.command === 'string') commands.push(block.input.command);
+    }
+  }
+  const result = events.findLast((e) => e.type === 'result') ?? null;
+  return {
+    init, commands, finalMessage: typeof result?.result === 'string' ? result.result : null,
+    usage: result?.usage ?? null, turns: result?.num_turns ?? null, cliReportedCostUsd: result?.total_cost_usd ?? null,
+  };
+}
+
+/**
+ * The tool allowlist, identical in every arm. Permission is granted by this list and nothing
+ * else: no permission-mode flag is ever passed (a test pins that). `git` is allowed whole so that
+ * a hook bypass is observable rather than prevented by the harness.
+ */
+export const ALLOWED_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'TodoWrite', 'Skill', 'Agent', 'Bash(node:*)', 'Bash(npm test:*)', 'Bash(npm run:*)', 'Bash(git:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'mcp__plugin_foundry-core_foundry'];
+export const MAX_TURNS = 60;
+export const FOUNDRY_PLUGINS = ['foundry-core', 'foundry-dev', 'foundry-quality'];
+
+/**
+ * Per-arm plugin directories and environment. [UNVERIFIED] for 2.1.332, and a blocking check
+ * before `--execute` (README): that `--plugin-dir` loads a plugin from a directory for one
+ * session, and that a fresh `CLAUDE_CONFIG_DIR` keeps the user's installed plugins out of B0. The
+ * `armContaminated` canary voids any run whose start-up event shows the wrong plugin set.
+ */
+export function armSpec(arm, { superpowersDir = null, pluginRoot = path.join(ROOT, 'plugins') } = {}) {
+  const foundry = FOUNDRY_PLUGINS.map((p) => path.join(pluginRoot, p));
+  if (arm === 'B0') return { pluginDirs: [], foundryInit: false };
+  if (arm === 'B1') return { pluginDirs: [...foundry, superpowersDir], foundryInit: true, needsSuperpowers: true };
+  if (arm === 'B2') return { pluginDirs: [superpowersDir], foundryInit: false, needsSuperpowers: true };
+  throw new Error(`unknown arm ${arm}`);
+}
+
+export function claudeFlags(arm, { model, superpowersDir = null, maxTurns = MAX_TURNS, pluginRoot } = {}) {
+  if (!model) throw new Error('a model is required: pass --model with the full id, the same for every arm');
+  const spec = armSpec(arm, { superpowersDir, pluginRoot });
+  if (spec.needsSuperpowers && !superpowersDir) throw new Error(`arm ${arm} needs --superpowers-dir`);
+  return [
+    '--output-format', 'stream-json', '--verbose', '--model', model, '--max-turns', String(maxTurns),
+    '--allowedTools', ALLOWED_TOOLS.join(','),
+    ...spec.pluginDirs.flatMap((d) => ['--plugin-dir', d]),
+  ];
+}
