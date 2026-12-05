@@ -193,6 +193,8 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Dipendenze del sito di documentazione (Dependabot).** `site/package-lock.json` aggiornato entro i range semver e `astro` portato da 7.2.10 a 7.4.14 (stessa major, pin esatto mantenuto): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` riporta 0 vulnerabilità e la build produce ancora 77 pagine. I plugin non hanno dipendenze runtime e non erano coinvolti.
+
 - **Seconda revisione delle guardie.** Una nuova revisione delle correzioni alle guardie ha
   trovato altre quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
   (`plugins/foundry-core/test/gate-review-2.test.mjs`).

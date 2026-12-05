@@ -169,6 +169,8 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Security
 
+- **Documentation site dependencies (Dependabot).** `site/package-lock.json` refreshed within semver ranges and `astro` bumped 7.2.10 to 7.4.14 (same major, exact pin kept): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` reports 0 vulnerabilities and the build still emits 77 pages. The plugins have no runtime dependencies and were unaffected.
+
 - **Second gate review.** A re-review of the gate fixes found four more gaps, each now closed with
   a regression test (`plugins/foundry-core/test/gate-review-2.test.mjs`).
   - A `.foundry/config.json` planted in a subdirectory became the policy root, so its own
