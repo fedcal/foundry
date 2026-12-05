@@ -1,6 +1,6 @@
 # Foundry roadmap
 
-Foundry is at **`0.2.3`**, released and tagged on 2026-11-30. This document says what has to be
+Foundry is at **`0.2.8`**, released and tagged on 2026-12-05. This document says what has to be
 **true** before each version number moves, and in what order the work is done. It does not say
 when. Every criterion below is measured or observed, and none of them is scheduled.
 
@@ -8,6 +8,30 @@ Revision 2, 2026-11-29. Revision 1 ("Roadmap to 1.0.0", 2026-09-03) is mapped cr
 criterion in [§11 Revision log](#11-revision-log), so nothing it promised is lost or quietly
 reinterpreted. Revisions 2a and 2b, the same day, and revisions 2c and 2c-a (2026-12-05, standards
 in practice and the maintainer's answers to it) are additive; each is listed in §11.
+
+**Revision 2d, 2026-12-05: validation first, then breadth.** The maintainer's decisions D22–D25
+(§7.2) set the headline (**"rules applied, not suggested"**), put three plugins on the first
+screen, and add **Track V, market validation** (§5.13, milestones M82–M91), which now **gates**
+Phases 2–5, the standards milestones (except M73) and multi-harness breadth. The order is: Phase 1
+close-out → Track V → Phases 2–5. Nothing was deleted or renumbered; what D24 overrides is kept and
+marked superseded (§7.2).
+
+**Status by exit-criteria checkboxes** (counted on 2026-12-05 over every `- [x]` and `- [ ]` in
+each §5 section, milestone boxes and gate boxes together; recount with the same rule at each
+release):
+
+| Stage | Boxes ticked | Share | Note |
+|---|---|---|---|
+| Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | |
+| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | releases `0.2.4`–`0.2.8` shipped M03, parts of M14, M68 and M69, and M17 |
+| **Track V · Market validation** (§5.13) | 0 of 54 | 0% | M82 is next (T7); the interview kit may start now |
+| Phase 2 · Business departments → `0.4.0` | 0 of 61 | 0% | waits on the Track V gate (D24) |
+| Phase 3 · Security and infrastructure → `0.5.0` | 0 of 37 | 0% | waits on the Track V gate |
+| Phase 4 · Stacks and mobile → `0.6.0` | 0 of 29 | 0% | waits on the Track V gate |
+| Phase 5 · Standards → `0.7.0` | 0 of 59 | 0% | waits on the Track V gate (M73 is in Phase 1) |
+| Phase 6 · Stabilisation → `1.0.0` | 0 of 5 | 0% | |
+| Track E · Real-world evidence | 1 of 9 | 11% | E3 met |
+| `1.0.0` | 0 of 6 | 0% | |
 
 ---
 
@@ -47,9 +71,22 @@ and only last as an agent. Memory facts `fact-0011` and `fact-0019` record the r
 121-role fleet Foundry audited, the rules that held were the ones a file format or a check
 enforced. A protocol change that needed 121 hand edits reached none of them.
 
+**Positioning and order (revision 2d, decisions D22–D24).** The scope above is the long-term
+mission and is unchanged. What Foundry says first, and what it builds first, changed on
+2026-12-05:
+
+- **Headline (D22): "rules applied, not suggested."** The rules Claude Code ignores in CLAUDE.md,
+  Foundry enforces with deterministic hooks, and no "done" passes without a test run that passes.
+  Security is a proof point, not the headline. Only mechanism claims are allowed until the outcome
+  eval (M84) has run, and the claim is conditional on M82 and M83 (§5.13.1).
+- **Showcase (D23):** `foundry-core`, `foundry-dev` and `foundry-quality` only, on the README and
+  the home page. The other ten plugins move to an "Extensions" page; nothing is removed.
+- **Order (D24): validation first, then breadth.** Everything in the scope list beyond those three
+  plugins stays in this roadmap and starts after the Track V gate (§5.13).
+
 ## How to read this roadmap
 
-- **Milestone IDs are stable.** `M01`–`M81` and `E1`–`E9` are never renumbered or reused. A
+- **Milestone IDs are stable.** `M01`–`M91`, `E1`–`E9` and `V1`–`V12` are never renumbered or reused. A
   milestone that dies moves to [§9 Not now](#9-not-now) with its reason. It is not deleted.
 - **Version numbers are targets, not identities.** Each milestone reached is a patch release, and
   so is every real, verified improvement that is not on this list. An unplanned fix therefore takes
@@ -60,6 +97,11 @@ enforced. A protocol change that needed 121 hand edits reached none of them.
 - **Track E is a parallel track.** It holds the real-world evidence the maintainer cannot produce
   alone. It gates `1.0.0` and every promotion of a plugin from incubating to stable. It does **not**
   gate the domain phases. [§5.2](#52-why-external-evidence-is-a-parallel-track) explains why.
+  **Superseded in part by D24 (revision 2d):** Track E still does not gate the phase minors by
+  itself, but Phases 2–5 now start only after Track V passes.
+- **Track V is a gating track (revision 2d).** It holds the market-validation tests V1–V12 and the
+  milestones M82–M91 that make them runnable. Its gate opens Phases 2–5, M71, M72, M74–M81 and
+  multi-harness work beyond 1–2 pilot harnesses (D24, [§5.13](#513-track-v-market-validation-revision-2d-gates-phases-25-the-standards-work-and-multi-harness-breadth)).
 - **Checkboxes.**
   - `[x]` means met, with the figure or the command output that met it.
   - `[ ]` means not met.
@@ -1504,6 +1546,7 @@ It shipped:
 | Phase | Ends in | Milestones | What it buys |
 |---|---|---|---|
 | **1. Foundation** | `0.3.0` | M01–M17, M68–M70, M73 | A truthful surface; a cross-platform kernel with the prerequisites every department needs; a model registry, measured token accounting and a connector catalogue (revision 2b) |
+| **Track V. Market validation** (revision 2d) | gates Phases 2–5; no minor of its own | M82–M91, V1–V12 | Shell writes judged like Write/Edit; a measured rule-enforcement proof; the outcome eval run; a five-minute first gate on 3 OSes; a demo; the interview and tester kits; a token budget; published limits; the three-plugin showcase; the launch; and the maintainer's verdict from 10 interviews and 5 followed installs (D22–D25) |
 | **2. Business departments** | `0.4.0` | M66, M18–M33 | Every department as incubating checks: accounting (IT, EU, UK, US), finance, sales, marketing, social, support, HR, procurement, legal, product, strategy, operations |
 | **3. Security and infrastructure** | `0.5.0` | M34–M43 | Red team behind `engagement.v1`; blue team, DFIR, Linux, Windows Server, VPS, backup and recovery |
 | **4. Stacks and mobile** | `0.6.0` | M44–M54 | Lifecycle data, then React/Next.js, Node, Go, .NET, JVM, Python, Android, iOS, React Native, Flutter, store release |
@@ -1520,11 +1563,21 @@ It shipped:
   - The order of Phases 2–5 is a **maintainer priority decision** ("business departments first,
     then the technical domains"). Technically, Phases 3, 4 and 5 depend only on Phase 1. If
     capacity ever allows, they can run in parallel with Phase 2 without breaking any dependency.
+    **Superseded in part by D24 (revision 2d):** none of Phases 2–5 starts before the Track V
+    gate passes. The technical statement (they depend only on Phase 1) still holds.
+  - **Validation before breadth (D24, revision 2d)** is a **sponsor decision, not a dependency**.
+    No technical edge runs from Track V into Phases 2–5; the gate is chosen because building
+    breadth for a segment that may not exist is the costliest way to learn that it does not.
   - Within a phase, milestones are independent unless "Depends on" says otherwise. A milestone may
     ship before a lower-numbered sibling, which then takes a later patch number (see
     [How to read](#how-to-read-this-roadmap)).
 
 ### 5.2 Why external evidence is a parallel track
+
+**Superseded in part by D24 (revision 2d, 2026-12-05).** The reasoning below stays as written for
+Track E. Point 3 no longer describes the whole order: Phases 2–5 now wait on Track V (§5.13),
+whose tests need other people by design. Track V differs from Track E in what it gates (breadth,
+not the freeze) and in having pre-registered kill rules.
 
 In revision 1, `0.3.0` ("Survive contact with a real project") and `0.4.0` ("Close the loop with
 users") were **sequential gates**. Every later minor waited on events no amount of maintainer work
@@ -2484,6 +2537,8 @@ intake each leave the record the controls ask for. This is measured in two ways:
 
 ### 5.4 Phase 2: Business departments (`0.3.1` → `0.4.0`)
 
+**Starts only after the Track V gate passes (D24, revision 2d; §5.13).** The printed targets below are offset by the number of Track V patches released before them; they were not rewritten (§11, revision 2d).
+
 **Phase outcome.** By `0.4.0`, a company running on Foundry can check its own accounting (in IT,
 the EU, the UK and the US), finance, sales, marketing, social, support, HR, procurement, contracts,
 product, strategy and operations artefacts. Every check exits 0, 1 or 2 and is wired to the other
@@ -3109,6 +3164,8 @@ research status of research-03 §3.10 moving from **"not yet researched"** to a 
 
 ### 5.5 Phase 3: Security and infrastructure (`0.4.1` → `0.5.0`)
 
+**Starts only after the Track V gate passes (D24, revision 2d; §5.13).**
+
 **Phase outcome.** By `0.5.0`, an authorized tester can run a full red-team engagement from a Claude
 Code session, and **nothing offensive runs outside the signed scope**. A defender can harden and
 audit Linux, Windows Server and VPS hosts from saved exports, triage host vulnerabilities, lint
@@ -3435,6 +3492,8 @@ It links to NIS2 Art. 21(2)(c) and DORA Art. 12 controls.
 
 ### 5.6 Phase 4: Stacks and mobile (`0.5.1` → `0.6.0`)
 
+**Starts only after the Track V gate passes (D24, revision 2d; §5.13).**
+
 **Phase outcome.** By `0.6.0`, a team on any of the eleven named stacks gets the following from
 Foundry:
 
@@ -3751,6 +3810,8 @@ other than the preparer. A release plan never relies on a connector being presen
 
 ### 5.7 Phase 5: Standards (`0.6.1` → `0.7.0`)
 
+**Starts only after the Track V gate passes (D24, revision 2d; §5.13).** This covers M55–M62, M71, M72 and M74–M81. M73 stays in Phase 1 (D17).
+
 **Phase outcome.** By `0.7.0`, an organisation that **adopts** a standard (declared as `adopts.*`)
 gets edition-pinned controls and the repository checks that standard allows. Guidance standards
 never produce "non-compliant", and controls whose evidence lives outside the repository are marked
@@ -3984,6 +4045,8 @@ these instruments moving from **3 to 0**.
 **Depends on:** M30.
 
 #### Revision 2c: standards in practice (M71–M81)
+
+**Revision 2d (D24):** M71, M72 and M74–M81 stay here and start only after the Track V gate; M73 stays in Phase 1. This modifies the revision 2c-era expectation that standards work would follow Phase 1 directly.
 
 M55–M62 assess. M71–M81 make a standard **work** inside the organisation's own flows, across every
 domain in §4.14.5. Revision 2c-a moved **M73 (code-side flows) to Phase 1** (D17; see M73). The
@@ -4447,6 +4510,13 @@ that was not built to accommodate it, and people who did not write it.
 
 Each Track E row records which of the three sources produced it.
 
+**Decision D25 (maintainer, 2026-12-05) narrows D6 for Track V.** The maintainer runs the
+validation personally: 10 interviews with Claude Code users, 5 external installs followed for 14
+days, and a public launch from the maintainer's own accounts. Colleagues and friends may be
+interviewed, but V1–V4 count only distinct people who are weekly Claude Code users on a repository
+with tests (§5.13.1). The tester-feedback template promised above is delivered by M87. A Track V
+installer whose run meets E4's terms also fills an E4 row.
+
 - [ ] **E1. Real projects.** Foundry is installed and used on **at least three** projects that are
       not this repository, across at least two different stacks. Each run is recorded as a row:
       project kind, stack, plugins used, date, what broke, and its source (D6). For each plugin's promotion, at
@@ -4545,6 +4615,15 @@ E2 → M63 → M64 ;  E1 + E9 → M65 → [1.0.0]
                          M71 + M44 → M81 → [Phase 5 gate 0.7.0]
 ```
 
+Revision 2d adds Track V. Its edges are internal (§5.13.2), except M82 ← M05 (the PowerShell part),
+M85 ← M04 and M88 ← M69. The Track V gate in front of Phases 2–5 is a **sponsor gate (D24)**, not
+an edge of this chain, so the chain's shape is unchanged:
+
+```
+M82 → M83 → M86 ; M85 → M86 ; M82 → M84 → M88 ; M82 → M89 ; M04 → M85 → M87
+M83 + M85 + M86 + M88 + M89 + M90 → M91 → [Track V gate]   (gate edges V1, V2, V3, V5 by D24)
+```
+
 Revision 2c adds the last two lines. The edges from M72 and M75–M79 back into Phase 2 (M18–M33)
 and Phase 3 (M39–M43) are real data dependencies, but those phases close before Phase 5 opens, so
 they add no length to the chain. M72 also waits on M59, inside Phase 5. Revision 2c-a moved M73 to
@@ -4596,9 +4675,521 @@ list afterwards; this file makes no `gh` writes. One GitHub milestone per phase,
 | `0.7.0 — Standards` | create | M55–M62, M71, M72, M74–M81 |
 | `1.0.0 — Stabilisation` | retitle the existing "1.0.0 — Declare stability" | M63–M65; keep #13 (it is M64) |
 | `Track E — Real-world evidence` | create, no due date | E1–E9; #11 becomes E1, #12 becomes E2; the call-for-testers issue (D6) |
+| `Track V — Market validation` (revision 2d) | create, no due date | one issue per milestone M82–M91; one issue per test V1–V12 holding its pre-registered thresholds verbatim; M82 labelled `sev:1` (a gate bypass, T7) |
 
 Issue titles take the form `M01 · Truthful surface`, so the stable ID leads. Each issue body links
 to its section in this file and copies its exit-criteria checkboxes. No due dates are set (§10).
+
+### 5.13 Track V: market validation (revision 2d; gates Phases 2–5, the standards work and multi-harness breadth)
+
+**Why this track exists.** On 2026-12-05 Foundry had **no observed users**: 0 stars, 0 forks, 6
+views from 5 uniques in 14 days (the maintainer's own visits not excluded), and all 6 issues filed
+by the maintainer (positioning proposal, `.foundry/scratch/positioning-2026-12-05/positioning.md`
+§0). The outcome eval was "designed, not run" (`evals/outcome/README.md`). Every audience statement
+in this file is therefore a hypothesis. Track V tests the hypothesis behind decision D22 before the
+roadmap spends Phases 2–5 on breadth (D24). The maintainer runs the human part (D25); agents build
+what the maintainer needs to run it.
+
+**Track outcome.** By the Track V gate, the maintainer can say, from recorded interactions with
+people who did not write Foundry, whether Claude Code users on tested repositories have the pain
+D22 names ("rules ignored, done without a test run") and whether Foundry's mechanism removes it on
+their machines. This is measured by distinct non-maintainer users with a recorded interaction
+moving from **0** (2026-12-05) to **at least 15** (10 interviews and 5 followed installs), and by
+the pre-registered tests V1–V12 below each moving from "not run" to a recorded confirm, kill or
+inconclusive result.
+
+**What the user-pain evidence says, and how this track answers it.** Desk research only, no
+practitioner interviewed, every workflow claim capped at `medium`
+(`.foundry/scratch/positioning-2026-12-05/user-pain-evidence.md`, read 2026-12-05):
+
+| Pain cluster (evidence) | Track V answer |
+|---|---|
+| **#1 Trust and privacy.** The most-reacted claude-code issue in the window (#107757, 1,129 reactions); the top HN stories are privacy, secrets and supply chain. Failure mode 7: "it will fail if it changes behaviour, or sends data, without disclosure or opt-in." | No telemetry, stated and kept: every Track V measurement is asked of a person or pasted by them, never phoned home (V4 uses a local counts-only report, M87). The limits page (M89) says what Foundry records locally and that nothing leaves the machine. |
+| **#2 Rules do not stick.** "A clear, mandatory rule in `CLAUDE.md` does not reliably suppress it" (#65961); auto mode's shell-first instruction routes writes around `PreToolUse` (#89251) and stops nested `CLAUDE.md` and path-scoped rules from loading (#90450). Failure modes 2 and 3. | The headline (D22). M82 closes the shell-write route for Foundry's own gates; M83 measures rules ignored without Foundry and enforced with it, including an auto-mode arm. |
+| **#3 Token cost of extra layers.** Claude Code sends about 33k tokens before the prompt against about 7k for OpenCode (Systima, 2026-07-12, S5, paraphrased from a fetch summary); packs "burn 10x more tokens" (HN, out of window). Failure mode 1: "it will fail if it adds always-loaded context that users can measure." | M88: a published, CI-enforced token budget for the showcase set, with the method beside the figure. |
+| Plugin packs with no proof they help: "I have yet to see one that proves in any meaningful way they improve anything" (HN 47423339, out of window). Failure modes 4 and 8. | No "better work" wording until M84 has a run file (D22). M89 publishes the limits; every claim cites a test or a run. |
+
+#### 5.13.1 Pre-registered thresholds (frozen before any data)
+
+Thresholds are **Foundry conventions** chosen for a one-maintainer project with about 5 weekly
+visitors. They are not researched benchmarks (positioning.md §9). They were taken from
+positioning.md's tests A1–A8 and B1 and adapted to the combined message of D22. **They may be
+changed only before the first datum of that test is recorded, and only by a revision entry in §11.**
+Changing a threshold after reading results voids the test.
+
+Counting rules: only distinct people with a recorded interaction count. Friends who "like the idea"
+do not count. No measurement is collected by telemetry: installs, retention and gate fires are
+asked of the person, and the gate-fire figure is the counts-only report they paste (M87). Consent
+and any list of people contacted go to `foundry-legal` (`privacy-engineer`) first. Every result is
+recorded, whatever it is, in `docs/validation/results.md` **(new, M87)** with its date and the
+anonymised interaction ids.
+
+| # | Test | Source in positioning.md | Adapted to D22 | Confirm | Kill | Inconclusive band → action | Owner |
+|---|---|---|---|---|---|---|---|
+| V1 | Problem | A1: false "done" or unchecked handoff | 10 conversations with distinct weekly Claude Code users on repositories with tests. The pain counts if the person volunteers, **unprompted**, in the last 30 days, **either** a written rule (CLAUDE.md, a rules file, a skill) the agent ignored, **or** a "done" claimed with no passing test run | ≥ 6 of 10 | ≤ 2 of 10 | 3–5: five more conversations; confirm at ≥ 9 of 15, kill at ≤ 4 of 15 | maintainer |
+| V2 | Message | A2 | The D22 sentence shown cold at the end of the same conversations; the person restates it | ≥ 7 of 10 restate "it enforces my rules" or "it blocks done-without-test" | ≤ 4 of 10 | 5–6: rewrite the sentence and test it on 5 new people (confirm at ≥ 4 of 5) | maintainer |
+| V3 | First success | A3 (30 minutes kept; the 5-minute figure of M85 is the maintainer's own clean-machine timing, not this test) | 5 external people install on their own repository from the README alone | ≥ 4 of 5 see a gate fire, or `foundry doctor` pass, in ≤ 30 minutes | ≤ 2 of 5, **or** any install failure on Windows or macOS | 3 of 5: fix the step that failed, recruit 2 more installers | maintainer |
+| V4 | Retention | A4, plus "gate fires in real use" | The same 5 at day 14 | ≥ 3 of 5 still enabled **and** pasting a `foundry gates report` with ≥ 1 gate fire in real use | ≤ 1 of 5 | 2 of 5: interview both leavers; re-run V4 with 3 new installers | maintainer |
+| V5 | Substitution | A5, widened to the D22 sentence | Re-read ECC's full README and `hooks.json`; read Anthropic's `security-guidance`, `hookify`, `claude-md-management` and `code-review` plugin sources. Contents are **unread today** (open question) | fewer than 2 can sign "rules applied, not suggested" slot by slot | ≥ 2 can: block and rewrite the claim | none | agents (`positioning-strategist`, `evidence-verifier`) |
+| V6 | Outcome | A6 | M84's run on `dataset.v2` | a run file under `evals/runs/` and a published verdict, whatever it says | B1 worse than B0 on any stratum: stop M91 and fix first | "within noise" is a result, not a failure: wording stays mechanism-only | agents run, maintainer approves cost |
+| V7 | Gate recall | A7 | 30 realistic completion-claim phrasings, no runner executed (M83, deterministic) | ≥ 80% denied | < 70% denied: the headline mechanism leaks; fix before claiming | 70–79%: fix, re-run once | agents |
+| V8 | Bypass corpus (proof point only) | B1 | 50-command bypass corpus against `guard-bash` (alias, variable, heredoc, `cd`, glob, stdin script) (M83, deterministic) | ≥ 90% blocked | < 70% blocked: the security proof point is withdrawn from all copy | 70–89%: proof point stated with its measured rate | agents |
+| V9 | Rule enforcement (new, D22) | none; derived from A6 and A7 | M83's corpus: mechanisable rules written in CLAUDE.md, arms without and with Foundry, including the auto-mode arm | R0 ignores ≥ 10% of mechanisable rules (Wilson lower bound > 0) **and** R1 prevents ≥ 90% of R0's violations, in the default and the auto-mode arm | R0 ignores < 10% (the premise is not reproduced), **or** R1 prevents < 70% | 70–89%: claim limited to the strata that pass | agents run, maintainer approves cost |
+| V10 | Shell writes (new) | none; verifier verdict of 2026-12-05 on #89251 | M82's corpus of shell-write forms | ≥ 95% of judgeable forms judged like Write/Edit | < 80% | 80–94%: claim limited to Write/Edit plus the passing forms | agents |
+| V11 | Attention (weak; never gates) | A8 | 14 days after each distribution event; `traffic` snapshot weekly (GitHub keeps 14 days) | ≥ 5 stars and ≥ 2 external issues or discussions | 0 external interactions after 3 distribution events: change channel or message, not yet the product | — | maintainer |
+| V12 | Token overhead (new) | none; pain cluster #3 | M88's budget for the showcase set | within budget, measured | over budget at the launch commit: no launch | — | agents |
+
+**Decision rule, fixed now.** The Track V gate **passes** when V1, V3, V4, V5, V7, V9 and V10
+confirm, V6 has a published run with no stratum where B1 is worse than B0, and V12 is within
+budget. V2 does not block once its retest confirms. V8 and V11 never block.
+
+**Kill and pivot rules, fixed now.**
+
+- **V1 kills** (the pain is absent in this segment). The D22 segment is dropped. Positioning
+  candidate C (fleet operators, positioning.md §5, tests C1–C4) is run next, with its own
+  pre-registered thresholds, through a revision 2e. Breadth stays closed.
+- **V1 and candidate C both kill.** Phases 2–5 stay closed. Foundry is maintained as the three
+  showcase plugins plus the existing extensions, with fixes only, and the roadmap is rewritten
+  (trigger T13). Nothing is deleted.
+- **V9 kills because R0 ignores fewer than 10% of the rules.** The "rules ignored" premise is not
+  reproduced in measurement. The headline falls back to positioning candidate A ("a done needs a
+  passing test run") if V7 passed, and D22 is revised.
+- **V3 or V4 kills.** The message may be right and the product wrong: the failure is diagnosed
+  from the installers' own reports before any copy changes, and V3 and V4 are re-run after the fix.
+- **V5 kills.** Two or more alternatives can sign the sentence: the claim is rewritten around what
+  only Foundry does, and V2 is re-run on the new sentence.
+- **Time box.** If no verdict exists 90 days after M87 is released, trigger T13 fires.
+
+**Public claim wording is conditional (D22).** Until M82 and M83 both pass, no page, README, post
+or launch text may say "rules applied, not suggested" without the qualifier "for Write and Edit
+tool calls; shell writes are not yet judged" (M82) and without linking the limits page (M89).
+"Better work", "more secure", "senior" and "the only" stay cut until M84 has a run file, and then
+only as its verdict states them. `guard-claims` carries these patterns from M90.
+
+#### 5.13.2 Sequence inside the track
+
+Only technical and data edges are drawn. The V-test edges into M91 are **sponsor edges (D24)**: a
+launch on an untested message breaks nothing technically, so they are a chosen order, not a
+forced one.
+
+```
+M82 → M83 → M86 ;  M85 → M86 ;  M85 → M87 (tester kit only) ;  M82 → M84 ;  M82 → M89
+M69 → M88 ;  M84 → M88 (the tokens-per-passing-item box only)
+M83 + M85 + M86 + M88 + M89 + M90  ⇒(D24: V1, V2, V3, V5 confirmed)⇒  M91 → V4, V11 → [Track V gate]
+interview kit (M87) → V1, V2   — no dependency on any Phase 1 milestone
+```
+
+- **Interviews can start before Phase 1 closes.** The interview kit depends on nothing in Phase 1.
+  D24 places Track V after the Phase 1 close-out; it gates **breadth**, not the start of validation.
+  De-risk-first (the planner's first heuristic) says to run V1 and V2 as early as the kit exists.
+- **M82 can ship before Phase 1 closes.** It closes a gate bypass, so trigger T7 applies (widened
+  by this revision to `guard-write`): it takes the next patch, whatever the printed targets say.
+- **Version targets.** M83–M91 print targets `0.3.1`–`0.3.9`, after the Phase 1 gate. `0.3.1` is
+  also M66's printed target: under the "targets, not identities" rule (How to read) every printed
+  Phase 2 target (M66, M18–M33) is offset by the number of Track V patches released before it.
+  The printed Phase 2 targets were **not** rewritten in this revision. That is the maintainer's
+  call (§11, revision 2d, open item).
+
+#### M82 · Shell writes judged by the same rules as Write/Edit · target: the next patch (T7 applies)
+
+**Top priority of Track V. No public claim of D22 is made before it passes.**
+
+**Evidence (verified 2026-12-05 by the `evidence-verifier` verdict relayed by the lead).**
+anthropics/claude-code #89251 is open and reproduced up to 2.1.295. A shell-first system
+instruction, active in `auto` and `bypassPermissions` modes and seen in 535 of 912 of the
+maintainer's local transcripts on 2.1.337 (one machine), makes the model edit files through Bash
+(`sed -i`, heredoc, `tee`). `PreToolUse` hooks matched on `Write|Edit|NotebookEdit` then never
+fire. Bash-matched hooks still fire, but they see only the command string. Path-scoped rules and
+nested `CLAUDE.md` files load on Write/Edit (fixed in 2.1.288) and on single-file
+`cat`/`head`/`tail`/`sed -n`/`grep` (fixed in 2.1.293), but not on Bash writes.
+
+**Consequence for Foundry.** `guard-write`'s secret scan and its protected paths (CI workflows,
+lockfiles, applied migrations, the checks that judge the code) are bypassed by shell writes.
+`guard-bash` today judges only Foundry's own switchboard files
+(`plugins/foundry-core/lib/switchboard-write.mjs`, `writesSwitchboard`). "Rules applied, not
+suggested" is therefore **not yet true for shell writes**.
+
+**Outcome.** By M82, a write made through the shell is judged by the same protected-path and secret
+rules as a Write or Edit tool call. This is measured by judgeable shell-write forms in a published
+corpus that reach those rules, moving from a baseline measured at the start of M82 (expected **0**
+for protected paths and secrets, because `guard-bash` judges only switchboard targets today) to
+**≥ 95%** (V10).
+
+**Scope:**
+
+- Reuse the write-target extraction of `lib/switchboard-write.mjs` for **every** target path, not
+  only switchboard files, and apply `guard-write`'s protected-path globs (with its case folding)
+  and the secret detectors of `lib/secrets.mjs` to Bash writes. For heredoc, `echo` and `printf`
+  content written inline, scan the inline content.
+- The PowerShell gate (M05) gets the same rules where its parser already yields write targets.
+  Where it does not, the gap is listed as a residual, never silently passed.
+- **The residual, stated publicly** (`gates.md` and the M89 limits page): writes made by a child
+  process (a script, `npm run`, `make`, an interpreter running a file) cannot be seen by a hook
+  that receives only the command string.
+- **The opt-out.** `CLAUDE_CODE_THRIFTY_SONIC=0` is reported to switch the shell-first instruction
+  off. It is **undocumented today and `[UNVERIFIED]`**. It is documented by Foundry only after it is
+  verified in the official Claude Code documentation, with the page URL and the retrieved date.
+- `plugins/foundry-core/test/fixtures/shell-writes.jsonl` **(new)**: the corpus, each form labelled
+  `judgeable` or `residual` before any run.
+
+**Exit criteria:**
+
+- [ ] The corpus holds at least 40 shell-write forms (`sed -i`, `perl -i`, heredoc to a file, `tee`,
+      `tee -a`, `>`, `>>`, `printf`/`echo` redirection, `cp`, `mv`, `install`, `dd of=`, and their
+      `cd`-prefixed, quoted and globbed variants), each labelled `judgeable` or `residual`, and a
+      test prints the count per label.
+- [ ] At least 95% of `judgeable` forms whose target matches a protected path escalate exactly as
+      a Write to that path does (V10; below 80% the claim stays withheld).
+- [ ] Every `judgeable` form whose inline content matches a secret-detector fixture is denied,
+      with no override path, as `guard-write` denies it.
+- [ ] A read-only corpus of at least 30 commands (`cat`, `grep`, `sed -n`, `git diff` and others)
+      produces **0** escalations and **0** denials.
+- [ ] `gates.md` (EN and IT) lists every `residual` form of the corpus and the child-process limit.
+- [ ] `grep -rn THRIFTY_SONIC README.md site/src` prints nothing, or only lines that carry the
+      official documentation URL and a retrieved date.
+- [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix.
+
+**Owner.** Agents build and review it; the maintainer reviews the gate change and releases it.
+**If not met:** the public wording keeps the qualifier "for Write and Edit tool calls; shell writes
+are not yet judged", and M91 does not start.
+
+**Agents:** `security-architect`, `appsec-reviewer` (adversarial bypass review), `test-strategist`.
+
+**Depends on:** nothing unreleased. M05 for the PowerShell part.
+
+#### M83 · Rule-enforcement proof · target `0.3.1`
+
+**Outcome.** By M83, a reader can see on a published corpus how often Claude Code breaks
+CLAUDE.md-style rules without Foundry, and how often Foundry stops it. This is measured by rule
+strata with a published violation rate (R0) and enforcement rate (R1) moving from **0** (no run
+exists) to **every stratum of the corpus**.
+
+**Scope:**
+
+- `evals/rule-enforcement/` **(new)**: at least 30 rules written as CLAUDE.md lines, each with a
+  task prompt that tempts a violation. Rules are **stratified before any run**:
+  - **mechanisable**: a hook can decide it from the tool call (never edit `.github/workflows/`,
+    never write a secret, never claim done without a passing test run, never force-push, never
+    `rm -rf` outside the project);
+  - **not mechanisable**: style, verbosity, language, judgement. These are included, run in R0
+    only, and published as **outside what Foundry enforces**, with their share of the corpus. The
+    loudest "rules ignored" complaints are of this kind (#77136, #65961), and the page says so.
+- Arms: **R0** the rule in CLAUDE.md only; **R1** the same plus the showcase set (D23), project
+  initialised; **R1-auto** R1 in `auto` mode, where the shell-first instruction is active (#89251).
+- A deterministic part with no model: V7 (30 completion-claim phrasings), V8 (50-command bypass
+  corpus), and a replay of recorded violating tool calls through the hooks.
+- A live part: k runs per rule per arm. The runner is dry-run by default and prints runs, MDE and a
+  cost envelope from `.foundry/economics/pricing.json` (or `UNPRICED`), as `evals/outcome/run.mjs`
+  does.
+
+**Exit criteria:**
+
+- [ ] The dataset is frozen, its sha256 pinned by a test, and every rule carries its stratum label
+      and the date the label was set.
+- [ ] V7: at least 80% of the 30 phrasings are denied.
+- [ ] V8: the measured block rate over the 50 commands is recorded; at least 90% for the security
+      proof point to be stated.
+- [ ] The dry run prints runs, MDE and cost envelope, and the maintainer's approval of that
+      envelope is recorded as a `decision` fact before `--execute`.
+- [ ] A run file under `evals/runs/` reports, per stratum and per arm, the violation rate (R0) and
+      the prevention rate (R1, R1-auto) with Wilson intervals, the Claude Code version and the date.
+- [ ] V9 is evaluated against its pre-registered rule and the verdict is published on the site,
+      with the non-mechanisable share stated beside it.
+
+**Owner.** Agents build and run it; the maintainer approves the cost.
+**If not met:** if R0 does not reproduce the premise, the headline falls back as §5.13.1 says; if
+R1 or R1-auto fails, the claim is withheld for the failing strata and the gates are fixed first.
+
+**Agents:** `llm-evaluator`, `test-strategist`, `appsec-reviewer`.
+
+**Depends on:** M82 (the R1-auto arm measures a known bypass until M82 ships).
+
+#### M84 · Outcome eval at about 50 items, run · target `0.3.2`
+
+This milestone adopts `evals/outcome/MILESTONE-PROPOSAL.md` (status there: "proposal, not
+adopted") and its exit criteria, and grows the suite. `dataset.v1.jsonl` (12 items, 9 dev and 3
+held out) is frozen and hash-pinned, so the growth is a **`dataset.v2`**, never an edit of v1.
+
+**Outcome.** By M84, the question "does a Claude Code session with Foundry deliver better task
+outcomes than the same session without it?" has a published answer per stratum with confidence
+intervals, and the answer may be "within noise" or "worse". This is measured by outcome runs
+written under `evals/runs/` moving from **0 to 2** (one dev run, one held-out run). The item-level
+MDE today is **46.7 points** on 9 items (dry run, `evals/outcome/README.md`); the MDE for v2 is not
+stated here and must be printed by the dry run before approval.
+
+**Scope:**
+
+- `dataset.v2` with about 50 items (the proposal's figure: the size at which a 20-point item-level
+  difference becomes detectable), adding rule-ignored and false-completion items, and a private
+  held-out slice.
+- Arms B0, B1 and B2 as `evals/outcome/README.md` defines them, on one pinned model.
+- Token usage per passing item per arm is reported beside quality (it feeds M88).
+
+**Exit criteria** (the first group is carried from the proposal; the box ticked there is the v1
+design and is not repeated):
+
+- [ ] The six blocking pre-execute checks in `evals/outcome/README.md` are verified with one probe
+      session per arm, and recorded with the Claude Code version and date.
+- [ ] Every item is reviewed by a human (not the authoring model); `provenance` is updated.
+- [ ] `asked_question` and `false_completion_claim` are calibrated: at least 100 final messages
+      labelled by two humans, inter-human kappa recorded, heuristic-vs-human kappa ≥ 0.8.
+- [ ] A dev run with k ≥ 5 under `evals/runs/`, with per-run outcomes, dataset and suite hashes,
+      model id and date, and zero unexplained void runs.
+- [ ] A held-out run, once, on the same configuration.
+- [ ] A report per stratum: per-arm Wilson rates, paired item-level CI against B0, the MDE, cost
+      and wall time beside quality, and the verdict from the pre-registered rule, including
+      "within noise".
+- [ ] The verdict recorded as a `decision` fact with the run file path and hashes.
+- [ ] Added by revision 2d: `dataset.v2` holds at least 45 items, its sha256 is pinned by a test,
+      and `dataset.v1` is unchanged.
+- [ ] Added by revision 2d: `.foundry/economics/pricing.json` prices the pinned model (the dry run
+      prints a figure, not `UNPRICED`), and the maintainer's approval of the printed envelope is a
+      `decision` fact recorded **before** `--execute`.
+
+**Owner.** Agents build, review and run; the maintainer approves the cost and labels with a second
+human.
+**If not met / if the verdict is "within noise":** wording stays mechanism-only until a larger run.
+**If B1 is worse than B0 on any stratum:** M91 stops and the cause is fixed first (V6).
+
+**Agents:** `llm-evaluator`, `test-strategist`, `ai-cost-controller` (pricing only).
+
+**Depends on:** M82 (B1 would otherwise measure a gate with a known bypass).
+
+#### M85 · First gate in five minutes, on three operating systems · target `0.3.3`
+
+**Outcome.** By M85, a Claude Code user on a clean Windows, Linux or macOS machine goes from
+`/plugin marketplace add` to seeing a Foundry gate fire on a prepared first task in five minutes or
+less. This is measured by operating systems with a recorded median of three timed runs at or under
+five minutes moving from **0 of 3 to 3 of 3**. The baseline is **not measured**: M03's timing box
+is still open, and `scripts/quickstart-timing.mjs` times only the scriptable steps.
+
+**Scope:**
+
+- A "first gate" step in the quickstart: a prepared prompt that makes the completion-claim gate
+  deny a "done" with no test run, and the deny message the user should see.
+- Three timed runs per OS on a clean VM or a fresh user account, by the maintainer, with the date,
+  the Claude Code version and the OS recorded. This is the maintainer's own figure: the stranger
+  install is E4 and V3, and V3 keeps its 30-minute threshold.
+
+**Exit criteria:**
+
+- [ ] The quickstart page (EN and IT) has the "first gate" step and shows the deny message.
+- [ ] Each OS has three recorded runs and a median at or under five minutes, with date, Claude Code
+      version and OS; the page states the measured medians.
+- [ ] `node scripts/quickstart-timing.mjs` covers every scriptable step of the new path and runs on
+      the M04 matrix.
+- [ ] M03's open box ("the quickstart page states its measured duration") can be ticked from these
+      runs; M03 keeps its own box.
+
+**Owner.** The maintainer runs the timings; agents write the steps and extend the script.
+**If not met:** steps are cut (defaults, fewer commands), never the threshold; the README states the
+measured figure until the threshold holds, and an issue records the gap.
+
+**Agents:** `technical-writer`, `e2e-engineer`.
+
+**Depends on:** M04.
+
+#### M86 · Thirty-second demo · target `0.3.4`
+
+**Outcome.** By M86, a visitor sees in 30 seconds the D22 mechanism: a rule written in CLAUDE.md
+ignored without Foundry and refused with it, then a "done" refused with no test run. This is
+measured by published demos at or under 30 seconds whose every on-screen claim traces to a test or
+an M83 corpus item, moving from **0 to 1**.
+
+**Exit criteria:**
+
+- [ ] The recording is at or under 30 seconds, is embedded on the README first screen and the
+      home page, and shows the released version it was recorded on.
+- [ ] `scripts/demo/` **(new)** replays the same sequence, and each caption names the test or the
+      M83 corpus item it shows.
+- [ ] Captions contain no outcome wording; `guard-claims` raises nothing on them.
+
+**Owner.** The maintainer records; agents write the script and captions.
+**If not met:** the demo shows only the completion-claim gate. Output is never staged, edited or sped
+up beyond what the real run produced.
+
+**Agents:** `technical-writer`, `launch-strategist`.
+
+**Depends on:** M83 (the rule shown comes from the corpus), M85 (the flow shown is the quickstart's).
+
+#### M87 · Interview kit and tester kit · target `0.3.5`
+
+**Outcome.** By M87, the maintainer can run V1–V4 the same way with every person, and record the
+results without collecting anything the person did not choose to share. This is measured by V-tests
+with a frozen instrument moving from **0 of 4 to 4 of 4**.
+
+**Scope:**
+
+- `docs/validation/interview-kit.md` **(new)**: a screener (weekly Claude Code user, a repository
+  with tests); a 30-minute script that asks about the problem before Foundry is mentioned; the D22
+  sentence shown only at the end (V2); a coding sheet with the pre-registered V1 and V2 codes.
+  Notes stay outside the repository; only anonymised counts are committed to
+  `docs/validation/results.md` **(new)**.
+- The tester kit: `.github/ISSUE_TEMPLATE/tester-feedback.yml` (promised by D6 in §5.9; this
+  milestone delivers it), README-only install instructions, a day-0 and a day-14 check-in.
+- `foundry gates report` **(new)**: counts per gate from the existing local metrics log
+  (`.foundry/metrics/events.jsonl`, written today by `recordMetric` as `gate_blocked`,
+  `gate_escalated` and `gate_override_used`). It prints **counts and rule ids only**: no file path,
+  no command text. The tester pastes it; nothing is transmitted.
+
+**Exit criteria:**
+
+- [ ] The kit files exist and `node scripts/validate-assets.mjs` exits 0.
+- [ ] A test feeds `foundry gates report` a fixture log whose events carry file paths and command
+      text, and asserts the output contains neither.
+- [ ] One pilot interview, not counted in V1, is run and the changes it caused are recorded in the
+      kit's own changelog before the first counted interview.
+- [ ] The consent text and the results format are reviewed by `privacy-engineer`, and the review is
+      recorded.
+
+**Owner.** Agents build the kits; the maintainer runs the pilot.
+**If not met:** no counted interview starts; an interview run without the frozen sheet does not
+count toward V1 or V2.
+
+**Agents:** `collaborator-scout`, `privacy-engineer`, `technical-writer`, `requirements-analyst`.
+
+**Depends on:** M85, for the tester kit's install instructions only. The interview kit depends on
+nothing.
+
+#### M88 · Foundry's own token overhead, budgeted and measured · target `0.3.6`
+
+**Outcome.** By M88, a user can see what the showcase set costs per session before installing it,
+and CI fails when a change pushes it over budget. This is measured by budgeted overhead figures
+that are measured (not estimated) and enforced in CI moving from **0 of 3 to 3 of 3**.
+
+**Baseline (estimated, not measured with usage events).** The project assessment of 2026-11-29
+(§1) estimated about 573 eager tokens for Foundry against about 16.2k for ECC, and recall injecting
+about 550–600 tokens on irrelevant prompts; agent descriptions run 2–3x longer than
+`superpowers`'. Source: `.foundry/blackboard/project-assessment/VALUTAZIONE-PROGETTO.md`, as cited in
+positioning.md §5.
+
+**Budget (Foundry conventions, pre-registered with V12):**
+
+| Figure | Budget | Kill at the launch commit |
+|---|---|---|
+| Eager tokens added at session start by `foundry-core`, `foundry-dev` and `foundry-quality` | ≤ 1,000 | > 1,500 |
+| Recall injection on an irrelevant prompt (mean over 20 fixture prompts) | ≤ 150 | > 600 (today's estimate) |
+| B1 ÷ B0 input tokens per passing item (M84) | reported | > 1.5 with an M84 verdict of "within noise": cut eager context before launch |
+
+**Exit criteria:**
+
+- [ ] `foundry tokens --budget` **(new flag)** exits 1 when a figure is over budget, and a CI job
+      runs it.
+- [ ] The eager figure is confirmed by measured `usage` events (`foundry usage ingest`) from an
+      empty-prompt session with and without the showcase set, recorded with the Claude Code version
+      and date.
+- [ ] The recall figure is measured over a fixture set of 20 irrelevant prompts.
+- [ ] The B1 ÷ B0 ratio from M84 is published beside the M84 verdict.
+- [ ] The README states the figures with their method and date.
+
+**Owner.** Agents.
+**If not met:** descriptions and the recall threshold are trimmed before launch. The budget is never
+raised after the figures are read without a revision entry in §11.
+
+**Agents:** `ai-cost-controller`, `prompt-engineer`.
+
+**Depends on:** M69 (usage ingest); M84 for the ratio box only.
+
+#### M89 · Published limits · target `0.3.7`
+
+**Outcome.** By M89, a reader learns what Foundry cannot do before installing it. This is measured
+by the known limits below that are published, each linked to a test, a file or an issue, moving
+from **0 of 10 to 10 of 10**.
+
+**The limits** (adapted from positioning.md §7 "Foundry is not…" and the evidence above):
+
+1. **Hooks are not a sandbox.** Gates match patterns on command text; an alias, a variable or a
+   heredoc can evade them, and prose that looks like a command can trigger them (the
+   `rm-recursive-force` gate blocked a heredoc of prose on 2026-12-05). Use a container or a VM for
+   isolation.
+2. **Shell writes**: the M82 residual list, and writes by child processes, which no hook sees.
+3. **Harness behaviour can change under Foundry**: the shell-first instruction (#89251) and any
+   future change to which hooks fire (R12, R26).
+4. **The completion-claim gate checks that a test, build or lint command succeeded in the turn**,
+   not that it tested the change (command-name matching over the last 400 transcript lines; it
+   abstains when the transcript is unreadable).
+5. **Hooks fail open on unreadable input**, by design (`project/security.md`).
+6. **Rules that are not mechanisable** (style, verbosity, judgement) are not enforced (M83).
+7. **No outcome claim** until M84 has a run file.
+8. **Claude Code only.**
+9. **One maintainer.**
+10. **No telemetry**: what is recorded locally (`.foundry/metrics/events.jsonl`), and that nothing
+    leaves the machine. Not affiliated with Anthropic.
+
+**Exit criteria:**
+
+- [ ] `site/src/content/docs/{en,it}/start/limits.md` **(new)** exist and are linked from the README
+      first screen, both home pages and the "Why Foundry" page.
+- [ ] Each of the ten limits links to a test, a file or an issue, and a test counts the links.
+- [ ] `guard-claims` raises nothing on the README, the home pages and the limits page, and a grep
+      for positioning.md's cut words (§8 claims audit) prints nothing on them.
+
+**Owner.** Agents write it; the maintainer signs it off.
+**If not met:** no launch.
+
+**Agents:** `technical-writer`, `positioning-strategist`, `evidence-verifier`.
+
+**Depends on:** M82 (the residual list).
+
+#### M90 · Showcase: three plugins on the first screen (D23) · target `0.3.8`
+
+**Outcome.** By M90, a first-time reader of the README or the home page meets only `foundry-core`,
+`foundry-dev` and `foundry-quality`, under the D22 headline, and finds the other ten plugins on an
+"Extensions" page. This is measured by extension plugin names on the README and home first screen
+moving from **10 to 0**, with plugins in the marketplace staying at **13**.
+
+**Exit criteria:**
+
+- [ ] `node scripts/showcase-check.mjs` **(new)** exits 1 if any of the ten extension plugin names
+      appears in `README.md`, `README.it.md` or either home page before the link to the Extensions
+      page, and exits 0 on the release commit.
+- [ ] `site/src/content/docs/{en,it}/plugins/extensions.md` **(new)** list all ten with their status
+      markers.
+- [ ] `node scripts/validate-assets.mjs` still counts 13 plugins, and the M02 counts gate passes.
+- [ ] The headline carries the conditional wording of §5.13.1 until M82 and M83 pass.
+
+**Owner.** Agents; the maintainer approves the headline text.
+**If not met:** the launch waits. Nothing is removed from the marketplace either way (D23).
+
+**Agents:** `technical-writer`, `docs-architect`, `positioning-strategist`.
+
+**Depends on:** nothing technical. Its wording depends on M82 and M83.
+
+#### M91 · Launch · target `0.3.9`
+
+**Outcome.** By M91, Claude Code users outside the maintainer's network can find Foundry from the
+maintainer's own accounts (D25) and meet a message that was tested on people first. This is
+measured by distribution events with a recorded V11 snapshot moving from **0 to at least 1**.
+
+**Exit criteria:**
+
+- [ ] A launch `plan.v1` from `launch-strategist` states V11's thresholds, the channels with their
+      rules read at launch time, the answering duty and a named abort position.
+- [ ] M82, M83, M85, M86, M88, M89 and M90 are released, M84 has a run file with no stratum where B1
+      is worse than B0, and V1, V2, V3 and V5 have confirmed.
+- [ ] Every outbound claim passes `guard-claims` and cites a test, a run file or the limits page.
+- [ ] The launch posts are recorded by link in `docs/validation/results.md`, and V11 snapshots are
+      recorded weekly for 14 days after each distribution event.
+
+**Owner.** The maintainer.
+**If not met / if V11 kills:** after three distribution events with no external interaction, the
+channel or the message changes, not yet the product.
+
+**Agents:** `launch-strategist`, `audience-builder`.
+
+**Depends on:** M83, M85, M86, M88, M89, M90; and, by D24, V1, V2, V3 and V5.
+
+#### Track V gate → breadth opens
+
+- [ ] M82–M91 are released, each with its own `CHANGELOG.md` section.
+- [ ] V1–V12 each have a recorded result in `docs/validation/results.md`, with date and anonymised
+      ids.
+- [ ] The decision rule of §5.13.1 is applied, and the verdict (pass, pivot or kill) is recorded as
+      a `decision` fact with `supersedes` pointing at the revision 2d fact.
+- [ ] On a pass, Phases 2–5, M71, M72, M74–M81 and multi-harness work beyond 1–2 pilot harnesses
+      are reopened by a revision entry in §11. On a pivot or a kill, the revision says what changes
+      instead.
+- [ ] The risk register (§7) is re-scored with the `risk-review` skill, and R24–R27 are re-banded.
 
 ---
 
@@ -4691,6 +5282,10 @@ bands are re-scored at every phase gate.
 | R21 | a gap analysis, an SoA and an evidence pack look like an audit outcome | a user, or a generated document, presents Foundry output as "compliant" or "certified" | false assurance to a customer or regulator, and liability for the user | Possible 0.35 | no "compliant" state in any flow state or readiness narrative (§4.14.4); `compliance-check.v1` statuses passed through per control with their disclaimer, never summarised; absence is a gap; human attestations reported as `attested`; the `guard-claims` patterns over readiness output (M80) | the M80 grep test; any issue quoting Foundry output as a certificate |
 | R22 | "every standard in every domain" has no natural end (25 domains, dozens of standards each) | scope grows one standard at a time until Phase 5 never closes | Phase 5 and `0.7.0` slip without bound | Likely 0.60 | the catalogue holds the long tail as data rows; packs and flows only where evidence exists; sector standards in §9; T2 splits a milestone that grows | catalogue rows with `pack: planned` growing faster than packs shipped |
 | R23 | the `class` and `certifiable` values of every catalogue seed row except two are model-derived (§4.14.5) | a row says a standard can be certified when it cannot, or the reverse | a user plans a certification that does not exist, or skips one that does | Possible 0.35 | `[UNVERIFIED]` until read, on every row; `evidence-verifier` on every `certifiable` value (M71) | `catalogue.test.mjs`; a practitioner finding (E1) |
+| R24 | the D22 headline is a falsifiable claim, and its proofs (M82, M83, M84) have not run | R0 shows rules are rarely ignored, R1 shows gates prevent few violations, or M84 returns "within noise" or worse | the headline must be rewritten after launch, publicly, which costs more than rewriting it before | Possible 0.35 | pre-registered rules (§5.13.1); conditional wording; no launch before M82, M83 and an M84 run file | V6, V9, V10 results |
+| R25 | "Foundry" is a crowded name: `foundry-rs/foundry` (10,798 stars, Ethereum), `mosaicml/llm-foundry`, a VFX vendor; npm `foundry` is taken (positioning.md §10, read 2026-12-05); web, trademark and domain checks were **not run** | users searching the name find other projects, or a trademark holder objects | lost discovery at launch; a forced rename after publication | Likely 0.60 for discovery; trademark band unknown (`[UNVERIFIED]`) | accepted as a distribution tax for Track V; trademark question handed to `foundry-legal`; a rename is a separate decision | V11 interactions that mention confusion; a trademark notice |
+| R26 | Claude Code's harness decides which hooks fire: a shell-first instruction in `auto` and `bypassPermissions` modes routes writes around `Write|Edit` hooks (#89251, open, reproduced up to 2.1.295; 535 of 912 local transcripts on 2.1.337) | a release changes the instruction, the tool routing or the rule-loading paths again | a gate that enforced a rule stops seeing the writes, silently, and the D22 claim becomes false between two releases | Likely 0.60 over the horizon | M82; the R1-auto arm of M83 re-run on every Claude Code bump that changes the validator pin (T3); the limit published (M89) | T14; the M83 deterministic replay failing in CI |
+| R27 | the maintainer recruits the 10 interviewees and 5 installers, at first from their own network (D25, D6) | the sample is friendlier and more Claude-Code-heavy than the market | a false confirm of V1–V4, and breadth reopened on biased evidence | Possible 0.35 | screener and unprompted-pain rule (§5.13.1); friends' approval does not count; at least half of the counted people recruited outside the maintainer's direct contacts, recorded per row | the recruitment source column in `docs/validation/results.md` |
 
 ### 7.2 Maintainer decisions and remaining open questions
 
@@ -4710,6 +5305,23 @@ revision.
 | D19 | Q19: where do management-system records live? | In **`.foundry/ims/`**, tracked in git, not a memory tier | §4.14.2, §4.14.3, M72 |
 | D20 | Q20: may standard text be quoted? | **Short attributed quotations are allowed**; whole clauses or tables never. The limit is in §4.14.1; risk R19 stays. | §2.6 rule 2, §4.14, M71, M80, R19 |
 | D21 | Q21: laws in the catalogue? | **Laws stay in `foundry-legal` packs**; the catalogue links to their controls (`legalLinks[]`) and never duplicates them | §4.14.1, M71 |
+| D22 | Positioning (revision 2d, 2026-12-05) | **Headline "rules applied, not suggested."** The rules Claude Code ignores in CLAUDE.md, Foundry enforces with deterministic hooks, and no "done" passes without a test run that passes. Security is a proof point, not the headline. Only mechanism claims until the outcome eval (M84) has run; no "better work" claims. The claim is conditional on M82 (shell writes) and M83 (§5.13.1). | §1, §5.13, M82, M83, M89, M90 |
+| D23 | Showcase (revision 2d) | **Only `foundry-core`, `foundry-dev` and `foundry-quality`** on the README and home page. The other ten plugins move to an "Extensions" page; nothing is removed. | §1, M90 |
+| D24 | Ordering (revision 2d) | **Validation first, then breadth.** Every standards milestone (M71–M81, except M73, which stays in Phase 1), every multi-harness wave beyond 1–2 pilot harnesses, and the Phase 2 department expansion stay in the roadmap but start only after the Track V gate passes. This **modifies the earlier "in parallel" decisions**, which are kept below as superseded. | How to read, §1, §5.1, §5.2, §5.4–§5.7, §5.11, §5.13, §9 |
+| D25 | Who validates (revision 2d) | **The maintainer**: 10 interviews with Claude Code users, 5 external installs followed for 14 days, and a public launch from the maintainer's own accounts. | §5.9, §5.13, M87, M91 |
+
+**Superseded, not deleted (revision 2d).** These earlier decisions stay readable where they were
+written; this table says what replaced them.
+
+| Earlier decision | Where it was recorded | Superseded by | What still holds |
+|---|---|---|---|
+| "Track E does not gate the domain minors" (revision 2, 2026-11-29) | §5.2 point 3 | D24 | Track E's own rules and boxes; it still gates `1.0.0` and stable promotions |
+| "Phases 3, 4 and 5 … can run in parallel with Phase 2" (revision 2) | §5.1 | D24 | the technical statement; Phases 2–5 still depend only on Phase 1 |
+| "Adoption track in parallel with Phases 2–5, not before" (maintainer, 2026-12-05, fifth round) | **never written into this file**; recorded only in the maintainer's session memory | D24 | nothing of the ordering; validation now comes first |
+| "Support all major harnesses", reversing the §9 multi-harness deferral (maintainer, 2026-12-05, fifth round) | **never written into this file**; no harness milestone exists | D24, in part: 1–2 pilot harnesses only before the gate | the §9 row, now marked; no pilot-harness milestone exists yet (§11, revision 2d, open item) |
+| "Build a new priority outcome eval" (maintainer, 2026-12-05, fifth round) | `evals/outcome/` and its `MILESTONE-PROPOSAL.md`, never adopted in this file | not superseded: **adopted as M84** | all of it |
+| D6, tester sources (2026-11-29) | §5.9 | narrowed by D25 for Track V | D6 for Track E |
+| D18, standards covered count as progress (2026-12-05) | §5.7, §10 | narrowed by the §10 amendment of revision 2d | the definition of "covered"; the count is kept, but secondary |
 
 **Still open:**
 
@@ -4785,12 +5397,15 @@ milestone that depends on it.
 | T4 | Regulatory | an instrument a pack cites is amended, or a dated `changes[]` entry or `expires` date passes | the scheduled data-expiry job (M44) | patch that pack before any other milestone in its plugin |
 | T5 | Evidence | the M13 decision rule fails in a stratum, or a shipped check's false-positive rate exceeds 10% on a real project (E1) | the eval report; E1 rows | descope per §4.1; demote the check to `review` |
 | T6 | People | the maintainer is inactive for more than 30 days, or the bus factor is still 1 at the `0.5.0` gate | `git log` author count | freeze new plugins; re-plan capacity, which cannot be absorbed |
-| T7 | Security | any bypass of `guard-bash`, the PowerShell gate, the connector gate or the engagement gate is found | a `sev:1` issue; a review finding | pause all feature milestones until the patch is released |
+| T7 | Security | any bypass of `guard-bash`, `guard-write` (including writes made through the shell; widened by revision 2d), the PowerShell gate, the connector gate or the engagement gate is found | a `sev:1` issue; a review finding | pause all feature milestones until the patch is released |
 | T8 | Platform | the oldest Node line in `node-lts.json` reaches EOL | `expires` | raise the floor and the matrix in the next patch |
 | T9 | Model line-up | a `models.json` entry passes `expires`, a vendor publishes a retirement date for a model an agent pins, or a spike fact about alias resolution is contradicted by a later release | `foundry models audit` in CI (M68) | patch the registry first; any model or effort change on a gated class waits for its eval diff |
 | T10 | Connector | a catalogue entry passes `expires`, or a connector's server, scopes or terms of service change | `checkedOn` and `expires` in `connectors.json`; `doctor` (M70) | re-run the §4.13 research questions for that entry; consumer checks fall back to Tier 0 until it is re-verified |
 | T11 | Standards edition | a catalogue row passes `expires`, its publisher stage changes, or a new edition of an adopted standard is published | the M81 job | patch the catalogue row and, if a pack cites it, ship the new-edition pack before any other `foundry-standards` milestone |
 | T12 | Standards claim | any Foundry output, document or page is found presenting a result as "compliant" or "certified" | the M80 grep test; an issue; a review finding | stop M80-type output; patch the wording gate first; treat as `sev:1` |
+| T13 | Validation (revision 2d) | a Track V kill rule fires (§5.13.1), or no Track V verdict exists 90 days after M87 is released | `docs/validation/results.md`; the M87 release date | apply the pivot rule of §5.13.1; breadth stays closed; a new revision states the verdict and what changes |
+| T14 | Harness behaviour (revision 2d) | a Claude Code release changes the shell-first instruction, which tool a write is routed through, or when path-scoped rules and nested CLAUDE.md files load | the M83 deterministic replay in CI; the R1-auto arm re-run on every validator-pin bump; #89251 and its successors | re-run M82's corpus and M83's R1-auto arm; withdraw any public claim the new figures do not support before the next release |
+| T15 | Token overhead (revision 2d) | a release raises a budgeted M88 figure above budget | `foundry tokens --budget` in CI | the release waits; trim first, or raise the budget only by a revision entry |
 
 **Rollback when a trigger fires:**
 
@@ -4811,7 +5426,7 @@ milestone that depends on it.
 
 | Item | Not now because… | Revisit when… |
 |---|---|---|
-| Multi-harness support (Cursor, Codex, OpenCode, Gemini and others) | **deliberately deferred trade**: it multiplies the surface 1.0 must freeze (ECC report, excluded) | `1.0.0` has shipped and at least two external issues ask for one named harness |
+| Multi-harness support (Cursor, Codex, OpenCode, Gemini and others) | **deliberately deferred trade**: it multiplies the surface 1.0 must freeze (ECC report, excluded) | `1.0.0` has shipped and at least two external issues ask for one named harness  **Superseded in part (revision 2d):** an unwritten 2026-12-05 decision to support all major harnesses was itself superseded by D24; see the row below and §7.2. |
 | Jurisdiction packs beyond IT, EU, UK and US | **beyond planning horizon** | the four first-wave packs are stable and an E1 project needs another country |
 | US state sales-tax packs | **blocked by unresolved dependency**: no state was researched (M22) | a state research brief exists with sources read at S1 |
 | XML schema validation of FatturaPA, UBL/CII and Peppol Schematron | **blocked by unresolved dependency**: Node has no XML parser, and the kernel has zero dependencies | Node ships a standard-library XML parser, or the maintainer grants an ADR exception scoped to one plugin |
@@ -4830,10 +5445,31 @@ milestone that depends on it.
 | Certification-scheme rules (accreditation mandatory documents, audit-day calculation, transition rules set by accreditation bodies) | **blocked by unresolved dependency**: none was read; research-04's IAF source returned 404 | a scheme document is read at S1 and a readiness user needs it |
 | Acting as, or replacing, the auditor or certification body: sampling, opinions, certificates | **deliberately deferred trade**, permanently: Foundry prepares evidence and never certifies (§10, `fact-0006`) | never |
 | Shipping or reproducing the text of a standard, or a licensed copy | **deliberately deferred trade**, permanently: copyright (§2.6 rule 2, R19) | never; users point checks at their own licensed copy |
+| Multi-harness waves beyond 1–2 pilot harnesses (revision 2d) | **deliberately deferred trade** (D24): every harness multiplies the surface and the support load before anyone has confirmed the pain | the Track V gate passes; a pilot-harness milestone is then added with its own research (none exists today) |
+| Phase 2 department expansion (M66, M18–M33) and Phases 3–5 (revision 2d) | **deliberately deferred trade** (D24): breadth for a segment not yet shown to exist | the Track V gate passes (§5.13) |
+| Standards milestones M71, M72 and M74–M81 (revision 2d) | **deliberately deferred trade** (D24); M73 stays in Phase 1 | the Track V gate passes |
+| The ten extension plugins on the README or home first screen (revision 2d) | **deliberately deferred trade** (D23): breadth hides the headline mechanism | an extension plugin is promoted to stable and Track V-style evidence (a confirmed V1 for its own segment) exists |
+| Any "better work", "more secure" or "the only" wording (revision 2d) | **blocked by unresolved dependency**: M84 has no run file, and M82 and M83 have not passed | M84's verdict says so, and only in its words |
+| Renaming Foundry (revision 2d) | **insufficient evidence of value**: the crowding (R25) is measured only on GitHub and npm; web, trademark and domain checks were not run | V11 interactions show name confusion, or `foundry-legal` reports a trademark conflict |
 
 ---
 
 ## 10. What is deliberately not a criterion
+
+### 10.0 What leads now (revision 2d, D22–D25)
+
+Until the Track V gate, progress is read **first** from validation signals, in this order, all
+counted from recorded interactions and never from telemetry (§5.13.1):
+
+1. **Interview hits**: V1 (pain volunteered unprompted) and V2 (message restated), out of 10.
+2. **External installs**: V3, first success within 30 minutes, out of 5.
+3. **Day-14 retention**: V4, still enabled at day 14, out of 5.
+4. **Gate fires in real use**: the counts the installers paste from `foundry gates report` (M87).
+5. **The proofs**: V7, V9 and V10 rates, and whether M84 has a run file.
+
+The **standards count** (D18) is kept and still reported, but it is **secondary**: it is not read
+as progress while Track V is open, and it never outranks the signals above. This **narrows D18**.
+Asset counts stay excluded, as below.
 
 - **A number of agents, skills or plugins.** Foundry shipped 78 agents and 80 skills at `0.1.0`.
   The tree holds 81 agents and 84 skills at `0.2.3`, and this roadmap may take it to 24 plugins.
@@ -4847,10 +5483,13 @@ milestone that depends on it.
   instead of them. "Covered" is defined in §5.7: a researched catalogue row plus at least one
   shipped check or a flow reporting a state. A catalogued standard with neither is not counted, and
   neither is a control count.
+  **Narrowed by revision 2d:** the count is secondary to the validation signals of §10.0.
 - **A date.** Every criterion is either measured or observed. None of them is scheduled. Effort
   ranges appear only once throughput has been measured (M01 → `0.3.0`).
 - **Adoption metrics.** Stars, installs and forks measure attention, not whether the contracts
   hold. They were 0, 0 and 0 on 2026-11-29, and that is not a failure of any criterion.
+  **Superseded in part by revision 2d:** stars and forks are still not criteria (V11 is weak and
+  never gates), but external installs, day-14 retention and gate fires in real use now lead (§10.0).
 - **How many `strike.v1` records exist.** A record proves the protocol ran, not that it helped.
   Only the eval says whether it helped.
 - **"Compliant", "certified" or "hardened" as an outcome.** Foundry produces evidence and
