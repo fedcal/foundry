@@ -231,8 +231,10 @@ describe('foundry models audit', () => {
   test('--json prints the structured result', () => {
     const r = audit(fixture({ agents: ok, classes: okClasses }), ['--json']);
     const j = JSON.parse(r.out);
+    assert.equal(j.schema, 'check-result.v1');
     assert.equal(j.exitCode, 0);
-    assert.equal(j.agents, 4);
+    assert.equal(j.status, 'pass');
+    assert.match(j.evidence[1].ref, /^4 agent\(s\)/);
   });
 
   test('the unmodified repository audits clean', () => {

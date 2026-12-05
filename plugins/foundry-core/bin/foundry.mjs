@@ -29,6 +29,7 @@ import {
   loadRegistry, loadClasses, readAgentDirs, defaultAgentDirs, readSettings, auditModels, isoToday, REGISTRY_FILE, CLASSES_FILE,
   ADVERSARIAL_CLASS,
 } from '../lib/models.mjs';
+import { loadEvals, diffModels, toCheckResult, overrideLine, EVALS_FILE } from '../lib/model-routing.mjs';
 import {
   SCALES_FILENAME, isContextProfileFile, loadScales, resolveScale, describeDimensions, tier2Requirements, modelOverrides,
 } from '../lib/scales.mjs';
@@ -231,11 +232,12 @@ async function doctor() {
  */
 function models([sub, ...args]) {
   if (sub !== 'audit') {
-    console.error('usage: foundry models audit [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>] [--today YYYY-MM-DD] [--json]');
+    console.error('usage: foundry models audit [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>] [--today YYYY-MM-DD] [--json] | --diff <base> [--evals <file>]');
     process.exitCode = 1;
     return;
   }
-  const opt = { agents: [], registry: REGISTRY_FILE, classes: CLASSES_FILE, scales: null, today: isoToday(), json: false };
+  const opt = { agents: [], registry: REGISTRY_FILE, classes: CLASSES_FILE, scales: null, today: isoToday(), json: false, diff: null, evals: EVALS_FILE };
+  const startedAt = new Date();
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
     const val = () => args[++i];
@@ -245,15 +247,25 @@ function models([sub, ...args]) {
     else if (a === '--classes') opt.classes = path.resolve(val() || '');
     else if (a === '--scales') opt.scales = path.resolve(val() || '');
     else if (a === '--today') opt.today = val();
+    else if (a === '--diff') opt.diff = val();
+    else if (a === '--evals') opt.evals = path.resolve(val() || '');
     else { console.error(`unknown option ${a}`); process.exitCode = 1; return; }
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(opt.today || '')) { console.error('--today takes YYYY-MM-DD'); process.exitCode = 1; return; }
 
+  const argv = ['models', 'audit', ...args];
+  const emit = (exitCode, summary, findings, reasonDetail) => {
+    const checkId = opt.diff ? 'models-audit-diff' : 'models-audit';
+    console.log(JSON.stringify(toCheckResult({ checkId, argv, exitCode, summary, findings, startedAt, finishedAt: new Date(), reasonDetail }), null, 2));
+    process.exitCode = exitCode;
+  };
   const cnm = (reason) => {
-    if (opt.json) console.log(JSON.stringify({ exitCode: 2, status: 'could-not-measure', reason }, null, 2));
-    else console.log(`could-not-measure: ${reason}`);
+    if (opt.json) return emit(2, 'could not measure', {}, reason);
+    console.log(`could-not-measure: ${reason}`);
     process.exitCode = 2;
   };
+  if (opt.diff !== null && !opt.diff) { console.error('--diff takes a base ref'); process.exitCode = 1; return; }
+  if (opt.diff) return modelsDiff(opt, emit, cnm);
   const reg = loadRegistry(opt.registry, opt.today);
   if (reg.error) return cnm(reg.error);
   const cls = loadClasses(opt.classes);
@@ -265,8 +277,14 @@ function models([sub, ...args]) {
   const sc = auditScales(opt.scales, reg.registry, cls.classes);
   r.fail.push(...sc.fail); r.cnm.push(...sc.cnm); r.notes.push(...sc.notes);
   r.exitCode = r.fail.length ? 1 : r.cnm.length ? 2 : 0;
+  const disagree = Object.entries(cls.classes.agents).filter(([, e]) => e && typeof e === 'object' && e.independentClass && e.independentClass !== e.class);
+  const withIndep = Object.values(cls.classes.agents).filter((e) => e && typeof e === 'object' && e.independentClass).length;
+  const indepNote = withIndep ? `independentClass (blind second opinion, not a gate): ${disagree.length} of ${withIndep} agents differ from their class: ${disagree.map(([n, e]) => `${n} ${e.class}->${e.independentClass}`).join(', ') || 'none'}` : '';
   if (opt.json) {
-    console.log(JSON.stringify({ registryCheckedOn: reg.registry.checkedOn, registryExpires: reg.registry.expires, today: opt.today, scales: sc.summary, ...r }, null, 2));
+    const summary = `${r.agents} agent(s); registry checked ${reg.registry.checkedOn}, expires ${reg.registry.expires}; ${r.fail.length} finding(s), ${r.cnm.length} could-not-measure; ${sc.summary}`;
+    const extra = { justified: r.justified.map((j) => ({ agent: j.agent, rule: 'justified-deviation', message: `class ${j.class} expects ${j.expected}, declares ${j.declared}` })) };
+    if (indepNote) extra.independent = [{ agent: '*', rule: 'independent-class', message: indepNote }];
+    emit(r.exitCode, summary, { FAIL: r.fail, CNM: r.cnm, ...extra, note: r.notes });
   } else {
     console.log(`Model audit: ${r.agents} agent(s); registry checked ${reg.registry.checkedOn}, expires ${reg.registry.expires}`);
     console.log(`  ${sc.summary}`);
@@ -276,10 +294,30 @@ function models([sub, ...args]) {
     for (const j of r.justified) console.log(`  justified ${j.agent}: class ${j.class} expects ${j.expected}, declares ${j.declared} (one-line justification in the agent body)`);
     for (const b of r.borderline) console.log(`  borderline ${b.agent} [${b.class}]: ${b.reason}`);
     show('note', r.notes);
+    if (indepNote) console.log(`  note *: ${indepNote}`);
     if (r.fail.length) console.log(`\n${r.fail.length} finding(s).`);
     else if (r.cnm.length) console.log(`\nNothing failed, but ${r.cnm.length} item(s) could not be measured (could-not-measure): exit 2.`);
     else console.log('\nAll declared models and efforts match their work class.');
   }
+  if (!opt.json) process.exitCode = r.exitCode;
+}
+
+/** `foundry models audit --diff <base>` (M68): eval-before-change for gated classes. */
+function modelsDiff(opt, emit, cnm) {
+  const cls = loadClasses(opt.classes);
+  if (cls.error) return cnm(cls.error);
+  const ev = loadEvals(opt.evals);
+  if (ev.error) return cnm(ev.error);
+  const agents = readAgentDirs(opt.agents.length ? opt.agents : defaultAgentDirs(ROOT));
+  if (!agents.length) return cnm('no agent files found (looked in plugins/*/agents and .claude/agents; pass --agents <dir>)');
+  const r = diffModels({ agents, classes: cls.classes, evals: ev.evals, base: opt.diff });
+  const summary = `${r.changes.length} model/effort change(s) since ${opt.diff}; gated classes: ${ev.evals.gatedClasses.join(', ')}; ${r.fail.length} without a recorded eval`;
+  if (opt.json) return emit(r.exitCode, summary, { FAIL: r.fail, CNM: r.cnm, note: r.notes }, r.cnm[0] && r.cnm[0].message);
+  console.log(`Model diff vs ${opt.diff}: ${summary}`);
+  for (const f of r.fail) console.log(`  FAIL ${f.agent}: ${f.message}`);
+  for (const f of r.cnm) console.log(`  CNM  ${f.agent}: ${f.message}`);
+  for (const f of r.notes) console.log(`  note ${f.agent}: ${f.message}`);
+  if (!r.changes.length) console.log('  no declared model or effort changed.');
   process.exitCode = r.exitCode;
 }
 

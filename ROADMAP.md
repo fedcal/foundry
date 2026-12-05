@@ -1867,7 +1867,7 @@ Today there is no registry, no audit and no rule for `fable`, `inherit` or pinne
 - [x] `node --test plugins/foundry-core/test/models.test.mjs` **(new)** passes. It shows that every
       registry entry has `source`, `checkedOn` and `expires`, and that the file has no `price`,
       `cost` or free-text capability key.
-- [ ] On a fixture branch that changes an `opus` agent to `sonnet`,
+- [x] On a fixture branch that changes an `opus` agent to `sonnet`,
       `models audit --diff main` exits 1 with no recorded eval run. It exits 0 once
       `model-change-evals.json` names a run id and the M13 dataset version.
 - [ ] `AUTHORING.md` §2 has a rule for each of `fable`, `inherit` and pinned ids, and each rule cites
@@ -1880,6 +1880,8 @@ Today there is no registry, no audit and no rule for `fable`, `inherit` or pinne
 **Progress (2026-11-30, branch wip/m68).** Done: `models.json` and `agent-classes.json`, `foundry models audit` (no `--json` `check-result.v1` shape, no `--diff`, no `scales.json` check, no `doctor` line), the validator warning, `AUTHORING.md` §2 rules (without fact ids). Not done: the five spike facts through `memory_write`, `model-change-evals.json`, the `scales.json` `models` block (M16 is not built), the fixtures for the last three. Unticked boxes are not met.
 
 **Progress (2026-11-30, branch wip/m16).** Done with M16: the `scales.json` `models` block, the `models audit` scales check (`--scales`; the adversarial-override fixture exits 1) and the `doctor` lines; the Fixtures and `doctor` boxes are ticked on tests in `scales.test.mjs` and `models.test.mjs`. Not done: the session-start override line (§4.12 invariant 2).
+
+**Progress (2026-12-05, branch m68-routing-policy).** Done: `models audit --json` as `check-result.v1`; `models audit --diff <base>` with `model-change-evals.json` (data; no eval run, none recorded), ticked on `model-routing.test.mjs`; the session-start override line; `independentClass` per agent from the blind labelling (62 of 81 agree with the declared models, kappa 0.57). Proposal only, not adopted: `docs/proposals/m68-planning-row.md`. Not done: the five spike facts through `memory_write`, the `AUTHORING.md` fact-id citations. Those boxes stay unticked.
 
 **Agents:** `ai-cost-controller`, `llm-evaluator`, `agent-architect`, `fleet-architect`.
 

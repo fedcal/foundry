@@ -9,6 +9,16 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Added
 
+- **Model routing policy (M68, part 2).** `foundry models audit --json` now emits a `check-result.v1`
+  (pass, fail or could-not-measure with reason `exit-2`; never `review`); the earlier ad-hoc JSON
+  shape is gone. `foundry models audit --diff <base> [--evals <file>]` lists every `model:` or
+  `effort:` change since `<base>` on an agent in a gated class and exits 1 when none has a recorded
+  run in the new data file `model-change-evals.json` (no eval is run by Foundry; none is recorded
+  yet). The session-start context gains one line when a model override is in effect (a scale
+  profile's declarative override, or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`). `agent-classes.json`
+  carries a blind `independentClass` per agent, never seeded from the declarations; the audit reports
+  how many differ and does not gate on it. A planning-row proposal sits in
+  `docs/proposals/m68-planning-row.md`, pending maintainer decision. No agent's model changed.
 - **Measured token accounting and budgets (M69, partial).** `foundry usage ingest` records counts-only
   `usage` events from OTLP/JSON metrics files (`claude_code.token.usage`) or, as an undocumented
   fallback observed on one machine on 2026-11-30, from session transcripts. `foundry tokens` and
