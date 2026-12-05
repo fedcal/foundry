@@ -96,9 +96,10 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" profile <name>
 ```
 
 Run from here, the profile applies only what tightens the project (step 2 already created
-`config.json`). If it prints `Not applied`, relay that list and the command it prints to the user
-verbatim: lowering `enforcement`, adding `allow` rules or setting `defaultMode` is the user's call,
-made in their own terminal. Do not retry with `--force`.
+`.foundry/`). If it prints `Not applied`, relay that list and the command it prints to the user
+verbatim: lowering `enforcement` or `scale`, switching a gate off, adding `allow` rules or setting
+`defaultMode` is the user's call, made with `--force` in their own terminal. Do not run `--force`
+yourself: without a terminal it changes nothing, and guard-bash denies it.
 
 ### 7. Verify
 

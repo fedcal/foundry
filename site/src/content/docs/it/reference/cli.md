@@ -261,7 +261,7 @@ relativo alla radice del progetto con il suo sha256, e ciò che ha unito in `.cl
 `.mcp.json`. Questi due comandi agiscono su quel registro e su nient'altro.
 
 ```
-foundry uninstall [--dry-run | --apply]
+foundry uninstall [--dry-run | --apply [--force]]
 foundry repair    [--dry-run | --apply]
 ```
 
@@ -344,21 +344,25 @@ plugin che quella scala elenca in `profiles/scales.json` (`sme` ed `enterprise` 
 già presente viene mantenuta. `scales.json` non è un profilo di contesto: l'elenco lo salta e
 `foundry profile scales` esce con `1`. Vedi [Profili](/foundry/it/start/profiles/#scala-solo-pmi-enterprise).
 
-**Eseguito dentro Claude Code, un profilo non allenta mai un progetto già inizializzato.** Quando
-`.foundry/config.json` esiste già e il comando gira dentro Claude Code (`CLAUDECODE` è impostata,
-come in ogni chiamata dello strumento Bash), `foundry profile` applica solo ciò che stringe o
-aggiunge: plugin, regole `ask` e `deny`, un `enforcement` più severo, altri percorsi protetti.
-Trattiene un `enforcement` più basso, ogni percorso protetto che l'elenco del profilo omette (i due
-elenchi vengono uniti), un'impostazione che passerebbe da attiva a spenta, le voci di `connectors`
-che esentano uno strumento, ogni regola `allow` e qualunque `defaultMode`; le elenca sotto
-`Not applied` e stampa il comando da eseguire tu stesso in un terminale fuori da Claude Code. Da un
-terminale interattivo dentro Claude Code, `--force` le applica; senza terminale `--force` non cambia
-nulla. Un progetto senza `.foundry/` riceve il profilo per intero; una `.foundry/` senza
-`config.json` conta come inizializzata. Una `--scale` più bassa viene trattenuta allo stesso modo, e
-`foundry uninstall --apply` rifiuta di agire dentro Claude Code per la stessa ragione. Il modello può
-eseguire questa CLI tramite Bash, quindi senza questa regola un solo comando potrebbe abbassare le
-sue stesse guardie; un comando che svuota `CLAUDECODE` per eseguire `foundry profile` o
-`foundry uninstall` viene negato dalla regola `foundry-config-write` di `guard-bash`.
+**Un profilo non allenta mai un progetto già inizializzato, a meno che lo chieda una persona da un
+terminale.** Quando `.foundry/` esiste già (con o senza `config.json`), `foundry profile` applica solo
+ciò che sa classificare come più severo o neutro: plugin, regole `ask` e `deny`, un `enforcement`,
+un `lateralStrike` o una `scale` più severi (classificati con il `profiles/scales.json` distribuito),
+altri percorsi protetti (i due elenchi vengono uniti), classi di strumenti `outward` e
+`irreversible`, interruttori che si accendono, e `indexTokenBudget`, `memoryRetrieval` e
+`tokenBudgets`. Tutto il resto viene trattenuto: un livello o una scala più bassi, un interruttore
+che si spegne a qualunque profondità (`growth.claimGuard`, `lateral.enabled`, `connectors.gate`, …),
+classi `read` o `local`, un `handoffSummaryTokenBudget` più grande, ogni chiave che non sa
+classificare, ogni regola `allow` e qualunque `defaultMode`. Le elenca sotto `Not applied` e stampa
+il comando da eseguire tu stesso in un terminale, con `--force`. Le applica solo `--force` con un
+terminale interattivo sullo stdin; nessuna variabile d'ambiente conta, perché chi esegue il comando
+controlla l'ambiente, e lo strumento Bash non ha un terminale. In un progetto inizializzato
+`FOUNDRY_PROFILES_DIR` e una cartella `./profiles/` del progetto vengono ignorate se non vale la
+stessa condizione, quindi il profilo è sempre uno di quelli distribuiti con Foundry. Un progetto
+senza `.foundry/` riceve il profilo per intero. Anche `foundry uninstall --apply` richiede `--force`
+da un terminale interattivo. La regola `foundry-config-write` di `guard-bash` nega inoltre, accanto a
+`foundry profile` o `foundry uninstall`, un comando che toglie l'export a `CLAUDECODE`, imposta
+`FOUNDRY_PROFILES_DIR`, passa `--force` o avvolge la CLI in uno pseudo-terminale.
 
 ### Profili
 

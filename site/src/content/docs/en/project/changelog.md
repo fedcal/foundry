@@ -166,6 +166,24 @@ repository is authoritative.
 
 ### Security
 
+- **Fourth gate review.** A re-review of the third round found three more gaps in what the CLI
+  and the switchboard rule trust, each with a regression test
+  (`plugins/foundry-core/test/gate-review-4.test.mjs`).
+  - `export -n CLAUDECODE` or `typeset +x CLAUDECODE` before `foundry profile` made the CLI
+    believe it ran outside Claude Code and apply the whole profile. No environment variable
+    counts any more: in a project with a `.foundry/`, anything that loosens it needs `--force`
+    from an interactive terminal, and so does `foundry uninstall --apply`. `guard-bash` also
+    denies, next to the CLI, unexporting `CLAUDECODE`, `FOUNDRY_PROFILES_DIR`, `--force` and
+    pseudo-terminal wrappers.
+  - The profile merge let a nested switch be turned off (`growth.claimGuard: false`) and a
+    `scale` be lowered from `enterprise` to `solo`, which drops the two-person rule, and the
+    caller could pick the profile with `FOUNDRY_PROFILES_DIR` or `./profiles/`. The merge is now
+    an allow-list that applies only what it can rank, compares nested settings key by key, and
+    ranks `scale` with the shipped scales matrix; in an initialised project only shipped
+    profiles are read.
+  - `cp -r evil/.foundry .`, `cp -R evil/.foundry ./`, `rsync -a evil/.foundry ./` and
+    `cd evil && cp -r .foundry ..` replaced `config.json` and `overrides.json` unseen. A copy or
+    move into a directory is now judged at `destination/name-of-source`.
 - **Third gate review.** A re-review of the second round found these, each with a regression test
   (`plugins/foundry-core/test/gate-review-3.test.mjs`).
   - The switchboard rule denied Foundry's own shipped commands (`node -e` reading

@@ -46,7 +46,7 @@ foundry usage ingest <file>   record measured token counts from OTLP metrics or 
 foundry runbooks              list available runbooks
 foundry validate <id> <file>  validate a JSON artifact against a contract
 foundry profile [name]        list or apply a project profile
-foundry uninstall [--apply]   remove the files install.mjs recorded (dry run by default)
+foundry uninstall [--apply]   remove the files install.mjs recorded (dry run by default; --apply needs --force from a terminal)
 foundry repair [--apply]      restore deleted recorded files, report modified ones as drift
 ```
 
@@ -274,7 +274,7 @@ root with its sha256, and what it merged into `.claude/settings.json` and `.mcp.
 commands act on that record and on nothing else.
 
 ```
-foundry uninstall [--dry-run | --apply]
+foundry uninstall [--dry-run | --apply [--force]]
 foundry repair    [--dry-run | --apply]
 ```
 
@@ -355,20 +355,24 @@ and leaves both files untouched. Without `--scale`, an existing `scale` is kept.
 a context profile: the listing skips it and `foundry profile scales` exits `1`. See
 [Profiles](/foundry/en/start/profiles/#scale-solo-sme-enterprise).
 
-**Run from inside Claude Code, a profile never loosens an initialised project.** When
-`.foundry/config.json` already exists and the command runs inside Claude Code (`CLAUDECODE` is
-set, as it is in every Bash tool call), `foundry profile` applies only what tightens or adds:
-plugins, `ask` and `deny` rules, a stricter `enforcement`, more protected paths. It withholds a lower
-`enforcement`, any protected path the profile's list leaves out (the two lists are combined), a
-setting switched from on to off, `connectors` entries that exempt a tool, every `allow` rule and
-any `defaultMode`, lists them under `Not applied`, and prints the command to run yourself in a
-terminal outside Claude Code. From an interactive terminal inside Claude Code, `--force` applies
-them; without a terminal `--force` changes nothing. A project with no `config.json` yet takes the
-profile whole; a `.foundry/` without `config.json` counts as initialised. A lower `--scale` is
-withheld the same way. `foundry uninstall --apply` refuses inside Claude Code for the same reason.
-The model can run this CLI through Bash, so without this rule one command could switch its own
-gates down; a command that clears `CLAUDECODE` to run `foundry profile` or `foundry uninstall` is
-denied by `guard-bash` rule `foundry-config-write`.
+**A profile never loosens an initialised project unless a person asks at a terminal.** When
+`.foundry/` already exists (with or without `config.json`), `foundry profile` applies only what it
+can rank as tightening or neutral: plugins, `ask` and `deny` rules, a stricter `enforcement`,
+`lateralStrike` or `scale` (ranked with the shipped `profiles/scales.json`), more protected paths
+(the two lists are combined), `outward` and `irreversible` tool classes, switches turned on, and
+`indexTokenBudget`, `memoryRetrieval` and `tokenBudgets`. Everything else is withheld: a lower level
+or scale, a switch turned off at any depth (`growth.claimGuard`, `lateral.enabled`,
+`connectors.gate`, …), `read` or `local` tool classes, a larger `handoffSummaryTokenBudget`, any
+key it cannot rank, every `allow` rule and any `defaultMode`. It lists them under `Not applied` and
+prints the command to run yourself in a terminal, with `--force`. Only `--force` with an
+interactive terminal on stdin applies them; no environment variable counts, because whoever runs
+the command controls the environment, and the Bash tool has no terminal. In an initialised project
+`FOUNDRY_PROFILES_DIR` and a project-local `./profiles/` are ignored unless that same condition
+holds, so the profile is always one Foundry shipped. A project with no `.foundry/` takes a profile
+whole. `foundry uninstall --apply` needs `--force` from an interactive terminal too. `guard-bash`
+rule `foundry-config-write` also denies, next to `foundry profile` or `foundry uninstall`, a
+command that unexports `CLAUDECODE`, sets `FOUNDRY_PROFILES_DIR`, passes `--force` or wraps the CLI
+in a pseudo-terminal.
 
 ### Profiles
 

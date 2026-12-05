@@ -193,6 +193,26 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Quarta revisione delle guardie.** Una nuova revisione del terzo giro ha trovato altre tre
+  lacune in ciò di cui la CLI e la regola `foundry-config-write` si fidano, ciascuna ora con un test
+  di regressione (`plugins/foundry-core/test/gate-review-4.test.mjs`).
+  - `export -n CLAUDECODE` o `typeset +x CLAUDECODE` prima di `foundry profile` facevano credere
+    alla CLI di girare fuori da Claude Code e le facevano applicare il profilo per intero. Nessuna
+    variabile d'ambiente conta più: in un progetto con una `.foundry/`, tutto ciò che lo allenta
+    richiede `--force` da un terminale interattivo, e lo stesso vale per
+    `foundry uninstall --apply`. `guard-bash` nega inoltre, accanto alla CLI, la rimozione
+    dell'export di `CLAUDECODE`, `FOUNDRY_PROFILES_DIR`, `--force` e gli involucri che creano uno
+    pseudo-terminale.
+  - La fusione del profilo lasciava spegnere un interruttore annidato (`growth.claimGuard: false`)
+    e abbassare la `scale` da `enterprise` a `solo`, cosa che elimina la regola delle due persone, e
+    chi chiamava poteva scegliere il profilo con `FOUNDRY_PROFILES_DIR` o `./profiles/`. Ora la
+    fusione è un elenco di consentiti che applica solo ciò che sa classificare, confronta le
+    impostazioni annidate chiave per chiave e classifica la `scale` con la matrice delle scale
+    distribuita; in un progetto inizializzato vengono letti solo i profili distribuiti.
+  - `cp -r evil/.foundry .`, `cp -R evil/.foundry ./`, `rsync -a evil/.foundry ./` e
+    `cd evil && cp -r .foundry ..` sostituivano `config.json` e `overrides.json` senza essere
+    visti. Una copia o uno spostamento dentro una cartella viene ora giudicato in
+    `destinazione/nome-della-sorgente`.
 - **Terza revisione delle guardie.** Una revisione del secondo giro ha trovato questi problemi,
   ciascuno ora con un test di regressione (`plugins/foundry-core/test/gate-review-3.test.mjs`).
   - La regola `foundry-config-write` negava i comandi distribuiti con Foundry stesso (`node -e` che
