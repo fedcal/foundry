@@ -225,6 +225,11 @@ timeout and every prompt pays it. On `PostToolUse`, `decision: "block"` tells th
 is unacceptable but cannot undo the call, which has already run. Foundry ships only `command` hooks
 and does not set `onFailure`. Exit 0 with no stdout means *no opinion*.
 
+In headless `claude -p`, both the `default` and the `dontAsk` permission modes turn a `PreToolUse`
+`ask` into a denial whose reason reaches the model (measured on Claude Code 2.1.337, 2026-12-05;
+`bypassPermissions` not measured), so an `ask` reason must also read as a denial and say how to
+proceed. Matchers are regular expressions: `^Rea.*` fired on `Read` in the same spike.
+
 ## Workflows
 
 Plain JavaScript with top-level `await`, starting with a pure-literal `meta`:

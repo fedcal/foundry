@@ -11,6 +11,8 @@ Retrieval: ask the `foundry` MCP server (`memory_search`) for the full text of a
 - **fact-0002** · constraint · The kernel has zero runtime dependencies and stays Node standard library only `dependencies` `kernel`
 - **fact-0006** · constraint · Compliance output never asserts compliance from absence of evidence `compliance` `honesty`
 - **fact-0015** · constraint · A contract schema is validated only if it lives in the kernel schemas directory `contracts` `kernel` `mcp`
+- **fact-0020** · constraint · A regex matcher on PreToolUse fires in Claude Code 2.1.337 `hooks` `connectors` `m17` `spike`
+- **fact-0021** · constraint · Headless claude -p turns a PreToolUse ask into a denial `hooks` `connectors` `m17` `spike`
 - **fact-0003** · convention · Published contract schemas are never edited; a breaking change adds vN+1 `contracts` `versioning`
 - **fact-0007** · convention · GitHub Actions are pinned by commit SHA, never by moving tag `ci` `security`
 - **fact-0010** · convention · Every plugin's tests run from one glob: plugins/*/test/*.test.mjs `testing` `ci` `hooks`

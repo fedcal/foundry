@@ -36,14 +36,30 @@ fede il file nel repository.
   segnalati). Nessun nuovo contratto (`usage.v1`): gli eventi restano in `events.jsonl` e nessun
   record di uso attraversa un confine fra agenti. Manca: i fatti dello spike via `memory_write`, la
   domanda sull'invalidazione della cache, una prova con un collector reale.
+- **Tier dei connettori (M17).** `plugins/foundry-core/data/outward-tools.json` classifica i nomi
+  degli strumenti MCP come `local`, `read`, `outward` o `irreversible`; un nome che la tabella non
+  conosce è `outward`, e il server di Foundry è `local`. Un nuovo hook `PreToolUse` su `mcp__.*`
+  (`connector-gate.mjs`) risponde `ask` per ogni chiamata outward o irreversible, anche con
+  `enforcement: "warn"` (fact-0009); lo spengono solo `enforcement: "off"` o il nuovo
+  `connectors.gate: false`, e `connectors.toolClasses` riclassifica uno strumento. Con
+  `scale: enterprise` nega la chiamata a meno che `.foundry/approvals.json` contenga un'attestazione
+  non scaduta con un approvatore diverso dal preparatore: `evaluateTier2Action()` è finalmente
+  applicata. L'attestazione è un record, non un'autenticazione. Il registro delle azioni di
+  `foundry-business` ha un gruppo matcher `mcp__.*` e scrive una riga per ogni chiamata outward
+  eseguita tramite connettore, con nome dello strumento, server, classe, esito,
+  `source: "connector"` e `approvedBy`, mai input o output della chiamata; classifica con una copia
+  identica byte per byte di tabella e matcher, tenuta uguale da un test. `foundry doctor` stampa una
+  riga sui tier dei connettori. Spike (Claude Code 2.1.337, 2026-12-05): un matcher `PreToolUse` regex
+  scatta, e in `claude -p` sia la modalità `default` sia `dontAsk` trasformano l'`ask` dell'hook in un
+  diniego riportato in `permission_denials`; `bypassPermissions` non è stato misurato.
 - **Profili di scala (M16).** `foundry profile <ctx> --scale solo|sme|enterprise` scrive la nuova
   chiave `scale` di `config.json` e nient'altro: non cambia mai `enforcement` né il flag di un altro
   gate (fact-0009). La matrice del §4.9 è un dato in `profiles/scales.json` (8 dimensioni x 3 scale,
   ognuna con il proprio consumatore); `lib/scales.mjs` la risolve. Una scala non impostata vale
   `solo` ed è segnalata; una sconosciuta ripiega su `enterprise`. `sme` ed `enterprise` abilitano
   `foundry-business` per la riga di registro obbligatoria, e `doctor` fallisce se il registro è
-  spento. La regola dei quattro occhi è risolta e testata su un'azione Tier 2 di fixture, ma nessun
-  hook la applica prima di M17. `doctor` mostra la scala, la classe avversariale e ogni override di
+  spento. La regola dei quattro occhi è risolta e testata su un'azione Tier 2 di fixture; M17 la
+  applica. `doctor` mostra la scala, la classe avversariale e ogni override di
   modello di `scales.json`; `models audit` esce con 1 su un override che tocca la classe
   avversariale. Nessun override viene distribuito. Non ancora: la riga di avvio sessione.
 - **`pack.v2` e il loader dei pacchetti nel kernel (M12).** `pack.v2.schema.json` è il quattordicesimo

@@ -113,6 +113,14 @@ failures. It appends one line to `.foundry/audit/actions.jsonl` for each outward
 call. Routine calls are not recorded, because a ledger that records everything is a log nobody
 reads.
 
+Since M17 it also runs after MCP connector calls (`mcp__.*`, its own matcher group). A connector
+call is classified by its tool name alone, with a byte-identical copy of `foundry-core`'s
+`data/outward-tools.json` and the project's `connectors.toolClasses`, exactly as the
+`connector-gate.mjs` gate classifies it. Its row has `action` set to the tool name, `target` to the
+server, then `source: "connector"` and `approvedBy` (the approver of an active
+`.foundry/approvals.json` attestation, or `null`). Nothing from the call's input or output is
+written. A call the gate denied, or the user declined, never runs and has no row.
+
 The hook has no output channel. It writes nothing to stdout or stderr, exits 0 on every input,
 and cannot block a call. On input it does not understand it writes nothing, because a hook that
 crashes on a payload is worse than no hook.

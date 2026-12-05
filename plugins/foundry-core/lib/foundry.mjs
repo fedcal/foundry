@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import { validateTokenBudgets } from './token-budgets.mjs';
 import path from 'node:path';
+import { validConnectors } from './outward-tools.mjs';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
@@ -131,7 +132,11 @@ const CONFIG_RULES = {
     expected: 'an object of the form { "enabled": true } or { "enabled": false }',
   },
   lateralStrike: { check: (v) => ['off', 'warn', 'block'].includes(v), expected: 'one of "off", "warn", "block"' },
+  // M17: the Tier 2 connector gate. Absent means on; only `gate: false` (or enforcement "off")
+  // switches it off (fact-0009). toolClasses maps a class to expressions over full mcp__ names.
+  connectors: { check: validConnectors, expected: 'an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }' },
 };
+
 
 const MEMORY_RETRIEVAL_RULES = {
   maxFacts: positiveNumber,

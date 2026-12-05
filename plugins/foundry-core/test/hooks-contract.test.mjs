@@ -166,6 +166,12 @@ function buildCases(root) {
       },
     },
     {
+      file: 'connector-gate.mjs',
+      label: 'asks before an outward connector call',
+      eventName: 'PreToolUse',
+      input: { tool_name: 'mcp__acme__send_invoice', tool_input: { to: 'someone' } },
+    },
+    {
       file: 'stop-verify.mjs',
       label: 'blocks a completion claim with no verification in the transcript',
       eventName: 'Stop',
@@ -224,6 +230,12 @@ describe('protocol conformance for every decision-emitting hook', () => {
   test('guard-write.mjs — escalates a protected-path edit (PreToolUse/ask)', () => {
     const c = cases().find((x) => x.label === 'escalates a protected-path edit');
     assertProtocolConformance(c.eventName, runHook(c.file, c.input, root));
+  });
+
+  test('connector-gate.mjs — asks before an outward connector call (PreToolUse/ask)', () => {
+    const c = cases().find((x) => x.label === 'asks before an outward connector call');
+    const out = runHook(c.file, c.input, root);
+    assertProtocolConformance(c.eventName, out);
   });
 
   test('stop-verify.mjs — blocks an unverified completion claim (Stop/block)', () => {

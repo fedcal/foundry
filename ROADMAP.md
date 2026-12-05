@@ -2114,10 +2114,37 @@ recorded moving from **0% to 100%** of the fixture tool names.
 
 **Exit criteria:**
 
-- [ ] A fixture `mcp__acme__send_invoice` call is gated with `ask`, or with `deny` in headless mode,
-      and produces one ledger row.
-- [ ] A fixture `mcp__acme__list_invoices` call is neither gated nor ledgered.
-- [ ] The spike's answers are recorded as `constraint` facts.
+- [x] A fixture `mcp__acme__send_invoice` call is gated with `ask`, or with `deny` in headless mode,
+      and produces one ledger row. (`node --test plugins/foundry-core/test/connector-gate.test.mjs
+      plugins/foundry-business/test/connector-ledger.test.mjs`; the headless `deny` is the runtime's
+      own conversion of `ask`, measured once in the spike below, not by a test.)
+- [x] A fixture `mcp__acme__list_invoices` call is neither gated nor ledgered (same two tests).
+- [x] The spike's answers are recorded as `constraint` facts (`fact-0020`, `fact-0021` in
+      `.foundry/memory/facts/`).
+
+**Spike notes (2026-12-05, Claude Code 2.1.337; raw evidence in the main checkout's
+`.foundry/scratch/m17-spike-2026-12-05/`, gitignored).**
+
+- **Regex matchers.** A `PreToolUse` entry with matcher `^Rea.*` fired on `Read` in both modes
+  measured. The gate's `mcp__.*` matcher relies on this (`fact-0020`). A regex inside an `a|b`
+  alternation was not measured, so the ledger's connector matcher is its own group.
+- **Headless `ask`.** In `claude -p`, both `default` and `dontAsk` turned the hook's `ask` into a
+  denial: the reason reached the model in the tool result and the call was listed under
+  `permission_denials` (`fact-0021`). `bypassPermissions` was **not measured** and is not claimed to
+  work. The gate's reason therefore reads as a denial too and names `connectors.toolClasses`.
+- **Not measured.** A regex matcher on `PostToolUse` or `PostToolUseFailure`, and any real `mcp__`
+  tool name, were not exercised in the spike; the ledger's connector rows are tested by piping
+  payloads into the hook, not through a live runtime.
+
+**Progress (2026-12-05, branch m17-connector-tiers).** Done: `data/outward-tools.json` (unknown
+`mcp__` names are outward; Foundry's own server is `local`), `hooks/connector-gate.mjs` on
+`PreToolUse` `mcp__.*`, the `connectors` config key (`gate`, `toolClasses`), the ledger's `mcp__.*`
+groups on `PostToolUse` and `PostToolUseFailure` (rows carry the tool name, server and outcome,
+never inputs), the `scale: enterprise` approver as an attestation in `.foundry/approvals.json`
+(deny without one; a record, not authentication), and the `doctor` connector-tier line. Open: the
+attestation proves nothing about identity; `bypassPermissions` behaviour is unmeasured; the M07 probe
+only starts Foundry's own server, so third-party connectors reach the Tier 1 line only through M70.
+
 
 **Agents:** `agent-architect`, `integration-architect`, `privacy-engineer` (read-only).
 

@@ -81,7 +81,7 @@ Fourteen JSON Schema 2020-12 files in `plugins/foundry-core/schemas/`: `fact.v1`
 
 ### Hooks
 
-Thirteen hook scripts wired through `hooks/hooks.json` across ten events: `SessionStart`, `UserPromptSubmit`,
+Fourteen hook scripts wired through `hooks/hooks.json` across ten events: `SessionStart`, `UserPromptSubmit`,
 `PreToolUse` (Bash and Write/Edit/NotebookEdit), `PostToolUse`, `SubagentStart`, `SubagentStop`, `Stop`,
 `PreCompact`, `SessionEnd` and `PostModelSwitch`. See [Hooks](/foundry/en/reference/hooks/).
 

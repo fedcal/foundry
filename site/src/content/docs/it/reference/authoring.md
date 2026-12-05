@@ -229,6 +229,12 @@ chiamata, che è già stata eseguita. Foundry distribuisce solo hook `command` e
 `onFailure`. Uscire con 0 senza stdout significa
 *nessuna opinione*.
 
+In `claude -p` headless, sia la modalità di permesso `default` sia `dontAsk` trasformano un `ask` di
+`PreToolUse` in un diniego la cui motivazione arriva al modello (misurato su Claude Code 2.1.337,
+2026-12-05; `bypassPermissions` non misurato), quindi la motivazione di un `ask` deve leggersi anche
+come diniego e dire come procedere. I matcher sono espressioni regolari: nello stesso spike `^Rea.*`
+è scattato su `Read`.
+
 ## Workflow
 
 JavaScript semplice con `await` di livello superiore, che inizia con un `meta` di soli letterali:
