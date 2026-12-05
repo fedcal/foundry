@@ -8,6 +8,7 @@
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,10 +37,7 @@ function write(root, file) {
     input: JSON.stringify({ cwd: root, hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: file, content: 'on: pull_request\n' } }),
     encoding: 'utf8', cwd: root,
   });
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stderr, '');
-  const out = r.stdout.trim();
-  return out ? JSON.parse(out) : null;
+  return hookResult(r, 'guard-write');
 }
 const decision = (out) => out?.hookSpecificOutput?.permissionDecision;
 

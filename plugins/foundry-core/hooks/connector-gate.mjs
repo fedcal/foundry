@@ -32,12 +32,16 @@
  * initialised project, the gate asks. A PreToolUse hook that crashes lets the call through.
  *
  * VERIFIABLE BEHAVIOUR CONTRACT — each line is checkable by piping a payload into this file:
- *  1. A tool name without the `mcp__` prefix, an empty or unparseable payload: exit 0, no stdout.
- *  2. No `.foundry/`, `enforcement: "off"` or `connectors.gate: false`: exit 0, no stdout.
+ *  1. A tool name without the `mcp__` prefix: exit 0, no stdout. An empty or unparseable payload,
+ *     a non-object, or one without a string `tool_name`: exit 2, empty stdout, and a reason on
+ *     stderr saying the hook input was unreadable (fail closed; Hazard H1, 2026-12-05).
+ *  2. No `.foundry/`, `enforcement: "off"` or `connectors.gate: false`: exit 0, no stdout — even
+ *     for an unreadable payload, since the gate is off.
  *  3. A `local` or `read` name: exit 0, no stdout.
  *  4. An `outward` or `irreversible` name: one `hookSpecificOutput` with `permissionDecision`
  *     `ask` and a reason naming the tool, its class and how to proceed in headless mode.
- *  5. Under `enterprise` without an active attestation: `deny`, the reason naming
+ *  5. Under `enterprise` without an active attestation: `deny` (exit 2, reason on stderr — the
+ *     deny channel of lib/foundry.mjs decide()), the reason naming
  *     `.foundry/approvals.json` and the attestation's state; with one: `ask`, naming the approver.
  *  6. A missing or malformed outward-tools.json: every `mcp__` name is asked, Foundry's own too.
  *  7. No part of `tool_input` appears in the output or in any file this hook writes.
@@ -45,7 +49,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readHookInput, projectRoot, config, decide, noOpinion, recordMetric, foundryInitialised, paths } from '../lib/foundry.mjs';
+import {
+  readGateInput, payloadCwd, failClosed, projectRoot, config, decide, noOpinion, recordMetric, foundryInitialised, paths,
+} from '../lib/foundry.mjs';
 import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals } from '../lib/outward-tools.mjs';
 import { SCALES_FILENAME, loadScales, resolveScale, tier2Requirements, evaluateTier2Action } from '../lib/scales.mjs';
 
@@ -125,14 +131,19 @@ function gate(input, root, cfg) {
   decide('PreToolUse', 'ask', `${head}\n${HEADLESS}`);
 }
 
-const input = await readHookInput();
-if (typeof input.tool_name !== 'string' || !input.tool_name.startsWith('mcp__')) noOpinion();
-const root = projectRoot(input.cwd);
+const { input, problem } = await readGateInput();
+const unreadable = problem || (typeof input.tool_name === 'string' ? null : 'tool_name is missing or not a string');
+if (!unreadable && !input.tool_name.startsWith('mcp__')) noOpinion();
+const root = projectRoot(payloadCwd(input));
 if (!foundryInitialised(root)) noOpinion();
 let cfg;
 try { cfg = config(root); } catch { cfg = {}; }
 if (cfg.enforcement === 'off') noOpinion();
 if (cfg.connectors && cfg.connectors.gate === false) noOpinion();
+// Fail closed (Hazard H1, 2026-12-05): a call whose tool name cannot be read cannot be
+// classified, and this hook only runs for mcp__ calls. Deny, not ask: an `ask` needs the JSON
+// channel, which a harness sending a foreign payload may not read either.
+if (unreadable) failClosed(root, 'connector-gate', unreadable, input);
 try {
   gate(input, root, cfg);
 } catch (e) {

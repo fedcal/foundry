@@ -8,13 +8,18 @@
  * (or its absence) is still in reach.
  *
  * Design constraints, all deliberate:
- *  - It NEVER denies. Every hit is `ask`, because "unsubstantiated" is a judgement the author
- *    can settle in one sentence and a hook cannot. A gate that blocks honest copy gets disabled,
- *    and a disabled gate catches nothing.
+ *  - It never denies a write for what the copy says. Every hit is `ask`, because
+ *    "unsubstantiated" is a judgement the author can settle in one sentence and a hook cannot.
+ *    A gate that blocks honest copy gets disabled, and a disabled gate catches nothing. The one
+ *    deny is for a call it cannot read at all (next point), which is not a judgement on copy.
  *  - It only looks at outbound copy. Source, tests, fixtures and the Foundry authoring tree
  *    contain these exact words as data (this file included) and must never be flagged.
- *  - On anything it does not understand — unparseable stdin, an unexpected shape, a missing
- *    field — it exits 0 in silence. A hook that crashes on a payload is worse than no hook.
+ *  - It fails closed on a payload it cannot read — empty or unparseable stdin, a non-object, a
+ *    missing tool_name, tool_input or file_path, or (in scope) a Write/Edit whose new text is
+ *    missing. Until 2026-12-05 it exited 0 in silence,
+ *    which let any harness that imports .claude/ hooks with its own payload shape (Hazard H1)
+ *    through ungated. The deny is exit 2 with the reason on stderr, after the off-switches, so a
+ *    project that never ran `foundry init` or switched the gate off is still never blocked.
  *  - Node standard library only, and no import from foundry-core: a plugin may be installed
  *    without its siblings, so this file is entirely self-contained.
  *
@@ -58,8 +63,11 @@
  * VERIFIABLE BEHAVIOUR CONTRACT — each line is checkable by piping a payload into this file:
  *  1. `permissionDecision` is `ask` or the hook is silent. It is never `deny`, and never any
  *     value outside the enum allow|deny|ask|defer verified in Claude Code 2.1.250.
- *  2. Exit code is 0 on every input, valid or not; stderr is always empty.
- *  3. Malformed, empty, non-object or unexpectedly shaped stdin produces zero bytes of stdout.
+ *  2. Exit code is 0 and stderr is empty on every readable payload. On an unreadable one in an
+ *     initialised project with the gate on, exit code is 2 and stderr carries a reason saying the
+ *     hook input was unreadable; with the gate off or before `foundry init`, exit 0 in silence.
+ *  3. Malformed, empty, non-object or unexpectedly shaped stdin produces zero bytes of stdout,
+ *     whichever of the two outcomes in item 2 applies.
  *  4. An in-scope file with no substantiation risk produces zero bytes of stdout.
  *  5. An out-of-scope path produces zero bytes of stdout even when it contains every trigger
  *     phrase in this file.
@@ -72,9 +80,9 @@
  *     false, or an unexpired override; still firing under an expired or expiry-less override.
  *
  * DEGRADATION: there is nothing to degrade to. The hook has no dependency on foundry-core,
- * on an MCP server, on `gh`, on network access or on the superpowers plugin. Every failure
- * mode it has — unreadable config, unwritable metrics, an unparsable payload — resolves to
- * silence and exit 0, which is the same as not being installed.
+ * on an MCP server, on `gh`, on network access or on the superpowers plugin. Unreadable config
+ * and unwritable metrics resolve to the defaults and to silence; an unreadable PAYLOAD is the
+ * one failure that denies (item 2), because silence there is the gate failing open.
  */
 
 import fs from 'node:fs';
@@ -318,6 +326,57 @@ function silent() {
   process.exit(0);
 }
 
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** A payload-supplied name cut to an identifier's alphabet and length before it is quoted. */
+const safeName = (v) => String(v).replace(/[^\w.-]/g, '').slice(0, 40);
+
+/**
+ * `{ input, problem }`: the parsed object, or `{}` with a description of why stdin could not
+ * be read as one. Self-contained twin of foundry-core's readGateInput().
+ */
+async function readPayload() {
+  const raw = (await readStdin()).trim();
+  if (!raw) return { input: {}, problem: 'stdin was empty' };
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { input: {}, problem: 'stdin is not valid JSON' };
+  }
+  if (!isObject(parsed)) {
+    const kind = parsed === null ? 'null' : Array.isArray(parsed) ? 'an array' : `a ${typeof parsed}`;
+    return { input: {}, problem: `stdin is JSON ${kind}, not an object` };
+  }
+  return { input: parsed, problem: null };
+}
+
+/**
+ * The one deny this gate ever issues: its hook input was unreadable, so it cannot tell whether
+ * the write is outbound copy. Exit 2 with the reason on stderr and nothing on stdout — the deny
+ * channel Claude Code documents for PreToolUse (https://code.claude.com/docs/en/hooks, "Exit
+ * code 2" and "PreToolUse decision control": exit 2 "routes the same way as deny", stderr is the
+ * reason) and the one other harnesses that import .claude/ hooks understand. The same channel
+ * and wording as foundry-core's failClosed(), duplicated because this plugin imports nothing
+ * from foundry-core. Only top-level field NAMES are quoted, never a value.
+ */
+function denyUnreadable(root, problem, input) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'unreadable-input', hook: 'guard-claims' });
+  const keys = Object.keys(isObject(input) ? input : {}).map(safeName).filter(Boolean).slice(0, 12);
+  const reason = `Foundry gate \`guard-claims\` denied this tool call because its hook input was unreadable: ${problem}.\n` +
+    'A gate that cannot see what it is gating fails closed instead of letting the call through.\n' +
+    (keys.length ? `Top-level fields received: ${keys.join(', ')}.\n` : '') +
+    'Claude Code sends a JSON object carrying every field this gate reads. If this session runs in another tool that imports .claude/ hooks ' +
+    '(its payload is not the Claude Code shape), Foundry\'s gates do not support that tool yet. ' +
+    `To work without this gate, set {"growth":{"claimGuard":false}} or "enforcement": "off" in .foundry/config.json, a change reviewed in git.\n`;
+  try {
+    fs.writeSync(2, reason);
+  } catch {
+    try { process.stderr.write(reason); } catch { /* nothing else to try */ }
+  }
+  process.exit(2);
+}
+
 /** Same defaults and same file as the kernel: `.foundry/config.json`. */
 function readConfig(root) {
   try {
@@ -391,25 +450,20 @@ function newText(toolName, ti) {
 /* -------------------------------------------------------------------- main */
 
 try {
-  const raw = (await readStdin()).trim();
-  if (!raw) silent();
-
-  let input;
-  try {
-    input = JSON.parse(raw);
-  } catch {
-    silent();
-  }
-  if (!input || typeof input !== 'object' || Array.isArray(input)) silent();
-  if (input.hook_event_name && input.hook_event_name !== 'PreToolUse') silent();
-
-  const toolName = typeof input.tool_name === 'string' ? input.tool_name : '';
-  if (toolName !== 'Write' && toolName !== 'Edit') silent();
-
-  const ti = input.tool_input;
-  if (!ti || typeof ti !== 'object' || Array.isArray(ti)) silent();
-  const file = typeof ti.file_path === 'string' ? ti.file_path : '';
-  if (!file) silent();
+  const { input, problem: parseProblem } = await readPayload();
+  const toolName = typeof input.tool_name === 'string' ? input.tool_name : null;
+  const ti = isObject(input.tool_input) ? input.tool_input : null;
+  // What this gate needs to place the write: a payload naming the tool and the file. Without
+  // them it is unreadable, never "nothing to check" (Hazard H1, 2026-12-05).
+  // An explicit event other than PreToolUse is readable and is not this hook's business:
+  // permissionDecision means nothing there (contract test "an event other than PreToolUse").
+  if (!parseProblem && typeof input.hook_event_name === 'string' && input.hook_event_name !== 'PreToolUse') silent();
+  const problem = parseProblem
+    || (toolName === null ? 'tool_name is missing or not a string' : null)
+    || (toolName !== 'Write' && toolName !== 'Edit' ? null
+      : !ti ? 'tool_input is missing or not an object'
+        : typeof ti.file_path !== 'string' ? 'tool_input.file_path is missing or not a string' : null);
+  if (!problem && toolName !== 'Write' && toolName !== 'Edit') silent();
 
   const root = projectRoot(typeof input.cwd === 'string' ? input.cwd : '');
 
@@ -419,9 +473,18 @@ try {
   if (cfg.enforcement === 'off') silent();
   if (cfg.growth && cfg.growth.claimGuard === false) silent();
   if (overridden(root, GATE)) silent();
+  if (problem) denyUnreadable(root, problem, input);
 
+  const file = ti.file_path;
+  if (!file) silent();
   const rel = path.relative(root, path.resolve(root, file)).replace(/\\/g, '/');
   if (!inScope(rel)) silent();
+  // In scope, the text about to land must be readable as well: a Write without a string
+  // `content`, or an Edit with neither `new_string` nor an `edits` batch, would scan as empty.
+  if (toolName === 'Write' ? typeof ti.content !== 'string' : typeof ti.new_string !== 'string' && !Array.isArray(ti.edits)) {
+    denyUnreadable(root, toolName === 'Write' ? 'tool_input.content is missing or not a string on a Write'
+      : 'tool_input.new_string is missing or not a string on an Edit', input);
+  }
 
   // No minimum length. An earlier draft skipped anything under 20 characters, which made the
   // hook silent on "Trusted by Google" (17 chars) — a fabricated endorsement, the single most

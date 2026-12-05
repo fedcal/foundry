@@ -23,6 +23,7 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -70,12 +71,7 @@ function spawnHook(name, rawStdin, cwd) {
 
 /** Run a hook the way Claude Code does: JSON on stdin, JSON or nothing on stdout. */
 function runHook(name, input, root) {
-  const { stdout, stderr, status, error } = spawnHook(name, JSON.stringify({ cwd: root, ...input }), root);
-  assert.equal(error, undefined, `${name} failed to spawn: ${error}`);
-  assert.equal(stderr, '', `${name} wrote to stderr: ${stderr}`);
-  assert.equal(status, 0, `${name} exited with status ${status}`);
-  const trimmed = stdout.trim();
-  return trimmed ? JSON.parse(trimmed) : null;
+  return hookResult(spawnHook(name, JSON.stringify({ cwd: root, ...input }), root), name);
 }
 
 /**
@@ -861,9 +857,18 @@ describe('subagent-firewall: opt-in, the budget arithmetic, and what may switch 
   });
 });
 
-describe('robustness: malformed JSON and missing fields never crash a hook or write to stderr', () => {
+/**
+ * The PreToolUse gates. Until 2026-12-05 every hook here was held to "exit 0, empty stderr" on
+ * `{}` in an initialised project, which pinned the gates' fail-OPEN behaviour (Hazard H1): an
+ * unreadable payload read as nothing to block. A gate now denies it — exit 2, reason on stderr
+ * (test/gate-fail-closed.test.mjs covers every arm). Every other hook stays fail-safe.
+ */
+const GATE_FILES = new Set(['guard-bash.mjs', 'guard-write.mjs', 'connector-gate.mjs']);
+
+describe('robustness: malformed JSON and missing fields never crash a hook; non-gates never write to stderr', () => {
   for (const file of ALL_HOOK_FILES) {
     test(`${file} handles malformed JSON on stdin`, () => {
+      // Not initialised: every hook, gate or not, is silent before `foundry init`.
       const root = freshRoot();
       const { stderr, status, error } = spawnHook(file, 'this is not { valid json', root);
       assert.equal(error, undefined, `${file} failed to spawn: ${error}`);
@@ -873,8 +878,14 @@ describe('robustness: malformed JSON and missing fields never crash a hook or wr
 
     test(`${file} handles an empty JSON object (all fields missing)`, () => {
       const root = initRoot();
-      const { stderr, status, error } = spawnHook(file, '{}', root);
+      const { stdout, stderr, status, error } = spawnHook(file, '{}', root);
       assert.equal(error, undefined, `${file} failed to spawn: ${error}`);
+      if (GATE_FILES.has(file)) {
+        assert.equal(status, 2, `${file} is a gate and must deny an unreadable payload, not exit ${status}`);
+        assert.equal(stdout.trim(), '');
+        assert.match(stderr, /hook input was unreadable/);
+        return;
+      }
       assert.equal(stderr, '', `${file} wrote to stderr on missing fields: ${stderr}`);
       assert.equal(status, 0, `${file} exited ${status} on missing fields`);
     });

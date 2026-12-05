@@ -14,6 +14,7 @@
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -45,11 +46,8 @@ function runGuard(root, command, event = 'PreToolUse') {
   const { stdout, stderr, status, error } = spawnSync(process.execPath, [GUARD], {
     input: JSON.stringify(input), encoding: 'utf8', cwd: root,
   });
-  assert.equal(error, undefined);
-  assert.equal(stderr, '', `guard-bash wrote to stderr: ${stderr}`);
-  assert.equal(status, 0);
-  const trimmed = stdout.trim();
-  return trimmed ? JSON.parse(trimmed).hookSpecificOutput : null;
+  const out = hookResult({ stdout, stderr, status, error }, 'guard-bash');
+  return out ? out.hookSpecificOutput : null;
 }
 
 let shared;

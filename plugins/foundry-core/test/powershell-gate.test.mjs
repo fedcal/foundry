@@ -18,6 +18,7 @@
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,18 +56,14 @@ function pwshInput(event, command, extra = {}) {
   return { ...base, ...skill, ...extra };
 }
 
-/** Spawn the shipped hook; exit 0 and empty stderr are asserted on every call. */
+/** Spawn the shipped hook; the channel (exit 0 + JSON, or exit 2 + stderr for deny) is asserted on every call. */
 function runGuard(root, input) {
   const { stdout, stderr, status, error } = spawnSync(process.execPath, [GUARD], {
     input: JSON.stringify({ cwd: root, ...input }),
     encoding: 'utf8',
     cwd: root,
   });
-  assert.equal(error, undefined, `guard-bash failed to spawn: ${error}`);
-  assert.equal(stderr, '', `guard-bash wrote to stderr: ${stderr}`);
-  assert.equal(status, 0, `guard-bash exited with status ${status}`);
-  const trimmed = stdout.trim();
-  return trimmed ? JSON.parse(trimmed) : null;
+  return hookResult({ stdout, stderr, status, error }, 'guard-bash');
 }
 
 const hso = (out) => out?.hookSpecificOutput ?? {};
@@ -238,10 +235,16 @@ describe('opt-in arms and failure-open paths, on the PowerShell tool', () => {
       `no PowerShell gate_blocked row in ${JSON.stringify(rows)}`);
   });
 
-  test('fails open on a missing or empty command', () => {
+  // Until 2026-12-05 this test was 'fails open on a missing or empty command' and asserted no
+  // opinion for a payload with no command at all. That was the fail-open (Hazard H1): a missing
+  // command is now unreadable and denied. An empty or blank command string is readable and runs
+  // nothing, so it still gets no opinion.
+  test('fails closed on a missing command; an empty or blank one runs nothing and gets no opinion', () => {
     const root = initRoot();
     for (const event of EVENTS) {
-      assert.equal(runGuard(root, { hook_event_name: event, tool_name: 'PowerShell' }), null);
+      const missing = hso(runGuard(root, { hook_event_name: event, tool_name: 'PowerShell' }));
+      assert.equal(missing.permissionDecision, 'deny');
+      assert.match(missing.permissionDecisionReason, /hook input was unreadable: tool_input\.command is missing/);
       assert.equal(runGuard(root, pwshInput(event, '')), null);
       assert.equal(runGuard(root, pwshInput(event, '   ')), null);
     }

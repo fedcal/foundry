@@ -193,6 +193,22 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Le guardie falliscono in chiusura su un input illeggibile.** `guard-bash`, `guard-write`,
+  `connector-gate` e `guard-claims` di `foundry-growth` leggevano un payload vuoto, non
+  analizzabile o non oggetto, oppure privo del campo che serve alla guardia (per esempio una
+  chiamata `Bash` senza una stringa in `tool_input.command`), come «niente da bloccare» e lasciavano
+  passare la chiamata. Questo valeva anche per il payload di qualunque altro strumento che importa
+  gli hook di `.claude/` con una forma propria. Ora la negano, con un motivo che dice che l'input
+  dell'hook era illeggibile, dopo `foundry init` e con la guardia attiva. `enforcement: "warn"`
+  non attenua questo diniego. Gli hook che non sono guardie (iniezione di contesto, registri,
+  telemetria, `Stop` e `SubagentStop`) restano sicuri in caso di errore, e non si bloccano più con
+  un errore su JSON `null`, un array o uno scalare.
+- **Canale del diniego.** Un diniego su `PreToolUse` o `PreSkillShellCommand` è ora il codice di
+  uscita 2, con il motivo su stderr e nulla su stdout. Il riferimento degli hook di Claude Code
+  («Exit code 2», «PreToolUse decision control») documenta che così la chiamata è bloccata e che
+  stderr è il motivo letto da Claude. È anche il canale di diniego documentato da Codex, Gemini CLI,
+  Qwen Code, Copilot e Devin. `ask` non cambia: codice 0 con `hookSpecificOutput`. `guard-write`
+  ora analizza anche le nuove stringhe di un `Edit` in forma `edits`.
 - **Gestione dei percorsi.** Il record di installazione viene scritto solo dentro la propria
   cartella. La guardia di scrittura risolve i collegamenti simbolici e confronta i percorsi senza
   distinguere maiuscole e minuscole dove il filesystem lo fa, così un percorso protetto non è

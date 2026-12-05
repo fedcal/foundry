@@ -19,6 +19,7 @@
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -71,11 +72,7 @@ function runGuard(root, input) {
     encoding: 'utf8',
     cwd: root,
   });
-  assert.equal(error, undefined, `guard-bash failed to spawn: ${error}`);
-  assert.equal(stderr, '', `guard-bash wrote to stderr: ${stderr}`);
-  assert.equal(status, 0, `guard-bash exited with status ${status}`);
-  const trimmed = stdout.trim();
-  return trimmed ? JSON.parse(trimmed) : null;
+  return hookResult({ stdout, stderr, status, error }, 'guard-bash');
 }
 
 const hso = (out) => out?.hookSpecificOutput ?? {};
@@ -229,9 +226,12 @@ describe('guard-bash on PreSkillShellCommand', () => {
     }
   });
 
-  test('fails open on a missing tool_input or command', () => {
+  // Until 2026-12-05 this test was 'fails open on a missing tool_input or command' (Hazard H1).
+  test('fails closed on a missing tool_input or command; an empty command gets no opinion', () => {
     const root = initRoot();
-    assert.equal(runGuard(root, { hook_event_name: SKILL_EVENT, tool_name: 'Bash', command_name: 'x' }), null);
+    const out = runGuard(root, { hook_event_name: SKILL_EVENT, tool_name: 'Bash', command_name: 'x' });
+    assert.equal(hso(out).permissionDecision, 'deny');
+    assert.match(hso(out).permissionDecisionReason, /hook input was unreadable/);
     assert.equal(runGuard(root, skillInput('')), null);
   });
 

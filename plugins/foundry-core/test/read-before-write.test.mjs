@@ -9,6 +9,7 @@
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -50,11 +51,7 @@ function runHook(name, input, root) {
   const { stdout, stderr, status, error } = spawnSync('node', [path.join(HOOKS, name)], {
     input: JSON.stringify({ cwd: root, ...input }), encoding: 'utf8', cwd: root,
   });
-  assert.equal(error, undefined, `${name} failed to spawn: ${error}`);
-  assert.equal(stderr, '', `${name} wrote to stderr: ${stderr}`);
-  assert.equal(status, 0, `${name} exited with status ${status}`);
-  const trimmed = stdout.trim();
-  return trimmed ? JSON.parse(trimmed) : null;
+  return hookResult({ stdout, stderr, status, error }, name);
 }
 
 const write = (root, file, session = SESSION, tool = 'Write') =>
