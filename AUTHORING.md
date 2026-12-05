@@ -386,11 +386,18 @@ ledger, `Stop` and `SubagentStop` hooks do not. Behaviour on Claude Code older t
 characters (longer is denied unread) and `test/gate-review.test.mjs` times each rule family.
 
 Gates resolve their **policy** with `gatePolicy()`, not `projectRoot()`: every `.foundry/` up to the
-outermost repository governs (strictest `enforcement`, union of `protectedPaths`, a gate's own
-switch off only when all turn it off), so a nested `.git` cannot switch a gate off. Hook state
+outermost repository governs, so a nested `.git` cannot switch a gate off. **Merging never weakens a
+gate** (re-review of c50b36c, 2026-12-05): strictest `enforcement` and `scale`; union of
+`protectedPaths` (matched against every governing root) and of `outward`/`irreversible` tool
+classes; a `read`/`local` class, an override (`policyOverride()`) or an approval only when every
+level has it; a gate's own switch off only when all turn it off. A gate that reads any other
+setting must add its merge rule to `gatePolicy()`, never read the nearest config alone. Hook state
 (the read ledger) stays under `projectRoot()`. The unreadable-input reason never tells the model how
-to switch a gate off; `.foundry/config.json` is always asked on Write/Edit and is guard-bash rule
-`foundry-config-write`. Note the 2.1.329 change it compensates for: a `PreToolUse` hook that errors no longer
+to switch a gate off; `.foundry/config.json`, `overrides.json` and `approvals.json` are always asked
+on Write/Edit, and guard-bash rule `foundry-config-write` resolves shell write targets (following
+`cd`) with `lib/switchboard-write.mjs`. The price of `onFailure: "block"`: if `node` cannot start,
+every gated call is blocked machine-wide; the documented recovery is disabling the plugin, and
+`foundry doctor` checks the node runtime first. Note the 2.1.329 change it compensates for: a `PreToolUse` hook that errors no longer
 refuses a Code Mode script's call.
 
 Payload notes (2.1.332 input schemas). Fields Foundry gates read are unchanged: `Stop` and

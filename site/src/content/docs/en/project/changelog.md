@@ -166,6 +166,26 @@ repository is authoritative.
 
 ### Security
 
+- **Second gate review.** A re-review of the gate fixes found four more gaps, each now closed with
+  a regression test (`plugins/foundry-core/test/gate-review-2.test.mjs`).
+  - A `.foundry/config.json` planted in a subdirectory became the policy root, so its own
+    overrides applied and its `connectors.toolClasses` could reclassify a Slack send as `read`.
+    Combining several `.foundry/` directories now never weakens a gate: the strictest
+    `enforcement` and `scale`; `protectedPaths` combined and matched against every governing
+    project; `outward` and `irreversible` tool classes from any level, `read` and `local` ones
+    only when every level lists them; an override or an `approvals.json` attestation only when
+    every level has it. `guard-claims` follows the same rules.
+  - `.foundry/overrides.json` and `.foundry/approvals.json` were writable, so a planted entry
+    switched `rm-recursive-force` off. They are now protected like `config.json`: always asked on
+    Write and Edit, denied from the shell.
+  - `foundry-config-write` missed `cd .foundry && echo … > config.json`, `cp x .foundry/` and a
+    `conf*.json` glob, and denied reads such as `jq . .foundry/config.json`. It now resolves each
+    command's write targets, following `cd`, quotes and variables, in one linear pass.
+  - **Availability trade-off, documented.** With `onFailure: "block"`, if `node` cannot start,
+    every Bash, Write, Edit and MCP call is blocked on the whole machine, even in projects that
+    never ran `foundry init`. This is kept on purpose. The recovery is to disable the plugin with
+    `/plugin` (slash commands are not blocked), fix `node`, and enable it again. The hooks
+    reference says so, and `foundry doctor` now reports the `node` path and version first.
 - **Gate review fixes.** An independent review of the fail-closed change found four gaps, each now
   closed with a regression test (`plugins/foundry-core/test/gate-review.test.mjs`).
   - `guard-write` scanned only the first text field present, so a secret under `text`, or in an

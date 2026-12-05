@@ -50,13 +50,36 @@ the gates, set `"enforcement": "off"`. The other hooks never block on unreadable
 **Which project a gate obeys.** A gate does not stop at the first `.git` above the working
 directory: a nested clone, a submodule or a `mkdir x/.git` used to resolve to a root with no
 `.foundry/` and switch every gate off. Every `.foundry/` up to the outermost repository governs the
-gate. The strictest `enforcement` among them applies, their `protectedPaths` are combined, and a
-gate's own switch is off only when all of them turn it off. A project that never ran `foundry init`
-inside a repository that did is therefore gated.
+gate, and combining them never weakens a gate, because a nested `.foundry/` may have been planted by
+anyone who can create a directory:
+
+- the strictest `enforcement` applies, and a gate's own switch (`secretScan`, `readBeforeWrite`,
+  `connectors.gate`, `growth.claimGuard`) is off only when all of them turn it off;
+- `protectedPaths` are combined, and a path is matched relative to every governing project, so a
+  nested project cannot move the outer `.github/workflows/` out of reach;
+- `connectors.toolClasses`: `outward` and `irreversible` entries from any of them apply; a `read` or
+  `local` entry, which exempts a tool from the connector gate, applies only when every one of them
+  lists the same pattern;
+- two different `scale` values resolve to the strictest scale;
+- an override in `overrides.json`, or an attestation in `approvals.json`, counts only when every one
+  of them has it.
+
+A project that never ran `foundry init` inside a repository that did is therefore gated.
 
 **When a gate fails.** Every gate entry in `hooks.json` sets `onFailure: "block"`, so a gate that
 crashes or times out blocks the call instead of letting it through (Claude Code 2.1.295 or later).
 Before `foundry init` or under `enforcement: "off"` a crashing gate still gives no opinion.
+
+:::caution[If `node` cannot start, every gated call is blocked]
+The gates run `node` from your `PATH`. If it is missing, broken or too old to start, the hook
+itself fails before any Foundry code runs, and `onFailure: "block"` then blocks **every Bash, Write,
+Edit, NotebookEdit and MCP call in every project on the machine**, including projects that never ran
+`foundry init`. This is deliberate: a gate that fails open protects nothing. To recover, disable
+the plugin: run `/plugin`, open the **Installed** tab and disable `foundry-core` (and
+`foundry-growth`), or run `/plugin disable`. Slash commands are not tool calls, so the gates do not
+block them. Then fix `node` (Node 22 is the tested floor) and enable the plugin again.
+`foundry doctor` reports the `node` path and version as its first check.
+:::
 
 **How a deny is sent.** A deny is exit code 2 with the reason on stderr and nothing on stdout. Claude
 Code's hooks reference ("Exit code 2", "PreToolUse decision control") documents that this blocks
@@ -79,7 +102,7 @@ injected commands that run through `PowerShell` on Windows are not gated by Foun
 
 | Rule id | Blocks | Why |
 |---|---|---|
-| `foundry-config-write` | a redirect, `tee`, `sed -i`, `cp`/`mv`/`rm`, an interpreter or a PowerShell write cmdlet naming `.foundry/config.json` (checked even for `echo`) | Writes the file that decides whether every Foundry gate is on. Change it yourself, in an editor or in a reviewed commit. |
+| `foundry-config-write` | a write whose target resolves to `.foundry/` itself or to a file directly in it (`config.json`, `overrides.json`, `approvals.json`), following `cd`: redirects, `tee`, `cp`/`mv`/`install`/`ln`/`rsync` destinations, `sed -i`, `dd of=`, globs such as `.foundry/conf*.json`, a target built from a variable when the command names `.foundry`, an interpreter whose arguments name `.foundry`, PowerShell write cmdlets. Checked even for `echo`. Reads such as `jq . .foundry/config.json` or `git diff … > f` pass | Writes Foundry's own configuration, which decides whether every gate is on and what it lets through. Change it yourself, in an editor or in a reviewed commit. |
 | `rm-recursive-force` | `rm -rf` in any flag order | Recursive forced delete. Delete specific paths, or move them to a scratch directory first. |
 | `git-push-force` | `git push --force` or `-f` (but not `--force-with-lease`) | Force push rewrites shared history. Use `--force-with-lease`, and never on the default branch. |
 | `git-reset-hard-remote` | `git reset --hard origin/…` or `upstream/…` | Discards every local commit and working change. Stash or branch first. |
@@ -149,9 +172,10 @@ a `.example` file; if it is real, it should not be in a tracked file at all.
 ### Protected paths — escalate
 
 Paths matching `config.protectedPaths` escalate to the user rather than denying. Defaults:
-`.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`, `**/.foundry/config.json`.
-`.foundry/config.json` is always asked, even when a project's own `protectedPaths` leaves it out or a
-`protected-path` override is active: it decides whether every gate is on.
+`.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`, `**/.foundry/config.json`,
+`**/.foundry/overrides.json`, `**/.foundry/approvals.json`. Those three Foundry files are always
+asked, even when a project's own `protectedPaths` leaves them out or a `protected-path` override is
+active: they decide whether every gate is on and what it lets through.
 
 ```
 `.github/workflows/ci.yml` matches the protected pattern `.github/workflows/**`.
@@ -367,6 +391,10 @@ Rule-based gates read `.foundry/overrides.json`, created by `foundry init`:
   become inert, but `foundry doctor` will flag it as clutter.
 - Using an override records a `gate_override_used` metric with the reason, so the audit trail
   survives the session.
+- When several `.foundry/` directories govern the working directory (a project inside an initialised
+  repository), an override applies only when every one of them has it active.
+- Writing `overrides.json` is always confirmed on Write and Edit, and denied from the shell by
+  `foundry-config-write`.
 
 Overridable gate ids: the eight Bash rules, and `protected-path`.
 

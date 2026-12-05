@@ -53,14 +53,39 @@ mai per un input illeggibile.
 **A quale progetto obbedisce una guardia.** Una guardia non si ferma al primo `.git` sopra la
 cartella di lavoro: un clone annidato, un submodule o un `mkdir x/.git` risolvevano a una radice
 senza `.foundry/` e disattivavano ogni guardia. Ogni `.foundry/` fino al repository più esterno
-governa la guardia. Vale l'`enforcement` più restrittivo fra tutti, i loro `protectedPaths` si
-sommano, e l'interruttore di una guardia è spento solo se lo spengono tutti. Un progetto che non ha
-mai eseguito `foundry init` dentro un repository che lo ha fatto è quindi sorvegliato.
+governa la guardia, e combinarli non indebolisce mai una guardia, perché un `.foundry/` annidato
+può essere stato piazzato da chiunque possa creare una cartella:
+
+- vale l'`enforcement` più restrittivo, e l'interruttore di una guardia (`secretScan`,
+  `readBeforeWrite`, `connectors.gate`, `growth.claimGuard`) è spento solo se lo spengono tutti;
+- i `protectedPaths` si sommano, e un percorso viene confrontato rispetto a ogni progetto che
+  governa, così un progetto annidato non può sottrarre il `.github/workflows/` esterno;
+- `connectors.toolClasses`: le voci `outward` e `irreversible` valgono da qualunque livello; una voce
+  `read` o `local`, che esenta uno strumento dalla guardia dei connettori, vale solo se tutti
+  elencano lo stesso pattern;
+- due valori di `scale` diversi si risolvono nella scala più restrittiva;
+- un override in `overrides.json`, o un'attestazione in `approvals.json`, conta solo se ce l'hanno
+  tutti.
+
+Un progetto che non ha mai eseguito `foundry init` dentro un repository che lo ha fatto è quindi
+sorvegliato.
 
 **Quando una guardia fallisce.** Ogni voce di guardia in `hooks.json` imposta `onFailure: "block"`,
 quindi una guardia che va in errore o in timeout blocca la chiamata invece di lasciarla passare
 (Claude Code 2.1.295 o successivo). Prima di `foundry init` o con `enforcement: "off"` una guardia
 che va in errore non esprime comunque alcuna opinione.
+
+:::caution[Se `node` non parte, ogni chiamata sorvegliata è bloccata]
+Le guardie eseguono `node` dal tuo `PATH`. Se manca, è rotto o è troppo vecchio per avviarsi, l'hook
+fallisce prima che parta qualunque codice di Foundry, e `onFailure: "block"` blocca allora **ogni
+chiamata Bash, Write, Edit, NotebookEdit e MCP in ogni progetto della macchina**, anche nei progetti
+che non hanno mai eseguito `foundry init`. È voluto: una guardia che lascia passare in caso di errore
+non protegge nulla. Per uscirne, disattiva il plugin: esegui `/plugin`, apri la scheda
+**Installed** e disattiva `foundry-core` (e `foundry-growth`), oppure esegui `/plugin disable`. I
+comandi slash non sono chiamate di strumenti, quindi le guardie non li bloccano. Poi sistema `node`
+(Node 22 è la versione minima testata) e riattiva il plugin. `foundry doctor` riporta il percorso e
+la versione di `node` come primo controllo.
+:::
 
 **Come viene inviato un diniego.** Un diniego è il codice di uscita 2, con il motivo su stderr e nulla
 su stdout. Il riferimento degli hook di Claude Code («Exit code 2», «PreToolUse decision control»)
@@ -85,7 +110,7 @@ passano per `PowerShell` oggi non sono sorvegliati da Foundry.
 
 | Id regola | Blocca | Perché |
 |---|---|---|
-| `foundry-config-write` | una redirezione, `tee`, `sed -i`, `cp`/`mv`/`rm`, un interprete o un cmdlet PowerShell di scrittura che nomina `.foundry/config.json` (controllata anche per `echo`) | Scrive il file che decide se ogni guardia di Foundry è attiva. Modificalo tu, in un editor o in un commit revisionato. |
+| `foundry-config-write` | una scrittura la cui destinazione risolve a `.foundry/` stessa o a un file direttamente al suo interno (`config.json`, `overrides.json`, `approvals.json`), seguendo i `cd`: redirezioni, `tee`, destinazioni di `cp`/`mv`/`install`/`ln`/`rsync`, `sed -i`, `dd of=`, glob come `.foundry/conf*.json`, una destinazione costruita da una variabile quando il comando nomina `.foundry`, un interprete i cui argomenti nominano `.foundry`, cmdlet PowerShell di scrittura. Controllata anche per `echo`. Le letture come `jq . .foundry/config.json` o `git diff … > f` passano | Scrive la configurazione di Foundry, che decide se ogni guardia è attiva e che cosa lascia passare. Modificala tu, in un editor o in un commit revisionato. |
 | `rm-recursive-force` | `rm -rf` in qualsiasi ordine di flag | Cancellazione ricorsiva forzata. Cancella percorsi specifici, o spostali prima in una directory di scratch. |
 | `git-push-force` | `git push --force` o `-f` (ma non `--force-with-lease`) | Il force push riscrive storia condivisa. Usa `--force-with-lease`, e mai sul branch predefinito. |
 | `git-reset-hard-remote` | `git reset --hard origin/…` o `upstream/…` | Scarta ogni commit locale e ogni modifica in corso. Prima fai stash o crea un branch. |
@@ -149,9 +174,10 @@ in un file `.example`; se è reale, non dovrebbe stare in un file tracciato.
 
 I percorsi che corrispondono a `config.protectedPaths` vengono escalati all'utente invece di essere
 negati. Predefiniti: `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`,
-`**/.foundry/config.json`. Per `.foundry/config.json` la conferma è sempre richiesta, anche quando i
-`protectedPaths` del progetto non lo elencano o è attivo un override `protected-path`: è il file che
-decide se ogni guardia è attiva.
+`**/.foundry/config.json`, `**/.foundry/overrides.json`, `**/.foundry/approvals.json`. Per questi tre
+file di Foundry la conferma è sempre richiesta, anche quando i `protectedPaths` del progetto non li
+elencano o è attivo un override `protected-path`: decidono se ogni guardia è attiva e che cosa lascia
+passare.
 
 ```
 `.github/workflows/ci.yml` matches the protected pattern `.github/workflows/**`.

@@ -193,6 +193,29 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Seconda revisione delle guardie.** Una nuova revisione delle correzioni alle guardie ha
+  trovato altre quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
+  (`plugins/foundry-core/test/gate-review-2.test.mjs`).
+  - Un `.foundry/config.json` piazzato in una sottocartella diventava la radice della policy, quindi
+    valevano i suoi override e i suoi `connectors.toolClasses` potevano riclassificare come `read`
+    un invio su Slack. Ora combinare più cartelle `.foundry/` non indebolisce mai una guardia: vale
+    l'`enforcement` e la `scale` più restrittivi; i `protectedPaths` si sommano e vengono confrontati
+    con ogni progetto che governa; le classi `outward` e `irreversible` valgono da qualunque
+    livello, quelle `read` e `local` solo se le elencano tutti; un override o un'attestazione in
+    `approvals.json` contano solo se ce l'hanno tutti. `guard-claims` segue le stesse regole.
+  - `.foundry/overrides.json` e `.foundry/approvals.json` erano scrivibili, quindi una voce piazzata
+    disattivava `rm-recursive-force`. Ora sono protetti come `config.json`: conferma sempre richiesta
+    su Write ed Edit, scrittura negata dalla shell.
+  - `foundry-config-write` non vedeva `cd .foundry && echo … > config.json`, `cp x .foundry/` e un
+    glob `conf*.json`, e negava letture come `jq . .foundry/config.json`. Ora risolve le
+    destinazioni di scrittura di ogni comando, seguendo `cd`, virgolette e variabili, in un'unica
+    passata lineare.
+  - **Compromesso sulla disponibilità, documentato.** Con `onFailure: "block"`, se `node` non parte,
+    ogni chiamata Bash, Write, Edit e MCP è bloccata su tutta la macchina, anche nei progetti che non
+    hanno mai eseguito `foundry init`. È una scelta voluta. Per uscirne si disattiva il plugin con
+    `/plugin` (i comandi slash non vengono bloccati), si sistema `node` e lo si riattiva. Il
+    riferimento degli hook lo spiega, e `foundry doctor` ora riporta per primi il percorso e la
+    versione di `node`.
 - **Correzioni dalla revisione delle guardie.** Una revisione indipendente della chiusura in caso
   di errore ha trovato quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
   (`plugins/foundry-core/test/gate-review.test.mjs`).
