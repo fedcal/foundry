@@ -4,7 +4,8 @@
   "files": {
     "hooks/guard-bash.mjs": "85d839e1aa2637c6b127f8bdbb18f9f2fbad70ef6fe51051327ccd9d5d3898a7",
     "hooks/guard-write.mjs": "8d807559115a5ca2ffba0f09854e1894c202870d610a95dcdf4b153efd9f24ff",
-    "hooks/hooks.json": "76fcd12a082341f0e364cc6886a5a92425ad35261d4b10514f9713fb6f29ec1e",
+    "hooks/hooks.json": "c44e714a08758379710d8567bf64b387f5a81bb8b31981c70ef013aeb9da585d",
+    "hooks/lateral-inject.mjs": "4fca5d4358a5c242d51144b3639954720d5420b075b5ab97fe31860ef7882770",
     "hooks/model-switch.mjs": "872b4f8304b72921a26a697f458918f520c1c679d605b5910a8758ecc8bbfe5d",
     "hooks/precompact-persist.mjs": "d18833a97f62c82372e6c6f573f95c84729fd5fe79a95a43b5059f8703670183",
     "hooks/prompt-context.mjs": "68af214e3a664143512e6ca4c9959e298d4e235c101af1279fb5310fc4899a6b",
@@ -20,6 +21,7 @@
     "lib/doctor-checks.mjs": "c07f57317e1372f029cef323be617d2e8297a8b83cbb6db739f3d17bcc705ebc",
     "lib/foundry.mjs": "70c974aafca7e06bf628694d720ca7c096ab561e89505fe61ea2d87baaf2612c",
     "lib/integrity.mjs": "e0bf5d008d31c6a901308c346a42aa2923a871915c06cde0b4e5216afd95e902",
+    "lib/lateral.mjs": "7a51852638aa1cc49984f9f6bb3d956cac09ec519475beac1a64eee58657b456",
     "lib/mcp-probe.mjs": "f1f92a0c46a31ae50cc3b8c86c5bb4af21e278940969261da360156c2d810339",
     "lib/pwsh-scan.mjs": "61998154af59c4ff1708aaf7188dbd5ccbef2dd3a5153646c00242a2f6727741",
     "lib/read-ledger.mjs": "dd26da5321019b6e65a8fe2367bc8aff361519389069000b78e40f26f7e54802",
@@ -42,6 +44,7 @@
     "SessionEnd#0.0": "faa6250ab605fb1c09e8cfc74bdf72d94e0c7576fcb50c81a80a3842eaa28a67",
     "SessionStart#0.0": "20fc1d4d1530b01f65ddea48dad2262cdaff7eef21a98c5edb866f5722675f45",
     "Stop#0.0": "efc6872996d2adc23a130733a5524f78d201b370845d339bdce54f231d1f2466",
+    "SubagentStart#0.0": "d34b9360066eafa11fa10138be51316a2dc6e6734f906a8d8b9e7051a5f4ab55",
     "SubagentStop#0.0": "988daa9526bd0fd090b8ec7e4477592d37923eb176ebb58c2e458d1305272d80",
     "SubagentStop#0.1": "90d7b6257fc02caa70e1e29fc12faff17a753868b82de378a3a8f39595287d4d",
     "UserPromptSubmit#0.0": "273a30910981c85fbab2d153b43b9995474c481cd67465463e2858c95bb96a03"

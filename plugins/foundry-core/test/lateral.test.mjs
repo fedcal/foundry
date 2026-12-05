@@ -1,5 +1,6 @@
-// "Scan wide, strike narrow" (ROADMAP §4.1, M13): the strike.v1 cross-field rules, the STRIKE:
-// trailer, the Card sync script and its --check mode, and the strike-check hook at every setting.
+// "Scan wide, strike narrow" (ROADMAP §4.1, M13/M14): the strike.v1 cross-field rules, the STRIKE:
+// trailer, the Card guard script (--check, --rollback), and the strike-check hook at every setting.
+// The switch itself (lateral.enabled, the injection hook, the exempt list) is lateral-rollout.test.mjs.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import { strikeProblems, parseStrikeLine, scanBudget } from '../lib/strike.mjs';
 import { ensureDirs, paths, readConfig } from '../lib/foundry.mjs';
-import { extractCard, applyBlock, renderBlock, BEGIN, END, REFERENCE, PILOT } from '../../../scripts/lib/lateral-card.mjs';
+import { extractCard, renderBlock, stripBlock, BEGIN, END, REFERENCE, PILOT } from '../../../scripts/lib/lateral-card.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..');
@@ -59,32 +60,29 @@ describe('parseStrikeLine', () => {
   });
 });
 
-describe('Card and block', () => {
+describe('Card', () => {
   const reference = fs.readFileSync(path.join(REPO, REFERENCE), 'utf8');
   test('the reference is at most 120 lines and its Card at most 10', () => {
     assert.ok(reference.replace(/\n$/, '').split('\n').length <= 120);
     assert.ok(extractCard(reference).split('\n').length <= 10);
   });
-  test('the Card is conditional on the opt-in marker (decision D3)', () => {
-    assert.match(extractCard(reference).split('\n')[0], /only if your context contains the line `Foundry lateral: on`/);
+  test('the Card no longer asks the agent to look for a marker: sending it is the opt-in (decision D3)', () => {
+    assert.doesNotMatch(extractCard(reference), /Foundry lateral: on/);
+    assert.match(extractCard(reference).split('\n')[0], /enabled the protocol/);
   });
-  test('applyBlock inserts once, is idempotent, rewrites a stale block and refuses duplicates', () => {
+  test('stripBlock removes a block, leaves a clean file alone and refuses unbalanced sentinels', () => {
     const agent = '---\nname: a\n---\n\n# A\n\nFirst paragraph.\n\n## Rest\n';
-    const once = applyBlock(agent, 'card');
-    assert.equal(once.state, 'inserted');
-    assert.ok(once.text.indexOf(BEGIN) > once.text.indexOf('First paragraph.'));
-    assert.equal(applyBlock(once.text, 'card').state, 'current');
-    assert.equal(applyBlock(once.text, 'card2').state, 'updated');
-    assert.match(applyBlock(once.text + renderBlock('card'), 'card').state, /more than once/);
-    assert.match(applyBlock(`${agent}${END}\n${BEGIN}\n`, 'card').state, /^error/);
-  });
-  test('an agent without an H1 gets the block after its first paragraph', () => {
-    const out = applyBlock('---\nname: b\n---\n\nYou answer questions.\n\nMore.\n', 'card').text;
-    assert.ok(out.indexOf(BEGIN) > out.indexOf('You answer questions.') && out.indexOf(BEGIN) < out.indexOf('More.'));
+    const withBlock = agent.replace('First paragraph.\n', `First paragraph.\n\n${renderBlock('card')}\n`);
+    assert.equal(stripBlock(agent).state, 'clean');
+    const out = stripBlock(withBlock);
+    assert.equal(out.state, 'stripped');
+    assert.ok(!out.text.includes(BEGIN) && out.text.includes('First paragraph.') && out.text.includes('## Rest'));
+    assert.match(stripBlock(`${agent}${END}\n${BEGIN}\n`).state, /^error/);
+    assert.match(stripBlock(withBlock + renderBlock('again')).state, /^error/);
   });
 });
 
-describe('sync-lateral-card.mjs --check', () => {
+describe('sync-lateral-card.mjs', () => {
   let root;
   before(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-lateral-'));
@@ -96,25 +94,43 @@ describe('sync-lateral-card.mjs --check', () => {
   });
   after(() => fs.rmSync(root, { recursive: true, force: true }));
   const run = (...a) => spawnSync(process.execPath, [SYNC, '--root', root, ...a], { encoding: 'utf8' });
+  const file = () => path.join(root, 'plugins/foundry-dev/agents/solution-architect.md');
 
-  test('exits 0 on the pilot set as committed', () => {
+  test('--check exits 0 on the pilot set as committed: no agent carries a block', () => {
     const r = run('--check');
     assert.equal(r.status, 0, r.stdout);
     assert.equal((r.stdout.match(/: current/g) || []).length, 6);
   });
-  test('exits 1 after a one-character edit to a block, names the file, and writes nothing', () => {
-    const file = path.join(root, 'plugins/foundry-dev/agents/solution-architect.md');
-    const original = fs.readFileSync(file, 'utf8');
-    const edited = original.replace('400 tokens of notes', '401 tokens of notes');
-    assert.notEqual(edited, original);
-    fs.writeFileSync(file, edited);
+  test('--check exits 1 when an agent carries a static block, names the file, and writes nothing', () => {
+    const original = fs.readFileSync(file(), 'utf8');
+    const dirty = original.replace('\n---\n', `\n---\n\n${renderBlock('card')}\n`);
+    assert.notEqual(dirty, original);
+    fs.writeFileSync(file(), dirty);
     const r = run('--check');
     assert.equal(r.status, 1);
-    assert.match(r.stdout, /solution-architect\.md: block stale/);
-    assert.equal(fs.readFileSync(file, 'utf8'), edited, '--check must not write');
-    assert.equal(run().status, 0, 'the sync mode repairs it');
-    assert.equal(fs.readFileSync(file, 'utf8'), original);
+    assert.match(r.stdout, /solution-architect\.md: carries a static block/);
+    assert.equal(fs.readFileSync(file(), 'utf8'), dirty, '--check must not write');
+    assert.equal(run().status, 0, 'the plain mode cleans it');
+    assert.ok(!fs.readFileSync(file(), 'utf8').includes(BEGIN));
     assert.equal(run('--check').status, 0);
+  });
+  test('--rollback removes a block from every agent under the root, and is idempotent', () => {
+    const original = fs.readFileSync(file(), 'utf8');
+    fs.writeFileSync(file(), original.replace('\n---\n', `\n---\n\n${renderBlock('card')}\n`));
+    const first = run('--rollback');
+    assert.equal(first.status, 0, first.stdout);
+    assert.match(first.stdout, /rolled back plugins\/foundry-dev\/agents\/solution-architect\.md/);
+    assert.ok(!fs.readFileSync(file(), 'utf8').includes(BEGIN));
+    assert.match(run('--rollback').stdout, /no agent carried a block/);
+  });
+  test('an oversized Card fails --check', () => {
+    const ref = path.join(root, REFERENCE);
+    const original = fs.readFileSync(ref, 'utf8');
+    fs.writeFileSync(ref, `${original.trimEnd()}\n${Array.from({ length: 12 }, (_, i) => `extra line ${i}`).join('\n')}\n`);
+    const r = run('--check');
+    fs.writeFileSync(ref, original);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /Card has \d+ lines/);
   });
 });
 

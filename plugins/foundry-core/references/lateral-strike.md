@@ -12,9 +12,9 @@ This is how an agent tackles a problem: a short, bounded scan for the angle nobo
 then one committed strike that gets verified. Speed comes from orientation and commitment, not
 from skipping thought. Neither speed nor breadth is bought with rigor.
 
-**Status.** This is an M13 pilot carried by six agents. It applies only when a project has opted in,
-and nothing has measured an improvement yet (`ROADMAP.md` §4.1). Do not cite this file as evidence
-that the protocol works.
+**Status.** An M13 pilot for six agents, off by default. A `SubagentStart` hook injects the Card only
+when a project sets `lateral.enabled: true`; no agent file carries it. Nothing has measured an
+improvement yet (`ROADMAP.md` §4.1). Do not cite this file as evidence that the protocol works.
 
 ## Invariants (no scan result overrides these)
 
@@ -111,8 +111,8 @@ Those rules: a scan has at least 3 angles (2 at `effort: medium`), every cross-d
 
 ## Card
 
-<!-- The lines below are copied verbatim into each pilot agent by scripts/sync-lateral-card.mjs. -->
-**Scan wide, strike narrow (opt-in pilot).** Apply this block only if your context contains the line `Foundry lateral: on`; otherwise ignore it and work as you always do.
+<!-- The lines below are what hooks/lateral-inject.mjs sends a pilot agent when lateral.enabled is true. They are never copied into an agent file. -->
+**Scan wide, strike narrow (opt-in pilot).** This project enabled the protocol (`lateral.enabled`); apply it.
 Classify the task first. Clear (one known procedure, cheap to reverse; the default at `effort: low`): end your reply with `STRIKE: skip (clear) - <why, 15 words or fewer>` and work.
 Otherwise, before acting (budget: 400 tokens of notes, 1 cheap probe, no extra agents): reframe as outcome + hard constraints + governing principle; list 3 or more angles (2 at `effort: medium`) that differ on a named decision variable, one of them cross-domain with a carries-over/breaks mapping; invert (assume it failed: 3 causes, one executable check each).
 Then choose one angle against a stated criterion, act, and run the checks. If verification fails twice: one re-scan, then report blocked.

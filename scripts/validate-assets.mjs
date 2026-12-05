@@ -18,6 +18,7 @@ import { checkCounts, checkReviewDates } from './lib/counts-gate.mjs';
 import { checkNodeFloor } from './lib/node-lts.mjs';
 import { checkStatusMarkers } from './lib/status-markers.mjs';
 import { checkPacks } from './lib/pack-gate.mjs';
+import { checkLateral } from './lib/lateral-gate.mjs';
 import { loadModelRules, checkModelDeclaration } from './lib/model-gate.mjs';
 import { checkIntegrity, compareToCommitted, readCommittedManifest, MANIFEST } from '../plugins/foundry-core/lib/integrity.mjs';
 
@@ -641,6 +642,8 @@ const driftGates = [
   ['node floor', checkNodeFloor({ root: ROOT })],
   // ROADMAP §2.5 (M11): metadata.foundry.status on every plugin, [incubating] prefix, defaultEnabled.
   ['status markers', checkStatusMarkers({ root: ROOT })],
+  // ROADMAP M14 (decision D3): no static lateral block in an agent; exemptions carry a reason.
+  ['lateral protocol', checkLateral({ root: ROOT })],
 ];
 for (const [name, r] of driftGates) {
   for (const e of r.errors) errors.push(e);
@@ -683,7 +686,8 @@ console.log(`  ${stats.plugins} plugins · ${stats.agents} agents · ${stats.ski
 for (const [name, r] of driftGates) {
   const measured = r.figuresChecked !== undefined ? `${r.figuresChecked} figures in ${r.filesScanned} files`
     : r.claimsChecked !== undefined ? `${r.claimsChecked} statements, floor Node ${r.floor}`
-      : r.pluginsChecked !== undefined ? `${r.counts.stable} stable, ${r.counts.incubating} incubating` : `${r.pagesChecked} pages`;
+      : r.pluginsChecked !== undefined ? `${r.counts.stable} stable, ${r.counts.incubating} incubating`
+        : r.agentsChecked !== undefined ? `${r.agentsChecked} agents` : `${r.pagesChecked} pages`;
   console.log(`  ${name}: ${r.status} (${measured})`);
 }
 console.log('');
