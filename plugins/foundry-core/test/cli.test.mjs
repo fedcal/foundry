@@ -25,6 +25,11 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// These tests model a person in a terminal. Run from inside Claude Code, CLAUDECODE is set and
+// `foundry profile` withholds loosening changes (lib/profile-guard.mjs); a test that needs that
+// sets CLAUDECODE itself through extraEnv.
+const withoutClaudeCode = (env) => { const out = { ...env }; delete out.CLAUDECODE; return out; };
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..', '..', '..');
 const CLI = path.join(HERE, '..', 'bin', 'foundry.mjs');
@@ -61,7 +66,7 @@ after(() => {
  */
 function runCli(cwd, args, extraEnv = {}) {
   try {
-    const env = { ...process.env, FOUNDRY_PROJECT_DIR: cwd, ...extraEnv };
+    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, ...extraEnv };
     const stdout = execFileSync('node', [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, stdout, stderr: '' };
   } catch (err) {

@@ -1,162 +1,337 @@
 /**
- * Does a shell command write Foundry's switchboard: the `.foundry/` directory itself or a file
- * directly inside it (config.json, overrides.json, approvals.json — what decides whether a gate is
- * on and what it lets through)? Subdirectories (`.foundry/memory/…`, `.foundry/scratch/…`) are
- * not the switchboard: memory and runbooks are written there on purpose.
+ * Does a shell command write Foundry's switchboard: the `.foundry/` directory itself, or one of
+ * the three files directly inside it that decide whether a gate is on and what it lets through
+ * (config.json, overrides.json, approvals.json)? Nothing else under `.foundry/` is the
+ * switchboard: memory, runbooks, the blackboard and scratch are written there on purpose, by
+ * Foundry's own shipped commands (re-review of fdbe3cf, R1).
  *
- * guard-bash rule `foundry-config-write` used to look for the literal text `.foundry/config.json`
- * next to a write-ish word. The review of c50b36c bypassed it (`cd .foundry && echo … >
- * config.json`, `cp x .foundry/`, a `conf*.json` glob) and found it denied reads (`jq …
- * .foundry/config.json`, `git diff … > f`). This module instead finds each command's WRITE
- * TARGETS and resolves them against a working directory that starts at the session's cwd and
- * follows `cd` (in any position: `(cd …)`, `{ cd …; }`, `then cd …`, `cd -- …`):
- *  - redirections (`>`, `>>`, `>|`, `&>`, `2>`), except duplications (`>&2`) and /dev/null;
- *  - the destination of cp, install, ln, rsync, scp (last operand, or -t/--target-directory), and
- *    every operand of mv, tee, touch, truncate, rm, unlink, shred and the PowerShell write cmdlets;
- *  - the operands of `sed -i` / `perl -i`, and `dd of=`;
- *  - a path whose directory is a glob or brace expansion that could be `.foundry` (`.f*`,
- *    `.{foundry,x}`) or is spelled with a shell escape (`.found\ry`).
+ * The rule finds each command's WRITE TARGETS and resolves them against a working directory that
+ * starts at the session's cwd and follows `cd` (in any position: `(cd …)`, `{ cd …; }`, `then cd
+ * …`, `cd -- …`), then through symlinks on disk (the deepest existing ancestor is realpath'd, so
+ * `f -> .foundry` makes `f/overrides.json` the switchboard):
+ *  - redirections (`>`, `>>`, `>|`, `>!`, `&>`, `>& file`, `<>`), except fd duplication and
+ *    /dev/null;
+ *  - destinations: cp, install, ln, rsync, scp, ditto, git mv (last operand or -t), every operand
+ *    of mv, tee, touch, truncate, rm, unlink, shred, ed, ex and the PowerShell write cmdlets,
+ *    `sed -i` / `perl -i` operands, `dd of=`, `uniq IN OUT`, the `split` prefix, `cpio -p DIR`,
+ *    and the output option of sort -o, base64 -o, openssl -out, wget -O, curl -o/--output;
+ *  - extraction into a directory: tar -x (-C), unzip (-d), patch (-d, -o, file operand), and git
+ *    checkout/restore/apply paths, all resolved against `git -C`;
+ *  - `ln` whose SOURCE is the switchboard (a link to it is a second name for it);
+ *  - a path whose directory or file name is a glob, a brace expansion (more than 8 groups or
+ *    256 alternatives counts as a match), a `$'…'` string (decoded), a shell escape, or contains a
+ *    substitution (`$X`, `${X}`, `$(…)`, backticks) that could spell it.
  * Commands whose writes cannot be read from outside are judged by what they can see:
- *  - an interpreter (python, node, sh, pwsh …) whose script is an argument: a write when an
- *    argument names `.foundry`, or when it runs in `.foundry/` itself, or below it with an
- *    argument naming `..` or a switchboard file;
- *  - an interpreter whose script comes from stdin (no operand, `-`, a heredoc, a pipe): a write
- *    when the command names `.foundry` anywhere, heredoc body included;
- *  - `find` with -exec/-execdir/-ok/-delete/-fprint, `awk` with an output redirection, system() or
- *    -i, `xargs` running a writer: a write when the command names `.foundry`;
- *  - a target built from a variable or substitution: a write when the command names `.foundry`.
- * Not covered (no named target): curl -o, tar -C, unzip -d, git checkout, patch, and a name
- * assembled from pieces (`F=.fou; G=ndry`).
- * Linear in the command's length: one pass to split into words, one pass over the words; the
- * tracked working directory is capped at MAX_CWD characters.
+ *  - an interpreter (python, node, sh, pwsh …): a write when an argument names the switchboard;
+ *    when its script comes from stdin (no operand, `-`: a pipe, a heredoc) and the command names
+ *    it anywhere; or when it runs in or below `.foundry/` with an argument naming a switchboard
+ *    file;
+ *  - `find` with -exec/-delete/-fprint, `awk` with an output redirection, system() or -i,
+ *    `xargs` running a writer, and a double-quoted `$(…)` or backtick: when the command names the
+ *    switchboard;
+ *  - a target built only from a substitution (`> $OUT`): when the command names the switchboard.
+ * Not covered: a name assembled from pieces in an interpreter (`'.fou'+'ndry'`), a script file
+ * or Makefile that writes it, an archive or patch extracted at the project root whose members
+ * name `.foundry/…`, and git commands that rewrite tracked files wholesale (checkout of a
+ * branch, reset, stash).
+ * Linear in the command's length; the glob matcher is a DP over the (short) target name, the
+ * tracked cwd is capped at MAX_CWD characters and at most MAX_REALPATH targets touch the disk.
  */
+import fs from 'node:fs';
 import path from 'node:path';
 
 const CD = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl', 'push-location']);
 const PREFIX = new Set(['sudo', 'command', 'builtin', 'exec', 'nohup', 'time', 'env', 'doas',
   '{', '}', '!', 'then', 'do', 'else', 'elif', 'if', 'while', 'until']);
-const DEST_LAST = new Set(['cp', 'install', 'ln', 'rsync', 'scp', 'copy-item', 'cpi', 'copy', 'cpp']);
-const ALL_OPERANDS = new Set(['mv', 'tee', 'touch', 'truncate', 'rm', 'unlink', 'shred', 'rmdir', 'mkdir',
+const DEST_LAST = new Set(['cp', 'install', 'ln', 'rsync', 'scp', 'ditto', 'copy-item', 'cpi', 'copy', 'cpp']);
+const ALL_OPERANDS = new Set(['mv', 'tee', 'touch', 'truncate', 'rm', 'unlink', 'shred', 'rmdir', 'mkdir', 'ed', 'red', 'ex',
   'move-item', 'mi', 'move', 'set-content', 'sc', 'add-content', 'ac', 'out-file', 'new-item', 'ni',
   'remove-item', 'ri', 'del', 'erase', 'clear-content', 'clc', 'rename-item', 'rni', 'ren', 'tee-object']);
 const IN_PLACE = new Set(['sed', 'gsed', 'perl']);
+// Options whose value is an output file.
+const OUTPUT_OPTION = {
+  sort: ['-o', '--output'], gsort: ['-o', '--output'], base64: ['-o', '--output'], gbase64: ['-o', '--output'],
+  openssl: ['-out'], wget: ['-O', '--output-document'], curl: ['-o', '--output'], patch: ['-o', '--output'],
+};
 const INTERPRETERS = new Set(['python', 'python3', 'python2', 'node', 'nodejs', 'deno', 'bun', 'ruby', 'php', 'perl',
   'sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'pwsh', 'powershell', 'cmd', 'invoke-expression', 'iex', 'start-process']);
-const WRITERS = new Set([...DEST_LAST, ...ALL_OPERANDS, ...IN_PLACE, ...INTERPRETERS, 'dd']);
-const FOUNDRY = /\.foundry/i;
-const SWITCHBOARD_NAME = /config|overrides|approvals|[*?[{]/i;
-// A tracked working directory longer than this is dropped to "unknown": otherwise `cd x; cd x; …`
-// grows it on every segment and the scan turns quadratic.
+const WRITERS = new Set([...DEST_LAST, ...ALL_OPERANDS, ...IN_PLACE, ...INTERPRETERS, ...Object.keys(OUTPUT_OPTION),
+  'dd', 'uniq', 'split', 'cpio', 'tar', 'unzip', 'git']);
+const SWITCHBOARD_FILES = ['config.json', 'overrides.json', 'approvals.json'];
+const SWITCHBOARD_WORD = /config|overrides|approvals/i;
 const MAX_CWD = 1024;
+const MAX_REALPATH = 64;
+const MAX_BRACE_GROUPS = 8;
+const MAX_BRACE_EXPANSIONS = 256;
 const QUOTED_GT = '￿';
+// Stands for a substitution the parser cannot evaluate; matches any run of characters,
+// a leading dot included.
+const SUBST = '￾';
+
+/* ------------------------------------------------------------------ tokenizer */
+
+/** Decode the body of an ANSI-C `$'…'` string. */
+function decodeAnsiC(body) {
+  let out = '';
+  for (let i = 0; i < body.length; i += 1) {
+    const ch = body[i];
+    if (ch !== '\\' || i === body.length - 1) { out += ch; continue; }
+    const n = body[i + 1];
+    const simple = { a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
+    if (n in simple) { out += simple[n]; i += 1; continue; }
+    let m;
+    if ((m = /^x([0-9a-fA-F]{1,2})/.exec(body.slice(i + 1, i + 4)))) { out += String.fromCharCode(parseInt(m[1], 16)); i += m[0].length; continue; }
+    if ((m = /^u([0-9a-fA-F]{1,4})/.exec(body.slice(i + 1, i + 6)))) { out += String.fromCodePoint(parseInt(m[1], 16)); i += m[0].length; continue; }
+    if ((m = /^U([0-9a-fA-F]{1,8})/.exec(body.slice(i + 1, i + 10)))) {
+      const cp = parseInt(m[1], 16);
+      out += cp <= 0x10ffff ? String.fromCodePoint(cp) : SUBST; i += m[0].length; continue;
+    }
+    if ((m = /^[0-7]{1,3}/.exec(body.slice(i + 1, i + 4)))) { out += String.fromCharCode(parseInt(m[0], 8) & 0xff); i += m[0].length; continue; }
+    if (n === 'c' && i + 2 < body.length) { out += String.fromCharCode(body.charCodeAt(i + 2) & 0x1f); i += 2; continue; }
+    out += SUBST; i += 1; // an escape we do not know: it could be anything
+  }
+  return out;
+}
 
 /**
  * Split a command into segments of words in ONE linear pass, quotes removed. A separator (`&&`,
- * `||`, `;`, `|`, a newline, a lone `&`, `(`, `)`) splits only outside quotes, so `python3 -c
- * "import os; open('.foundry/config.json','w')"` stays one segment. A `>` inside quotes is text,
- * not a redirection, and is kept out of the redirection parser by a sentinel. Each segment
- * records whether it was fed by a pipe.
+ * `||`, `;`, `|`, a newline, a lone `&`, `(`, `)`, a backtick) splits only outside quotes, so
+ * `python3 -c "import os; open(…)"` stays one segment, and `$(…)` / backtick contents are
+ * judged as commands of their own. `>|` is a redirection, not a pipe. A `>` inside quotes is
+ * text (a sentinel keeps it out of the redirection parser). `$'…'` is decoded, `$''` and `$""`
+ * are nothing. A `$(` or backtick inside double quotes is recorded: its command is not parsed.
  */
-function segments(cmd) {
+function tokenize(cmd) {
   const out = [];
   let ws = [];
   let cur = '';
   let quote = null;
   let started = false;
-  let piped = false;
+  let dqSubst = false;
   const endWord = () => { if (started || cur) ws.push(cur); cur = ''; started = false; };
-  const endSegment = (nextPiped) => {
-    endWord();
-    if (ws.length) out.push({ ws, piped });
-    ws = [];
-    piped = nextPiped;
-  };
+  const endSegment = () => { endWord(); if (ws.length) out.push(ws); ws = []; };
   for (let i = 0; i < cmd.length; i += 1) {
     const ch = cmd[i];
     if (quote) {
-      if (ch === quote) quote = null; else cur += ch === '>' ? QUOTED_GT : ch;
+      if (ch === quote) quote = null;
+      else {
+        if (quote === '"' && (ch === '`' || (ch === '$' && cmd[i + 1] === '('))) dqSubst = true;
+        cur += ch === '>' ? QUOTED_GT : ch;
+      }
+    } else if (ch === '$' && cmd[i + 1] === "'") {
+      // ANSI-C quoting: `\'` does not close it; an unterminated one runs to the end.
+      let j = i + 2;
+      while (j < cmd.length && cmd[j] !== "'") j += cmd[j] === '\\' ? 2 : 1;
+      cur += decodeAnsiC(cmd.slice(i + 2, Math.min(j, cmd.length))).replace(/>/g, QUOTED_GT);
+      started = true;
+      i = j;
+    } else if (ch === '$' && cmd[i + 1] === '"') {
+      quote = '"'; started = true; i += 1;
     } else if (ch === '"' || ch === "'") {
       quote = ch; started = true;
-    } else if (ch === ';' || ch === '\n' || ch === '(' || ch === ')') {
-      endSegment(false);
+    } else if (ch === '\\' && i + 1 < cmd.length) {
+      cur += ch + cmd[i + 1]; started = true; i += 1; // kept: spellings() reads it both ways
+    } else if (ch === ';' || ch === '\n' || ch === '(' || ch === ')' || ch === '`') {
+      if (ch === '(' && cur.endsWith('$')) cur += SUBST; // `> $(…)/x` keeps a target word
+      endSegment();
     } else if (ch === '|') {
-      if (cmd[i + 1] === '|') { endSegment(false); i += 1; } else endSegment(true);
+      if (cmd[i - 1] === '>') cur += ch;
+      else if (cmd[i + 1] === '|') { endSegment(); i += 1; } else endSegment();
     } else if (ch === '&') {
-      if (cmd[i + 1] === '&') { endSegment(false); i += 1; }
+      if (cmd[i + 1] === '&') { endSegment(); i += 1; }
       else if (cmd[i - 1] === '>' || cmd[i - 1] === '<' || cmd[i + 1] === '>') cur += ch;
-      else endSegment(false);
+      else endSegment();
     } else if (/\s/.test(ch)) {
       endWord();
     } else {
       cur += ch; started = true;
     }
   }
-  endSegment(false);
-  return out;
+  endSegment();
+  return { segments: out, dqSubst };
 }
 
-const commandName = (w) => path.posix.basename(w.replace(/\\/g, '/')).toLowerCase().replace(/\.exe$/, '');
-const isOption = (w) => /^-{1,2}[A-Za-z]/.test(w) || /^\/[A-Za-z]$/.test(w);
-const toPosix = (p) => String(p).replace(/\\/g, '/');
+/* ------------------------------------------------------------------ matching */
 
-/** Could one shell path component (literal, glob or brace) be `name`? A leading dot must be literal. */
-function componentMatches(component, name) {
-  if (component.toLowerCase() === name) return true;
-  const brace = /^(.*)\{([^{}]*)\}(.*)$/.exec(component);
-  if (brace) return brace[2].split(',').some((alt) => componentMatches(`${brace[1]}${alt}${brace[3]}`, name));
-  if (!/[*?[]/.test(component) || !component.startsWith('.')) return false;
-  let re = '';
-  for (const ch of component) {
-    if (ch === '*') re += '.*';
-    else if (ch === '?') re += '.';
-    else if (ch === '[' || ch === ']') re += ch;
-    else re += ch.replace(/[\\^$.|+(){}]/g, '\\$&');
+function firstBraceGroup(s) {
+  let open = -1;
+  for (let i = 0; i < s.length; i += 1) {
+    if (s[i] === '{') open = i;
+    else if (s[i] === '}' && open !== -1) {
+      if (s.slice(open + 1, i).includes(',')) return [open, i];
+      open = -1;
+    }
   }
-  try { return new RegExp(`^${re}$`, 'i').test(name); } catch { return true; }
+  return null;
 }
 
-/** Is a normalised posix path `.foundry` (or a glob of it) or a direct child of it? */
+/** Expand brace groups, or null when there are too many to judge (counts as a match). */
+function expandBraces(component) {
+  if ((component.match(/\{/g) || []).length > MAX_BRACE_GROUPS) return null;
+  let list = [component];
+  for (let round = 0; round <= MAX_BRACE_GROUPS; round += 1) {
+    const next = [];
+    let changed = false;
+    for (const s of list) {
+      // The first `{…}` with a comma and no nested brace, found by index (linear: a regex with
+      // two `[^{}]*` around the comma backtracks quadratically on an unclosed `{a,a,a,…`).
+      const group = firstBraceGroup(s);
+      if (!group) { next.push(s); continue; }
+      changed = true;
+      const [open, close] = group;
+      for (const alt of s.slice(open + 1, close).split(',')) next.push(`${s.slice(0, open)}${alt}${s.slice(close + 1)}`);
+      if (next.length > MAX_BRACE_EXPANSIONS) return null;
+    }
+    list = next;
+    if (!changed) return list;
+  }
+  return null;
+}
+
+/**
+ * Could the shell word `pattern` (one path component) be `name`? `*`, `?`, `[…]` are globs (a
+ * leading dot must be literal, as in bash); SUBST matches anything; letters fold case (macOS and
+ * Windows file systems do). A DP over pattern x name: linear in the pattern, `name` is short.
+ */
+function globCouldBe(pattern, name) {
+  const tokens = [];
+  for (let i = 0; i < pattern.length; i += 1) {
+    const ch = pattern[i];
+    if (ch === '[') {
+      const close = pattern.indexOf(']', i + 2);
+      if (close !== -1) { tokens.push({ any: 1 }); i = close; continue; }
+    }
+    if (ch === '*' || ch === SUBST) {
+      const t = { star: true, dot: ch === SUBST };
+      const last = tokens[tokens.length - 1];
+      if (last && last.star) { last.dot = last.dot || t.dot; continue; }
+      tokens.push(t);
+    } else if (ch === '?') tokens.push({ any: 1 });
+    else if (ch === '\\' && i + 1 < pattern.length) { tokens.push({ lit: pattern[i + 1].toLowerCase() }); i += 1; }
+    else tokens.push({ lit: ch.toLowerCase() });
+  }
+  const n = name.toLowerCase();
+  if (n.startsWith('.') && tokens.length && !tokens[0].lit && !tokens[0].dot) return false;
+  let row = new Array(n.length + 1).fill(false);
+  row[0] = true;
+  for (const t of tokens) {
+    const next = new Array(n.length + 1).fill(false);
+    for (let j = 0; j <= n.length; j += 1) {
+      if (t.star) next[j] = row[j] || (j > 0 && next[j - 1]);
+      else if (j > 0 && row[j - 1] && (t.any || t.lit === n[j - 1])) next[j] = true;
+    }
+    row = next;
+    if (!row.some(Boolean)) return false;
+  }
+  return row[n.length];
+}
+
+function componentCouldBe(component, name) {
+  if (component.toLowerCase() === name) return true;
+  if (!/[*?[{\\]/.test(component) && !component.includes(SUBST)) return false;
+  const expansions = expandBraces(component);
+  if (expansions === null) return true;
+  return expansions.some((c) => globCouldBe(c, name));
+}
+
+const pureSubst = (c) => c.length > 0 && [...c].every((ch) => ch === SUBST);
+
+/** Is a normalised posix path `.foundry` itself, or a switchboard file directly in it? */
 function isSwitchboardPath(p) {
   const parts = p.split('/').filter((x) => x && x !== '.');
-  for (let i = Math.max(0, parts.length - 2); i < parts.length; i += 1) {
-    if (componentMatches(parts[i], '.foundry')) return true;
+  const n = parts.length;
+  if (!n) return false;
+  const last = parts[n - 1];
+  if (!pureSubst(last) && componentCouldBe(last, '.foundry')) return true;
+  return n >= 2 && componentCouldBe(parts[n - 2], '.foundry')
+    && SWITCHBOARD_FILES.some((f) => componentCouldBe(last, f));
+}
+
+/** Substitutions (`$X`, `${X}`, `$(`, backticks) become SUBST, so a path made of them is judged. */
+function withSubst(t) {
+  return t.replace(/\$\{[^}]*\}|\$[A-Za-z_]\w*|\$[0-9@*#?$!-]|\$(?=￾)|`[^`]*`?/g, SUBST);
+}
+
+const toPosix = (p) => String(p).replace(/\\/g, '/');
+const isAbsolute = (t) => path.posix.isAbsolute(t) || /^[A-Za-z]:\//.test(t);
+
+/** The spellings a word can have: escapes removed (bash), or backslashes as separators (Windows). */
+function spellings(word) {
+  return [...new Set([toPosix(word), word.replace(/\\(.)/g, '$1')])].map(withSubst);
+}
+
+/**
+ * Does free text (an interpreter's argument, the whole command) name the switchboard? Split into
+ * path-like tokens; only those spelling `.f…` or `foundry` are judged, so code such as `/.*\/`
+ * is not mistaken for a glob of `.foundry`.
+ */
+export function namesSwitchboard(text) {
+  for (const raw of String(text).split(/[\s'"`,;()=+<>|&:]+/)) {
+    if (!raw || !/\.f|foundry/i.test(raw)) continue;
+    if (spellings(raw).some((t) => isSwitchboardPath(path.posix.normalize(t)))) return true;
   }
   return false;
 }
 
-/** The spellings a target can have: escapes removed (bash), or backslashes as separators (Windows). */
-function spellings(target) {
-  return [...new Set([toPosix(target), target.replace(/\\(.)/g, '$1')])];
+/* ------------------------------------------------------------------ resolution */
+
+function danglingTarget(p) {
+  try {
+    if (!fs.lstatSync(p).isSymbolicLink()) return null;
+    return path.resolve(path.dirname(p), fs.readlinkSync(p));
+  } catch { return null; }
 }
 
-const isAbsolute = (t) => path.posix.isAbsolute(t) || /^[A-Za-z]:\//.test(t);
+function realResolve(abs, state) {
+  if (state.realpaths >= MAX_REALPATH) return abs;
+  state.realpaths += 1;
+  let cur = path.resolve(abs);
+  const tail = [];
+  let hops = 0;
+  for (;;) {
+    try {
+      const real = fs.realpathSync.native(cur);
+      return toPosix(path.join(real, ...tail));
+    } catch {
+      // A dangling symlink (`x.json -> .foundry/approvals.json` before the file exists) still
+      // says where a write lands: follow it.
+      const link = danglingTarget(cur);
+      if (link && hops < 40) { hops += 1; cur = link; continue; }
+      const parent = path.dirname(cur);
+      if (parent === cur) return abs;
+      tail.unshift(path.basename(cur));
+      cur = parent;
+    }
+  }
+}
 
 function resolveAgainst(cwd, t) {
   if (isAbsolute(t)) return path.posix.normalize(t);
   return path.posix.normalize(path.posix.join(cwd || '.', t));
 }
 
-function isProtected(target, state) {
+/** Is the write target `target`, from directory `cwd` (or the tracked one), the switchboard? */
+function isProtected(target, state, cwd = state.cwd) {
   if (!target || target === '/dev/null' || /^nul$/i.test(target)) return false;
-  // A target built from a variable or a substitution cannot be read: protected whenever the
-  // command names .foundry anywhere (`F=.foundry/config.json; echo x > $F`).
-  if (/[$`]/.test(target)) return state.mentionsFoundry;
   return spellings(target).some((t) => {
-    if (isAbsolute(t)) return isSwitchboardPath(path.posix.normalize(t));
-    // After a `cd` that cannot be followed ($VAR, -, ~, or a path past MAX_CWD), a relative
-    // target is protected when the cd named .foundry, or when it is named like a switchboard
-    // file or is a glob that could expand to one.
-    if (state.cwd === null) {
+    // Built only from a substitution (`$OUT`, `$(…)`): nothing to read but the rest of the command.
+    if (pureSubst(t.replace(/\/+$/, ''))) return state.mentionsSwitchboard;
+    if (t.includes(SUBST) && state.mentionsSwitchboard) return true;
+    if (isAbsolute(t)) return isSwitchboardPath(path.posix.normalize(t)) || isSwitchboardPath(realResolve(t, state));
+    if (cwd === null) {
+      // After a `cd` that cannot be followed ($VAR, -, ~, or a path past MAX_CWD).
       return state.cdMentionedFoundry || isSwitchboardPath(path.posix.normalize(t))
-        || (!t.includes('/') && SWITCHBOARD_NAME.test(t));
+        || (!t.includes('/') && (SWITCHBOARD_WORD.test(t) || /[*?[{]/.test(t)));
     }
-    return isSwitchboardPath(resolveAgainst(state.cwd, t));
+    const resolved = resolveAgainst(cwd, t);
+    if (isSwitchboardPath(resolved)) return true;
+    return isAbsolute(resolved) && !resolved.includes(SUBST) && isSwitchboardPath(realResolve(resolved, state));
   });
 }
 
 function changeDirectory(arg, state) {
-  if (arg && FOUNDRY.test(arg)) state.cdMentionedFoundry = true;
-  if (!arg || arg === '-' || arg.startsWith('~') || /[$`]/.test(arg)) { state.cwd = null; return; }
+  if (arg && /\.f/i.test(arg)) state.cdMentionedFoundry = true;
+  if (!arg || arg === '-' || arg.startsWith('~') || /[$`￾]/.test(arg)) { state.cwd = null; return; }
   const a = toPosix(arg.replace(/\\(?=[^\\/])/g, ''));
   if (state.cwd === null && !isAbsolute(a)) return;
   const next = resolveAgainst(state.cwd, a);
@@ -167,29 +342,37 @@ function changeDirectory(arg, state) {
 function cwdPlace(state) {
   if (state.cwd === null) return state.cdMentionedFoundry ? 'below' : null;
   const parts = state.cwd.split('/').filter((x) => x && x !== '.');
-  const i = parts.findIndex((c) => componentMatches(c, '.foundry'));
+  const i = parts.findIndex((c) => componentCouldBe(c, '.foundry'));
   if (i === -1) return null;
   return i === parts.length - 1 ? 'at' : 'below';
 }
+
+/* ------------------------------------------------------------------ commands */
+
+const commandName = (w) => path.posix.basename(toPosix(w)).toLowerCase().replace(/\.exe$/, '');
+const isOption = (w) => /^-{1,2}[A-Za-z]/.test(w) || /^\/[A-Za-z]$/.test(w);
 
 /** A segment's words split into redirection targets and the command proper. */
 function parse(ws) {
   const found = [];
   const rest = [];
-  let stdinRedirect = false;
   for (let i = 0; i < ws.length; i += 1) {
     const w = ws[i];
-    if (w.startsWith('<')) { stdinRedirect = true; if (/^<+-?$/.test(w)) i += 1; continue; }
-    const m = /^(?:\d*|&)>{1,2}\|?(.*)$/.exec(w);
+    if (w.startsWith('<>')) { const t = w.slice(2) || ws[(i += 1)]; if (t) found.push(t); continue; }
+    if (w.startsWith('<')) { if (/^<+-?$/.test(w)) i += 1; continue; }
+    const m = /^(?:\d*|&)>{1,2}[|!]?(.*)$/.exec(w);
     if (m && w.includes('>')) {
-      const t = m[1] !== '' ? m[1] : ws[i + 1];
-      if (m[1] === '') i += 1;
-      if (t !== undefined && !t.startsWith('&')) found.push(t);
+      let t = m[1];
+      if (t === '' || t === '&') { t = (t === '&' ? '&' : '') + (ws[i + 1] ?? ''); i += 1; }
+      if (t.startsWith('&')) { t = t.slice(1); if (t === '' || /^\d+-?$|^-$/.test(t)) continue; }
+      found.push(t);
       continue;
     }
-    // A redirection glued to the end of a word: `echo x>file`.
-    const glued = /^([^>]*[^>\d&])(>{1,2})(.+)$/.exec(w);
-    if (glued && !glued[3].startsWith('&')) { rest.push(glued[1]); found.push(glued[3]); continue; }
+    // A redirection glued to the end of a word: `echo x>file`, `x>|file`.
+    const glued = /^([^>]*[^>\d&])(>{1,2})[|!]?(.+)$/.exec(w);
+    if (glued && !/^&(\d+-?|-)?$/.test(glued[3])) {
+      rest.push(glued[1]); found.push(glued[3].replace(/^&/, '')); continue;
+    }
     rest.push(w);
   }
   let k = 0;
@@ -197,38 +380,99 @@ function parse(ws) {
   const name = commandName(rest[k] || '');
   const args = rest.slice(k + 1);
   const operands = args.filter((a) => !isOption(a) && a !== '--');
-  return { name, args, operands, found, stdinRedirect };
+  return { name, args, operands, found };
 }
 
-function namedTargets({ name, args, operands, found }) {
-  const candidates = [...found];
-  if (DEST_LAST.has(name)) {
-    const t = args.findIndex((a) => a === '-t' || a === '--target-directory');
-    if (t !== -1 && args[t + 1]) candidates.push(args[t + 1]);
-    const eq = args.find((a) => a.startsWith('--target-directory='));
-    if (eq) candidates.push(eq.slice('--target-directory='.length));
-    if (operands.length) candidates.push(operands[operands.length - 1]);
+/** Values of `opts` in args: `-o x`, `-ox`, `--output x`, `--output=x`. */
+function optionValues(args, opts) {
+  const out = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const a = args[i];
+    for (const o of opts) {
+      if (a === o && args[i + 1] !== undefined) out.push(args[i + 1]);
+      else if (o.startsWith('--') && a.startsWith(`${o}=`)) out.push(a.slice(o.length + 1));
+      else if (/^-[A-Za-z]$/.test(o) && a.startsWith(o) && a.length > 2 && !a.startsWith('--')) out.push(a.slice(2));
+    }
   }
-  if (ALL_OPERANDS.has(name)) candidates.push(...operands);
-  if (IN_PLACE.has(name) && args.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) candidates.push(...operands);
-  if (name === 'dd') candidates.push(...args.filter((a) => a.startsWith('of=')).map((a) => a.slice(3)));
-  return candidates;
+  return out;
+}
+
+/** git: global -C, then the subcommand and its arguments. */
+function gitParts(args, state) {
+  let cwd = state.cwd;
+  let i = 0;
+  while (i < args.length && args[i].startsWith('-')) {
+    if (args[i] === '-C' && args[i + 1] !== undefined) {
+      const d = toPosix(args[i + 1]);
+      cwd = cwd === null && !isAbsolute(d) ? null : resolveAgainst(cwd, d);
+      i += 2;
+    } else if (args[i] === '-c') i += 2;
+    else i += 1;
+  }
+  const sub = args[i] || '';
+  const rest = args.slice(i + 1);
+  return { cwd, sub, rest, operands: rest.filter((a) => !isOption(a) && a !== '--') };
+}
+
+/** Every (target, cwd) pair a segment names as written. */
+function writeTargets(seg, state) {
+  const { name, args, operands, found } = seg;
+  const list = found.map((t) => [t]);
+  const add = (t, cwd) => list.push(cwd === undefined ? [t] : [t, cwd]);
+  if (DEST_LAST.has(name)) {
+    for (const t of optionValues(args, ['-t', '--target-directory'])) add(t);
+    if (operands.length) add(operands[operands.length - 1]);
+  }
+  if (ALL_OPERANDS.has(name)) for (const t of operands) add(t);
+  if (IN_PLACE.has(name) && args.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) for (const t of operands) add(t);
+  if (name === 'dd') for (const a of args) if (a.startsWith('of=')) add(a.slice(3));
+  if (OUTPUT_OPTION[name]) for (const t of optionValues(args, OUTPUT_OPTION[name])) add(t);
+  if (name === 'uniq' && operands.length >= 2) add(operands[1]);
+  if (name === 'split' && operands.length >= 2) add(operands[operands.length - 1]);
+  if (name === 'cpio' && args.some((a) => /^-[A-Za-z]*p/.test(a) || a === '--pass-through') && operands.length) add(operands[operands.length - 1]);
+  const extracts = args.some((a, i) => (i === 0 && /^[A-Za-z]*x[A-Za-z]*$/.test(a)) || /^-[A-Za-z]*x[A-Za-z]*$/.test(a) || a === '--extract' || a === '--get');
+  if (name === 'tar' && extracts) {
+    const dirs = optionValues(args, ['-C', '--directory']);
+    for (const d of dirs) add(d);
+    for (const t of operands) add(t, dirs.length ? resolveAgainst(state.cwd, toPosix(dirs[dirs.length - 1])) : undefined);
+  }
+  if (name === 'unzip') {
+    const dirs = optionValues(args, ['-d']);
+    for (const d of dirs) add(d);
+    for (const t of operands.slice(1)) add(t, dirs.length ? resolveAgainst(state.cwd, toPosix(dirs[0])) : undefined);
+  }
+  if (name === 'patch') {
+    const dirs = optionValues(args, ['-d', '--directory']);
+    for (const d of dirs) add(d);
+    if (operands.length) add(operands[0], dirs.length ? resolveAgainst(state.cwd, toPosix(dirs[0])) : undefined);
+  }
+  if (name === 'git') {
+    const g = gitParts(args, state);
+    if (g.sub === 'mv' && g.operands.length) add(g.operands[g.operands.length - 1], g.cwd);
+    if (['checkout', 'restore', 'apply', 'rm', 'reset'].includes(g.sub)) for (const t of g.operands) add(t, g.cwd);
+  }
+  return list;
+}
+
+/** `ln SRC… DEST` makes a second name for SRC: a link to the switchboard is a write path to it. */
+function linksSwitchboard(seg, state) {
+  if (seg.name !== 'ln') return false;
+  const explicitDir = optionValues(seg.args, ['-t', '--target-directory']).length > 0;
+  const sources = explicitDir ? seg.operands : seg.operands.slice(0, -1);
+  return sources.some((s) => isProtected(s, state));
 }
 
 /** Commands whose write targets are not on the command line. */
 function opaqueWrite(seg, state) {
   const { name, args, operands } = seg;
   if (INTERPRETERS.has(name)) {
-    // The script comes from stdin (a pipe, a heredoc, `<`) when there is no script operand, or
-    // it is `-`. `cat … | python3 -c '…'` has its script in -c and only reads data from stdin.
     const fromStdin = !operands.length || operands[0] === '-';
-    if (fromStdin && state.mentionsFoundry) return true;
-    if (args.some((a) => FOUNDRY.test(a))) return true;
+    if (fromStdin && state.mentionsSwitchboard) return true;
+    if (args.some(namesSwitchboard)) return true;
     const place = cwdPlace(state);
-    if (place === 'at') return true;
-    return place === 'below' && args.some((a) => a.includes('..') || SWITCHBOARD_NAME.test(a));
+    return (place === 'at' || place === 'below') && args.some((a) => SWITCHBOARD_WORD.test(a) || (place === 'at' && /[*?]/.test(a) && !isOption(a)));
   }
-  if (!state.mentionsFoundry) return false;
+  if (!state.mentionsSwitchboard) return false;
   if (name === 'find') return args.some((a) => /^-(exec|execdir|ok|okdir|delete|fprint|fprint0|fprintf|fls)$/.test(a));
   if (name === 'awk' || name === 'gawk') return args.some((a) => a.includes(QUOTED_GT) || /system\s*\(|^-i$|inplace/.test(a));
   if (name === 'xargs') {
@@ -244,12 +488,21 @@ function opaqueWrite(seg, state) {
  *                       ran `cd .foundry` in an earlier call is judged from there
  */
 export function writesSwitchboard(cmd, cwd = '') {
+  const text = String(cmd);
   const start = cwd ? toPosix(cwd) : '';
-  const state = { cwd: start.length > MAX_CWD ? null : start, cdMentionedFoundry: false, mentionsFoundry: FOUNDRY.test(String(cmd)) };
-  for (const { ws } of segments(String(cmd))) {
+  const { segments, dqSubst } = tokenize(text);
+  const state = {
+    cwd: start.length > MAX_CWD ? null : start,
+    cdMentionedFoundry: false,
+    realpaths: 0,
+    mentionsSwitchboard: namesSwitchboard(text) || segments.some((ws) => ws.some(namesSwitchboard)),
+  };
+  if (dqSubst && state.mentionsSwitchboard) return true;
+  for (const ws of segments) {
     const seg = parse(ws);
     if (CD.has(seg.name)) changeDirectory(seg.operands[0], state);
-    if (namedTargets(seg).some((t) => isProtected(t, state))) return true;
+    if (writeTargets(seg, state).some(([t, c]) => isProtected(t, state, c === undefined ? state.cwd : c))) return true;
+    if (linksSwitchboard(seg, state)) return true;
     if (opaqueWrite(seg, state)) return true;
   }
   return false;

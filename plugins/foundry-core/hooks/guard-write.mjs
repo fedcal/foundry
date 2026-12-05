@@ -67,21 +67,25 @@ const { root, cfg } = policy;
 if (cfg.enforcement === 'off') noOpinion();
 if (unreadable) failClosed(root, 'guard-write', unreadable, input);
 if (!file) noOpinion();
-const rel = path.relative(root, path.resolve(root, file)).replace(/\\/g, '/');
+// A relative file_path is relative to the session's working directory, as the tool resolves it,
+// not to each policy root: resolving it against every base judged a different file per base
+// (re-review of fdbe3cf, L1). Absolute from here on.
+const target = path.resolve(typeof input.cwd === 'string' && input.cwd ? input.cwd : stateRoot, file);
+const rel = path.relative(root, target).replace(/\\/g, '/');
 // The file relative to EVERY governing root and to the nearest repository, as written and as
 // it really lands (through symlinks). A planted `sub/.foundry/config.json` makes `sub` the
 // nearest root, and judging paths against it alone let a write to the outer `.github/workflows/`
 // escape the outer project's protected paths.
 const bases = [...new Set([...policy.chain, stateRoot])];
 const names = [...new Set(bases.flatMap((b) => {
-  const plain = path.relative(b, path.resolve(b, file)).replace(/\\/g, '/');
-  return [plain, realRelative(b, path.resolve(b, file))];
+  const plain = path.relative(b, target).replace(/\\/g, '/');
+  return [plain, realRelative(b, target)];
 }).filter((n) => n && !n.startsWith('..') && !path.isAbsolute(n)))];
 if (!names.length) names.push(rel);
 // The Foundry repository's own hooks quote credential shapes as test data: exempt only when the
 // path is under plugins/foundry-core/hooks/ relative to the OUTERMOST root, which a planted
 // nested `.foundry/` cannot move.
-const topRel = path.relative(policy.top, path.resolve(policy.top, file)).replace(/\\/g, '/');
+const topRel = path.relative(policy.top, target).replace(/\\/g, '/');
 
 if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/^plugins\/foundry-core\/hooks\//.test(topRel)) {
   for (const s of SECRETS) {
@@ -112,7 +116,7 @@ if (names.some((n) => SWITCHBOARD.test(n)) || SWITCHBOARD.test(file)) {
 }
 
 const protectedGlobs = cfg.protectedPaths || [];
-const realRel = realRelative(root, path.resolve(root, file));
+const realRel = realRelative(root, target);
 const hit = protectedGlobs.find((g) => names.some((n) => globMatch(g, n, FOLD_CASE)));
 if (hit && !policyOverride(policy, 'protected-path')) {
   recordMetric(root, { kind: 'gate_escalated', gate: 'protected-path', file: rel });
@@ -164,8 +168,14 @@ function realRelative(rootDir, abs) {
   let cur = abs;
   let tail = [];
   let real = null;
+  let hops = 0;
   while (real === null) {
     try { real = fs.realpathSync.native(cur); } catch {
+      // A dangling symlink (`y.json -> .foundry/approvals.json` before that file exists) still
+      // says where the write lands: follow it (re-review of fdbe3cf).
+      let link = null;
+      try { if (fs.lstatSync(cur).isSymbolicLink()) link = path.resolve(path.dirname(cur), fs.readlinkSync(cur)); } catch { /* not there */ }
+      if (link && hops < 40) { hops += 1; cur = link; continue; }
       const parent = path.dirname(cur);
       if (parent === cur) return null;
       tail = [path.basename(cur), ...tail];

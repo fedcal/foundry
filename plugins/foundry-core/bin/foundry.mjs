@@ -21,6 +21,7 @@ import {
   pruneEmptyDirs, confined, mkdirConfined, unsafeSharedFiles,
 } from '../lib/install-record.mjs';
 import { spawnSync } from 'node:child_process';
+import { personAtKeyboard, guardConfig, guardPermissions } from '../lib/profile-guard.mjs';
 import { coexistenceChecks } from '../lib/doctor-checks.mjs';
 
 // Node 22 is the oldest LTS line CI runs (site: start/installation).
@@ -608,14 +609,15 @@ function mergeEnabledPlugins(current, plugins) {
 
 function profile(args) {
   const dir = profilesDir();
-  let name; let scale;
+  let name; let scale; let force = false;
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
     if (a === '--scale') {
       scale = args[++i];
       if (!scale || scale.startsWith('--')) { console.error('--scale takes a scale id: run `foundry profile` to list them.'); process.exitCode = 1; return; }
     } else if (a.startsWith('--scale=')) scale = a.slice('--scale='.length);
-    else if (a.startsWith('-')) { console.error(`unknown option ${a}. usage: foundry profile [name] [--scale <id>]`); process.exitCode = 1; return; }
+    else if (a === '--force') force = true;
+    else if (a.startsWith('-')) { console.error(`unknown option ${a}. usage: foundry profile [name] [--scale <id>] [--force]`); process.exitCode = 1; return; }
     else if (name === undefined) name = a;
     else { console.error(`unexpected argument "${a}". usage: foundry profile [name] [--scale <id>]`); process.exitCode = 1; return; }
   }
@@ -725,7 +727,12 @@ function profile(args) {
   // `foundry profile` is documented as the safe one-command way to configure a project, so
   // it must not quietly relax the project's permission posture. mergePermissions refuses to
   // loosen defaultMode and reports every rule it added; printing is the caller's job.
-  const { permissions, notices } = mergePermissions(current.permissions || {}, prof.permissions || {});
+  // In an existing project, run from inside Claude Code, loosening parts wait for a person
+  // (lib/profile-guard.mjs, re-review of fdbe3cf F1). Decided before anything is written.
+  const existing = fs.existsSync(P.config);
+  const trusted = personAtKeyboard({ force });
+  const guardedPerms = guardPermissions(prof.permissions, { trusted, existing });
+  const { permissions, notices } = mergePermissions(current.permissions || {}, guardedPerms.permissions);
 
   const merged = {
     ...current,
@@ -744,7 +751,8 @@ function profile(args) {
   ensureDirs(ROOT);
   // A scale writes `scale` and nothing else into config.json: it never changes enforcement,
   // verifyOnStop or any other gate's own flag (fact-0009). Without --scale, an existing scale stays.
-  const cfg = { ...config(ROOT), ...(prof.foundryConfig || {}), ...(scale !== undefined ? { scale } : {}) };
+  const guardedCfg = guardConfig(config(ROOT), prof.foundryConfig || {}, { trusted, existing, protectedDefault: DEFAULT_PROTECTED_PATHS });
+  const cfg = { ...guardedCfg.config, ...(scale !== undefined ? { scale } : {}) };
   fs.writeFileSync(P.config, JSON.stringify(cfg, null, 2) + '\n');
 
   console.log(`Applied profile "${prof.id}".`);
@@ -752,6 +760,15 @@ function profile(args) {
   console.log(`  settings: ${path.relative(ROOT, settingsPath)}`);
   for (const line of notices) console.log(`  ${line}`);
   console.log(`  config:   ${path.relative(ROOT, P.config)} (enforcement: ${cfg.enforcement})`);
+  const withheld = [...guardedCfg.withheld, ...guardedPerms.withheld];
+  if (withheld.length) {
+    console.log('  Not applied: this project is already initialised and this command runs inside Claude Code,');
+    console.log('  so nothing that loosens its gates or permissions is changed without a person:');
+    for (const line of withheld) console.log(`    - ${line}`);
+    const again = `node "${fileURLToPath(import.meta.url)}" profile ${prof.id}${scale !== undefined ? ` --scale ${scale}` : ''}`;
+    console.log('  To apply them, run this yourself in a terminal outside Claude Code:');
+    console.log(`    ${again}`);
+  }
   if (scales) {
     console.log(`  scale:    ${scale}${scaleDef.plugins.length ? ` (adds ${scaleDef.plugins.join(', ')})` : ''}`);
     for (const d of describeDimensions(scales, scale)) console.log(`    ${d.label.padEnd(16)} ${d.summary}${d.status === 'resolved' ? '' : ' [enforced]'}`);

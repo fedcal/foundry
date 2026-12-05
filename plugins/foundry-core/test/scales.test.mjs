@@ -20,6 +20,11 @@ import {
 import { loadRegistry, loadClasses, ADVERSARIAL_CLASS } from '../lib/models.mjs';
 import { readConfig } from '../lib/foundry.mjs';
 
+// These tests model a person in a terminal. Run from inside Claude Code, CLAUDECODE is set and
+// `foundry profile` withholds loosening changes (lib/profile-guard.mjs); a test that needs that
+// sets CLAUDECODE itself through extraEnv.
+const withoutClaudeCode = (env) => { const out = { ...env }; delete out.CLAUDECODE; return out; };
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..');
 const CLI = path.join(REPO, 'plugins', 'foundry-core', 'bin', 'foundry.mjs');
@@ -46,7 +51,7 @@ function makeProject() {
 }
 function runCli(cwd, args, extraEnv = {}) {
   try {
-    const env = { ...process.env, FOUNDRY_PROJECT_DIR: cwd, HOME: cwd, USERPROFILE: cwd, ...extraEnv };
+    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, HOME: cwd, USERPROFILE: cwd, ...extraEnv };
     delete env.CLAUDE_PROJECT_DIR;
     const stdout = execFileSync('node', [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, stdout, stderr: '' };
