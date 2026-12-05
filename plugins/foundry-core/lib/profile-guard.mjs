@@ -1,23 +1,24 @@
 /**
- * What `foundry profile` (and `foundry uninstall --apply`) may change on its own, and what it must
- * leave for a person.
+ * What `foundry profile` may change in an initialised project, and what it leaves for a person.
  *
- * The re-review of fdbe3cf (F1) ran `node …/bin/foundry.mjs profile startup-mvp` from the Bash
- * tool: it lowered `enforcement` from gate to warn and added allow rules and
- * `defaultMode: "acceptEdits"` to .claude/settings.json. The fix in e42bd85 trusted the absence of
- * `CLAUDECODE`; the re-review of e42bd85 (F1a) cleared it with `export -n CLAUDECODE`. An
- * environment variable the caller controls proves nothing about who the caller is, so:
+ * History, because each step was bypassed: fdbe3cf let the Bash tool lower enforcement with one
+ * `foundry profile` call; e42bd85 trusted the absence of CLAUDECODE (cleared with `export -n`);
+ * f674d17 trusted `--force` with a TTY on stdin, and the re-review of f674d17 (F1c) gave the CLI a
+ * TTY with `script -q /dev/null node p.mjs profile … --force`, the CLI reached through a symlink,
+ * a variable, a glob or an escape so that no guard-bash pattern saw it. A process cannot tell a
+ * person from a program that drives it, so the CLI has NO trust path any more:
  *
- * In an EXISTING project (`.foundry/` is there, with or without config.json), a change that
- * loosens anything applies only with `--force` from an interactive terminal (stdin is a TTY),
- * whatever the environment says. The Bash tool has no terminal; a person running the command in
- * their own terminal does. Everything else is withheld, listed, and the command to run is printed.
- * Tightening changes still apply, so the foundry-init skill's step 6 keeps working. A project with
- * no `.foundry/` has no gates to lower and takes a profile whole.
+ * In an EXISTING project (`.foundry/` is there, with or without config.json), `foundry profile`
+ * applies only what tightens or is neutral, whatever the flags, the terminal or the environment.
+ * The rest is printed as the exact JSON to put in .foundry/config.json and .claude/settings.json;
+ * the person makes that edit in their editor (a Write to config.json is always asked by
+ * guard-write; settings.json is the person's own file). A project with no `.foundry/` has no
+ * gates to lower and takes a profile whole.
  *
- * guardConfig is an ALLOW-LIST (F1b): a key applies only when this module knows how to rank it.
+ * guardConfig is an ALLOW-LIST (re-review of e42bd85, F1b): a key applies only when this module
+ * knows how to rank it.
  *  - `enforcement` (off < warn < gate), `lateralStrike` (off < warn < block), `scale` (the order in
- *    profiles/scales.json; an unknown id ranks strictest): a lower value is withheld;
+ *    the shipped profiles/scales.json; an unknown id ranks strictest): a lower value is withheld;
  *  - `protectedPaths`: the union, never narrowed;
  *  - `handoffSummaryTokenBudget`: a larger budget is looser, withheld;
  *  - `indexTokenBudget`, `memoryRetrieval`, `tokenBudgets`: no gate reads them, applied;
@@ -35,14 +36,6 @@ const NEUTRAL = new Set(['indexTokenBudget', 'memoryRetrieval', 'tokenBudgets'])
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
-/**
- * May this process loosen an existing project's settings? Only a person at an interactive
- * terminal who asked for it. The environment is not consulted: a caller can set or clear any of it.
- */
-export function personAtKeyboard({ isTTY = Boolean(process.stdin.isTTY), force = false } = {}) {
-  return isTTY === true && force === true;
-}
 
 /** Rank of `value` in `order`; an unknown value ranks strictest (fails closed). */
 function rankIn(order, value) {
@@ -107,19 +100,52 @@ function mergeRanked(cur, next, where, ctx) {
  * strict first, or null when it cannot be read.
  * Returns { config, withheld: string[] } where config is the full config to write.
  */
-export function guardConfig(current, profileCfg, { trusted, existing, protectedDefault = [], scaleOrder = null }) {
-  if (trusted || !existing) return { config: { ...current, ...profileCfg }, withheld: [] };
+export function guardConfig(current, profileCfg, { existing, protectedDefault = [], scaleOrder = null }) {
+  if (!existing) return { config: { ...current, ...profileCfg }, withheld: [] };
   const ctx = { withheld: [], protectedDefault, scaleOrder };
   return { config: mergeRanked(current, isObj(profileCfg) ? profileCfg : {}, '', ctx), withheld: ctx.withheld };
 }
 
-/** Split a profile's permissions: allow rules and defaultMode are withheld unless trusted. */
-export function guardPermissions(perms, { trusted, existing }) {
+/** Split a profile's permissions: in an existing project, allow rules and defaultMode are withheld. */
+export function guardPermissions(perms, { existing }) {
   const p = isObj(perms) ? perms : {};
-  if (trusted || !existing) return { permissions: p, withheld: [] };
+  if (!existing) return { permissions: p, withheld: [] };
   const withheld = [];
   const { allow, defaultMode, ...rest } = p;
   if (Array.isArray(allow) && allow.length) withheld.push(`allow rules not added: ${allow.join(', ')}`);
   if (defaultMode !== undefined) withheld.push(`defaultMode not set (the profile suggests "${defaultMode}")`);
   return { permissions: rest, withheld };
+}
+
+/** `next` laid over `cur`, recursing into plain objects; arrays and scalars replace. */
+function deepMerge(cur, next) {
+  if (!isObj(cur) || !isObj(next)) return next;
+  const out = { ...cur };
+  for (const [k, v] of Object.entries(next)) out[k] = deepMerge(cur[k], v);
+  return out;
+}
+
+/**
+ * The edit a person would make to apply what was withheld. Printed, never applied.
+ *  - config: each top-level key of the profile whose value, laid over the project's current
+ *    config, differs from what was written; the value is the whole key, ready to paste.
+ *  - settings: the whole `permissions` key as settings.json now holds it, with the profile's
+ *    missing allow rules appended and its `defaultMode` when that differs.
+ */
+export function withheldEdits({ applied, wanted, current, perms, currentPerms = {} }) {
+  const config = {};
+  const cur = isObj(current) ? current : {};
+  for (const [key, value] of Object.entries(isObj(wanted) ? wanted : {})) {
+    const full = deepMerge(cur[key], value);
+    if (!same(applied[key], full)) config[key] = full;
+  }
+  const p = isObj(perms) ? perms : {};
+  const now = isObj(currentPerms) ? currentPerms : {};
+  const had = Array.isArray(now.allow) ? now.allow : [];
+  const missing = (Array.isArray(p.allow) ? p.allow : []).filter((r) => !had.includes(r));
+  const mode = p.defaultMode !== undefined && now.defaultMode !== p.defaultMode;
+  if (!missing.length && !mode) return { config, settings: {} };
+  // The whole `permissions` key, so pasting it keeps the ask and deny rules already there.
+  const permissions = { ...now, ...(missing.length ? { allow: [...had, ...missing] } : {}), ...(mode ? { defaultMode: p.defaultMode } : {}) };
+  return { config, settings: { permissions } };
 }

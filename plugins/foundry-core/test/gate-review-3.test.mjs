@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ensureDirs } from '../lib/foundry.mjs';
 import { writesSwitchboard, namesSwitchboard } from '../lib/switchboard-write.mjs';
-import { guardConfig, guardPermissions, personAtKeyboard } from '../lib/profile-guard.mjs';
+import { guardConfig, guardPermissions } from '../lib/profile-guard.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLUGINS = path.join(HERE, '..', '..');
@@ -155,7 +155,8 @@ describe('F1: foundry profile cannot loosen an initialised project from inside C
     assert.ok(settingsOf(root).enabledPlugins['foundry-dev@foundry'], 'the plugins of the profile must still be enabled');
     assert.match(r.stdout, /Not applied/);
     assert.match(r.stdout, /enforcement "gate" kept/);
-    assert.match(r.stdout, /run this yourself in a terminal/);
+    // Since F1c (re-review of f674d17) the rest is printed as JSON for the person's editor.
+    assert.match(r.stdout, /set these top-level keys in \.foundry\/config\.json yourself, in your editor/);
     assert.equal(decisionOf(bash(['rm', `-${'r'}f`, './build'].join(' '), root)), 'deny');
   });
 
@@ -180,7 +181,8 @@ describe('F1: foundry profile cannot loosen an initialised project from inside C
     const root = project();
     const r = cli(root, ['uninstall', '--apply'], { CLAUDECODE: '1' });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /Refusing `foundry uninstall --apply` without --force from an interactive terminal/);
+    // F1c: refused while a gate is on, whoever asks (the --force-from-a-terminal wording is gone).
+    assert.match(r.stderr, /Refusing `foundry uninstall --apply`: it would switch off Foundry gates that are still on/);
     assert.ok(fs.existsSync(path.join(root, '.foundry', 'config.json')));
   });
 
@@ -195,21 +197,16 @@ describe('F1: foundry profile cannot loosen an initialised project from inside C
     assertNotConfigWrite([`node "${CLI}" profile startup-mvp`, `node "${CLI}" doctor`, 'CLAUDECODE= npm test'], root);
   });
 
-  test('--force without an interactive terminal changes nothing more', () => {
+  // F1c replaced the two tests that lived here: `--force` is no longer an option, and the one
+  // that gave a person at a terminal the whole profile asserted the trust path the re-review of
+  // f674d17 bypassed with `script`. test/gate-review-5.test.mjs proves the opposite now holds.
+  test('--force is no longer an option and changes nothing', () => {
     const root = project({ enforcement: 'gate' });
-    cli(root, ['profile', 'startup-mvp', '--force'], { CLAUDECODE: '1' });
+    const r = cli(root, ['profile', 'startup-mvp', '--force'], { CLAUDECODE: '1' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /unknown option --force/);
     assert.equal(configOf(root).enforcement, 'gate');
     assert.equal((settingsOf(root).permissions || {}).defaultMode, undefined);
-  });
-
-  test('a person at a terminal with --force gets the whole profile (CLAUDECODE no longer decides)', () => {
-    const root = project({ enforcement: 'gate' });
-    const r = spawnSync(process.execPath, [path.join(HERE, 'as-person.mjs'), CLI, 'profile', 'startup-mvp', '--force'], {
-      cwd: root, encoding: 'utf8', env: cleanEnv({ FOUNDRY_PROJECT_DIR: root, HOME: root, USERPROFILE: root, CLAUDECODE: '1' }),
-    });
-    assert.equal(r.status, 0, r.stderr);
-    assert.equal(configOf(root).enforcement, 'warn');
-    assert.equal(settingsOf(root).permissions.defaultMode, 'acceptEdits');
   });
 
   test('foundry-init steps 2 and 6 from inside Claude Code: init, then a profile, both exit 0', () => {
@@ -223,17 +220,14 @@ describe('F1: foundry profile cannot loosen an initialised project from inside C
   });
 
   test('the guard itself: a fresh project takes the profile whole; tightening always applies', () => {
-    assert.equal(personAtKeyboard({ isTTY: false, force: true }), false);
-    assert.equal(personAtKeyboard({ isTTY: true, force: false }), false);
-    assert.equal(personAtKeyboard({ isTTY: true, force: true }), true);
-    const fresh = guardConfig({ enforcement: 'gate' }, { enforcement: 'warn' }, { trusted: false, existing: false });
+    const fresh = guardConfig({ enforcement: 'gate' }, { enforcement: 'warn' }, { existing: false });
     assert.equal(fresh.config.enforcement, 'warn');
-    const tight = guardConfig({ enforcement: 'warn', secretScan: true }, { enforcement: 'gate', secretScan: false, connectors: { toolClasses: { read: ['x'] } } }, { trusted: false, existing: true });
+    const tight = guardConfig({ enforcement: 'warn', secretScan: true }, { enforcement: 'gate', secretScan: false, connectors: { toolClasses: { read: ['x'] } } }, { existing: true });
     assert.equal(tight.config.enforcement, 'gate');
     assert.equal(tight.config.secretScan, true);
     assert.deepEqual(tight.config.connectors?.toolClasses?.read ?? [], []);
     assert.equal(tight.withheld.length, 2);
-    const perms = guardPermissions({ allow: ['Bash(*)'], ask: ['Bash(git push:*)'], defaultMode: 'acceptEdits' }, { trusted: false, existing: true });
+    const perms = guardPermissions({ allow: ['Bash(*)'], ask: ['Bash(git push:*)'], defaultMode: 'acceptEdits' }, { existing: true });
     assert.deepEqual(perms.permissions, { ask: ['Bash(git push:*)'] });
   });
 });

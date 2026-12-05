@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { ensureDirs } from '../lib/foundry.mjs';
-import { guardConfig, personAtKeyboard } from '../lib/profile-guard.mjs';
+import { guardConfig } from '../lib/profile-guard.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOOKS = path.join(HERE, '..', 'hooks');
@@ -81,15 +81,18 @@ describe('F1a: no environment variable makes the CLI trust its caller', () => {
     assert.deepEqual(perms.allow || [], []);
     assert.equal(perms.defaultMode, undefined);
     assert.match(r.stdout, /Not applied/);
-    assert.match(r.stdout, /profile startup-mvp --force/);
+    // F1c: no command to re-run with --force; the edit is printed for the person's editor.
+    assert.match(r.stdout, /"enforcement": "warn"/);
+    assert.doesNotMatch(r.stdout, /--force/);
   });
 
-  test('--force without a terminal is still refused, for profile and for uninstall', () => {
+  test('--force is refused, for profile and for uninstall (F1c: it is no longer an option)', () => {
     const root = project({ enforcement: 'gate' });
     cli(root, ['profile', 'startup-mvp', '--force'], {}, { dropClaudeCode: true });
     assert.equal(configOf(root).enforcement, 'gate');
     const u = cli(root, ['uninstall', '--apply', '--force'], {}, { dropClaudeCode: true });
     assert.equal(u.status, 1);
+    assert.match(u.stderr, /unknown: --force/);
     assert.ok(fs.existsSync(path.join(root, '.foundry', 'config.json')));
   });
 
@@ -104,16 +107,12 @@ describe('F1a: no environment variable makes the CLI trust its caller', () => {
     assert.ok(!configWriteDenied(bash(`node "${CLI}" profile startup-mvp`, root)));
   });
 
-  test('personAtKeyboard ignores the environment entirely', () => {
-    assert.equal(personAtKeyboard({ isTTY: false, force: true }), false);
-    assert.equal(personAtKeyboard({ isTTY: true, force: true }), true);
-  });
 });
 
 /* ------------------------------------------------------------------ F1b */
 
 describe('F1b: the config merge is an allow-list and the profile is never the caller\'s', () => {
-  const guard = (cur, next) => guardConfig(cur, next, { trusted: false, existing: true, scaleOrder: SCALE_ORDER });
+  const guard = (cur, next) => guardConfig(cur, next, { existing: true, scaleOrder: SCALE_ORDER });
 
   test('nested switches turned off are withheld', () => {
     const g = guard({ growth: { claimGuard: true }, lateral: { enabled: true } }, { growth: { claimGuard: false }, lateral: { enabled: false }, business: { ledger: false } });
@@ -129,7 +128,7 @@ describe('F1b: the config merge is an allow-list and the profile is never the ca
     assert.equal(guard({ scale: 'enterprise' }, { scale: 'solo' }).config.scale, 'enterprise');
     assert.equal(guard({ scale: 'solo' }, { scale: 'enterprise' }).config.scale, 'enterprise');
     assert.equal(guard({ scale: 'mystery' }, { scale: 'sme' }).config.scale, 'mystery');
-    const noMatrix = guardConfig({ scale: 'enterprise' }, { scale: 'solo' }, { trusted: false, existing: true, scaleOrder: null });
+    const noMatrix = guardConfig({ scale: 'enterprise' }, { scale: 'solo' }, { existing: true, scaleOrder: null });
     assert.equal(noMatrix.config.scale, 'enterprise');
   });
 

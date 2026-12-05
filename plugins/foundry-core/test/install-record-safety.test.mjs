@@ -40,12 +40,21 @@ function makeProject() {
   return dir;
 }
 
+// `uninstall --apply` runs only once every Foundry gate is already off (bin/foundry.mjs,
+// re-review of f674d17 F1c): these tests are about what it removes, so they first make the
+// edit a person would make in their editor, `"enforcement": "off"` in .foundry/config.json.
+function disarm(cwd, args) {
+  if (args[0] !== 'uninstall' || !args.includes('--apply') || args.includes('--dry-run')) return;
+  const file = path.join(cwd, '.foundry', 'config.json');
+  if (!fs.existsSync(path.dirname(file))) return;
+  let cur = {};
+  try { cur = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* unreadable: replaced below */ }
+  fs.writeFileSync(file, JSON.stringify({ ...cur, enforcement: 'off', lateralStrike: 'off' }, null, 2) + '\n');
+}
+
 function run(file, args, cwd) {
-  // `uninstall --apply` needs --force from an interactive terminal (lib/profile-guard.mjs): run it
-  // as that person through test/as-person.mjs.
-  const asPerson = args[0] === 'uninstall' && args.includes('--apply') && !args.includes('--dry-run');
-  const argv = asPerson ? [fileURLToPath(new URL('./as-person.mjs', import.meta.url)), file, ...args, '--force'] : [file, ...args];
-  const r = spawnSync(process.execPath, argv, {
+  disarm(cwd, args);
+  const r = spawnSync(process.execPath, [file, ...args], {
     cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     // A person in a terminal: inside Claude Code `uninstall --apply` refuses (profile-guard).
     env: { ...process.env, FOUNDRY_PROJECT_DIR: cwd, CLAUDECODE: '' },
