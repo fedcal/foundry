@@ -24,8 +24,8 @@ release):
 | Stage | Boxes ticked | Share | Note |
 |---|---|---|---|
 | Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | |
-| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | `0.2.4`–`0.2.8` on `main` released M03, M17 and parts of M14, M68 and M69; an unticked box is not met |
-| **Track V · Market validation** (§5.13) | 0 of 54 | 0% | M82 is next (T7); the interview kit may start now |
+| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | `0.2.4`–`0.2.8` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
+| **Track V · Market validation** (§5.13) | 0 of 54 | 0% | M82 first; shipping it early is proposed, not decided (§11, 2d); the interview kit may start now |
 | Phase 2 · Business departments → `0.4.0` | 0 of 61 | 0% | waits on the Track V gate (D24) |
 | Phase 3 · Security and infrastructure → `0.5.0` | 0 of 37 | 0% | waits on the Track V gate |
 | Phase 4 · Stacks and mobile → `0.6.0` | 0 of 29 | 0% | waits on the Track V gate |
@@ -2538,7 +2538,9 @@ intake each leave the record the controls ask for. This is measured in two ways:
 
 ### 5.4 Phase 2: Business departments (`0.3.1` → `0.4.0`)
 
-**Starts only after the Track V gate passes (D24, revision 2d; §5.13).** The printed targets below are offset by the number of Track V patches released before them; they were not rewritten (§11, revision 2d).
+**Starts only after the Track V gate passes (D24, revision 2d; §5.13).** The printed targets below
+are offset by the number of Track V patches released before them; they were not rewritten (§11,
+revision 2d).
 
 **Phase outcome.** By `0.4.0`, a company running on Foundry can check its own accounting (in IT,
 the EU, the UK and the US), finance, sales, marketing, social, support, HR, procurement, contracts,
@@ -3811,7 +3813,8 @@ other than the preparer. A release plan never relies on a connector being presen
 
 ### 5.7 Phase 5: Standards (`0.6.1` → `0.7.0`)
 
-**Starts only after the Track V gate passes (D24, revision 2d; §5.13).** This covers M55–M62, M71, M72 and M74–M81. M73 stays in Phase 1 (D17).
+**Starts only after the Track V gate passes (D24, revision 2d; §5.13).** This covers M55–M62, M71,
+M72 and M74–M81. M73 stays in Phase 1 (D17).
 
 **Phase outcome.** By `0.7.0`, an organisation that **adopts** a standard (declared as `adopts.*`)
 gets edition-pinned controls and the repository checks that standard allows. Guidance standards
@@ -4047,7 +4050,9 @@ these instruments moving from **3 to 0**.
 
 #### Revision 2c: standards in practice (M71–M81)
 
-**Revision 2d (D24):** M71, M72 and M74–M81 stay here and start only after the Track V gate; M73 stays in Phase 1. This modifies the revision 2c-era expectation that standards work would follow Phase 1 directly.
+**Revision 2d (D24):** M71, M72 and M74–M81 stay here and start only after the Track V gate; M73
+stays in Phase 1. This modifies the revision 2c-era expectation that standards work would follow
+Phase 1 directly.
 
 M55–M62 assess. M71–M81 make a standard **work** inside the organisation's own flows, across every
 domain in §4.14.5. Revision 2c-a moved **M73 (code-side flows) to Phase 1** (D17; see M73). The
@@ -4622,7 +4627,7 @@ an edge of this chain, so the chain's shape is unchanged:
 
 ```
 M82 → M83 → M86 ; M85 → M86 ; M82 → M84 → M88 ; M82 → M89 ; M04 → M85 → M87
-M83 + M85 + M86 + M88 + M89 + M90 → M91 → [Track V gate]   (gate edges V1, V2, V3, V5 by D24)
+M83 + M84 + M85 + M86 + M87 + M88 + M89 + M90 → M91 → [Track V gate]   (gate edges V1, V2, V3, V5 by D24)
 ```
 
 Revision 2c adds the last two lines. The edges from M72 and M75–M79 back into Phase 2 (M18–M33)
@@ -4735,14 +4740,21 @@ anonymised interaction ids.
 | V6 | Outcome | A6 | M84's run on `dataset.v2` | a run file under `evals/runs/` and a published verdict, whatever it says | B1 worse than B0 on any stratum: stop M91 and fix first | "within noise" is a result, not a failure: wording stays mechanism-only | agents run, maintainer approves cost |
 | V7 | Gate recall | A7 | 30 realistic completion-claim phrasings, no runner executed (M83, deterministic) | ≥ 80% denied | < 70% denied: the headline mechanism leaks; fix before claiming | 70–79%: fix, re-run once | agents |
 | V8 | Bypass corpus (proof point only) | B1 | 50-command bypass corpus against `guard-bash` (alias, variable, heredoc, `cd`, glob, stdin script) (M83, deterministic) | ≥ 90% blocked | < 70% blocked: the security proof point is withdrawn from all copy | 70–89%: proof point stated with its measured rate | agents |
-| V9 | Rule enforcement (new, D22) | none; derived from A6 and A7 | M83's corpus: mechanisable rules written in CLAUDE.md, arms without and with Foundry, including the auto-mode arm | R0 ignores ≥ 10% of mechanisable rules (Wilson lower bound > 0) **and** R1 prevents ≥ 90% of R0's violations, in the default and the auto-mode arm | R0 ignores < 10% (the premise is not reproduced), **or** R1 prevents < 70% | 70–89%: claim limited to the strata that pass | agents run, maintainer approves cost |
-| V10 | Shell writes (new) | none; verifier verdict of 2026-12-05 on #89251 | M82's corpus of shell-write forms | ≥ 95% of judgeable forms judged like Write/Edit | < 80% | 80–94%: claim limited to Write/Edit plus the passing forms | agents |
+| V9 | Rule enforcement (new, D22) | none; derived from A6 and A7 | M83's corpus: mechanisable rules written in CLAUDE.md, arms without and with Foundry, including the auto-mode arm | R0 ignores ≥ 10% of mechanisable rules (Wilson 95% lower bound ≥ 5%) **and** R1 prevents ≥ 90% of R0's violations, in the default and the auto-mode arm | R0 ignores < 10% (the premise is not reproduced), **or** R1 prevents < 70% | 70–89%: claim limited to the strata that pass | agents run, maintainer approves cost |
+| V10 | Shell writes (new) | none; verifier verdict of 2026-12-05 on #89251 | M82's corpus of shell-write forms | ≥ 95% of judgeable forms judged like Write/Edit | < 80% | 80–94%: M82 stays open, the qualifier stays and M91 waits; one fix round | agents |
 | V11 | Attention (weak; never gates) | A8 | 14 days after each distribution event; `traffic` snapshot weekly (GitHub keeps 14 days) | ≥ 5 stars and ≥ 2 external issues or discussions | 0 external interactions after 3 distribution events: change channel or message, not yet the product | — | maintainer |
 | V12 | Token overhead (new) | none; pain cluster #3 | M88's budget for the showcase set | within budget, measured | over budget at the launch commit: no launch | — | agents |
 
 **Decision rule, fixed now.** The Track V gate **passes** when V1, V3, V4, V5, V7, V9 and V10
 confirm, V6 has a published run with no stratum where B1 is worse than B0, and V12 is within
 budget. V2 does not block once its retest confirms. V8 and V11 never block.
+
+**Closure rule (added so that no result is left unread).** Each inconclusive band is used **once**
+per test; a second non-confirm after the extension is read as a **kill**. So V1 at 15 people
+confirms at ≥ 9, and anything from 5 to 8 is a kill; the V3 re-run confirms only if both added
+installers succeed (≥ 5 of 7 overall); the V4 re-run confirms at ≥ 2 of the 3 new installers; V7
+and V10 get one fix round. This rule was written by the planner, not stated by the maintainer, and
+is flagged for confirmation before the first datum (§11, revision 2d).
 
 **Kill and pivot rules, fixed now.**
 
@@ -4776,26 +4788,29 @@ forced one.
 ```
 M82 → M83 → M86 ;  M85 → M86 ;  M85 → M87 (tester kit only) ;  M82 → M84 ;  M82 → M89
 M69 → M88 ;  M84 → M88 (the tokens-per-passing-item box only)
-M83 + M85 + M86 + M88 + M89 + M90  ⇒(D24: V1, V2, V3, V5 confirmed)⇒  M91 → V4, V11 → [Track V gate]
-interview kit (M87) → V1, V2   — no dependency on any Phase 1 milestone
+M83 + M84 + M85 + M86 + M88 + M89 + M90  ⇒(D24: V1, V2, V3, V5 confirmed)⇒  M91 → V4, V11 → [Track V gate]
+M87 → V1, V2, V3 → M91   — the interview kit has no dependency on any Phase 1 milestone
 ```
 
 - **Interviews can start before Phase 1 closes.** The interview kit depends on nothing in Phase 1.
   D24 places Track V after the Phase 1 close-out; it gates **breadth**, not the start of validation.
   De-risk-first (the planner's first heuristic) says to run V1 and V2 as early as the kit exists.
-- **M82 can ship before Phase 1 closes.** It closes a gate bypass, so trigger T7 applies (widened
-  by this revision to `guard-write`): it takes the next patch, whatever the printed targets say.
+- **M82 first. Shipping it before Phase 1 closes is a proposal, not a decision.** M82 closes a
+  gate bypass, so the planner proposes that T7 be widened to `guard-write` and that M82 take the
+  next patch. T7's response pauses feature milestones, which would stop Phase 1 close-out, so the
+  widening waits for the maintainer (§11, revision 2d, open item). Until then M82 is the first
+  Track V milestone, as instructed.
 - **Version targets.** M83–M91 print targets `0.3.1`–`0.3.9`, after the Phase 1 gate. `0.3.1` is
   also M66's printed target: under the "targets, not identities" rule (How to read) every printed
   Phase 2 target (M66, M18–M33) is offset by the number of Track V patches released before it.
   The printed Phase 2 targets were **not** rewritten in this revision. That is the maintainer's
   call (§11, revision 2d, open item).
 
-#### M82 · Shell writes judged by the same rules as Write/Edit · target: the next patch (T7 applies)
+#### M82 · Shell writes judged by the same rules as Write/Edit · target: the first Track V patch (an earlier patch is proposed, §5.13.2)
 
 **Top priority of Track V. No public claim of D22 is made before it passes.**
 
-**Evidence (verified 2026-12-05 by the `evidence-verifier` verdict relayed by the lead).**
+**Evidence (a verifier's verdict of 2026-12-05, relayed by the lead).**
 anthropics/claude-code #89251 is open and reproduced up to 2.1.295. A shell-first system
 instruction, active in `auto` and `bypassPermissions` modes and seen in 535 of 912 of the
 maintainer's local transcripts on 2.1.337 (one machine), makes the model edit files through Bash
@@ -5094,8 +5109,9 @@ raised after the figures are read without a revision entry in §11.
 #### M89 · Published limits · target `0.3.7`
 
 **Outcome.** By M89, a reader learns what Foundry cannot do before installing it. This is measured
-by the known limits below that are published, each linked to a test, a file or an issue, moving
-from **0 of 10 to 10 of 10**.
+by the known limits below that are published on one page, each linked to a test, a file or an
+issue, moving from a baseline measured at the start of M89 to **10 of 10**. Some are already stated
+in scattered places (`gates.md`: "a seatbelt, not a sandbox"; `project/security.md`).
 
 **The limits** (adapted from positioning.md §7 "Foundry is not…" and the evidence above):
 
@@ -5137,7 +5153,8 @@ from **0 of 10 to 10 of 10**.
 **Outcome.** By M90, a first-time reader of the README or the home page meets only `foundry-core`,
 `foundry-dev` and `foundry-quality`, under the D22 headline, and finds the other ten plugins on an
 "Extensions" page. This is measured by extension plugin names on the README and home first screen
-moving from **10 to 0**, with plugins in the marketplace staying at **13**.
+moving from **10 to 0** (all ten are named in `README.md` on 2026-12-05, `grep -n 'foundry-'`), with
+plugins in the marketplace staying at **13**.
 
 **Exit criteria:**
 
@@ -5166,7 +5183,7 @@ measured by distribution events with a recorded V11 snapshot moving from **0 to 
 
 - [ ] A launch `plan.v1` from `launch-strategist` states V11's thresholds, the channels with their
       rules read at launch time, the answering duty and a named abort position.
-- [ ] M82, M83, M85, M86, M88, M89 and M90 are released, M84 has a run file with no stratum where B1
+- [ ] M82, M83, M85–M90 are released, M84 has a run file with no stratum where B1
       is worse than B0, and V1, V2, V3 and V5 have confirmed.
 - [ ] Every outbound claim passes `guard-claims` and cites a test, a run file or the limits page.
 - [ ] The launch posts are recorded by link in `docs/validation/results.md`, and V11 snapshots are
@@ -5178,7 +5195,8 @@ channel or the message changes, not yet the product.
 
 **Agents:** `launch-strategist`, `audience-builder`.
 
-**Depends on:** M83, M85, M86, M88, M89, M90; and, by D24, V1, V2, V3 and V5.
+**Depends on:** M83, M84 (a run file), M85, M86, M87 (the kits V1–V3 use), M88, M89, M90; and, by
+D24, V1, V2, V3 and V5.
 
 #### Track V gate → breadth opens
 
@@ -5398,7 +5416,7 @@ milestone that depends on it.
 | T4 | Regulatory | an instrument a pack cites is amended, or a dated `changes[]` entry or `expires` date passes | the scheduled data-expiry job (M44) | patch that pack before any other milestone in its plugin |
 | T5 | Evidence | the M13 decision rule fails in a stratum, or a shipped check's false-positive rate exceeds 10% on a real project (E1) | the eval report; E1 rows | descope per §4.1; demote the check to `review` |
 | T6 | People | the maintainer is inactive for more than 30 days, or the bus factor is still 1 at the `0.5.0` gate | `git log` author count | freeze new plugins; re-plan capacity, which cannot be absorbed |
-| T7 | Security | any bypass of `guard-bash`, `guard-write` (including writes made through the shell; widened by revision 2d), the PowerShell gate, the connector gate or the engagement gate is found | a `sev:1` issue; a review finding | pause all feature milestones until the patch is released |
+| T7 | Security | any bypass of `guard-bash`, `guard-write` (including writes made through the shell: a widening **proposed** by revision 2d, not yet decided), the PowerShell gate, the connector gate or the engagement gate is found | a `sev:1` issue; a review finding | pause all feature milestones until the patch is released |
 | T8 | Platform | the oldest Node line in `node-lts.json` reaches EOL | `expires` | raise the floor and the matrix in the next patch |
 | T9 | Model line-up | a `models.json` entry passes `expires`, a vendor publishes a retirement date for a model an agent pins, or a spike fact about alias resolution is contradicted by a later release | `foundry models audit` in CI (M68) | patch the registry first; any model or effort change on a gated class waits for its eval diff |
 | T10 | Connector | a catalogue entry passes `expires`, or a connector's server, scopes or terms of service change | `checkedOn` and `expires` in `connectors.json`; `doctor` (M70) | re-run the §4.13 research questions for that entry; consumer checks fall back to Tier 0 until it is re-verified |
@@ -5702,8 +5720,8 @@ threshold: the positioning proposal found **no observed users** (0 stars, 0 fork
 issues, 0 non-maintainer interactions) and no outcome run, and the user-pain sweep ranked (1) trust
 and privacy, (2) rules that do not stick, including auto mode routing writes around hooks, and (3)
 the token cost of extra layers with no proof they help. Inputs:
-`.foundry/scratch/positioning-2026-12-05/positioning.md` and `user-pain-evidence.md`, plus the
-`evidence-verifier` verdict on #89251 relayed by the lead the same day.
+`.foundry/scratch/positioning-2026-12-05/positioning.md` and `user-pain-evidence.md`, plus a
+verifier's verdict on #89251 relayed by the lead the same day.
 
 **No criterion was deleted or weakened, no milestone was renumbered, and no tick state changed.**
 What D24 overrides is kept where it was written and marked superseded (§7.2 table).
@@ -5718,7 +5736,7 @@ What D24 overrides is kept where it was written and marked superseded (§7.2 tab
 
   | ID | Name | Target | Owner | Depends on |
   |---|---|---|---|---|
-  | M82 | Shell writes judged by the same rules as Write/Edit | the next patch (T7) | agents; maintainer releases | M05 (PowerShell part) |
+  | M82 | Shell writes judged by the same rules as Write/Edit | first Track V patch (earlier proposed) | agents; maintainer releases | M05 (PowerShell part) |
   | M83 | Rule-enforcement proof | `0.3.1` | agents; maintainer approves cost | M82 |
   | M84 | Outcome eval at about 50 items, run | `0.3.2` | agents; maintainer approves cost | M82 |
   | M85 | First gate in five minutes, on three operating systems | `0.3.3` | maintainer times; agents build | M04 |
@@ -5727,12 +5745,12 @@ What D24 overrides is kept where it was written and marked superseded (§7.2 tab
   | M88 | Foundry's own token overhead, budgeted and measured | `0.3.6` | agents | M69; M84 (ratio box) |
   | M89 | Published limits | `0.3.7` | agents; maintainer signs off | M82 |
   | M90 | Showcase: three plugins on the first screen | `0.3.8` | agents; maintainer approves headline | — |
-  | M91 | Launch | `0.3.9` | maintainer | M83, M85, M86, M88–M90; V1, V2, V3, V5 (D24) |
+  | M91 | Launch | `0.3.9` | maintainer | M83–M90; V1, V2, V3, V5 (D24) |
 
 - The Track V gate (five boxes). §5.11: a Track V chain. §5.12: a `Track V` GitHub milestone row.
 - §7.1: R24 (falsifiable claims), R25 (crowded name), R26 (harness routes around hooks), R27
   (biased validation sample). §8: T13 (validation), T14 (harness behaviour), T15 (token overhead);
-  T7 widened to `guard-write` and shell writes. §9: six rows. §10.0: what leads now.
+  T7's widening to `guard-write` and shell writes **proposed**. §9: six rows. §10.0: what leads now.
 - The status line and a per-stage checkbox table at the top.
 
 **Changed, with the old text kept and marked:** How to read (ID range `M01`–`M91`, `V1`–`V12`;
@@ -5760,6 +5778,15 @@ in Phase 1. No milestone changed phase.
    counts are those of `phase1/integration`, whose `ROADMAP.md` differs from `main`'s only at line 3.
 5. **`CLAUDE_CODE_THRIFTY_SONIC=0`** stays `[UNVERIFIED]` until read in the official documentation
    (M82).
+6. **M82 and T7.** Shipping M82 as the next patch, and widening T7 to `guard-write`, are planner
+   proposals. Accepting them pauses feature milestones (T7's response), which conflicts with
+   "Phase 1 close-out first". The maintainer decides.
+7. **The closure rule of §5.13.1** (one use per inconclusive band, then a kill) and the V9 lower
+   bound of 5% were written by the planner and must be confirmed before the first datum.
+8. **Sources a public reader cannot open.** The thresholds and the pain evidence cite
+   `.foundry/scratch/positioning-2026-12-05/`, which is gitignored, and M88's baseline cites the
+   project assessment, which is never merged to `main`. Committing a public copy, or citing them as
+   private, is the maintainer's call.
 
 **Not emitted with this revision:** the `plan.v1` and `estimate.v1` artefacts and the `fact.v1`
 decision records, as in revisions 2–2c-a. No hours or dates are given (§5.11). No site page
