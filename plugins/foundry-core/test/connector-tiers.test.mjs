@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 import { connectorTierCheck, gateRegistered, defaultFiles } from '../lib/connector-tiers.mjs';
 
@@ -41,9 +42,23 @@ describe('connector-tier doctor line', () => {
     }
   });
 
-  test('ok: the gate off with no Tier 2 tool exposed is not a violation', () => {
+  test('note: the gate off with no measured Tier 2 tool, saying third-party servers are not seen', () => {
     const r = connectorTierCheck({ results: [foundry], cfg: { connectors: { gate: false } }, ...files });
-    assert.equal(r.status, 'ok');
+    assert.equal(r.status, 'note');
+    assert.match(r.label, /does not start third-party connector servers/);
+  });
+
+  test('foundry doctor prints the connector-tier line in an initialised project', (t) => {
+    const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-tiers-doctor-'));
+    t.after(() => fs.rmSync(proj, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(proj, '.git'));
+    const env = { ...process.env, FOUNDRY_PROJECT_DIR: proj };
+    delete env.CLAUDE_PROJECT_DIR;
+    const cli = path.join(CORE, 'bin', 'foundry.mjs');
+    spawnSync('node', [cli, 'init'], { cwd: proj, env, encoding: 'utf8' });
+    const r = spawnSync('node', [cli, 'doctor'], { cwd: proj, env, encoding: 'utf8', timeout: 60000 });
+    assert.match(r.stdout, /connector tiers: /, r.stdout);
+    assert.doesNotMatch(r.stdout, /FAIL\s+connector tiers/);
   });
 
   test('fail: the gate is not registered in hooks.json', () => {

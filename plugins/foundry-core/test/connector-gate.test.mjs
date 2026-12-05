@@ -101,6 +101,36 @@ describe('connector gate', () => {
     assert.match(out.permissionDecisionReason, /classified irreversible .*connectors\.toolClasses/);
   });
 
+  test('a connectors key with any defect is ignored whole: the gate stays on and applies no override', () => {
+    const mixed = { connectors: { toolClasses: { read: ['^mcp__acme__send_invoice$', '('] } } };
+    assert.equal(gate(project({ cfg: mixed }), 'mcp__acme__send_invoice').permissionDecision, 'ask');
+    const offWithTypo = { connectors: { gate: false, toolClass: {} } };
+    assert.equal(gate(project({ cfg: offWithTypo }), 'mcp__acme__send_invoice').permissionDecision, 'ask');
+  });
+
+  test('item 7: no tool_input reaches the metrics file', () => {
+    const root = project();
+    gate(root, 'mcp__acme__send_invoice');
+    const events = path.join(root, '.foundry', 'metrics', 'events.jsonl');
+    assert.ok(fs.existsSync(events));
+    const text = fs.readFileSync(events, 'utf8');
+    assert.match(text, /"gate":"connector"/);
+    assert.ok(!text.includes(MARKER));
+  });
+
+  test('an exception after classification still asks (fail closed)', (t) => {
+    const plugin = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-gate-throw-'));
+    t.after(() => fs.rmSync(plugin, { recursive: true, force: true }));
+    for (const d of ['lib', 'data']) fs.cpSync(path.join(CORE, d), path.join(plugin, d), { recursive: true });
+    fs.mkdirSync(path.join(plugin, 'hooks'));
+    fs.copyFileSync(HOOK, path.join(plugin, 'hooks', 'connector-gate.mjs'));
+    const scales = path.join(plugin, 'lib', 'scales.mjs');
+    fs.writeFileSync(scales, fs.readFileSync(scales, 'utf8').replace('export function loadScales(file) {', "export function loadScales(file) { throw new Error('boom');"));
+    const out = gate(project(), 'mcp__acme__send_invoice', { hook: path.join(plugin, 'hooks', 'connector-gate.mjs') });
+    assert.equal(out.permissionDecision, 'ask');
+    assert.match(out.permissionDecisionReason, /could not be classified \(boom\)/);
+  });
+
   test('a missing table makes every connector call ask, Foundry\'s own included (item 6)', (t) => {
     const plugin = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-gate-plugin-'));
     t.after(() => fs.rmSync(plugin, { recursive: true, force: true }));

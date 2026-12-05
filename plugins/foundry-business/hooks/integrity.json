@@ -2,9 +2,9 @@
   "algorithm": "sha256",
   "normalisation": "CRLF to LF before hashing; bytes otherwise exact",
   "files": {
-    "hooks/action-ledger.mjs": "929a98be3dfdb0783ff30ac8503b8b03dd172c09ae033c0d38fec76f5aded922",
+    "hooks/action-ledger.mjs": "ebba2f870cf6d249c32a34d82919c06579d944447c41facc90d9bbdcfd5a6d13",
     "hooks/hooks.json": "f7638f73c30feb6393f652872eac47a0959cbd79c12655ccb5e6267ede32538c",
-    "hooks/outward-tools.mjs": "90d863e3e3f3ebc1c74b574f23534b85e8b1883462c085c5002eeaa662434d4d"
+    "hooks/outward-tools.mjs": "09e8fadcc58f04f41d4324c43646423b396fe11ba7e7227dbb6f043d7934a824"
   },
   "entries": {
     "PostToolUse#0.0": "dbc9698f4a67210eb14bbef83e1f4393cdcd1a1d1757c92ec590e7a1a6517873",

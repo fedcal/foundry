@@ -124,7 +124,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals } from './outward-tools.mjs';
+import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals, validConnectors } from './outward-tools.mjs';
 
 // The connector table this plugin ships: a byte-identical copy of foundry-core's (M17), so the
 // ledger classifies an mcp__ name exactly as the connector gate does, with no sibling installed.
@@ -547,7 +547,8 @@ const skillName = (raw) => String(raw ?? '').replace(/[^\w:.-]/g, '').slice(0, S
  */
 function classifyConnector(tool, cfg) {
   const t = loadOutwardTools(OUTWARD_TOOLS);
-  const toolClasses = isObject(cfg.connectors) ? cfg.connectors.toolClasses : null;
+  // The kernel's rule: a `connectors` key with any defect is ignored whole, by the gate and here alike.
+  const toolClasses = validConnectors(cfg.connectors) ? cfg.connectors.toolClasses : null;
   const v = classifyTool(tool, t.table || null, compileToolClasses(toolClasses));
   if (!v) return null;
   return { cls: v.gated ? v.class : 'routine', target: v.server, action: tool, connector: true };

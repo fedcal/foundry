@@ -1839,6 +1839,9 @@ recorded moving from **0% to 100%** of the fixture tool names.
   denial: the reason reached the model in the tool result and the call was listed under
   `permission_denials` (`fact-0021`). `bypassPermissions` was **not measured** and is not claimed to
   work. The gate's reason therefore reads as a denial too and names `connectors.toolClasses`.
+- **Not measured.** A regex matcher on `PostToolUse` or `PostToolUseFailure`, and any real `mcp__`
+  tool name, were not exercised in the spike; the ledger's connector rows are tested by piping
+  payloads into the hook, not through a live runtime.
 
 **Progress (2026-12-05, branch m17-connector-tiers).** Done: `data/outward-tools.json` (unknown
 `mcp__` names are outward; Foundry's own server is `local`), `hooks/connector-gate.mjs` on

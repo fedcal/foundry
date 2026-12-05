@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import { validateTokenBudgets } from './token-budgets.mjs';
 import path from 'node:path';
+import { validConnectors } from './outward-tools.mjs';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
@@ -136,18 +137,6 @@ const CONFIG_RULES = {
   connectors: { check: validConnectors, expected: 'an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }' },
 };
 
-function validConnectors(v) {
-  if (!isPlainObject(v) || !Object.keys(v).every((k) => k === 'gate' || k === 'toolClasses')) return false;
-  if ('gate' in v && typeof v.gate !== 'boolean') return false;
-  if (!('toolClasses' in v)) return true;
-  const tc = v.toolClasses;
-  if (!isPlainObject(tc)) return false;
-  return Object.entries(tc).every(([cls, list]) => ['local', 'read', 'outward', 'irreversible'].includes(cls)
-    && Array.isArray(list) && list.every((p) => {
-      if (typeof p !== 'string' || !p) return false;
-      try { new RegExp(p); return true; } catch { return false; }
-    }));
-}
 
 const MEMORY_RETRIEVAL_RULES = {
   maxFacts: positiveNumber,

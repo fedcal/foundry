@@ -114,6 +114,15 @@ loro fallimenti. Aggiunge una riga a `.foundry/audit/actions.jsonl` per ogni chi
 l'esterno o irreversibile. Le chiamate di routine non vengono registrate, perché un registro che
 registra tutto è un log che nessuno legge.
 
+Da M17 gira anche dopo le chiamate ai connettori MCP (`mcp__.*`, con un gruppo matcher proprio).
+Una chiamata tramite connettore è classificata solo dal nome dello strumento, con una copia identica
+byte per byte di `data/outward-tools.json` di `foundry-core` e con `connectors.toolClasses` del
+progetto, esattamente come la classifica il gate `connector-gate.mjs`. La sua riga ha `action`
+uguale al nome dello strumento, `target` uguale al server, poi `source: "connector"` e `approvedBy`
+(l'approvatore di un'attestazione attiva in `.foundry/approvals.json`, oppure `null`). Nulla di
+input o output della chiamata viene scritto. Una chiamata negata dal gate, o rifiutata, non viene
+eseguita e non ha righe.
+
 L'hook non ha un canale di output. Non scrive nulla su stdout né su stderr, esce con 0 qualunque sia
 l'input e non può bloccare una chiamata. Su un input che non riconosce non scrive nulla, perché un
 hook che va in crash su un payload è peggio di nessun hook.

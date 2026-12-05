@@ -111,6 +111,15 @@ describe('connector calls in the action ledger (item 13)', () => {
     assert.equal(rows(root).length, 0);
   });
 
+  test('a connectors key with any defect is ignored whole, exactly as the gate ignores it', () => {
+    const read = initRoot({ connectors: { toolClasses: { read: ['^mcp__acme__send_invoice$', '('] } } });
+    run(read, 'mcp__acme__send_invoice');
+    assert.equal(rows(read).length, 1, 'the gate asks for this call, so the ledger must record it');
+    const promote = initRoot({ connectors: { toolClasses: { irreversible: ['^mcp__acme__list_invoices$', '('] } } });
+    run(promote, 'mcp__acme__list_invoices');
+    assert.equal(rows(promote).length, 0, 'the gate does not ask for this call, so the ledger must not record it');
+  });
+
   test('approvedBy names the approver of an active attestation, and null for an expired one', () => {
     const active = initRoot(undefined, { approvals: [{ tool: 'mcp__acme__*', preparer: 'alice', approver: 'bob', expires: '2999-01-01' }] });
     run(active, 'mcp__acme__send_invoice');

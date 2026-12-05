@@ -84,6 +84,25 @@ export function operationWords(operation) {
 }
 
 /**
+ * The one validity rule for `.foundry/config.json` `connectors`, shared by the kernel's config
+ * reader and the ledger so the gate and the ledger can never read the key differently: an object
+ * with only `gate` (boolean) and `toolClasses` (class -> array of compiling expressions). Anything
+ * else invalidates the WHOLE key, which then reads as absent: the gate stays on, and neither the
+ * gate nor the ledger applies any override from it.
+ */
+export function validConnectors(v) {
+  if (!isObj(v) || !Object.keys(v).every((k) => k === 'gate' || k === 'toolClasses')) return false;
+  if ('gate' in v && typeof v.gate !== 'boolean') return false;
+  if (!('toolClasses' in v)) return true;
+  if (!isObj(v.toolClasses)) return false;
+  return Object.entries(v.toolClasses).every(([cls, list]) => CLASSES.includes(cls) && Array.isArray(list)
+    && list.every((p) => {
+      if (typeof p !== 'string' || !p) return false;
+      try { new RegExp(p); return true; } catch { return false; }
+    }));
+}
+
+/**
  * Project overrides from `.foundry/config.json` `connectors.toolClasses`:
  * `{ "read": ["^mcp__analytics__run_report$"], "irreversible": [...] }`, each a case-insensitive
  * expression over the FULL tool name. Returns [{ cls, re }]; an entry that does not compile, or

@@ -8,7 +8,8 @@
  *   fail  the gate is not registered on PreToolUse mcp__.*, or it is switched off
  *         (enforcement "off" or connectors.gate false) while a healthy server exposes Tier 2 tools
  *   cnm   the table is missing or malformed, or hooks.json cannot be read
- *   note  no healthy MCP server was measured: every check runs at Tier 0
+ *   note  no healthy MCP server was measured (every check runs at Tier 0), or the gate is off
+ *         and no measured server exposes a Tier 2 tool (doctor cannot see third-party servers)
  *
  * Only the servers the M07 probe can start are measured (foundry-core's own .mcp.json).
  * Third-party connector servers are not spawned by doctor; their catalogue is M70.
@@ -58,9 +59,14 @@ export function connectorTierCheck({ results, cfg, tableFile, hooksJsonFile }) {
   const detail = rows.map((r) => `${r.name}: Tier 1 reads ${r.read}, local ${r.local}, Tier 2 outward ${r.outward}, irreversible ${r.irreversible}`).join('\n');
   const off = cfg?.enforcement === 'off' ? 'enforcement is "off"' : cfg?.connectors?.gate === false ? 'connectors.gate is false' : null;
   if (off && tier2) return { status: 'fail', label: `connector tiers: ${tier2} Tier 2 tool(s) exposed while the gate is off (${off})`, detail };
+  if (off) {
+    // Only Foundry's own server is probed: no Tier 2 tool among the measured servers says nothing
+    // about a third-party connector the user configured, which would now run ungated.
+    return { status: 'note', label: `connector tiers: the Tier 2 gate is off (${off}); no measured server exposes a Tier 2 tool, but doctor does not start third-party connector servers, so any of them runs ungated`, detail };
+  }
   return {
     status: 'ok',
-    label: `connector tiers: Tier 1 available through ${healthy.length} healthy server(s); ${tier2} Tier 2 tool(s), each gated with ask${off ? ` (gate off: ${off}, none exposed)` : ''}`,
+    label: `connector tiers: Tier 1 available through ${healthy.length} healthy server(s); ${tier2} Tier 2 tool(s), each gated with ask`,
     detail,
   };
 }
