@@ -1702,19 +1702,38 @@ it. This is measured by agents with a current block, or a justified exemption, m
 
 **Exit criteria:**
 
-- [ ] `node scripts/sync-lateral-card.mjs --check` runs in `validate.yml` and is green.
+- [x] `node scripts/sync-lateral-card.mjs --check` runs in `validate.yml` and is green. (Step added;
+      exits 0 on this tree; exits 1 on a static block, verified by `lateral.test.mjs`, 2026-12-05.)
 - [ ] `validate-assets` fails on an agent without the block, unless `lateral-exempt.json` names it
       with a non-empty reason.
 - [ ] A one-line `strike.v1` skip record appears in a real orchestrated wave, and a review of 20
       records for theatre is attached to the release notes.
-- [ ] A test proves that with `lateral.enabled` absent or `false` an agent receives no protocol
-      text, and that with `true` it does.
+- [x] A test proves that with `lateral.enabled` absent or `false` an agent receives no protocol
+      text, and that with `true` it does. (`plugins/foundry-core/test/lateral-rollout.test.mjs`,
+      2026-12-05; hook level, not a live session.)
 - [ ] The README mission sentence states the default and the eval result (§4.1).
 
 **Agents:** `prompt-engineer`, `llm-evaluator`, `runbook-author` (a "changing the protocol"
 runbook).
 
 **Depends on:** M13.
+
+**State (2026-12-05).** Built, as decision D3 requires, opt-in and off:
+
+- the Card is injected by `hooks/lateral-inject.mjs` (`SubagentStart`) only when
+  `lateral.enabled` is `true`; the six pilot agents no longer carry a static block, which also
+  removes the ~190-token cost the M13 pilot recorded;
+- `AUTHORING.md` §9, the `lateral protocol` drift gate in `validate-assets`, `--rollback` in
+  `sync-lateral-card.mjs`, and the `change-lateral-protocol` runbook;
+- the exempt list `scripts/lateral-exempt.json` (empty). It binds the roster only when
+  `lateral-pilot.json` sets `enforceAllAgents: true`, which stays `false` until the M13 eval
+  decides a wider rollout. So the "agent without the block fails unless exempt" box stays open:
+  the rule exists and is tested with the flag on, but is not in force.
+
+Not done, because each needs the M13 eval or live sessions: widening from 6 to 81 agents, the
+`lateralStrike: warn` default, the real-wave skip record and 20-record theatre review, and the
+README sentence's eval result (it says nothing has been measured). The rollback was exercised in
+tests only, not on a project that had opted in.
 
 #### M67 · Lateral default on · target: the patch after its trigger holds
 

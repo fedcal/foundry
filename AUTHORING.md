@@ -648,3 +648,30 @@ and follow it. If it is not, apply the reduced checklist in `references/tdd-fall
 - `${CLAUDE_PROJECT_DIR}` does not follow a worktree; resolve the project root from the `cwd` field
   on hook stdin, as every Foundry hook does.
 - Read-only agents (audit, research, review) must **not** use worktrees — it is pure overhead.
+
+## 9. The lateral protocol ("Scan wide, strike narrow")
+
+An opt-in protocol (`plugins/foundry-core/references/lateral-strike.md`, ROADMAP §4.1). Decision
+D3: it ships **off**. No measurement yet shows that it helps, so the rules below keep its text away
+from every agent until a project asks for it.
+
+- **No agent file carries protocol text.** A file under `plugins/*/agents/` must not contain the
+  `foundry:lateral-strike` sentinels or a copy of the Card. A static copy costs tokens in every run
+  even when the protocol is off. `validate-assets` and
+  `node scripts/sync-lateral-card.mjs --check` fail on one.
+- **One path to an agent.** `hooks/lateral-inject.mjs` (`SubagentStart`) sends the Card, the
+  `## Card` section of the reference, to the agents named in
+  `plugins/foundry-core/data/lateral-pilot.json`, and only when `.foundry/config.json` has
+  `lateral.enabled` exactly `true`. Absent, `false`, malformed or before `foundry init`, it sends
+  nothing. An unreadable Card also sends nothing.
+- **Size limits.** The reference is at most 120 lines and the Card at most 10.
+- **The exempt list.** `scripts/lateral-exempt.json` names agents that will never receive the
+  Card, each with a non-empty `reason`. An entry must name a real agent outside the pilot set;
+  a zombie, duplicate or blank-reason entry always fails. The list binds the rest of the roster
+  only when `lateral-pilot.json` sets `enforceAllAgents: true`: then every agent must be in the
+  pilot set or exempt. It ships `false` until the M13 eval decides a wider rollout.
+- **Rollback is configuration.** Set `lateral.enabled` to `false`. To clean a branch that
+  reintroduced static blocks, run `node scripts/sync-lateral-card.mjs --rollback`.
+- **Flipping the default is its own milestone (M67)**, and needs the M13 decision rule to pass on
+  data from opted-in real projects. Do not change the default in passing.
+- **Changing the protocol** follows the `change-lateral-protocol` runbook.

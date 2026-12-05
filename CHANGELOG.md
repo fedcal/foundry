@@ -9,6 +9,15 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Added
 
+- **Lateral protocol rollout, opt-in and off (M14, partial).** "Scan wide, strike narrow" is now
+  injected by the new `SubagentStart` hook `lateral-inject.mjs` only when `.foundry/config.json`
+  sets `lateral.enabled: true`; the six pilot agents no longer carry a static block, so a project
+  that has not opted in sends agents no protocol text (and no longer pays the ~190-token card).
+  Adds `AUTHORING.md` §9, a `lateral protocol` gate in `validate-assets`, `sync-lateral-card.mjs
+  --check` in `validate.yml` and `--rollback`, an empty exempt list that binds only with
+  `enforceAllAgents: true`, and the `change-lateral-protocol` runbook. Not yet: widening to all 81
+  agents, `lateralStrike: warn`, and any eval result; nothing has measured that the protocol helps.
+
 - **Measured token accounting and budgets (M69, partial).** `foundry usage ingest` records counts-only
   `usage` events from OTLP/JSON metrics files (`claude_code.token.usage`) or, as an undocumented
   fallback observed on one machine on 2026-11-30, from session transcripts. `foundry tokens` and

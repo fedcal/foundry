@@ -7,6 +7,9 @@
 Thirteen plugins. One kernel. Governed memory, contracts between agents, gates that explain
 themselves, and a token budget you can measure.
 
+The "Scan wide, strike narrow" protocol is **opt-in and off by default**: no agent receives any of
+its text until a project sets `lateral.enabled: true`, and nothing has yet measured that it helps.
+
 [Documentation](https://fedcal.github.io/foundry) ·
 [Quickstart](https://fedcal.github.io/foundry/en/start/quickstart/) ·
 [Italiano](./README.it.md) ·

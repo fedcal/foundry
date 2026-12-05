@@ -310,6 +310,23 @@ Il pattern da usare dentro una skill:
 - Gli agenti di sola lettura — audit, ricerca, revisione — **non** devono usare i worktree. È puro
   sovraccarico.
 
+## Il protocollo laterale è opt-in
+
+"Scan wide, strike narrow" viene distribuito **spento**. Nessun file di agente ne contiene il testo:
+una copia statica costerebbe token a ogni esecuzione di un progetto che non l'ha chiesta. Quando
+`.foundry/config.json` imposta `lateral.enabled` a `true`, l'hook `SubagentStart`
+`lateral-inject.mjs` invia la Card di dieci righe ai sei agenti pilota elencati in
+`plugins/foundry-core/data/lateral-pilot.json`. Se la chiave è assente, `false` o malformata, non
+invia nulla. Nulla ha ancora misurato che il protocollo aiuti.
+
+- `validate-assets` e `node scripts/sync-lateral-card.mjs --check` falliscono se un file di agente
+  contiene un blocco statico.
+- `scripts/lateral-exempt.json` elenca gli agenti che non ricevono mai la Card, ciascuno con un
+  motivo non vuoto. Vincola l'intero elenco solo se il manifesto pilota imposta
+  `enforceAllAgents: true`; viene distribuito `false`.
+- Per tornare indietro, imposta `lateral.enabled` a `false`. Cambiare il default è un traguardo
+  separato (M67) che richiede dati misurati da progetti reali.
+
 ## L'asticella di qualità
 
 Un asset viene rilasciato solo se valgono tutte queste condizioni:

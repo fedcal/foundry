@@ -81,8 +81,8 @@ Quattordici file JSON Schema 2020-12 in `plugins/foundry-core/schemas/`: `fact.v
 
 ### Hook
 
-Dodici script di hook collegati tramite `hooks/hooks.json` su nove eventi: `SessionStart`, `UserPromptSubmit`,
-`PreToolUse` (Bash e Write/Edit/NotebookEdit), `PostToolUse`, `SubagentStop`, `Stop`,
+Tredici script di hook collegati tramite `hooks/hooks.json` su dieci eventi: `SessionStart`, `UserPromptSubmit`,
+`PreToolUse` (Bash e Write/Edit/NotebookEdit), `PostToolUse`, `SubagentStart`, `SubagentStop`, `Stop`,
 `PreCompact`, `SessionEnd` e `PostModelSwitch`. Vedi [Hook](/foundry/it/reference/hooks/).
 
 ### Server MCP

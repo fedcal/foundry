@@ -6,7 +6,7 @@ sidebar:
 last_reviewed: "2026-11-30"
 ---
 
-`foundry-core` registra dodici script di hook su nove eventi in `plugins/foundry-core/hooks/hooks.json`. Tutti usano la
+`foundry-core` registra tredici script di hook su dieci eventi in `plugins/foundry-core/hooks/hooks.json`. Tutti usano la
 *forma exec* degli hook (`command` + `args`, mai una pipeline di shell), così girano senza modifiche
 su Linux, macOS e Windows.
 
@@ -23,6 +23,7 @@ Quattro di essi possono bloccare. Gli altri iniettano contesto o registrano una 
 | `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **sì** |
 | `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
 | `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | no |
+| `SubagentStart` | — | `lateral-inject.mjs` | 10 s | no; non invia nulla se `lateral.enabled` non è `true` |
 | `SubagentStop` | — | `subagent-firewall.mjs` | 15 s | **sì** |
 | `SubagentStop` | — | `strike-check.mjs` | 10 s | solo con `lateralStrike: "block"`; distribuito a `"off"` |
 | `Stop` | — | `stop-verify.mjs` | 25 s | **sì** |
