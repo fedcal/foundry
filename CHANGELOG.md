@@ -169,6 +169,22 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Security
 
+- **Fifth gate review.** A re-review of the fourth round showed that a terminal proves nothing:
+  `script -q /dev/null node p.mjs profile startup-mvp --force`, with the CLI reached through a
+  symlink, a variable, a glob or an escape so that `guard-bash` never saw `foundry profile`, gave
+  the CLI a pseudo-terminal, lowered `enforcement` to `warn` and wrote `allow` rules and
+  `defaultMode` into `settings.json`. The CLI now has no trust path at all, with regression tests
+  that run it under a real pseudo-terminal and with `isTTY` forced
+  (`plugins/foundry-core/test/gate-review-5.test.mjs`).
+  - A profile applied after init only tightens. In a project with a `.foundry/`,
+    `foundry profile` applies the tightening and neutral part and prints the rest as the exact
+    JSON to set in `.foundry/config.json` and `.claude/settings.json`, for you to make in your
+    editor. `--force` is gone; no flag, terminal or environment variable changes this.
+  - `foundry uninstall --apply` refuses while any governing `.foundry/config.json` has an
+    `enforcement` other than `"off"` or an armed `lateralStrike`, and names each one. Setting
+    them off is an edit Claude Code always asks about, so the person has said yes before the
+    gates go.
+  - The `guard-bash` denials next to the CLI stay, as defence in depth only.
 - **Fourth gate review.** A re-review of the third round found three more gaps in what the CLI
   and the switchboard rule trust, each with a regression test
   (`plugins/foundry-core/test/gate-review-4.test.mjs`).

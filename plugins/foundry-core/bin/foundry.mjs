@@ -1000,7 +1000,7 @@ function help() {
   foundry validate <id> <file>  validate a JSON artifact against a contract
   foundry profile [name]        list or apply a project profile
                                 [--scale solo|sme|enterprise] sets the scale axis (profiles/scales.json)
-  foundry uninstall [--apply]   remove the files install.mjs recorded (dry run unless --apply)
+  foundry uninstall [--apply]   remove the files install.mjs recorded (dry run unless --apply; --apply only once every gate is off)
   foundry repair [--apply]      restore deleted recorded files; modified ones are reported as drift
 
 Project root: ${ROOT}`);

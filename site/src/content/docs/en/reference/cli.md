@@ -46,7 +46,7 @@ foundry usage ingest <file>   record measured token counts from OTLP metrics or 
 foundry runbooks              list available runbooks
 foundry validate <id> <file>  validate a JSON artifact against a contract
 foundry profile [name]        list or apply a project profile
-foundry uninstall [--apply]   remove the files install.mjs recorded (dry run by default; --apply needs --force from a terminal)
+foundry uninstall [--apply]   remove the files install.mjs recorded (dry run by default; --apply only once every gate is off)
 foundry repair [--apply]      restore deleted recorded files, report modified ones as drift
 ```
 
@@ -274,9 +274,16 @@ root with its sha256, and what it merged into `.claude/settings.json` and `.mcp.
 commands act on that record and on nothing else.
 
 ```
-foundry uninstall [--dry-run | --apply [--force]]
+foundry uninstall [--dry-run | --apply]
 foundry repair    [--dry-run | --apply]
 ```
+
+`uninstall --apply` switches every Foundry gate off, so it runs only once they are already off: it
+refuses while any `.foundry/config.json` that governs the project (the project's own and any
+`.foundry/` above it up to the repository root) has an `enforcement` other than `"off"` (a missing
+file counts as the default, `"gate"`) or a `lateralStrike` other than `"off"`, and lists each one.
+Set those values in your editor first; Claude Code asks before any write to `config.json`. No flag
+or terminal bypasses this check. A dry run is never refused.
 
 Both default to `--dry-run`: they print what they would do and change nothing. Passing both flags
 is an error (exit `1`). The record is treated as untrusted input: `foundry init` gitignores it, and
@@ -355,24 +362,25 @@ and leaves both files untouched. Without `--scale`, an existing `scale` is kept.
 a context profile: the listing skips it and `foundry profile scales` exits `1`. See
 [Profiles](/foundry/en/start/profiles/#scale-solo-sme-enterprise).
 
-**A profile never loosens an initialised project unless a person asks at a terminal.** When
-`.foundry/` already exists (with or without `config.json`), `foundry profile` applies only what it
-can rank as tightening or neutral: plugins, `ask` and `deny` rules, a stricter `enforcement`,
-`lateralStrike` or `scale` (ranked with the shipped `profiles/scales.json`), more protected paths
-(the two lists are combined), `outward` and `irreversible` tool classes, switches turned on, and
-`indexTokenBudget`, `memoryRetrieval` and `tokenBudgets`. Everything else is withheld: a lower level
-or scale, a switch turned off at any depth (`growth.claimGuard`, `lateral.enabled`,
-`connectors.gate`, …), `read` or `local` tool classes, a larger `handoffSummaryTokenBudget`, any
-key it cannot rank, every `allow` rule and any `defaultMode`. It lists them under `Not applied` and
-prints the command to run yourself in a terminal, with `--force`. Only `--force` with an
-interactive terminal on stdin applies them; no environment variable counts, because whoever runs
-the command controls the environment, and the Bash tool has no terminal. In an initialised project
-`FOUNDRY_PROFILES_DIR` and a project-local `./profiles/` are ignored unless that same condition
-holds, so the profile is always one Foundry shipped. A project with no `.foundry/` takes a profile
-whole. `foundry uninstall --apply` needs `--force` from an interactive terminal too. `guard-bash`
-rule `foundry-config-write` also denies, next to `foundry profile` or `foundry uninstall`, a
-command that unexports `CLAUDECODE`, sets `FOUNDRY_PROFILES_DIR`, passes `--force` or wraps the CLI
-in a pseudo-terminal.
+**A profile applied after init only tightens.** When `.foundry/` already exists (with or without
+`config.json`), `foundry profile` applies only what it can rank as tightening or neutral: plugins,
+`ask` and `deny` rules, a stricter `enforcement`, `lateralStrike` or `scale` (ranked with the
+shipped `profiles/scales.json`), more protected paths (the two lists are combined), `outward` and
+`irreversible` tool classes, switches turned on, and `indexTokenBudget`, `memoryRetrieval` and
+`tokenBudgets`. Everything else is withheld: a lower level or scale, a switch turned off at any
+depth (`growth.claimGuard`, `lateral.enabled`, `connectors.gate`, …), `read` or `local` tool
+classes, a larger `handoffSummaryTokenBudget`, any key it cannot rank, every `allow` rule and any
+`defaultMode`. It lists them under `Not applied` and prints, for `.foundry/config.json` and for
+`.claude/settings.json`, the exact top-level keys with the JSON values that would apply them. You
+make that edit yourself, in your editor: a Write to `config.json` from Claude Code is always asked
+about, and `settings.json` is your own file. No flag, terminal or environment variable makes the
+CLI apply them, because a program that drives the CLI can supply all three; there is no `--force`.
+In an initialised project `FOUNDRY_PROFILES_DIR` and a project-local `./profiles/` are ignored, so
+the profile is always one Foundry shipped. A project with no `.foundry/` takes a profile whole.
+`guard-bash` rule `foundry-config-write` still denies, next to `foundry profile` or
+`foundry uninstall`, a command that unexports `CLAUDECODE`, sets `FOUNDRY_PROFILES_DIR`, passes
+`--force` or wraps the CLI in a pseudo-terminal, as defence in depth only: it does not see a CLI
+reached through a symlink, a variable, a glob or an escape, and the CLI does not rely on it.
 
 ### Profiles
 
