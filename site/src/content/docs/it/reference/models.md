@@ -60,8 +60,35 @@ cosa dica il blocco:
 2. **Ogni override attivo è mostrato da `foundry doctor`** con il profilo di scala che lo ha impostato,
    accanto a modello ed effort della classe avversariale.
 
-Gli override sono dichiarativi: nessun file di agente e nessuna impostazione vengono riscritti. La riga
-di avvio sessione non li mostra ancora.
+Gli override sono dichiarativi: nessun file di agente e nessuna impostazione vengono riscritti. Il
+contesto di avvio sessione indica in una riga ogni override attivo (quello di un profilo di scala, o
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` con il suo modello) e non dice nulla quando non ce n'è.
+
+## Output leggibile da macchina e gate del diff
+
+```bash
+node plugins/foundry-core/bin/foundry.mjs models audit --json
+node plugins/foundry-core/bin/foundry.mjs models audit --diff <base> [--evals <file>] [--json]
+```
+
+`--json` stampa un `check-result.v1`: `pass` (exit 0), `fail` (exit 1) o `could-not-measure` con motivo
+`exit-2` (exit 2). Ogni rilievo è una voce `measurement` in `evidence`.
+
+`--diff <base>` confronta `model:` ed `effort:` di ogni agente con il file al riferimento git `<base>`.
+Una modifica su un agente la cui classe è in `gatedClasses` di
+`plugins/foundry-core/data/model-change-evals.json` (`adversarial-verification` e `architecture`) esce con
+`1`, a meno che il file registri una esecuzione per lo stesso agente e la stessa modifica, con id
+dell'esecuzione e versione del dataset. Il file si limita a registrare le valutazioni: Foundry non ne
+esegue nessuna, e per ora non ne è registrata alcuna. Un riferimento base sconosciuto, o un agente
+modificato senza classe, esce con `2`.
+
+## Classe indipendente
+
+Ogni agente in `agent-classes.json` ha anche `independentClass`, una seconda etichettatura cieca fatta
+senza le righe di modello ed effort e prima di leggere le dichiarazioni (62 su 81 concordano con modello
+ed effort dichiarati, kappa di Cohen 0,57, un solo etichettatore, non verità di riferimento). L'audit
+riporta quante differiscono da `class`; non blocca mai su questo. Una riga «pianificazione» per la tabella
+è proposta in `docs/proposals/m68-planning-row.md` e non è adottata.
 
 ## Cache e token
 

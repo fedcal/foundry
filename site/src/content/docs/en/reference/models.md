@@ -60,8 +60,33 @@ classifications are listed, never changed without an `llm-evaluator` eval.
 2. **Every override in effect is shown by `foundry doctor`** with the scale profile that set it, next
    to the adversarial class's model and effort.
 
-Overrides are declarative: no agent file or setting is rewritten. The session-start line does not
-show them yet.
+Overrides are declarative: no agent file or setting is rewritten. The session-start context states
+every override in effect in one line (a scale profile's override, or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`
+with its model), and states nothing when there is none.
+
+## Machine-readable output and the diff gate
+
+```bash
+node plugins/foundry-core/bin/foundry.mjs models audit --json
+node plugins/foundry-core/bin/foundry.mjs models audit --diff <base> [--evals <file>] [--json]
+```
+
+`--json` prints a `check-result.v1`: `pass` (exit 0), `fail` (exit 1) or `could-not-measure` with reason
+`exit-2` (exit 2). Each finding is one `measurement` entry in `evidence`.
+
+`--diff <base>` compares every agent's `model:` and `effort:` with the file at git ref `<base>`. A change
+on an agent whose class is in `gatedClasses` of `plugins/foundry-core/data/model-change-evals.json`
+(`adversarial-verification` and `architecture`) exits `1` unless that file records a run for the same
+agent and the same change, with a run id and a dataset version. The file only records evals; Foundry
+runs none, and none is recorded yet. An unknown base ref, or a changed agent with no class, exits `2`.
+
+## Independent class
+
+Each agent in `agent-classes.json` also carries `independentClass`, a blind second labelling made
+without the model and effort lines and before the declarations were read (62 of 81 agree with the
+declared model and effort, Cohen's kappa 0.57, one labeller, not ground truth). The audit reports how
+many differ from `class`; it never gates on it. A planning row for the table is proposed in
+`docs/proposals/m68-planning-row.md` and is not adopted.
 
 ## Caching and tokens
 

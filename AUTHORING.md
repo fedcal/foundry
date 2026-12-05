@@ -477,8 +477,10 @@ Rules beyond the table (a maintainer decision, 2026-11-30, correctable):
   `model:`; only `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (Claude Code 2.1.257 and later) does, and it
   makes every per-agent declaration moot. `model: inherit` and nested subagents follow their parent.
 - **Gated classes.** Changing `model:` or `effort:` on an adversarial-verification or `opus`
-  synthesis agent needs an `llm-evaluator` eval first (ROADMAP M68). The eval record file and
-  `--diff` mode are not built yet.
+  synthesis agent needs an `llm-evaluator` eval first (ROADMAP M68). The run is recorded in
+  `plugins/foundry-core/data/model-change-evals.json`; `foundry models audit --diff <base>` exits 1
+  on a gated change with no recorded run (agent, change, run id, dataset version). A planning row is
+  proposed in `docs/proposals/m68-planning-row.md` and is **not** adopted.
 
 **Context firewall (mandatory).** Any agent that reads a lot (research, audit, sweep) MUST:
 1. write its full output to `.foundry/blackboard/<wave>/<agent>.json`, and
