@@ -93,7 +93,7 @@ const HEADLESS = 'In headless mode (claude -p) this confirmation cannot be shown
   + 'run it in an interactive session, or, if this tool only reads, classify it under '
   + 'connectors.toolClasses.read in .foundry/config.json, a change reviewed in git.';
 
-function gate(input, root, cfg) {
+function gate(input, root, cfg, chain) {
   const name = input.tool_name;
   const table = loadOutwardTools(TABLE_FILE);
   const v = classifyTool(name, table.table || null, compileToolClasses(cfg.connectors?.toolClasses));
@@ -109,7 +109,11 @@ function gate(input, root, cfg) {
 
   const req = requirements(cfg);
   if (req.distinctApprover) {
-    const ap = findApproval(readApprovals(path.join(paths(root).base, APPROVALS)), name, new Date().toISOString().slice(0, 10));
+    // Every governing .foundry/ must attest the approval: one planted in a nested .foundry/
+    // alone does not satisfy the two-person rule (gatePolicy's invariant).
+    const today = new Date().toISOString().slice(0, 10);
+    const found = (chain || [root]).map((d) => findApproval(readApprovals(path.join(paths(d).base, APPROVALS)), name, today));
+    const ap = found.find((a) => a.state !== 'active') || found[0];
     const active = ap.state === 'active';
     const verdict = req.scales
       ? evaluateTier2Action(req.scales, req.scale, {
@@ -149,7 +153,7 @@ if (cfg.connectors && cfg.connectors.gate === false) noOpinion();
 // channel, which a harness sending a foreign payload may not read either.
 if (unreadable) failClosed(root, 'connector-gate', unreadable, input);
 try {
-  gate(input, root, cfg);
+  gate(input, root, cfg, policy.chain);
 } catch (e) {
   decide('PreToolUse', 'ask',
     `Foundry connector gate (Tier 2): ${input.tool_name} could not be classified (${e && e.message}), so it is treated as outward. Confirm it only if you meant it. ${HEADLESS}`);

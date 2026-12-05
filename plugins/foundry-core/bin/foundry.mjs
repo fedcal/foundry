@@ -21,6 +21,9 @@ import {
   pruneEmptyDirs, confined, mkdirConfined, unsafeSharedFiles,
 } from '../lib/install-record.mjs';
 import { coexistenceChecks } from '../lib/doctor-checks.mjs';
+
+// Node 22 is the oldest LTS line CI runs (site: start/installation).
+const NODE_FLOOR = 22;
 import { listCandidates } from '../lib/corrections.mjs';
 import { ingestUsageFile, readEvents, summarizeUsage } from '../lib/usage.mjs';
 import { enabledPluginNames as enabledPluginsIn } from '../lib/plugins.mjs';
@@ -122,6 +125,16 @@ function init() {
 async function doctor() {
   const checks = [];
   const add = (ok, label, detail = '') => checks.push({ status: ok ? 'ok' : 'fail', label, detail });
+
+  // First, because every gate hook runs on this binary with `onFailure: "block"`: if `node` cannot
+  // start, Claude Code blocks every Bash, Write, Edit and MCP call in every project, initialised
+  // or not. The recovery is to disable the plugin (`/plugin disable`), not to retry.
+  const nodeMajor = Number(process.versions.node.split('.')[0]);
+  add(nodeMajor >= NODE_FLOOR,
+    nodeMajor >= NODE_FLOOR
+      ? `node runtime ${process.version} (Node ${NODE_FLOOR} is the tested floor)`
+      : `node runtime ${process.version} is older than Node ${NODE_FLOOR}, the tested floor — the gates may fail to start, and a gate that fails blocks the call`,
+    `${process.execPath} — the gate hooks run \`node\` from PATH; if it cannot start, every gated call is blocked: disable the plugin with /plugin disable to recover`);
 
   add(fs.existsSync(P.base), '.foundry state directory exists', P.base);
   // Three states, not two. "absent" used to take the else branch, so doctor printed

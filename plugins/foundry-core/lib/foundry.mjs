@@ -59,42 +59,65 @@ const STRICTNESS = { off: 0, warn: 1, gate: 2 };
 const stricter = (a, b) => ((STRICTNESS[a] ?? 2) >= (STRICTNESS[b] ?? 2) ? a : b);
 
 /**
- * What a gate enforces at `cwd`: `{ root, cfg }`, or null when no `.foundry/` governs it (the
- * project never ran `foundry init`, so the gate stays silent).
+ * What a gate enforces at `cwd`: `{ root, top, chain, cfg }`, or null when no `.foundry/` governs
+ * it (the project never ran `foundry init`, so the gate stays silent).
  *
- * The invariant: nothing created below an initialised project can weaken a gate there, and an
- * outer project's settings cannot weaken an inner one's. So:
- *  - `root` (overrides, metrics, approvals) is the nearest `.foundry/` that holds a config.json;
- *    an empty planted `x/.foundry/` is not a configuration and does not drop the outer one.
- *  - `enforcement` is the strictest any governing `.foundry/` sets (one with no config.json counts
- *    as the defaults, i.e. armed); `protectedPaths` is their union; `secretScan`,
- *    `readBeforeWrite` and `connectors.gate` are off only when every one of them sets it off.
- *    Everything else is read from `root`'s config.
- * Hook STATE (the read ledger, session files) still lives under projectRoot(); only the policy
- * moved. A project that never ran `foundry init` inside a repository that did is now gated.
+ * THE INVARIANT: merging several `.foundry/` directories never weakens any gate. Anything below an
+ * initialised project could have been planted there (`mkdir -p sub/.foundry`, a cloned repository,
+ * a submodule), and an outer project must not weaken an inner one either. So every governing
+ * `.foundry/` votes, and for each setting a gate reads, the STRICTEST vote wins:
+ *  - `enforcement`: the strictest level (`gate` > `warn` > `off`); a `.foundry/` without a
+ *    config.json votes the defaults, i.e. armed.
+ *  - `secretScan`, `readBeforeWrite`, `connectors.gate`: on unless EVERY vote is off.
+ *  - `protectedPaths`: the union.
+ *  - `connectors.toolClasses`: `outward` and `irreversible` patterns are the union; `read` and
+ *    `local` patterns (which exempt a tool from the gate) only when EVERY governing config lists
+ *    the same pattern.
+ *  - `scale`: the one value set, or, when two configs set different scales, an id no scale has,
+ *    which lib/scales.mjs resolves to the strictest.
+ *  - overrides and approvals: see policyOverride() and policyApproval(): an entry counts only when
+ *    EVERY governing `.foundry/` has it active.
+ * `root` (where metrics go) is the nearest `.foundry/` with a config.json; `top` is the outermost.
+ * Hook STATE (the read ledger, session files) still lives under projectRoot(). A project that
+ * never ran `foundry init` inside a repository that did is gated. The review of c50b36c found the
+ * earlier merge read toolClasses and overrides from the nearest config alone, so a planted
+ * `sub/.foundry/config.json` could exempt a Slack send or carry its own overrides.
  */
 export function gatePolicy(cwd) {
   const chain = policyChain(cwd);
   if (!chain.length) return null;
   const configured = chain.filter((d) => fs.existsSync(paths(d).config));
   const root = configured[0] || chain[0];
-  // Every governing .foundry/ votes, with defaults where it has no config.json: an outer
-  // project that never wrote one is still armed, so a planted inner `off` cannot disarm it.
-  const own = config(root);
-  const cfgs = [own, ...chain.filter((d) => d !== root).map((d) => config(d))];
+  const cfgs = chain.map((d) => config(d));
+  const own = cfgs[chain.indexOf(root)];
   const onSomewhere = (get) => cfgs.some((c) => get(c) !== false);
-  return {
-    root,
-    chain,
-    cfg: {
-      ...own,
-      enforcement: cfgs.map((c) => c.enforcement).reduce(stricter),
-      protectedPaths: [...new Set(cfgs.flatMap((c) => (Array.isArray(c.protectedPaths) ? c.protectedPaths : [])))],
-      secretScan: onSomewhere((c) => c.secretScan),
-      readBeforeWrite: onSomewhere((c) => c.readBeforeWrite),
-      connectors: { ...(own.connectors || {}), gate: onSomewhere((c) => c.connectors?.gate) },
-    },
+  const classesOf = (c, cls) => (Array.isArray(c.connectors?.toolClasses?.[cls]) ? c.connectors.toolClasses[cls] : []);
+  const union = (cls) => [...new Set(cfgs.flatMap((c) => classesOf(c, cls)))];
+  const everywhere = (cls) => classesOf(cfgs[0], cls).filter((p) => cfgs.every((c) => classesOf(c, cls).includes(p)));
+  const toolClasses = { outward: union('outward'), irreversible: union('irreversible'), read: everywhere('read'), local: everywhere('local') };
+  const scales = [...new Set(cfgs.map((c) => c.scale).filter((v) => typeof v === 'string'))];
+  const merged = {
+    ...own,
+    enforcement: cfgs.map((c) => c.enforcement).reduce(stricter),
+    protectedPaths: [...new Set(cfgs.flatMap((c) => (Array.isArray(c.protectedPaths) ? c.protectedPaths : [])))],
+    secretScan: onSomewhere((c) => c.secretScan),
+    readBeforeWrite: onSomewhere((c) => c.readBeforeWrite),
+    connectors: { gate: onSomewhere((c) => c.connectors?.gate), toolClasses },
   };
+  if (scales.length === 1) merged.scale = scales[0];
+  else if (scales.length > 1) merged.scale = 'conflicting-scales';
+  else delete merged.scale;
+  return { root, top: chain[chain.length - 1], chain, cfg: merged };
+}
+
+/**
+ * The override for `gateId` that every governing `.foundry/` has active, or null. An override
+ * only one of them carries does not count: a planted `sub/.foundry/overrides.json` used to switch
+ * `rm-recursive-force` off on its own. Returns the nearest entry, for the metric.
+ */
+export function policyOverride(policy, gateId, today = null) {
+  const entries = policy.chain.map((d) => activeOverride(d, gateId, today));
+  return entries.every(Boolean) ? entries[0] : null;
 }
 
 export function paths(root) {
@@ -137,7 +160,7 @@ function isPlainObject(v) {
 export const DEFAULT_PROTECTED_PATHS = Object.freeze([
   '.github/workflows/**', '**/*.lock', 'package-lock.json', 'db/migrations/**',
   // Foundry's own switchboard: an edit here can turn every gate off (always protected, see guard-write).
-  '**/.foundry/config.json',
+  '**/.foundry/config.json', '**/.foundry/overrides.json', '**/.foundry/approvals.json',
   // lint
   '**/.eslintrc', '**/.eslintrc.*', '**/eslint.config.*', '**/.stylelintrc', '**/.stylelintrc.*',
   '**/stylelint.config.*', '**/ruff.toml', '**/.ruff.toml', '**/.flake8', '**/.pylintrc',

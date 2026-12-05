@@ -19,9 +19,10 @@
  * same gate id, so one override covers an action whichever shell runs it.
  */
 import {
-  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, activeOverride, decide, noOpinion, recordMetric,
+  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, policyOverride, decide, noOpinion, recordMetric,
 } from '../lib/foundry.mjs';
 import { PWSH_TWINS, normalisePwsh, isPwshMentionOnly } from '../lib/shell-pwsh.mjs';
+import { writesSwitchboard } from '../lib/switchboard-write.mjs';
 
 // bash executes `r\m -rf x` as `rm -rf x`, so the escapes come out before anything matches.
 const unescape = (cmd) => cmd.replace(/\\(?=[A-Za-z])/g, '');
@@ -129,26 +130,14 @@ const downloadPipedToShell = (cmd) => cmd.split('\n').some((line) => {
   return pipe !== -1 && SHELL_WORD.test(line.slice(pipe + 1));
 });
 
-/**
- * A write to Foundry's own configuration from the shell. `.foundry/config.json` decides whether
- * every gate is on, so a command that writes it (a redirect, tee, sed -i, cp/mv/rm onto it, or a
- * script interpreter or PowerShell cmdlet that names it) is denied like any other rule, with an
- * override as the way out. A read (`cat .foundry/config.json`) is not a write. Checked BEFORE the
- * mention-only exemption, which would otherwise wave `echo '{...}' > .foundry/config.json` through
- * as an echo. Heuristic: a write the patterns do not name still gets through, which is why the
- * file is also a protected path for Write and Edit.
- */
-const FOUNDRY_CONFIG = /\.foundry[\\/]+config\.json/i;
-const CONFIG_WRITE = /(?:^|[^-<>=])>{1,2}|\btee\b|\b(?:sed|perl)\b[^\n]*\s-i|\b(?:cp|mv|rm|install|ln|dd|truncate|python3?|node|ruby|jq)\b|\b(?:Set-Content|Add-Content|Out-File|New-Item|Copy-Item|Move-Item|Remove-Item|Clear-Content)\b/i;
-// Redirects that write nowhere near the file (`2>&1`, `>/dev/null`, `2> err.log`) are dropped first.
-const writesFoundryConfig = (cmd) =>
-  FOUNDRY_CONFIG.test(cmd) && CONFIG_WRITE.test(cmd.replace(/\d?>&\d|[<>]\s*\/dev\/null|2>\s*\S+/g, ''));
+// A write to Foundry's switchboard (.foundry/ itself, config.json, overrides.json, approvals.json)
+// is found by resolving each command's write targets, `cd` included: lib/switchboard-write.mjs.
 
 const RULES = [
   {
     id: 'foundry-config-write',
-    test: writesFoundryConfig,
-    why: 'Writes .foundry/config.json, the file that decides whether every Foundry gate is on. Change it yourself, in an editor or in a reviewed commit.',
+    test: writesSwitchboard,
+    why: 'Writes Foundry\'s own configuration (.foundry/config.json, overrides.json or approvals.json, or the .foundry directory itself), which decides whether every gate is on and what it lets through. Change it yourself, in an editor or in a reviewed commit.',
   },
   {
     id: 'rm-recursive-force',
@@ -260,7 +249,7 @@ if (mentionOnly && !hits(CONFIG_RULE)) noOpinion();
 for (const rule of mentionOnly ? [CONFIG_RULE] : RULES) {
   const hit = hits(rule);
   if (!hit) continue;
-  const override = activeOverride(root, rule.id);
+  const override = policyOverride(policy, rule.id);
   if (override) {
     recordMetric(root, { kind: 'gate_override_used', gate: rule.id, reason: override.reason });
     noOpinion();

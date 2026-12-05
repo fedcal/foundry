@@ -455,7 +455,7 @@ function claimPolicy(cwd) {
   // Every governing .foundry/ votes; one with no config.json counts as defaults (armed).
   const cfgs = chain.map(readConfig);
   const off = cfgs.every((c) => c.enforcement === 'off' || (c.growth && c.growth.claimGuard === false));
-  return { root, off };
+  return { root, chain, off };
 }
 
 function recordMetric(root, event) {
@@ -520,13 +520,18 @@ try {
   const policy = claimPolicy(typeof input.cwd === 'string' ? input.cwd : '');
   if (!policy || policy.off) silent();
   const { root } = policy;
-  if (overridden(root, GATE)) silent();
+  // An override counts only when every governing .foundry/ has it: a planted nested
+  // overrides.json must not suspend the gate on its own (review of c50b36c).
+  if (policy.chain.every((d) => overridden(d, GATE))) silent();
   if (problem) denyUnreadable(root, problem, input);
 
   const file = ti.file_path;
   if (!file) silent();
-  const rel = path.relative(root, path.resolve(root, file)).replace(/\\/g, '/');
-  if (!inScope(rel)) silent();
+  // In scope relative to ANY governing root: a planted nested `.foundry/` must not move the
+  // outer project's outbound copy out of scope.
+  const rels = policy.chain.map((d) => path.relative(d, path.resolve(d, file)).replace(/\\/g, '/'));
+  const rel = rels.find(inScope);
+  if (!rel) silent();
   // In scope, the text about to land must be readable as well: a Write without a string
   // `content`, or an Edit with neither `new_string` nor an `edits` batch, would scan as empty.
   if (toolName === 'Write' ? typeof ti.content !== 'string' : typeof ti.new_string !== 'string' && !Array.isArray(ti.edits)) {

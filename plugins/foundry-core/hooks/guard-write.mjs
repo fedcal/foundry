@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, projectRoot, activeOverride, decide, noOpinion, recordMetric,
+  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, projectRoot, policyOverride, decide, noOpinion, recordMetric,
 } from '../lib/foundry.mjs';
 import { isKnown, sessionDirName } from '../lib/read-ledger.mjs';
 import { SECRETS, DOCUMENTED_EXAMPLES } from '../lib/secrets.mjs';
@@ -68,8 +68,22 @@ if (cfg.enforcement === 'off') noOpinion();
 if (unreadable) failClosed(root, 'guard-write', unreadable, input);
 if (!file) noOpinion();
 const rel = path.relative(root, path.resolve(root, file)).replace(/\\/g, '/');
+// The file relative to EVERY governing root and to the nearest repository, as written and as
+// it really lands (through symlinks). A planted `sub/.foundry/config.json` makes `sub` the
+// nearest root, and judging paths against it alone let a write to the outer `.github/workflows/`
+// escape the outer project's protected paths.
+const bases = [...new Set([...policy.chain, stateRoot])];
+const names = [...new Set(bases.flatMap((b) => {
+  const plain = path.relative(b, path.resolve(b, file)).replace(/\\/g, '/');
+  return [plain, realRelative(b, path.resolve(b, file))];
+}).filter((n) => n && !n.startsWith('..') && !path.isAbsolute(n)))];
+if (!names.length) names.push(rel);
+// The Foundry repository's own hooks quote credential shapes as test data: exempt only when the
+// path is under plugins/foundry-core/hooks/ relative to the OUTERMOST root, which a planted
+// nested `.foundry/` cannot move.
+const topRel = path.relative(policy.top, path.resolve(policy.top, file)).replace(/\\/g, '/');
 
-if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/^plugins\/foundry-core\/hooks\//.test(rel)) {
+if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/^plugins\/foundry-core\/hooks\//.test(topRel)) {
   for (const s of SECRETS) {
     // Every match, not just the first: a file that opens with the documented AWS example and
     // carries a live key further down used to be waved through on the strength of the example.
@@ -85,29 +99,22 @@ if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/
   }
 }
 
-const protectedGlobs = cfg.protectedPaths || [];
-// .foundry/config.json decides whether every gate is on. It is in DEFAULT_PROTECTED_PATHS, but a
+// Foundry's switchboard: config.json decides whether every gate is on, overrides.json switches a
+// rule off, approvals.json satisfies the two-person rule. Each is in DEFAULT_PROTECTED_PATHS, but a
 // project's own protectedPaths replaces that list and an override for `protected-path` would
-// silence it, so it is checked here on its own: always asked, never overridable. Before the
-// protected-path check, so the reason names the real stake.
-const CONFIG_GLOB = '**/.foundry/config.json';
-const configNames = [rel, ...(realRelative(root, path.resolve(root, file)) ? [realRelative(root, path.resolve(root, file))] : [])];
-if (configNames.some((n) => globMatch(CONFIG_GLOB, n, FOLD_CASE)) || /(^|[\\/])\.foundry[\\/]+config\.json$/i.test(file)) {
+// silence it, so they are checked here on their own: always asked, never overridable.
+const SWITCHBOARD = /(^|[\\/])\.foundry[\\/]+(?:config|overrides|approvals)\.json$/i;
+if (names.some((n) => SWITCHBOARD.test(n)) || SWITCHBOARD.test(file)) {
   recordMetric(root, { kind: 'gate_escalated', gate: 'foundry-config', file: rel });
   decide('PreToolUse', 'ask',
-    `\`${rel}\` is Foundry's configuration: it decides whether every Foundry gate is on, so a change to it is always confirmed by a person.\n` +
+    `\`${rel}\` is part of Foundry's own configuration, which decides whether every Foundry gate is on and what it lets through, so a change to it is always confirmed by a person.\n` +
     'Confirm only if you asked for this change.');
 }
-// Both the path as written and the path it really lands on: a write through a symlinked
-// directory (wf/ci.yml -> .github/workflows/ci.yml) must be judged by its destination.
+
+const protectedGlobs = cfg.protectedPaths || [];
 const realRel = realRelative(root, path.resolve(root, file));
-// Also relative to the nearest repository: a nested project's own `.github/workflows/` is
-// protected there even when the policy comes from an outer `.foundry/`.
-const stateRel = stateRoot !== root ? path.relative(stateRoot, path.resolve(stateRoot, file)).replace(/\\/g, '/') : null;
-const names = [...new Set([rel, realRel, stateRel].filter((n) => n && !n.startsWith('..')))];
-if (!names.length) names.push(rel);
 const hit = protectedGlobs.find((g) => names.some((n) => globMatch(g, n, FOLD_CASE)));
-if (hit && !activeOverride(root, 'protected-path')) {
+if (hit && !policyOverride(policy, 'protected-path')) {
   recordMetric(root, { kind: 'gate_escalated', gate: 'protected-path', file: rel });
   const shown = realRel && realRel !== rel ? `\`${rel}\` (resolves to \`${realRel}\`)` : `\`${rel}\``;
   decide('PreToolUse', 'ask',
@@ -120,7 +127,7 @@ if (cfg.readBeforeWrite !== false && sessionDirName(input.session_id)) {
   const target = path.resolve(base, file);
   let exists = false;
   try { exists = fs.statSync(target).isFile(); } catch { /* a new file is never gated */ }
-  if (exists && !isKnown(stateRoot, input.session_id, target) && !activeOverride(root, 'read-before-write')) {
+  if (exists && !isKnown(stateRoot, input.session_id, target) && !policyOverride(policy, 'read-before-write')) {
     recordMetric(root, { kind: 'gate_escalated', gate: 'read-before-write', file: rel });
     decide('PreToolUse', 'ask',
       `\`${rel}\` already exists and has not been read in this session, so this write would replace content that was never seen.\n` +
