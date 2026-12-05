@@ -110,12 +110,17 @@ Che cosa fa oggi una scala, e che cosa non fa:
 
 - `extraKnownMarketplaces.foundry` viene impostato alla sorgente GitHub `fedcal/foundry`.
 - `enabledPlugins` acquisisce `<plugin>@foundry` per ogni plugin del profilo, come unione insiemistica.
-- `permissions.allow`, `.ask` e `.deny` acquisiscono le voci del profilo, come unioni insiemistiche.
-- `permissions.defaultMode` viene sovrascritto se il profilo ne dichiara uno.
+- `permissions.ask` e `.deny` acquisiscono le voci del profilo, come unioni insiemistiche.
+- `permissions.allow` non viene mai modificato, e `permissions.defaultMode` viene impostato solo
+  quando quello del profilo è strettamente più severo di quello già presente. Il resto viene stampato
+  perché lo aggiunga tu.
 
-**`.foundry/config.json`** — riscritto come la configurazione effettiva corrente fusa con il
-`foundryConfig` del profilo, più `scale` quando si passa `--scale`. Le chiavi che il profilo non
-nomina mantengono il valore attuale, compresa una `scale` già presente.
+**`.foundry/config.json`** — riscritto come la configurazione effettiva corrente fusa con le parti
+del `foundryConfig` del profilo che rendono più severo o sono neutre, più `scale` quando si passa
+`--scale` e non è più bassa. Un `enforcement` più basso (per esempio il `warn` di `startup-mvp`)
+viene stampato, mai scritto: un progetto nuovo parte da `gate`. Le chiavi che il profilo non nomina
+mantengono il valore attuale, compresa una `scale` già presente. Vedi
+[il riferimento della CLI](/foundry/it/reference/cli/#foundry-profile-nome) per la regola completa.
 
 Poi stampa l'elenco dei plugin e ricorda di riavviare o di eseguire `/reload-plugins`.
 

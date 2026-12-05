@@ -193,6 +193,28 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Sesta revisione delle guardie.** Una nuova revisione del quinto giro ha trovato che, fuori da
+  qualunque progetto, la CLI ripiegava sulla cartella di lavoro e la trattava come un progetto
+  nuovo: così `cd ~ && foundry profile startup-mvp`, `FOUNDRY_PROJECT_DIR=$HOME foundry profile
+  startup-mvp` e `scripts/install.mjs --profile startup-mvp --target ~` scrivevano regole `allow`
+  e `defaultMode: acceptEdits` nel file `~/.claude/settings.json` dell'utente, ed
+  `enforcement: warn` in `~/.foundry/config.json`. Ogni caso ha ora un test di regressione che
+  usa una cartella home temporanea (`plugins/foundry-core/test/gate-review-6.test.mjs`).
+  - Un profilo rende soltanto più severo il progetto, in ogni progetto. Né la CLI né l'installer
+    aggiungono regole `allow`, impostano un `defaultMode` più permissivo o abbassano
+    `enforcement`, nemmeno in un progetto nuovo, che quindi parte da `gate`. Il resto viene
+    stampato come JSON perché lo applichi tu.
+  - Prima di scrivere qualunque cosa, entrambi rifiutano una radice che è la cartella home
+    (confrontando i percorsi reali), una radice il cui `.claude/settings.json` porta al file di
+    impostazioni dell'utente, e una radice senza `.git` né `.foundry/`.
+  - L'installer considera ora inizializzato un progetto quando una qualunque `.foundry/` lo
+    governa, come fa la CLI.
+  - Un `.foundry/install-state.json` contraffatto poteva far creare a `foundry repair --apply` file
+    di Foundry con nomi che l'installer non usa mai, far cancellare a `foundry uninstall --apply`
+    un agente o una skill della persona, e fargli togliere dalle impostazioni un altro plugin, un
+    hook della persona o un altro server MCP. Ogni voce del registro viene ora confrontata con ciò
+    che l'installer scrive (`.claude/<rel>` per un file distribuito in
+    `plugins/foundry-*/<rel>`), e vengono rimossi solo plugin, hook e server MCP di Foundry.
 - **Quinta revisione delle guardie.** Una nuova revisione del quarto giro ha mostrato che un
   terminale non dimostra nulla: `script -q /dev/null node p.mjs profile startup-mvp --force`, con la
   CLI raggiunta tramite un link simbolico, una variabile, un glob o un carattere di escape così che

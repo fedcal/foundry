@@ -107,12 +107,16 @@ What a scale does today, and what it does not:
 
 - `extraKnownMarketplaces.foundry` is set to the GitHub source `fedcal/foundry`.
 - `enabledPlugins` gains `<plugin>@foundry` for each plugin in the profile, as a set union.
-- `permissions.allow`, `.ask` and `.deny` gain the profile's entries, as set unions.
-- `permissions.defaultMode` is overwritten if the profile declares one.
+- `permissions.ask` and `.deny` gain the profile's entries, as set unions.
+- `permissions.allow` is never changed, and `permissions.defaultMode` is set only when the profile's
+  is strictly stricter than the one already there. The rest is printed for you to add yourself.
 
-**`.foundry/config.json`** — rewritten as the current effective configuration merged with the
-profile's `foundryConfig`, plus `scale` when `--scale` is given. Keys the profile does not mention
-keep their current values, including an existing `scale`.
+**`.foundry/config.json`** — rewritten as the current effective configuration merged with the parts
+of the profile's `foundryConfig` that tighten or are neutral, plus `scale` when `--scale` is given
+and it is not lower. A lower `enforcement` (the `warn` of `startup-mvp`, say) is printed, never
+written: a fresh project starts at `gate`. Keys the profile does not mention keep their current
+values, including an existing `scale`. See
+[the CLI reference](/foundry/en/reference/cli/#foundry-profile-name) for the full rule.
 
 Then it prints the plugin list and reminds you to restart or run `/reload-plugins`.
 

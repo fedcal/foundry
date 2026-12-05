@@ -362,21 +362,26 @@ and leaves both files untouched. Without `--scale`, an existing `scale` is kept.
 a context profile: the listing skips it and `foundry profile scales` exits `1`. See
 [Profiles](/foundry/en/start/profiles/#scale-solo-sme-enterprise).
 
-**A profile applied after init only tightens.** When `.foundry/` already exists (with or without
-`config.json`), `foundry profile` applies only what it can rank as tightening or neutral: plugins,
-`ask` and `deny` rules, a stricter `enforcement`, `lateralStrike` or `scale` (ranked with the
+**A profile only tightens, in every project.** Fresh or initialised, `foundry profile` (and
+`scripts/install.mjs --profile`) applies only what it can rank as tightening or neutral: plugins,
+`ask` and `deny` rules, a `defaultMode` strictly stricter than the one `settings.json` already
+names, a stricter `enforcement`, `lateralStrike` or `scale` (ranked with the
 shipped `profiles/scales.json`), more protected paths (the two lists are combined), `outward` and
 `irreversible` tool classes, switches turned on, and `indexTokenBudget`, `memoryRetrieval` and
 `tokenBudgets`. Everything else is withheld: a lower level or scale, a switch turned off at any
 depth (`growth.claimGuard`, `lateral.enabled`, `connectors.gate`, …), `read` or `local` tool
 classes, a larger `handoffSummaryTokenBudget`, any key it cannot rank, every `allow` rule and any
-`defaultMode`. It lists them under `Not applied` and prints, for `.foundry/config.json` and for
+other `defaultMode`. A fresh project therefore starts at `enforcement: "gate"` whatever the profile
+asks for. It lists them under `Not applied` and prints, for `.foundry/config.json` and for
 `.claude/settings.json`, the exact top-level keys with the JSON values that would apply them. You
 make that edit yourself, in your editor: a Write to `config.json` from Claude Code is always asked
 about, and `settings.json` is your own file. No flag, terminal or environment variable makes the
 CLI apply them, because a program that drives the CLI can supply all three; there is no `--force`.
 In an initialised project `FOUNDRY_PROFILES_DIR` and a project-local `./profiles/` are ignored, so
-the profile is always one Foundry shipped. A project with no `.foundry/` takes a profile whole.
+the profile is always one Foundry shipped. Before writing anything, both refuse a root that is
+your home directory (compared as real paths), a root whose `.claude/settings.json` resolves to your
+user settings file, and a root with neither `.git` nor `.foundry/`: run them inside the repository
+you want to configure. Listing the profiles (`foundry profile` alone) is never refused.
 `guard-bash` rule `foundry-config-write` still denies, next to `foundry profile` or
 `foundry uninstall`, a command that unexports `CLAUDECODE`, sets `FOUNDRY_PROFILES_DIR`, passes
 `--force` or wraps the CLI in a pseudo-terminal, as defence in depth only: it does not see a CLI

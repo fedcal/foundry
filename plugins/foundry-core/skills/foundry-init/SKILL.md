@@ -95,8 +95,10 @@ and MCP servers for a kind of project. Run:
 node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" profile <name>
 ```
 
-Run from here, the profile applies only what tightens the project (step 2 already created
-`.foundry/`, and a profile applied after init only tightens). If it prints `Not applied`, relay
+The profile applies only what tightens the project, in any project: it never adds `allow` rules,
+never sets a looser `defaultMode` and never lowers `enforcement`, so the project stays at `gate`.
+If it refuses because the root is the home directory or not a repository, stop and tell the user
+to run the skill from inside the repository. If it prints `Not applied`, relay
 that list and the JSON it prints for `.foundry/config.json` and `.claude/settings.json` to the user
 verbatim: lowering `enforcement` or `scale`, switching a gate off, adding `allow` rules or setting
 `defaultMode` is the user's call, made by editing those files in their own editor. Do not make

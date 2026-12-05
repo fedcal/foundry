@@ -169,6 +169,27 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Security
 
+- **Sixth gate review.** A re-review of the fifth round found that outside any project the CLI
+  fell back to the working directory and treated it as fresh, so `cd ~ && foundry profile
+  startup-mvp`, `FOUNDRY_PROJECT_DIR=$HOME foundry profile startup-mvp` and
+  `scripts/install.mjs --profile startup-mvp --target ~` wrote `allow` rules and
+  `defaultMode: acceptEdits` into the user's own `~/.claude/settings.json`, and
+  `enforcement: warn` into `~/.foundry/config.json`. Each now has a regression test that runs
+  with a temporary home directory (`plugins/foundry-core/test/gate-review-6.test.mjs`).
+  - A profile only tightens, in every project. Neither the CLI nor the installer adds `allow`
+    rules, sets a looser `defaultMode` or lowers `enforcement`, even in a fresh project, which
+    therefore starts at `gate`. The rest is printed as JSON for you to apply yourself.
+  - Both refuse, before writing anything, a root that is the home directory (compared as real
+    paths), a root whose `.claude/settings.json` resolves to the user settings file, and a root
+    with neither `.git` nor `.foundry/`.
+  - The installer now counts a project as initialised when any `.foundry/` governs it, as the CLI
+    does.
+  - A forged `.foundry/install-state.json` could make `foundry repair --apply` create Foundry
+    files under names the installer never uses, make `foundry uninstall --apply` delete a
+    person's own agent or skill, and make it strip another plugin, a person's own hook or another
+    MCP server from the settings. Every record entry is now checked against what the installer
+    writes (`.claude/<rel>` for a file shipped at `plugins/foundry-*/<rel>`), and only Foundry
+    plugins, hooks and MCP servers are removed.
 - **Fifth gate review.** A re-review of the fourth round showed that a terminal proves nothing:
   `script -q /dev/null node p.mjs profile startup-mvp --force`, with the CLI reached through a
   symlink, a variable, a glob or an escape so that `guard-bash` never saw `foundry profile`, gave

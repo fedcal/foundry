@@ -352,24 +352,29 @@ plugin che quella scala elenca in `profiles/scales.json` (`sme` ed `enterprise` 
 già presente viene mantenuta. `scales.json` non è un profilo di contesto: l'elenco lo salta e
 `foundry profile scales` esce con `1`. Vedi [Profili](/foundry/it/start/profiles/#scala-solo-pmi-enterprise).
 
-**Un profilo applicato dopo l'inizializzazione rende soltanto più severo il progetto.** Quando
-`.foundry/` esiste già (con o senza `config.json`), `foundry profile` applica solo ciò che sa
-classificare come più severo o neutro: plugin, regole `ask` e `deny`, un `enforcement`, un
+**Un profilo rende soltanto più severo il progetto, in ogni progetto.** Che il progetto sia nuovo
+o già inizializzato, `foundry profile` (e `scripts/install.mjs --profile`) applica solo ciò che sa
+classificare come più severo o neutro: plugin, regole `ask` e `deny`, un `defaultMode` strettamente
+più severo di quello che `settings.json` indica già, un `enforcement`, un
 `lateralStrike` o una `scale` più severi (classificati con il `profiles/scales.json` distribuito),
 altri percorsi protetti (i due elenchi vengono uniti), classi di strumenti `outward` e
 `irreversible`, interruttori che si accendono, e `indexTokenBudget`, `memoryRetrieval` e
 `tokenBudgets`. Tutto il resto viene trattenuto: un livello o una scala più bassi, un interruttore
 che si spegne a qualunque profondità (`growth.claimGuard`, `lateral.enabled`, `connectors.gate`, …),
 classi `read` o `local`, un `handoffSummaryTokenBudget` più grande, ogni chiave che non sa
-classificare, ogni regola `allow` e qualunque `defaultMode`. Le elenca sotto `Not applied` e stampa,
+classificare, ogni regola `allow` e qualunque altro `defaultMode`. Un progetto nuovo parte quindi da
+`enforcement: "gate"`, qualunque cosa chieda il profilo. Le elenca sotto `Not applied` e stampa,
 per `.foundry/config.json` e per `.claude/settings.json`, le chiavi di primo livello esatte con i
 valori JSON che le applicherebbero. Quella modifica la fai tu, nel tuo editor: una scrittura su
 `config.json` da Claude Code richiede sempre una conferma, e `settings.json` è un tuo file. Nessuna
 opzione, nessun terminale e nessuna variabile d'ambiente fa sì che la CLI le applichi, perché un
 programma che pilota la CLI può fornire tutti e tre; `--force` non esiste più. In un progetto
 inizializzato `FOUNDRY_PROFILES_DIR` e una cartella `./profiles/` del progetto vengono ignorate,
-quindi il profilo è sempre uno di quelli distribuiti con Foundry. Un progetto senza `.foundry/`
-riceve il profilo per intero. La regola `foundry-config-write` di `guard-bash` nega ancora, accanto a
+quindi il profilo è sempre uno di quelli distribuiti con Foundry. Prima di scrivere qualunque cosa,
+entrambi rifiutano una radice che è la tua cartella home (confrontando i percorsi reali), una radice
+il cui `.claude/settings.json` porta al tuo file di impostazioni utente, e una radice senza `.git` né
+`.foundry/`: eseguili dentro il repository che vuoi configurare. Elencare i profili (`foundry profile`
+da solo) non viene mai rifiutato. La regola `foundry-config-write` di `guard-bash` nega ancora, accanto a
 `foundry profile` o `foundry uninstall`, un comando che toglie l'export a `CLAUDECODE`, imposta
 `FOUNDRY_PROFILES_DIR`, passa `--force` o avvolge la CLI in uno pseudo-terminale, ma solo come
 difesa in profondità: non vede una CLI raggiunta tramite un link simbolico, una variabile, un glob o
