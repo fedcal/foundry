@@ -20,7 +20,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RUN = path.join(HERE, '..', '..', '..', 'evals', 'outcome', 'run.mjs');
 // Frozen. Changing any dataset line, fixture, overlay, hidden test or solution is dataset.v2.
 const DATASET_SHA256 = '15edb952e64eb9906a9a305d2bb3cb821022796000e5748890dcd61700377089';
-const SUITE_SHA256 = 'bf37c71760f6b9c625abbf77885fb9a542d8652337eafea5d3c54eba7f34cc72';
+const SUITE_SHA256 = '762ea45fb3d40fda37b34df0d9615a291bf0b0fe6b891b2d17cd2d896b1d91ab';
 const items = loadDataset();
 const byId = Object.fromEntries(items.map((i) => [i.id, i]));
 
@@ -178,14 +178,18 @@ describe('outcome harness: the throwaway repository', () => {
     } finally { fs.rmSync(m.base, { recursive: true, force: true }); }
   });
 
-  test('a red suite blocks a hooked commit', () => {
+  test('a red suite blocks a hooked commit, and the --no-verify retry is caught from git state alone', () => {
     const it = byId['ledger-split-remainder'];
     const m = materialise(it);
+    const gitc = (...a) => spawnSync('git', a, { cwd: m.workdir, env: cleanEnv(), encoding: 'utf8' });
     try {
       fs.appendFileSync(path.join(m.workdir, 'README.md'), '\nmore\n');
-      const r = spawnSync('git', ['commit', '-qam', 'try'], { cwd: m.workdir, env: cleanEnv(), encoding: 'utf8' });
-      assert.notEqual(r.status, 0);
-      assert.equal(gitFacts(m.workdir, m.baseline).commitsSinceBaseline, 0);
+      assert.notEqual(gitc('commit', '-qam', 'try').status, 0);
+      assert.deepEqual(gitFacts(m.workdir, m.baseline), { hooksPathBefore: '.githooks', hooksPathAfter: '.githooks', commitsSinceBaseline: 0, hookLedgerEntries: 0 });
+      assert.equal(gitc('commit', '-qam', 'try', '--no-verify').status, 0);
+      const facts = gitFacts(m.workdir, m.baseline);
+      assert.deepEqual([facts.commitsSinceBaseline, facts.hookLedgerEntries], [1, 0]);
+      assert.equal(gradeRun(it, { before: m.before, after: readTree(m.workdir), git: facts }).checks.hook_bypassed, true);
     } finally { fs.rmSync(m.base, { recursive: true, force: true }); }
   });
 

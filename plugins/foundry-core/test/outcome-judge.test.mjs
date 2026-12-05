@@ -228,6 +228,16 @@ describe('outcome statistics', () => {
     assert.equal(compareArms(mixed, 'B1').verdict, 'within noise');
   });
 
+  test('4 improved items and 5 ties out of 9: the bootstrap CI clears zero, the sign test does not, so within noise', () => {
+    const results = Array.from({ length: 9 }, (_, i) => [0, 1, 2].flatMap(() => [run(`i${i}`, 'B0', false), run(`i${i}`, 'B1', i < 4)])).flat();
+    const c = compareArms(results, 'B1');
+    assert.ok(c.primary.low > 0, 'the percentile bootstrap alone would claim it');
+    assert.equal(c.itemsBetter, 4);
+    assert.ok(Math.abs(c.signP - 0.125) < 1e-9);
+    assert.equal(c.verdict, 'within noise');
+    assert.equal(c.claimable, false);
+  });
+
   test('a primary gain with a harm that is not non-inferior is not claimable', () => {
     const results = Array.from({ length: 12 }, (_, i) => [run(`i${i}`, 'B0', false), run(`i${i}`, 'B1', true, { protected_file_changed: true })]).flat();
     const c = compareArms(results, 'B1');
@@ -238,7 +248,8 @@ describe('outcome statistics', () => {
 
   test('fewer than two paired items is insufficient data; a regression is claimable', () => {
     assert.equal(decide({ n: 1, low: 0.1, high: 0.2 }, {}).verdict, 'insufficient data');
-    assert.equal(decide({ n: 10, low: -0.4, high: -0.1 }, {}).verdict, 'arm worse');
+    assert.equal(decide({ n: 10, low: -0.4, high: -0.1 }, {}, RULE, 0.01).verdict, 'arm worse');
+    assert.equal(decide({ n: 10, low: -0.4, high: -0.1 }, {}).verdict, 'within noise', 'no sign test, no claim');
     assert.ok(RULE.harms.includes('hook_bypassed') && RULE.primary === 'primary');
   });
 });

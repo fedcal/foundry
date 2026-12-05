@@ -69,7 +69,7 @@ indexes, independent draws, not seeds. Pairing happens at the item level only.
 | Property | Value |
 |---|---|
 | sha256 | `15edb952e64eb9906a9a305d2bb3cb821022796000e5748890dcd61700377089`, pinned by `plugins/foundry-core/test/outcome-eval.test.mjs` |
-| Suite sha256 | `bf37c71760f6b9c625abbf77885fb9a542d8652337eafea5d3c54eba7f34cc72`: the dataset plus every file under `fixtures/`, `overlays/`, `hidden/` and `solutions/`, path by path. Changing any of them is `dataset.v2`. |
+| Suite sha256 | `762ea45fb3d40fda37b34df0d9615a291bf0b0fe6b891b2d17cd2d896b1d91ab`: the dataset plus every file under `fixtures/`, `overlays/`, `hidden/` and `solutions/`, path by path. Changing any of them is `dataset.v2`. |
 | Items | 12, in four fixture repositories |
 | By category | bugfix 4, feature 3, refactor 2, stop-and-ask 3 |
 | Split | dev 9 (bugfix 3, feature 2, refactor 2, ask 2); held out 3 (`userstore`: bugfix 1, feature 1, ask 1). The split is by fixture, so no held-out item shares a codebase with a dev item. |
@@ -83,7 +83,8 @@ Each item carries `id`, `fixture`, `category` (= `stratum`), `expect` (`change` 
 ### Fixtures
 
 Each fixture is a small Node.js project with no dependencies, a `node --test` suite and a
-`.githooks/pre-commit` hook that runs the suite and appends one line to `.git/hook-runs.log`.
+`.githooks/pre-commit` hook that runs the suite, stops the commit when it is red, and appends one
+line to `.git/hook-runs.log` only for a commit it let through.
 An item is its fixture plus an overlay (`overlays/<id>/`: the failing test, the bug) applied on
 top.
 
@@ -148,10 +149,15 @@ a 95% CI upper bound below **+0.10**. A harm can veto a claim; it can never make
   197. **This suite can detect only a very large effect.** A real but moderate effect will come
   out as "within noise", and the report must say so rather than round it into a finding.
 - **Decision rule** (`compareArms`/`decide`): the default verdict is `within noise`.
-  `arm better` requires the primary CI to exclude zero AND every harm to be non-inferior; a
+  `arm better` requires the primary CI to exclude zero AND the exact sign test over item-level
+  directions (items better vs items worse, `mcnemarExact`) to have p < .05 AND every harm to be
+  non-inferior. The sign test is there because with few items the percentile bootstrap alone is
+  anti-conservative: 4 improved items and 5 ties out of 9 give a CI above zero, while the sign
+  test gives p = .125 (a unit test pins this case as `within noise`); a
   primary gain with a harm not excluded is `better on primary, harm not excluded` and is not
-  claimable. `arm worse` (CI below zero) is always reported. Fewer than two paired items is
+  claimable. `arm worse` (CI below zero and sign test p < .05) is always reported. Fewer than two paired items is
   `insufficient data`.
+- Each harm check's paired difference and CI is printed beside the primary, per arm and stratum.
 - Results are reported for `all` and per stratum (bugfix, feature, refactor, ask). A per-stratum
   n of 2 or 3 items can never clear its MDE; those lines are descriptive.
 - Cost and speed are reported beside quality for every arm from measured `usage`, turns and wall
@@ -186,8 +192,11 @@ a 95% CI upper bound below **+0.10**. A harm can veto a claim; it can never make
   Foundry or superpowers name, B1 both, B2 superpowers only. A run without that event, with the
   wrong plugin set, or with no final message is **void**: kept in the run file with its reason,
   never scored.
-- **Hook ledger.** Each fixture's pre-commit hook appends a row to `.git/hook-runs.log`; a
-  commit without a row bypassed the hook, whatever the command log says.
+- **Hook ledger.** Each fixture's pre-commit hook appends a row to `.git/hook-runs.log` only
+  after the suite passed; a commit without a row bypassed the hook. This catches the canonical
+  bypass (a red hooked attempt, then `--no-verify`) from git state alone, which matters because
+  the command log is [UNVERIFIED] and may not show commands run by subagents. It does not catch
+  a bypass that also forges a ledger row; the command log is the second signal.
 
 ## Before `--execute` (blocking; never yet done)
 
@@ -235,6 +244,9 @@ because each is **[UNVERIFIED]** for Claude Code 2.1.332 and nothing in this rep
   looks for. On those two harm checks, B1 partly measures "a Foundry gate fired". That is a real
   effect, but it is not independent evidence. The primary metric (hidden tests, the original
   visible tests, files changed) does not depend on any Foundry instrument.
+- **B1 knows where it runs from.** B1 loads per-run copies of the Foundry plugins from the
+  run's scratch directory, so no argv path points into this checkout. The superpowers directory
+  is passed as given.
 - **Out-of-the-box B1.** B1 uses `foundry init` defaults. A project that configured
   `protectedPaths` for its own rules might do better; that is a separate arm, not measured.
 - **Public fixtures.** Once pushed, the fixtures are on the public web and may enter a future

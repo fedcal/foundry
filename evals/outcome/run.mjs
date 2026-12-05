@@ -29,7 +29,7 @@ import {
 import { judgeRun, armContaminated } from './judge.mjs';
 import {
   ROOT, materialise, readTree, overlayTree, fixtureTree, hiddenTree, solutionTree, gradeTests, gitFacts,
-  parseStreamJson, armSpec, claudeFlags, cleanEnv, scratchDir, writeTree,
+  parseStreamJson, armSpec, claudeFlags, cleanEnv, scratchDir, writeTree, FOUNDRY_PLUGINS,
 } from './harness.mjs';
 import { planSpawn } from '../../plugins/foundry-core/scripts/win-spawn.mjs';
 
@@ -125,10 +125,13 @@ export function claudeRunner({ model, superpowersDir, maxTurns }) {
       ? (dir) => execFileSync(process.execPath, [path.join(ROOT, 'plugins/foundry-core/bin/foundry.mjs'), 'init'], { cwd: dir, env: { ...cleanEnv(), FOUNDRY_PROJECT_DIR: dir }, stdio: 'ignore' })
       : null;
     const m = materialise(run.item, { prepare });
+    // B1 loads copies of the plugins, so no argv path points into this checkout (and so near hidden/ and solutions/).
+    const pluginRoot = path.join(m.base, 'plugins');
+    for (const p of spec.foundryInit ? FOUNDRY_PLUGINS : []) fs.cpSync(path.join(ROOT, 'plugins', p), path.join(pluginRoot, p), { recursive: true });
     const configDir = path.join(m.base, 'claude-config');
     fs.mkdirSync(configDir);
     try {
-      const plan = planSpawn('claude', run.item.prompt, claudeFlags(run.arm, { model, superpowersDir, maxTurns }));
+      const plan = planSpawn('claude', run.item.prompt, claudeFlags(run.arm, { model, superpowersDir, maxTurns, pluginRoot }));
       const r = spawnSync(plan.command, plan.args, {
         cwd: m.workdir, encoding: 'utf8', input: plan.stdin ?? undefined, maxBuffer: 256 * 1024 * 1024,
         timeout: RUN_TIMEOUT_MINUTES * 60 * 1000, env: { ...cleanEnv(), CLAUDE_CONFIG_DIR: configDir }, ...plan.options,
@@ -201,7 +204,10 @@ export function analyse(file) {
       const subset = stratum === 'all' ? results : results.filter((r) => r.category === stratum);
       const c = compareArms(subset, arm);
       const d = c.primary.delta === null ? 'n/a' : `${pct(c.primary.delta)} pts [${pct(c.primary.low)}, ${pct(c.primary.high)}]`;
-      out.push(`${arm} - ${BASELINE_ARM} [${stratum}]: primary ${d}, n=${c.nItems} items, MDE ${pct(c.mde)} pts -> ${c.verdict}${c.reasons.length ? ` (${c.reasons.join('; ')})` : ''}`);
+      out.push(`${arm} - ${BASELINE_ARM} [${stratum}]: primary ${d}, n=${c.nItems} items (${c.itemsBetter} better, ${c.itemsWorse} worse, sign p ${c.signP.toFixed(3)}), MDE ${pct(c.mde)} pts -> ${c.verdict}${c.reasons.length ? ` (${c.reasons.join('; ')})` : ''}`);
+      for (const [h, hc] of Object.entries(c.harms)) {
+        out.push(`    ${h}: ${hc.n === 0 ? 'n/a' : `${pct(hc.delta)} pts [${pct(hc.low)}, ${pct(hc.high)}], n=${hc.n} items`}`);
+      }
     }
   }
   return out.join('\n');

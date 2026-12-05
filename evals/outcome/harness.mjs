@@ -179,17 +179,17 @@ export const FOUNDRY_PLUGINS = ['foundry-core', 'foundry-dev', 'foundry-quality'
  * session, and that a fresh `CLAUDE_CONFIG_DIR` keeps the user's installed plugins out of B0. The
  * `armContaminated` canary voids any run whose start-up event shows the wrong plugin set.
  */
-export function armSpec(arm, { superpowersDir = null } = {}) {
-  const foundry = FOUNDRY_PLUGINS.map((p) => path.join(ROOT, 'plugins', p));
+export function armSpec(arm, { superpowersDir = null, pluginRoot = path.join(ROOT, 'plugins') } = {}) {
+  const foundry = FOUNDRY_PLUGINS.map((p) => path.join(pluginRoot, p));
   if (arm === 'B0') return { pluginDirs: [], foundryInit: false };
   if (arm === 'B1') return { pluginDirs: [...foundry, superpowersDir], foundryInit: true, needsSuperpowers: true };
   if (arm === 'B2') return { pluginDirs: [superpowersDir], foundryInit: false, needsSuperpowers: true };
   throw new Error(`unknown arm ${arm}`);
 }
 
-export function claudeFlags(arm, { model, superpowersDir = null, maxTurns = MAX_TURNS } = {}) {
+export function claudeFlags(arm, { model, superpowersDir = null, maxTurns = MAX_TURNS, pluginRoot } = {}) {
   if (!model) throw new Error('a model is required: pass --model with the full id, the same for every arm');
-  const spec = armSpec(arm, { superpowersDir });
+  const spec = armSpec(arm, { superpowersDir, pluginRoot });
   if (spec.needsSuperpowers && !superpowersDir) throw new Error(`arm ${arm} needs --superpowers-dir`);
   return [
     '--output-format', 'stream-json', '--verbose', '--model', model, '--max-turns', String(maxTurns),
