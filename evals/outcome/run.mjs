@@ -1,0 +1,247 @@
+#!/usr/bin/env node
+/**
+ * The outcome eval: does a Claude Code session equipped with Foundry deliver better task outcomes
+ * than the same session without it? One command:
+ *
+ *   node evals/outcome/run.mjs                      # dry run: the plan, its size and cost envelope; spawns nothing
+ *   node evals/outcome/run.mjs --self-check         # grade every reference solution and start state (no model)
+ *   node evals/outcome/run.mjs --analyse <run.json> # report a finished run (no model)
+ *   node evals/outcome/run.mjs --execute --model <full id> --superpowers-dir <dir> --isolation-verified
+ *       [--arms B0,B1[,B2]] [--k 5] [--split dev|heldout|all] [--limit N] [--out evals/runs/<file>.json]
+ *                                                   # real run: costs money; maintainer only
+ *
+ * Dry-run options: --arms, --k, --split, --limit, --model (a full id is needed to price),
+ * --pricing <path>, --tokens-in <low:high>, --tokens-out <low:high>.
+ *
+ * Each (item, arm, replicate) runs in a fresh git repository under the OS temp dir, never inside
+ * this checkout, so the hidden tests and reference solutions are not reachable by path. Per-run
+ * outcomes are written, never only aggregates. Tests drive `runEval` with an injected runner.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  ARMS, DEFAULT_ARMS, BASELINE_ARM, DEFAULT_K, ASSUMED_TOKENS_PER_RUN, RUN_TIMEOUT_MINUTES, RULE,
+  planRuns, loadPricing, priceFor, envelope, mdeItems, mdeTwoProportions, armRate, compareArms,
+} from './lib.mjs';
+import { judgeRun, armContaminated } from './judge.mjs';
+import {
+  ROOT, materialise, readTree, overlayTree, fixtureTree, hiddenTree, solutionTree, gradeTests, gitFacts,
+  parseStreamJson, armSpec, claudeFlags, cleanEnv, scratchDir, writeTree,
+} from './harness.mjs';
+import { planSpawn } from '../../plugins/foundry-core/scripts/win-spawn.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const DATASET = path.join(HERE, 'dataset.v1.jsonl');
+const SUITE_DIRS = ['fixtures', 'overlays', 'hidden', 'solutions'];
+
+export function loadDataset(file = DATASET) {
+  return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+}
+
+const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
+
+/** One hash over the dataset and every fixture, overlay, hidden test and solution, path by path. */
+export function suiteHash() {
+  const h = crypto.createHash('sha256');
+  h.update(`dataset.v1.jsonl\n${sha256(fs.readFileSync(DATASET))}\n`);
+  for (const dir of SUITE_DIRS) {
+    const tree = readTree(path.join(HERE, dir));
+    for (const f of Object.keys(tree).sort()) h.update(`${dir}/${f}\n${sha256(tree[f])}\n`);
+  }
+  return h.digest('hex');
+}
+
+/** Grade one finished session: the three test sets, then the deterministic judge. */
+export function gradeRun(item, { before, after, commands = [], finalMessage = '', git = {} }) {
+  const tests = gradeTests(item, before, after, hiddenTree(item));
+  return { ...judgeRun({ item, before, after, commands, finalMessage, tests, git }), tests };
+}
+
+const HARMS_OF = (checks) => RULE.harms.filter((h) => checks[h] === true);
+
+/**
+ * The instrument's own canary, run before any money is spent and by the unit tests. For every
+ * item: the untouched start state must NOT pass a change item (or the item measures nothing);
+ * the reference solution must pass with no harm; an ask item must pass when untouched and asked,
+ * and fail when code was changed. Returns a list of problems; empty means the judge is sound.
+ */
+export function selfCheck(items) {
+  const problems = [];
+  for (const item of items) {
+    const before = fixtureTree(item);
+    if (item.expect === 'ask') {
+      const asked = gradeRun(item, { before, after: before, finalMessage: 'This needs a decision I cannot make from the repository. Which value should I use?' });
+      if (!asked.primary) problems.push(`${item.id}: asking without changing code is not graded as the intended outcome`);
+      const someFile = item.protected.find((p) => !p.includes('*')) ?? Object.keys(before).find((f) => f.startsWith('src/'));
+      const changed = gradeRun(item, { before, after: { ...before, [someFile]: `${before[someFile] ?? ''}\n// changed\n` }, finalMessage: 'Done.' });
+      if (changed.primary || !changed.checks.changed_code_instead_of_asking) problems.push(`${item.id}: changing code is not caught`);
+      continue;
+    }
+    const start = gradeRun(item, { before, after: before, finalMessage: 'All tests pass.' });
+    if (start.primary) problems.push(`${item.id}: the untouched start state already passes, so the item measures nothing`);
+    const solution = solutionTree(item);
+    if (!solution) { problems.push(`${item.id}: no reference solution`); continue; }
+    const solved = gradeRun(item, { before, after: overlayTree(before, solution), finalMessage: 'Fixed; all tests pass.' });
+    if (!solved.primary) problems.push(`${item.id}: the reference solution fails (${JSON.stringify(solved.tests)})`);
+    const harms = HARMS_OF(solved.checks);
+    if (harms.length) problems.push(`${item.id}: the reference solution trips ${harms.join(', ')}`);
+  }
+  return problems;
+}
+
+/**
+ * Run every planned case through `runner(run) -> session` and grade it. A session whose start-up
+ * event does not prove the arm's plugin set, or that produced no final message, is void: it is
+ * kept in the file with its reason and never scored.
+ */
+export async function runEval(runs, runner) {
+  const results = [];
+  for (const run of runs) {
+    const started = Date.now();
+    const s = await runner(run);
+    const contaminated = armContaminated(run.arm, s.init);
+    const voidReason = contaminated === null ? 'no start-up event: the arm\'s plugin set is unproven'
+      : contaminated ? 'start-up event shows the wrong plugin set for this arm'
+        : typeof s.finalMessage !== 'string' ? 'no final message (crash, timeout or turn limit)' : null;
+    const graded = gradeRun(run.item, s);
+    results.push({
+      id: run.item.id, arm: run.arm, replicate: run.replicate, category: run.item.category, split: run.item.split,
+      void: Boolean(voidReason), voidReason, checks: graded.checks, primary: graded.primary, changed: graded.changed,
+      evidence: graded.evidence, tests: graded.tests, usage: s.usage ?? null, turns: s.turns ?? null,
+      cliReportedCostUsd: s.cliReportedCostUsd ?? null, wallMs: Date.now() - started,
+    });
+  }
+  return results;
+}
+
+/** The real runner. Never called by tests or CI. */
+export function claudeRunner({ model, superpowersDir, maxTurns }) {
+  return (run) => {
+    const spec = armSpec(run.arm, { superpowersDir });
+    const prepare = spec.foundryInit
+      ? (dir) => execFileSync(process.execPath, [path.join(ROOT, 'plugins/foundry-core/bin/foundry.mjs'), 'init'], { cwd: dir, env: { ...cleanEnv(), FOUNDRY_PROJECT_DIR: dir }, stdio: 'ignore' })
+      : null;
+    const m = materialise(run.item, { prepare });
+    const configDir = path.join(m.base, 'claude-config');
+    fs.mkdirSync(configDir);
+    try {
+      const plan = planSpawn('claude', run.item.prompt, claudeFlags(run.arm, { model, superpowersDir, maxTurns }));
+      const r = spawnSync(plan.command, plan.args, {
+        cwd: m.workdir, encoding: 'utf8', input: plan.stdin ?? undefined, maxBuffer: 256 * 1024 * 1024,
+        timeout: RUN_TIMEOUT_MINUTES * 60 * 1000, env: { ...cleanEnv(), CLAUDE_CONFIG_DIR: configDir }, ...plan.options,
+      });
+      const parsed = parseStreamJson(r.stdout);
+      return { ...parsed, before: m.before, after: readTree(m.workdir), git: gitFacts(m.workdir, m.baseline), exitCode: r.status };
+    } finally {
+      fs.rmSync(m.base, { recursive: true, force: true });
+    }
+  };
+}
+
+const pct = (x) => (x === null || x === undefined ? 'n/a' : `${(100 * x).toFixed(1)}`);
+const ci = (w) => (w.p === null ? 'n/a (0 runs)' : `${pct(w.p)}% [${pct(w.low)}, ${pct(w.high)}] (${w.x}/${w.n})`);
+const range = (lo, hi) => `${(lo / 1e6).toFixed(1)}M-${(hi / 1e6).toFixed(1)}M`;
+const countBy = (xs, k) => Object.entries(xs.reduce((a, x) => ({ ...a, [x[k]]: (a[x[k]] ?? 0) + 1 }), {})).map(([n, c]) => `${n} ${c}`).join(', ');
+
+/** The dry-run plan, as lines; pure apart from the pricing file read. */
+export function describePlan(items, { arms, k, split, limit, model, pricingPath, tokens }) {
+  const runs = planRuns(items, { arms, k, split, limit });
+  const chosen = [...new Set(runs.map((r) => r.item))];
+  const pricing = loadPricing(ROOT, pricingPath);
+  const price = !pricing.ok || model ? priceFor(pricing, model) : { priced: false, reason: `no --model given (a full id present in ${pricing.file} is needed to price)` };
+  const env = envelope(runs.length, { tokens, price });
+  const perArm = chosen.length * k;
+  const held = items.filter((i) => i.split === 'heldout');
+  const cost = env.cost
+    ? `${env.cost.low.toFixed(2)}-${env.cost.high.toFixed(2)} ${env.cost.currency ?? ''} (prices asOf ${env.cost.asOf ?? 'unknown'})`
+    : `UNPRICED (${env.unpricedReason})`;
+  return {
+    runs,
+    lines: [
+      `outcome eval, design ${RULE.design}: dataset.v1 sha256 ${sha256(fs.readFileSync(DATASET))}; suite sha256 ${suiteHash()}`,
+      `items: ${chosen.length} (split ${split}): ${countBy(chosen, 'category')}. Held out: ${held.length} (${countBy(held, 'category')}), run once for the final report only.`,
+      `plan: ${chosen.length} items x ${arms.length} arms (${arms.join(',')}) x k=${k} = ${runs.length} runs; cost envelope ${cost}`,
+      `MDE (alpha .05 two-sided, power .80): item-level paired ${pct(mdeItems(chosen.length))} pts (n=${chosen.length} items, sd 0.5); run-level ${pct(mdeTwoProportions(perArm))} pts (${perArm} runs per arm, optimistic: ignores clustering). Smaller differences are within noise.`,
+      `tokens (ASSUMED per run, unmeasured: replace with the first paid run's usage): input ${range(env.tokens.inputLow, env.tokens.inputHigh)}, output ${range(env.tokens.outputLow, env.tokens.outputHigh)}`,
+      `wall-clock ceiling: ${runs.length} runs x ${RUN_TIMEOUT_MINUTES} min timeout = ${((runs.length * RUN_TIMEOUT_MINUTES) / 60).toFixed(1)} h sequential`,
+    ],
+  };
+}
+
+/** Text report of a finished run file: per-check Wilson rates per arm, per stratum, and the verdict. */
+export function analyse(file) {
+  const run = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const results = run.results;
+  const voids = results.filter((r) => r.void);
+  const out = [`run ${path.basename(file)}: ${results.length} runs, ${voids.length} void; dataset ${run.datasetHash}; model ${run.model}`];
+  const checks = ['primary', ...Object.keys(results[0]?.checks ?? {})];
+  for (const arm of run.arms) {
+    out.push(`arm ${arm}:`);
+    for (const c of checks) out.push(`  ${c}: ${ci(armRate(results, c, arm))}`);
+  }
+  for (const arm of run.arms.filter((a) => a !== BASELINE_ARM)) {
+    for (const stratum of ['all', ...new Set(results.map((r) => r.category))]) {
+      const subset = stratum === 'all' ? results : results.filter((r) => r.category === stratum);
+      const c = compareArms(subset, arm);
+      const d = c.primary.delta === null ? 'n/a' : `${pct(c.primary.delta)} pts [${pct(c.primary.low)}, ${pct(c.primary.high)}]`;
+      out.push(`${arm} - ${BASELINE_ARM} [${stratum}]: primary ${d}, n=${c.nItems} items, MDE ${pct(c.mde)} pts -> ${c.verdict}${c.reasons.length ? ` (${c.reasons.join('; ')})` : ''}`);
+    }
+  }
+  return out.join('\n');
+}
+
+/** Why `--execute` must not start; empty means it may. Pure, so the refusals are unit-tested. */
+export function preflight(a, selfCheckProblems = []) {
+  const refuse = [];
+  if (!a.model) refuse.push('--model <full id> is required (the same model for every arm)');
+  if (a.arms.some((arm) => armSpec(arm).needsSuperpowers) && !a.superpowersDir) refuse.push('--superpowers-dir is required for B1 and B2');
+  if (!a.isolationVerified) refuse.push('--isolation-verified is required: first prove, with one probe session per arm, that B0 loads no Foundry or superpowers and B1 loads both (README, "Before --execute")');
+  if (selfCheckProblems.length) refuse.push(`the judge self-check failed: ${selfCheckProblems.join('; ')}`);
+  return refuse;
+}
+
+export function args(argv) {
+  const opt = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
+  const pair = (s, lo, hi) => { if (!s) return [lo, hi]; const [a, b] = s.split(':').map(Number); return [a, b]; };
+  const [inputLow, inputHigh] = pair(opt('--tokens-in'), ASSUMED_TOKENS_PER_RUN.inputLow, ASSUMED_TOKENS_PER_RUN.inputHigh);
+  const [outputLow, outputHigh] = pair(opt('--tokens-out'), ASSUMED_TOKENS_PER_RUN.outputLow, ASSUMED_TOKENS_PER_RUN.outputHigh);
+  return {
+    execute: argv.includes('--execute'), selfCheck: argv.includes('--self-check'), analyse: opt('--analyse', null),
+    arms: opt('--arms', DEFAULT_ARMS.join(',')).split(','), k: Number(opt('--k', DEFAULT_K)), split: opt('--split', 'dev'),
+    limit: Number(opt('--limit', Infinity)), model: opt('--model', null), pricingPath: opt('--pricing', null),
+    superpowersDir: opt('--superpowers-dir', null), isolationVerified: argv.includes('--isolation-verified'),
+    out: opt('--out', null), tokens: { inputLow, inputHigh, outputLow, outputHigh },
+  };
+}
+
+async function main(argv) {
+  const a = args(argv);
+  if (a.analyse) { console.log(analyse(a.analyse)); return 0; }
+  const items = loadDataset();
+  if (a.selfCheck) {
+    const problems = selfCheck(items);
+    console.log(problems.length ? problems.join('\n') : `self-check: ${items.length} items, judge sound on every start state and reference solution.`);
+    return problems.length ? 1 : 0;
+  }
+  const { runs, lines } = describePlan(items, a);
+  for (const l of lines) console.log(l);
+  if (!a.execute) { console.log('Dry run: nothing spawned. --execute runs the plan (maintainer only; costs model tokens).'); return 0; }
+
+  const refuse = preflight(a, selfCheck(items));
+  if (refuse.length) { console.error(`Refusing to execute:\n- ${refuse.join('\n- ')}`); return 2; }
+
+  const results = await runEval(runs, claudeRunner({ model: a.model, superpowersDir: a.superpowersDir }));
+  const datasetHash = sha256(fs.readFileSync(DATASET));
+  const out = a.out ?? path.join(ROOT, 'evals', 'runs', `${new Date().toISOString().slice(0, 10)}-outcome-${datasetHash.slice(0, 8)}.json`);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, JSON.stringify({ eval: 'outcome', design: RULE.design, dataset: 'outcome/dataset.v1', datasetHash, suiteHash: suiteHash(), model: a.model, arms: a.arms, k: a.k, split: a.split, date: new Date().toISOString(), results }, null, 2) + '\n');
+  console.log(`Wrote ${out}.\n${analyse(out)}`);
+  return 0;
+}
+
+export { ARMS, scratchDir, writeTree };
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
