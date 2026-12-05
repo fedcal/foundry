@@ -13,6 +13,27 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+## 0.2.7, 2026-12-05
+
+### Aggiunto
+
+- **Rollout del protocollo laterale, opt-in e spento (M14, parziale).** "Scan wide, strike narrow"
+  viene ora iniettato dal nuovo hook `SubagentStart` `lateral-inject.mjs` solo quando
+  `.foundry/config.json` imposta `lateral.enabled: true`; i sei agenti pilota non hanno più un
+  blocco statico, quindi un progetto che non ha aderito non invia agli agenti alcun testo del
+  protocollo (e non paga più i ~190 token della card). Aggiunge `AUTHORING.md` §9, un gate
+  `lateral protocol` in `validate-assets`, `sync-lateral-card.mjs --check` in `validate.yml` e
+  `--rollback`, una lista di esenzioni vuota che vincola solo con `enforceAllAgents: true`, e il
+  runbook `change-lateral-protocol`. Non ancora: estensione a tutti gli 81 agenti,
+  `lateralStrike: warn` e qualsiasi risultato di eval; nulla ha misurato che il protocollo aiuti.
+
+### Corretto
+
+- **Errore intermittente della copertura in CI su macOS.** La soglia di copertura ora si misura sulle
+  tre combinazioni Linux; macOS e Windows eseguono tutti i test senza copertura, perché sui runner macOS
+  Node scriveva a volte un file di copertura V8 vuoto e faceva fallire job in cui tutti i test passavano.
+
+
 ## 0.2.6, 2026-12-05
 
 ### Aggiunto
@@ -33,16 +54,6 @@ fede il file nel repository.
 ## 0.2.5, 2026-12-05
 
 ### Aggiunto
-
-- **Rollout del protocollo laterale, opt-in e spento (M14, parziale).** "Scan wide, strike narrow"
-  viene ora iniettato dal nuovo hook `SubagentStart` `lateral-inject.mjs` solo quando
-  `.foundry/config.json` imposta `lateral.enabled: true`; i sei agenti pilota non hanno più un
-  blocco statico, quindi un progetto che non ha aderito non invia agli agenti alcun testo del
-  protocollo (e non paga più i ~190 token della card). Aggiunge `AUTHORING.md` §9, un gate
-  `lateral protocol` in `validate-assets`, `sync-lateral-card.mjs --check` in `validate.yml` e
-  `--rollback`, una lista di esenzioni vuota che vincola solo con `enforceAllAgents: true`, e il
-  runbook `change-lateral-protocol`. Non ancora: estensione a tutti gli 81 agenti,
-  `lateralStrike: warn` e qualsiasi risultato di eval; nulla ha misurato che il protocollo aiuti.
 
 - **Contabilità dei token misurata e budget (M69, parziale).** `foundry usage ingest` registra eventi
   `usage` con soli conteggi da file di metriche OTLP/JSON (`claude_code.token.usage`) o, come ripiego

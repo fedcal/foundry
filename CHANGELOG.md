@@ -7,6 +7,26 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.7] — 2026-12-05
+
+### Added
+
+- **Lateral protocol rollout, opt-in and off (M14, partial).** "Scan wide, strike narrow" is now
+  injected by the new `SubagentStart` hook `lateral-inject.mjs` only when `.foundry/config.json`
+  sets `lateral.enabled: true`; the six pilot agents no longer carry a static block, so a project
+  that has not opted in sends agents no protocol text (and no longer pays the ~190-token card).
+  Adds `AUTHORING.md` §9, a `lateral protocol` gate in `validate-assets`, `sync-lateral-card.mjs
+  --check` in `validate.yml` and `--rollback`, an empty exempt list that binds only with
+  `enforceAllAgents: true`, and the `change-lateral-protocol` runbook. Not yet: widening to all 81
+  agents, `lateralStrike: warn`, and any eval result; nothing has measured that the protocol helps.
+
+### Fixed
+
+- **CI coverage flake on macOS.** The coverage floor is now measured on the three Linux legs; macOS
+  and Windows run every test without coverage, because Node intermittently wrote an empty V8
+  coverage file on macOS runners and failed legs where every test passed.
+
+
 ## [0.2.6] — 2026-12-05
 
 ### Added
