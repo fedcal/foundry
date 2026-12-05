@@ -160,7 +160,9 @@ describe('finding 2: the gates cannot be talked or written off by the model', ()
 /* ------------------------------------------------------------------ finding 3 */
 
 describe('finding 3: every rule is linear, long input fails closed, a crash blocks', () => {
-  const BUDGET_MS = 500;
+  // Wall time includes spawning node (~300-600 ms on shared CI runners). A quadratic scan of 99 kB
+  // takes many seconds, so 3 s still catches it while staying far under the 15 s hook timeout.
+  const BUDGET_MS = 3000;
   const fill = (unit) => unit.repeat(Math.floor(99_000 / unit.length));
   const FAMILIES = {
     Bash: { 'curl pipes': 'curl |', 'rm tokens': 'rm ', 'rm -r tokens': 'rm -r ', 'git globals': 'git -C x ', quotes: '"a" \'b\' ', separators: 'a;' },
