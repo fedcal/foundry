@@ -361,3 +361,23 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
 - 2026-11-30 - M07: lockstep step 6 regenerates `hooks/integrity.json` with
   `node scripts/hook-integrity.mjs --write` after reviewing the hook diff; `validate-assets` now
   fails on a stale manifest. Not yet executed in a release, so `lastVerified` is unchanged.
+- 2026-12-05 - Executed "Subsequent releases" five times in one session: 0.2.4 (M03), 0.2.5 (waves
+  1-3 + Linux/Windows fixes), 0.2.6 (M68 part 2), 0.2.7 (M14 + CI coverage change), 0.2.8 (M17,
+  roadmap 2c, outcome eval harness). Each release branch was cut from the integration commit where
+  that milestone landed, then `main` was merged in. Traps hit:
+  - **Merging `main` into a release branch silently moves the branch's `[Unreleased]` bullets under
+    the section `main` just cut** (the 0.2.5 merge put every wave entry under `[0.2.4]` with no
+    conflict). Rebuild each of the three changelogs from `main`'s file: new section = the branch's
+    `[Unreleased]` bullets that do not already appear verbatim anywhere in `main`'s file. A bullet
+    edited by a later milestone reappears as "new": drop it and let the later entry say what changed.
+  - **A milestone agent may skip the site changelog mirrors** (M68 part 2 wrote only `CHANGELOG.md`).
+    Check all three files have the section before committing; write the Italian entry by hand.
+  - **macOS runners intermittently write an empty V8 coverage file** ("coverage file is empty",
+    "Unexpected end of JSON input") and fail a leg where every test passed. 0.2.7 moved the coverage
+    floor to the Linux legs; macOS and Windows run every test without coverage. Rerun with
+    `gh run rerun <id> --failed` only after reading the log shows `# fail 0`.
+  - **Windows runners keep the temp dir on C: and the checkout on D:**, so `path.relative` returns an
+    absolute path; any "is this inside the repo?" check must also test `path.isAbsolute(rel)`
+    (0.2.8 failed 24 tests on this).
+  - Release PRs are the only place the Validate matrix runs before `main`: a push to a non-main branch
+    does not trigger it. Open the PR, wait for every leg, then fast-forward.
