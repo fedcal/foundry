@@ -78,18 +78,26 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: ${{ matrix.node }}
-      - name: Unit tests for every plugin, with a coverage floor
-        # The thresholds fail the run on every leg, so coverage cannot regress unnoticed on any OS or
+      - name: Unit tests for every plugin, with a coverage floor (Linux legs)
+        # The thresholds fail the run on every Linux leg, so coverage cannot regress unnoticed on any
         # Node line. They sit about a point under what the suite currently measures (96.75 line /
         # 83.04 branch / 95.10 funcs): enough headroom for the ~0.07 run-to-run variance observed in
         # lib/foundry.mjs, not enough to hide a real loss. Raise them when the suite clears the next
         # point; never lower them to make a red build green.
+        # Coverage is measured on Linux only: on macOS runners Node intermittently writes an empty V8
+        # coverage file ("coverage file is empty" / "Unexpected end of JSON input"), which failed
+        # 2 of 9 legs on 2026-12-05 with every test passing. Coverage is OS-independent for this
+        # pure-Node suite, so the floor loses nothing; macOS and Windows still run every test.
+        if: runner.os == 'Linux'
         run: >
           node --test --experimental-test-coverage
           --test-coverage-lines=96
           --test-coverage-branches=82
           --test-coverage-functions=94
           'plugins/*/test/*.test.mjs'
+      - name: Unit tests for every plugin (macOS and Windows legs)
+        if: runner.os != 'Linux'
+        run: node --test 'plugins/*/test/*.test.mjs'
       - name: Time the scriptable quickstart steps in a fresh temp directory
         # One leg per OS is enough: the newest supported line.
         if: matrix.node == needs.node-lts.outputs.newest

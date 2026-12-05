@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Foundry for Claude Code — a senior-engineering agent stack: research, development, quality, AI engineering, data science, ops, PMO, business governance, economics, legal, growth, OSS governance, with governed memory and token economy.",
-    "version": "0.2.3"
+    "version": "0.2.7"
   },
   "plugins": [
     {
