@@ -15,6 +15,16 @@ fede il file nel repository.
 
 ### Aggiunto
 
+- **Rollout del protocollo laterale, opt-in e spento (M14, parziale).** "Scan wide, strike narrow"
+  viene ora iniettato dal nuovo hook `SubagentStart` `lateral-inject.mjs` solo quando
+  `.foundry/config.json` imposta `lateral.enabled: true`; i sei agenti pilota non hanno più un
+  blocco statico, quindi un progetto che non ha aderito non invia agli agenti alcun testo del
+  protocollo (e non paga più i ~190 token della card). Aggiunge `AUTHORING.md` §9, un gate
+  `lateral protocol` in `validate-assets`, `sync-lateral-card.mjs --check` in `validate.yml` e
+  `--rollback`, una lista di esenzioni vuota che vincola solo con `enforceAllAgents: true`, e il
+  runbook `change-lateral-protocol`. Non ancora: estensione a tutti gli 81 agenti,
+  `lateralStrike: warn` e qualsiasi risultato di eval; nulla ha misurato che il protocollo aiuti.
+
 - **Contabilità dei token misurata e budget (M69, parziale).** `foundry usage ingest` registra eventi
   `usage` con soli conteggi da file di metriche OTLP/JSON (`claude_code.token.usage`) o, come ripiego
   non documentato osservato su una macchina il 30/11/2026, dalle trascrizioni di sessione.

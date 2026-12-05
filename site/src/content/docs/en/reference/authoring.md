@@ -303,6 +303,22 @@ The pattern to use inside a skill:
   on hook stdin, as every Foundry hook does.
 - Read-only agents — audit, research, review — must **not** use worktrees. It is pure overhead.
 
+## The lateral protocol is opt-in
+
+"Scan wide, strike narrow" ships **off**. No agent file carries any of its text: a static copy would
+cost tokens in every run of a project that never asked for it. When `.foundry/config.json` sets
+`lateral.enabled` to `true`, the `SubagentStart` hook `lateral-inject.mjs` sends the ten-line Card
+to the six pilot agents in `plugins/foundry-core/data/lateral-pilot.json`. Absent, `false` or
+malformed, it sends nothing. Nothing has yet measured that the protocol helps.
+
+- `validate-assets` and `node scripts/sync-lateral-card.mjs --check` fail on a static block in an
+  agent file.
+- `scripts/lateral-exempt.json` lists agents that never receive the Card, each with a non-empty
+  reason. It binds the whole roster only when the pilot manifest sets `enforceAllAgents: true`;
+  it ships `false`.
+- To roll back, set `lateral.enabled` to `false`. Flipping the default is a separate milestone
+  (M67) that needs measured data from real projects.
+
 ## The quality bar
 
 An asset ships only if all of these hold:
