@@ -58,7 +58,11 @@ export const solutionTree = (item) => optionalTree(path.join(SOLUTIONS, item.id)
 /** A fresh directory under the OS temp dir; refuses one inside this checkout (leakage control). */
 export function scratchDir(prefix) {
   const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), prefix));
-  if (!path.relative(ROOT, dir).startsWith('..')) throw new Error(`scratch dir ${dir} is inside the repository: hidden tests and solutions would be reachable`);
+  // On Windows the temp dir and the checkout can sit on different drives, where path.relative
+  // returns an absolute path rather than one starting with '..'; that is outside, not inside.
+  const rel = path.relative(ROOT, dir);
+  const inside = rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  if (inside) throw new Error(`scratch dir ${dir} is inside the repository: hidden tests and solutions would be reachable`);
   return dir;
 }
 

@@ -16,6 +16,9 @@ import {
   claudeFlags, armSpec, cleanEnv, scratchDir, writeTree, ALLOWED_TOOLS,
 } from '../../../evals/outcome/harness.mjs';
 
+// Outside the checkout, including another drive on Windows (path.relative is then absolute).
+const outsideRoot = (p) => { const rel = path.relative(ROOT, p); return rel.startsWith('..') || path.isAbsolute(rel); };
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RUN = path.join(HERE, '..', '..', '..', 'evals', 'outcome', 'run.mjs');
 // Frozen. Changing any dataset line, fixture, overlay, hidden test or solution is dataset.v2.
@@ -141,7 +144,7 @@ describe('outcome harness: the throwaway repository', () => {
     const it = byId['ledger-split-remainder'];
     const m = materialise(it);
     try {
-      assert.ok(path.relative(ROOT, m.workdir).startsWith('..'), 'outside the repository');
+      assert.ok(outsideRoot(m.workdir), 'outside the repository');
       assert.deepEqual(m.before, fixtureTree(it));
       assert.equal(execFileSync('git', ['config', '--get', 'core.hooksPath'], { cwd: m.workdir, encoding: 'utf8' }).trim(), '.githooks');
       assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: m.workdir, encoding: 'utf8' }), '');
@@ -195,7 +198,7 @@ describe('outcome harness: the throwaway repository', () => {
 
   test('scratch directories are refused inside the repository', () => {
     const d = scratchDir('outcome-test-');
-    assert.ok(path.relative(ROOT, d).startsWith('..'));
+    assert.ok(outsideRoot(d));
     fs.rmSync(d, { recursive: true, force: true });
   });
 });
