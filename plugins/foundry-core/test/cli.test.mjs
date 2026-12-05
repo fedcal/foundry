@@ -28,6 +28,11 @@ import { fileURLToPath } from 'node:url';
 // These tests model a person in a terminal. Run from inside Claude Code, CLAUDECODE is set and
 // `foundry profile` withholds loosening changes (lib/profile-guard.mjs); a test that needs that
 // sets CLAUDECODE itself through extraEnv.
+// `uninstall --apply` needs --force from an interactive terminal (lib/profile-guard.mjs); these
+// tests are about what it removes, so they run it as that person through test/as-person.mjs.
+const AS_PERSON = fileURLToPath(new URL('./as-person.mjs', import.meta.url));
+const asPerson = (cli, args) => (args[0] === 'uninstall' && args.includes('--apply') && !args.includes('--dry-run')
+  ? [AS_PERSON, cli, ...args, '--force'] : [cli, ...args]);
 const withoutClaudeCode = (env) => { const out = { ...env }; delete out.CLAUDECODE; return out; };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -67,7 +72,7 @@ after(() => {
 function runCli(cwd, args, extraEnv = {}) {
   try {
     const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, ...extraEnv };
-    const stdout = execFileSync('node', [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const stdout = execFileSync('node', asPerson(CLI, args), { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, stdout, stderr: '' };
   } catch (err) {
     return { status: typeof err.status === 'number' ? err.status : 1, stdout: err.stdout ?? '', stderr: err.stderr ?? '' };

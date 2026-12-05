@@ -573,18 +573,23 @@ function validateCmd([schemaId, target]) {
 /** Profiles ship at the repository root, which sits at different depths depending on
  *  whether Foundry runs from a clone or from an installed plugin. Try both rather than
  *  assuming one layout. */
-function profilesDir() {
+/**
+ * `allowOverride` false: only the profiles shipped with this installation. FOUNDRY_PROFILES_DIR
+ * and a project-local ./profiles/ are a caller's choice of profile, and in an initialised project
+ * a caller is not trusted to choose what loosens it (re-review of e42bd85, F1b).
+ */
+function profilesDir({ allowOverride = true } = {}) {
   // FOUNDRY_PROFILES_DIR pins the directory outright, exactly as FOUNDRY_PROJECT_DIR pins the
   // root above. Without it, candidate 2 always resolves to the checked-in profiles/ of
   // whichever clone is executing, so candidate 3 is never consulted and the directory can
   // never be absent — which made every error message below this function unreachable from a
   // test, including the three written for the user the message at line 403 invites to drop a
   // hand-written profile into ./profiles/.
-  if (process.env.FOUNDRY_PROFILES_DIR) return path.resolve(process.env.FOUNDRY_PROFILES_DIR);
+  if (allowOverride && process.env.FOUNDRY_PROFILES_DIR) return path.resolve(process.env.FOUNDRY_PROFILES_DIR);
   const candidates = [
     path.join(HERE, '..', 'profiles'),                    // bundled inside the plugin
     path.join(HERE, '..', '..', '..', 'profiles'),        // repository / marketplace clone
-    path.join(ROOT, 'profiles'),                          // the project being worked on
+    ...(allowOverride ? [path.join(ROOT, 'profiles')] : []), // the project being worked on
   ];
   return candidates.find((d) => fs.existsSync(d)) || candidates[1];
 }
@@ -608,7 +613,6 @@ function mergeEnabledPlugins(current, plugins) {
 }
 
 function profile(args) {
-  const dir = profilesDir();
   let name; let scale; let force = false;
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
@@ -620,6 +624,15 @@ function profile(args) {
     else if (a.startsWith('-')) { console.error(`unknown option ${a}. usage: foundry profile [name] [--scale <id>] [--force]`); process.exitCode = 1; return; }
     else if (name === undefined) name = a;
     else { console.error(`unexpected argument "${a}". usage: foundry profile [name] [--scale <id>]`); process.exitCode = 1; return; }
+  }
+  // Decided before anything is read or written (lib/profile-guard.mjs). Existing means a
+  // .foundry/ is there at all: one without config.json is armed by defaults (gatePolicy). Trust
+  // is `--force` from an interactive terminal, never an environment variable (F1a).
+  const existing = fs.existsSync(P.base);
+  const trusted = personAtKeyboard({ force });
+  const dir = profilesDir({ allowOverride: trusted || !existing });
+  if (!(trusted || !existing) && process.env.FOUNDRY_PROFILES_DIR) {
+    console.error('FOUNDRY_PROFILES_DIR is ignored in an initialised project unless you run this with --force from a terminal; using the profiles shipped with Foundry.');
   }
   // This guard used to sit inside the no-argument branch, so on a plugin-only install
   // `foundry profile startup-mvp` answered `No profile "startup-mvp".` — which names neither
@@ -727,12 +740,7 @@ function profile(args) {
   // `foundry profile` is documented as the safe one-command way to configure a project, so
   // it must not quietly relax the project's permission posture. mergePermissions refuses to
   // loosen defaultMode and reports every rule it added; printing is the caller's job.
-  // In an existing project, run from inside Claude Code, loosening parts wait for a person
-  // (lib/profile-guard.mjs, re-review of fdbe3cf F1). Decided before anything is written.
-  // Existing means a .foundry/ is there at all: one without config.json is armed by defaults
-  // (gatePolicy), so it is no more "fresh" than one with it.
-  const existing = fs.existsSync(P.base);
-  const trusted = personAtKeyboard({ force });
+  // In an existing project, loosening parts wait for a person (lib/profile-guard.mjs).
   const guardedPerms = guardPermissions(prof.permissions, { trusted, existing });
   const { permissions, notices } = mergePermissions(current.permissions || {}, guardedPerms.permissions);
 
@@ -753,15 +761,14 @@ function profile(args) {
   ensureDirs(ROOT);
   // A scale writes `scale` and nothing else into config.json: it never changes enforcement,
   // verifyOnStop or any other gate's own flag (fact-0009). Without --scale, an existing scale stays.
-  const guardedCfg = guardConfig(config(ROOT), prof.foundryConfig || {}, { trusted, existing, protectedDefault: DEFAULT_PROTECTED_PATHS });
-  // A lower scale drops rules such as the distinct approver: withheld like a lower enforcement.
-  let scaleWithheld = null;
-  const curScale = guardedCfg.config.scale;
-  if (scale !== undefined && existing && !trusted && typeof curScale === 'string' && scales) {
-    const at = (id) => (scales.order.includes(id) ? scales.order.indexOf(id) : scales.order.length - 1);
-    if (at(scale) < at(curScale)) scaleWithheld = `scale "${curScale}" kept (the command asks for "${scale}", which is less strict)`;
-  }
-  const cfg = { ...guardedCfg.config, ...(scale !== undefined && !scaleWithheld ? { scale } : {}) };
+  // A lower scale drops rules such as the distinct approver: ranked with the scales matrix of
+  // the shipped profiles (never a caller's), whether it comes from --scale or the profile.
+  const rankScales = loadScales(path.join(profilesDir({ allowOverride: false }), SCALES_FILENAME)).scales;
+  const wanted = { ...(prof.foundryConfig || {}), ...(scale !== undefined ? { scale } : {}) };
+  const guardedCfg = guardConfig(config(ROOT), wanted, {
+    trusted, existing, protectedDefault: DEFAULT_PROTECTED_PATHS, scaleOrder: rankScales ? rankScales.order : null,
+  });
+  const cfg = guardedCfg.config;
   fs.writeFileSync(P.config, JSON.stringify(cfg, null, 2) + '\n');
 
   console.log(`Applied profile "${prof.id}".`);
@@ -769,13 +776,13 @@ function profile(args) {
   console.log(`  settings: ${path.relative(ROOT, settingsPath)}`);
   for (const line of notices) console.log(`  ${line}`);
   console.log(`  config:   ${path.relative(ROOT, P.config)} (enforcement: ${cfg.enforcement})`);
-  const withheld = [...guardedCfg.withheld, ...guardedPerms.withheld, ...(scaleWithheld ? [scaleWithheld] : [])];
+  const withheld = [...guardedCfg.withheld, ...guardedPerms.withheld];
   if (withheld.length) {
-    console.log('  Not applied: this project is already initialised and this command runs inside Claude Code,');
-    console.log('  so nothing that loosens its gates or permissions is changed without a person:');
+    console.log('  Not applied: this project is already initialised, and nothing that loosens its gates or');
+    console.log('  permissions changes without --force from an interactive terminal:');
     for (const line of withheld) console.log(`    - ${line}`);
-    const again = `node "${fileURLToPath(import.meta.url)}" profile ${prof.id}${scale !== undefined ? ` --scale ${scale}` : ''}`;
-    console.log('  To apply them, run this yourself in a terminal outside Claude Code:');
+    const again = `node "${fileURLToPath(import.meta.url)}" profile ${prof.id}${scale !== undefined ? ` --scale ${scale}` : ''} --force`;
+    console.log('  To apply them, run this yourself in a terminal (not through Claude Code\'s Bash tool):');
     console.log(`    ${again}`);
   }
   if (scales) {
@@ -816,11 +823,11 @@ function installRecord(action) {
   }
   const apply = flags.includes('--apply');
   // `uninstall --apply` removes .foundry/ and the Foundry plugins from settings: every gate goes
-  // silent. Like a loosening profile, the model must not be able to run it on its own
-  // (lib/profile-guard.mjs, re-review of fdbe3cf).
+  // silent. Like a loosening profile, it needs --force from an interactive terminal, whatever the
+  // environment says (lib/profile-guard.mjs, re-review of e42bd85 F1a).
   if (apply && action === 'uninstall' && !personAtKeyboard({ force: flags.includes('--force') })) {
-    console.error('Refusing `foundry uninstall --apply` inside Claude Code: it switches every Foundry gate off.');
-    console.error(`Run it yourself in a terminal outside Claude Code: node "${fileURLToPath(import.meta.url)}" uninstall --apply`);
+    console.error('Refusing `foundry uninstall --apply` without --force from an interactive terminal: it switches every Foundry gate off.');
+    console.error(`Run it yourself in a terminal (not through Claude Code's Bash tool): node "${fileURLToPath(import.meta.url)}" uninstall --apply --force`);
     process.exit(1);
   }
 

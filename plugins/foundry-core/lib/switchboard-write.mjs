@@ -442,9 +442,20 @@ function writeTargets(seg, state) {
   const { name, args, operands, found } = seg;
   const list = found.map((t) => [t]);
   const add = (t, cwd) => list.push(cwd === undefined ? [t] : [t, cwd]);
-  if (DEST_LAST.has(name)) {
-    for (const t of optionValues(args, ['-t', '--target-directory'])) add(t);
-    if (operands.length) add(operands[operands.length - 1]);
+  if (DEST_LAST.has(name) || name === 'mv') {
+    const dirs = optionValues(args, ['-t', '--target-directory']);
+    for (const t of dirs) add(t);
+    if (DEST_LAST.has(name) && operands.length) add(operands[operands.length - 1]);
+    // Into a directory, each source lands at dest/basename(source): `cp -r evil/.foundry .` writes
+    // ./.foundry (re-review of e42bd85, R1 boundary), exactly as the -t form does.
+    const dest = dirs.length ? dirs[dirs.length - 1] : operands[operands.length - 1];
+    const sources = dirs.length ? operands.filter((o) => !dirs.includes(o)) : operands.slice(0, -1);
+    if (dest !== undefined) {
+      for (const src of sources) {
+        const base = path.posix.basename(toPosix(src).replace(/\/+$/, ''));
+        if (base && base !== '.' && base !== '..') add(`${toPosix(dest).replace(/\/+$/, '')}/${base}`);
+      }
+    }
   }
   if (ALL_OPERANDS.has(name)) for (const t of operands) add(t);
   if (IN_PLACE.has(name) && args.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'))) for (const t of operands) add(t);
@@ -515,13 +526,17 @@ function opaqueWrite(seg, state) {
   return false;
 }
 
-// `foundry profile` and `foundry uninstall --apply` write the switchboard themselves, and refuse
-// to loosen it when CLAUDECODE says they run inside Claude Code (lib/profile-guard.mjs). Clearing
-// that variable for the call is the way around it.
+// `foundry profile` and `foundry uninstall --apply` write the switchboard themselves. Since the
+// re-review of e42bd85 they loosen nothing without --force from an interactive terminal
+// (lib/profile-guard.mjs), so CLAUDECODE no longer decides anything; denying the ways around the
+// old check, a pseudo-terminal wrapper, --force or a caller-chosen profiles directory next to the
+// CLI is defence in depth. The Bash tool has no terminal: a person runs these in their own.
 const FOUNDRY_CLI = /foundry(?:\.mjs)?["']?\s+(?:profile|uninstall)\b/i;
 const CLEARS_CLAUDECODE = new RegExp([
   String.raw`\bCLAUDECODE=(?:''|""|(?=[\s;&|)]|$))`, // CLAUDECODE= node …
   String.raw`\bunset\b[^;&|\n]*\bCLAUDECODE\b`,
+  String.raw`\b(?:export\s+-n|typeset\s+\+x|declare\s+\+x|unexport|unsetenv)\b[^;&|\n]*\bCLAUDECODE\b`,
+  String.raw`\bset\s+-e[a-z]*\s+CLAUDECODE\b`, // fish: set -e CLAUDECODE
   String.raw`(?:-u\s*|--unset[= ])CLAUDECODE\b`,
   String.raw`\benv\b[^;&|\n]*\s(?:-i|--ignore-environment|-)(?=\s)`,
   String.raw`Env:\\?CLAUDECODE\b`,
@@ -529,8 +544,12 @@ const CLEARS_CLAUDECODE = new RegExp([
   String.raw`delete\s+process\.env\.CLAUDECODE|environ\.pop\(\s*['"]CLAUDECODE`,
 ].join('|'), 'i');
 
+// A caller-chosen profile, --force (meaningless without a terminal, so a sign of a fake one), or a
+// pseudo-terminal wrapper that would satisfy the TTY check.
+const LOOSENS_FOUNDRY_CLI = /\bFOUNDRY_PROFILES_DIR\b|(?:^|\s)--force\b|\b(?:script|unbuffer|expect|socat|ptyexec|pexpect|winpty|conpty)\b|\bpty\.(?:spawn|fork|openpty)|node-pty/i;
+
 function clearsClaudeCodeForFoundryCli(text) {
-  return FOUNDRY_CLI.test(text) && CLEARS_CLAUDECODE.test(text);
+  return FOUNDRY_CLI.test(text) && (CLEARS_CLAUDECODE.test(text) || LOOSENS_FOUNDRY_CLI.test(text));
 }
 
 /**

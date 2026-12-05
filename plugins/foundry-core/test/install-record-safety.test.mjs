@@ -41,7 +41,11 @@ function makeProject() {
 }
 
 function run(file, args, cwd) {
-  const r = spawnSync(process.execPath, [file, ...args], {
+  // `uninstall --apply` needs --force from an interactive terminal (lib/profile-guard.mjs): run it
+  // as that person through test/as-person.mjs.
+  const asPerson = args[0] === 'uninstall' && args.includes('--apply') && !args.includes('--dry-run');
+  const argv = asPerson ? [fileURLToPath(new URL('./as-person.mjs', import.meta.url)), file, ...args, '--force'] : [file, ...args];
+  const r = spawnSync(process.execPath, argv, {
     cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     // A person in a terminal: inside Claude Code `uninstall --apply` refuses (profile-guard).
     env: { ...process.env, FOUNDRY_PROJECT_DIR: cwd, CLAUDECODE: '' },
