@@ -5,9 +5,14 @@ MUST comply with it. It is the single source of truth that keeps thirteen plugin
 different authors behaving like one system.
 
 Verified against the installed Claude Code binary — not against documentation, which lags — on
-**2026-08-28** for Claude Code **2.1.250**. The §1.5 hook event set was re-verified on
-**2026-11-29** against the **2.1.332** binary and the official hooks reference; the rest of §1 was
-last verified on 2026-08-28 against 2.1.250. Do not author against memory of older schemas, and do
+**2026-11-30** for Claude Code **2.1.332** (§1, §1.8). Method: the hook event enum, the hook input and
+output schemas, the frontmatter and manifest schemas, the subagent tool deny-set and the
+`SessionEnd` budget function were read out of the 2.1.332 binary; `claude --help`,
+`claude plugin validate --help` and `claude plugin validate --strict` (every plugin and the
+marketplace: pass) were run; code.claude.com pages (hooks, sub-agents, skills, plugin manifest,
+monitoring, read 2026-11-30) were compared, and where they disagree with the binary both are stated
+and the safer rule is kept. The earlier baseline was 2.1.250 on 2026-08-28. §2 (model and effort
+routing) is maintained separately. Do not author against memory of older schemas, and do
 not add a field here without confirming the loader actually reads it: a key the loader discards is
 indistinguishable from a key that works, right up to the moment the behaviour it promised is
 missing.
@@ -51,10 +56,16 @@ missing.
   "repository": "https://github.com/fedcal/foundry",
   "license": "Apache-2.0",
   "keywords": ["claude-code", "..."],
+  "metadata": { "foundry": { "status": "incubating" } },
   "dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }],
   "defaultEnabled": false
 }
 ```
+
+`metadata.foundry.status` is required and is `stable` or `incubating` (ROADMAP §2.5).
+`scripts/validate-assets.mjs` fails a plugin without it, an incubating plugin whose marketplace
+description does not start with `[incubating]`, an incubating plugin with `defaultEnabled: true`,
+and a stable plugin whose description carries the prefix. Every new plugin starts `incubating`.
 
 Path fields, and whether they **add to** or **replace** the default directory:
 
@@ -72,6 +83,14 @@ Path fields, and whether they **add to** or **replace** the default directory:
 | `experimental.monitors` | `monitors/monitors.json` | replaces |
 
 Other supported fields: `metadata` (free-form), `userConfig`, `channels`, `bin/` (added to PATH).
+Fields added since 2.1.250 (2.1.332 manifest schema; none is used by Foundry today):
+
+| Field | What it does (2.1.332) | Foundry |
+|---|---|---|
+| `engines` | `{ "claude-code": "<semver range>" }`, docs: 2.1.323+. Docs advise omitting it to keep older runtimes loading the plugin | not used: no minimum version was tested (see the site's compatibility page) |
+| `network` | the hosts the plugin reaches, as the author states them. The binary's own description: *"Shown only: it is not checked, allows no host and limits nothing"* | not used. Never present it as a network control |
+| `optionalDependencies` | plugins installed and enabled with this one by default (one with `defaultEnabled: false` is installed off); the user may remove them; no load order is promised; a plugin in both lists is required (changelog 2.1.331) | not used: verticals declare `foundry-core` as a hard `dependencies` entry |
+| `userConfig` | `{ KEY: option }`, KEY a valid identifier; option fields (docs): `type` (`string`, `number`, `boolean`, `directory`, `file`), `title`, `description`, `required`, `default`, `options`, `multiple`, `sensitive`, `min`/`max`. A strict object: an unknown key fails the plugin. Prompted at enable time; sensitive values go to secure storage; read as `${user_config.KEY}` and, in hooks, as `CLAUDE_PLUGIN_OPTION_<KEY>` | not used |
 
 ### 1.2 Substitution variables
 
@@ -117,9 +136,21 @@ validator's MCP-reachability check exists to catch.
 
 **Subagents nest up to 3 levels** below the main conversation and communicate with `SendMessage`.
 At the depth limit the `Agent` tool is withheld. Cap it explicitly with
-`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`. Tools always withheld from subagents:
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `ScheduleWakeup`,
-`TaskOutput`, `Workflow`. **Never write an agent that depends on those.**
+`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`. Tools always withheld from subagents (the 2.1.332 binary's
+subagent deny-set, which matches the sub-agents page read 2026-11-30):
+`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode` (kept only under
+`permissionMode: plan`, which plugin agents cannot set), `propose_skills`, `ScheduleWakeup`,
+`WaitForMcpServers`, `Workflow`. **Never write an agent that depends on those.** `TaskOutput` is
+no longer a tool at all: the 2.1.332 settings schema describes `taskOutputMaxChars` as *"no longer
+has any effect (the TaskOutput tool was removed)"*; read a background task's output file with
+`Read`. Background subagents are further limited to an allowlist (docs).
+
+Agent fields added since 2.1.250 (2.1.332 schema), none used by Foundry: `initialPrompt`
+(auto-submitted first turn when the agent is the **main-thread** agent; ignored for plugin agents),
+`omitClaudeMd` (the subagent runs without user, project and local `CLAUDE.md`; managed policy
+files are kept — not used, because Foundry agents rely on the project `CLAUDE.md` for the memory
+index pointer), `autoCompactWindow` (tokens, at least 100000, or `"auto"`). Unknown agent keys
+are ignored silently; `claude --debug` logs them.
 
 ### 1.4 Skill frontmatter (`skills/<name>/SKILL.md`)
 
@@ -140,6 +171,8 @@ effort: low
 background: false
 paths: ["src/**"]                                # scope the skill to matching paths
 compatibility: ...
+when_to_use: <extra retrieval guidance>          # appended to the description in the listing
+hooks: { ... }                                   # skill-scoped hooks, same shape as hooks.json
 metadata: { foundry.vertical: dev, foundry.io: "input->output" }
 license: Apache-2.0
 ---
@@ -152,14 +185,28 @@ omits `Bash` from `allowed-tools` can still run `Bash`. **`disallowed-tools` is 
 frontmatter key that actually denies a tool.** Never express a guardrail as an omission from
 `allowed-tools` — write it out in `disallowed-tools`.
 
+`when_to_use` (2.1.332 schema: *"Guidance for when the model should reach for this skill. Becomes
+part of the tool description"*; docs: `description` plus `when_to_use` is truncated at 1,536
+characters in the listing) and `hooks` (hooks active while the skill runs; `once` is honoured only
+here, per docs) are valid keys. Foundry uses neither: `description` already carries the retrieval
+key, and every Foundry gate lives in a plugin `hooks.json` where `validate-assets` and the
+integrity manifest can see it. Which events a skill `hooks` block accepts is [UNVERIFIED].
+
 `SKILL.md` body **must stay under 500 lines**. Anything longer goes in
 `references/*.md`, `scripts/`, `templates/` and is loaded only on demand (progressive disclosure).
 
 ### 1.5 Hooks (`hooks/hooks.json`)
 
-34 events are available in Claude Code 2.1.332 (binary enum and docs, 2026-11-29); 2.1.250 had
-31. The three added since are `PreSkillShellCommand`, `PreModelSwitch` and `PostModelSwitch`. The
-ones that matter here:
+34 events are available in Claude Code 2.1.332 (binary enum re-read 2026-11-30; docs 2026-11-29);
+2.1.250 had 31. The three added since are `PreSkillShellCommand`, `PreModelSwitch` and
+`PostModelSwitch`. The full set: `SessionStart`, `Setup`, `UserPromptSubmit`,
+`UserPromptExpansion`, `PreSkillShellCommand`, `PreToolUse`, `PermissionRequest`,
+`PermissionDenied`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `Notification`,
+`MessageDisplay`, `SubagentStart`, `SubagentStop`, `TaskCreated`, `TaskCompleted`, `Stop`,
+`StopFailure`, `TeammateIdle`, `InstructionsLoaded`, `ConfigChange`, `CwdChanged`,
+`DirectoryAdded`, `FileChanged`, `WorktreeCreate`, `WorktreeRemove`, `PreCompact`,
+`PostCompact`, `PreModelSwitch`, `PostModelSwitch`, `Elicitation`, `ElicitationResult`,
+`SessionEnd` — the same list `scripts/validate-assets.mjs` accepts. The ones that matter here:
 
 | Event | Blocking | Matcher target |
 |---|---|---|
@@ -169,11 +216,11 @@ ones that matter here:
 | `PreToolUse` | yes | tool name |
 | `PreModelSwitch` | yes | canonical name of the target model |
 | `PostModelSwitch` | no | canonical name of the target model |
-| `PostToolUse` | no | tool name |
-| `PostToolUseFailure` | no | tool name |
+| `PostToolUse` | cannot undo the call; `decision: "block"` feeds the reason back | tool name |
+| `PostToolUseFailure` | as `PostToolUse` | tool name |
 | `PostToolBatch` | yes | — |
 | `PermissionRequest` | via decision | tool name |
-| `SubagentStart` / `SubagentStop` | stop: yes | agent type |
+| `SubagentStart` / `SubagentStop` | start: no; stop: yes | agent type |
 | `Stop` | yes | — |
 | `PreCompact` / `PostCompact` | pre: yes | `manual`,`auto` |
 | `TaskCreated` / `TaskCompleted` | yes | — |
@@ -187,7 +234,10 @@ while it loads (`` !`cmd` `` or a ```` ```! ```` block in its Markdown) fires
 `PreSkillShellCommand`, never `PreToolUse` — so a `Bash` gate registered only on `PreToolUse` is
 bypassed by any installed skill that injects the command. Register every `Bash` gate on both
 events; `plugins/foundry-core/test/skill-shell-command.test.mjs` fails when a `PreToolUse`/`Bash`
-script is missing from `PreSkillShellCommand`/`Bash`. What the docs (2026-11-29) state about the
+script is missing from `PreSkillShellCommand`/`Bash`. Every `Bash` gate also needs its `PowerShell`
+twin on the same event (the `PowerShell` tool on Windows otherwise runs the command ungated; tool
+name and `tool_input.command` read from the 2.1.332 binary on 2026-11-30); the same test fails
+when one is missing, in any plugin. What the docs (2026-11-29) state about the
 event, and this file has not independently traced in the binary beyond its presence: the
 response uses the `PreToolUse` format; a script shared by both events leaves `hookEventName` as
 `"PreToolUse"`; `deny` (or exit 2, or top-level `decision: "block"`) blocks the command and the
@@ -195,10 +245,13 @@ skill loads without its output; **`ask`, `defer` and any `updatedInput` are trea
 the hook can block, never approve or change; `prompt` and `agent` hook types cannot run on it,
 and Claude Code then **blocks every command such a hook matches**.
 Hence `enforcement: "warn"` cannot soften a rule on this event, and `guard-bash` emits an explicit
-`deny` saying so. A runtime older than 2.1.332 runs injected commands with no hook: traced in the
-2.1.330 binary, its plugin loader drops the unknown `PreSkillShellCommand` key with a warn-level
-note and loads the remaining events, so registering it costs nothing there and gates nothing.
-Versions before 2.1.330 were not traced.
+`deny` saying so. A runtime older than 2.1.332 runs injected commands with no hook. Two sources describe
+that older behaviour, and they cover different files: traced in the 2.1.330 binary, the **plugin**
+`hooks.json` loader drops the unknown `PreSkillShellCommand` key with a warn-level note
+(*"unknown hook event; entry ignored"*) and loads the remaining events, so registering it in a plugin
+costs nothing there and gates nothing; the 2.1.332 changelog says that on 2.1.331 and older a
+**settings file** naming the event opens a dialog at start (not traced here). Foundry registers it
+only in plugin `hooks.json`, never in a settings file. Versions before 2.1.330 were not traced.
 
 Entry shape (**always exec form**):
 
@@ -244,12 +297,25 @@ the command). `defer` is print-mode and solo-only — in an
 interactive session the runtime logs *"returned permissionDecision=defer in interactive mode;
 ignoring (defer is print-mode only)"* and it is also ignored when other tool calls share the batch
 — so a gate that must hold in an interactive session uses `deny` or `ask`.
+**`ask` in headless mode** (measured on Claude Code 2.1.337, 2026-12-05, fact-0021): in `claude -p`,
+both the `default` and the `dontAsk` permission modes turn a `PreToolUse` hook's `ask` into a
+denial; the model receives `permissionDecisionReason` in the tool result and the call is listed under
+`permission_denials`. `bypassPermissions` was **not measured** — do not document it as working. A
+gate that answers `ask` must therefore write a reason that also reads correctly as a denial and says
+how to proceed (`connector-gate.mjs` does). **Matchers are regular expressions** (same spike,
+fact-0020): a `PreToolUse` entry with matcher `^Rea.*` fired on `Read`, which is what the M17
+`mcp__.*` entry relies on. Only a bare expression was measured, so keep a regex matcher out of an
+`a|b` alternation until that is measured too.
 `permissionDecision` exists on `PreToolUse` alone, plus `PreSkillShellCommand`, which reads the
 `PreToolUse` format but honours only `deny` (`ask` and `defer` there are treated as `deny`; see
 the note above the entry shape). On `Stop`, `SubagentStop`, `PostToolUse`,
 `PostToolBatch`, `UserPromptSubmit` and `PostToolUseFailure` this channel carries
 `additionalContext` — advisory text handed to the model, after which the turn continues — and on
-those events it cannot stop anything.
+those events `additionalContext` cannot stop anything. On `PostToolUse` the same channel also
+accepts `updatedToolOutput` (2.1.332 schema: *"Replaces the tool output before it is sent to the
+model"*; `updatedMCPToolOutput` is the MCP-only legacy form). The binary drops a rewrite for tools
+whose output hooks may not replace, or one that does not match the tool's output shape, with a
+warning. Foundry's `PostToolUse` hooks do not rewrite output.
 
 **Channel B — top-level `decision`.** This is the only way to *block*, and the only channel that
 stops a `Stop` or `SubagentStop` turn:
@@ -258,18 +324,85 @@ stops a `Stop` or `SubagentStop` turn:
 { "decision": "block", "reason": "why, and what to do about it", "continue": true }
 ```
 
+On `PostToolUse` and `PostToolUseFailure`, `decision: "block"` (or exit 2) is read too —
+re-verified in the 2.1.332 binary, which emits it as a `hook_blocking_error` message to the model —
+but the tool **has already run**: the block cannot undo the effect, it only tells the model why the
+result is unacceptable. A gate that must prevent an effect belongs on `PreToolUse`. Top-level
+`decision` on `PreToolUse` is deprecated (docs: `approve`/`block` map to `allow`/`deny`);
+Foundry uses `hookSpecificOutput` there.
+
 `lib/foundry.mjs` encodes the split as `BLOCK_VIA_DECISION = new Set(['Stop','SubagentStop'])`.
 Sending a `Stop` gate a `permissionDecision` produces output nothing interprets. Exiting with
 status **2** blocks too, using stderr as the reason; `continue: false` ends the turn outright.
 
 Exit 0 with no stdout = no opinion.
+
+**Deny on `PreToolUse` and `PreSkillShellCommand` is exit 2, reason on stderr, nothing on stdout**
+(since 2026-12-05; `lib/foundry.mjs` `decide()`). Hooks reference, read 2026-12-05: "A hook that
+blocks by exiting 2 routes the same way as `"deny"`: Claude sees the stderr message as the denial
+reason" ("PreToolUse decision control"), and on `PreToolUse` an exit-2 call "stays blocked" whatever
+stdout says ("Exit code 2"). It is also the one deny channel Codex, Gemini CLI, Qwen Code, Copilot
+and Devin document, where the JSON `permissionDecision` is not understood everywhere. JSON is not
+sent beside it: Gemini parses stdout only on exit 0 and Qwen ignores it on exit 2. `ask` has no
+exit-code form and stays Channel A with exit 0. `Stop` and `SubagentStop` stay on Channel B.
+
+**Gates fail closed on unreadable input.** A `PreToolUse` gate reads its payload with
+`readGateInput()`, never `readHookInput()` (which turns anything unreadable into `{}`, the right
+default for a hook that must never block). Empty stdin, invalid JSON, a non-object, or a payload
+without the field the gate reads (`tool_input.command` for a shell gate, a file path for a write
+gate, `tool_name` for the connector gate) is denied through `failClosed()`, with a reason that says
+the hook input was unreadable and names at most twelve top-level field names, never a value. The
+off-switches run first: before `foundry init`, under `enforcement: "off"` and under the gate's own
+flag the gate stays silent. `enforcement: "warn"` does not soften this deny (it softens the Bash
+rules, fact-0009; an `ask` would also need the JSON channel a foreign payload's harness may not
+read). Non-gate hooks stay fail-safe.
 `UserPromptSubmit` timeout is 30 s. `SessionEnd` hooks share a budget that is **1.5 s by default**:
-`Math.max(1500, Math.min(largestTimeoutMs, 60000))`, overridden outright by
-`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`. Only a `SessionEnd` entry declared in `settings.json`
-(or on an agent) feeds `largestTimeoutMs`; a **plugin**-declared `timeout` — Foundry's entry sets
-`"timeout": 5` — bounds that one hook's own process but never enters the shared budget, which
-stays at 1.5 s. Keep `SessionEnd` hooks trivial: the budget is shared across every `SessionEnd`
-hook in the session, not per hook.
+`Math.max(1500, Math.min(largestTimeoutMs, 60000))`, overridden by
+`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (re-traced in the 2.1.332 binary on 2026-11-30: when a
+managed-policy `SessionEnd` hook exists, the managed value of that variable is used, and a
+different user value can only raise it, capped at one hour). Only `SessionEnd` entries from
+settings files and the main-thread agent feed `largestTimeoutMs`; plugin hooks are registered
+elsewhere and are not in that list, so a **plugin**-declared `timeout` — Foundry's entry sets
+`"timeout": 5` — never enters the shared budget, which stays at 1.5 s. **Docs and binary
+disagree here:** the hooks reference (read 2026-11-30) says the 1.5 s budget is "raised up to 60 s
+by per-hook timeout" without distinguishing plugin hooks. This file keeps the binary-traced, safer
+rule. Keep `SessionEnd` hooks trivial: the budget is shared across every `SessionEnd` hook in the
+session, not per hook.
+
+Hook types and failure handling (2.1.332 schema). `command` is the only type Foundry ships
+(exec form, rule 6). Also valid: `http` (`url`, `headers`, `allowedEnvVars` — POSTs the hook
+input), `mcp_tool` (`server`, `tool`, `input` — calls a tool on an already-configured MCP
+server; docs: 2.1.328+), `prompt` and `agent`. Foundry uses none of them: an `http` hook sends
+session data off the machine, and an `mcp_tool` hook depends on a server the user may not have.
+`onFailure: "block"` (docs: 2.1.295+) makes a crash or timeout behave like exit 2; the binary
+ignores it, with a warning, on events that cannot block. **Every gate entry sets it** (since the
+appsec review of 0873b87, 2026-12-05): a gate that outlasts its timeout or crashes otherwise lets
+the call through (hooks reference, "Timeouts" and "Block the action when a hook fails"). The outage
+risk this section used to cite is handled in the gate: `failClosedOnCrash()` (and guard-claims'
+`denyOnCrash()`) turns a crash into no opinion when no `.foundry/` governs the project or
+enforcement is `off`, and into an exit-2 deny otherwise. Only gate entries carry it; context,
+ledger, `Stop` and `SubagentStop` hooks do not. Behaviour on Claude Code older than 2.1.295 is
+[UNVERIFIED]. Gates must also stay linear in their input: guard-bash caps a command at 100,000
+characters (longer is denied unread) and `test/gate-review.test.mjs` times each rule family.
+
+Gates resolve their **policy** with `gatePolicy()`, not `projectRoot()`: every `.foundry/` up to the
+outermost repository governs (strictest `enforcement`, union of `protectedPaths`, a gate's own
+switch off only when all turn it off), so a nested `.git` cannot switch a gate off. Hook state
+(the read ledger) stays under `projectRoot()`. The unreadable-input reason never tells the model how
+to switch a gate off; `.foundry/config.json` is always asked on Write/Edit and is guard-bash rule
+`foundry-config-write`. Note the 2.1.329 change it compensates for: a `PreToolUse` hook that errors no longer
+refuses a Code Mode script's call.
+
+Payload notes (2.1.332 input schemas). Fields Foundry gates read are unchanged: `Stop` and
+`SubagentStop` carry `last_assistant_message` (and `agent_transcript_path` and `agent_type`
+on `SubagentStop`); `SessionEnd` carries `reason`; `WorktreeRemove` carries `worktree_path`;
+`PreCompact` carries `trigger` and `custom_instructions`. New since 2.1.250: `Stop` and
+`SubagentStop` add `background_tasks` (in-flight background work); `PreModelSwitch` and
+`PostModelSwitch` carry a switch source (`command`, `picker`, `sdk`, plus `auto` and
+`resume` on `PostModelSwitch`); `PostToolUse` hook output also accepts `classifierContext` for the
+auto-mode classifier. Docs (not traced): `additionalContext` is capped at 10,000 characters per
+field; a `Bash` matcher on `PreToolUse` also fires for `Monitor`, but its `allow` and
+`updatedInput` apply only when `Monitor` is named in the matcher.
 
 ### 1.6 Workflows (`workflows/<name>.js`)
 
@@ -316,14 +449,16 @@ Requirements for a hook test:
 - **Spawn the hook as a real process** and assert on the raw JSON on stdout. Importing the
   module and asserting on a return value tests a different program from the one that ships;
   the wire format *is* the contract (§1.5), and only a subprocess exercises it.
-- **Assert the exit code and that stderr is empty.** Foundry hooks communicate through stdout
-  and exit 0; stderr is reserved for the exit-2 blocking channel that no Foundry hook uses.
+- **Assert the exit code and the channel.** Foundry hooks answer through stdout with exit 0 and
+  an empty stderr, except a `PreToolUse`/`PreSkillShellCommand` deny: exit 2, empty stdout, the
+  reason on stderr (§1.5). `test/hook-wire.mjs` reads both channels and asserts which one was used.
 - **Cover the opt-in arms, not just the firing one.** Every gate is silent before
   `foundry init`, under `enforcement: "off"`, under its own flag, and under an unexpired
   override — and must still fire under an *expired* one. Those arms are where a gate silently
   dies, and they are the arms nobody writes a test for.
 - **Cover the failure-open paths**: unparseable stdin, an unexpected shape, a missing field.
-  A hook that crashes on a payload is worse than no hook.
+  A hook that crashes on a payload is worse than no hook. A gate must DENY each of them once
+  initialised and on (`test/gate-fail-closed.test.mjs`); any other hook must stay silent.
 - Where a hook's header states a behaviour contract, each numbered item is a test, named for
   the item it pins. A contract nothing checks is documentation, not a contract.
 - **No raw control bytes in a source file.** A fixture that needs one writes the escape
@@ -332,12 +467,22 @@ Requirements for a hook test:
   where git decides text from binary — makes `git grep -nIE` skip it too, which is the whole
   of the credential scan in CI. `validate-assets.mjs` rejects this.
 
+### 1.8 Runtime features Foundry deliberately does not use
+
+| Feature | State in 2.1.332 | Why Foundry does not use it |
+|---|---|---|
+| Fast mode (`/fast`, `fastMode` setting) | a session setting, not frontmatter. Docs (2026-11-30): Opus 4.8 fast mode was deprecated 2026-10-30 and removed 2026-11-30; Opus 4.7 fast mode was removed 2026-07-24 | an asset cannot request it, and a user setting must not be assumed by a gate or a cost estimate |
+| `claude plugin eval` | present in the 2.1.332 CLI (`claude plugin eval --help`) | not adopted yet; [UNVERIFIED] whether it suits CI without plan credentials |
+| `claude plugin validate --strict` | present; treats warnings as errors | run as a release gate; it passes on every plugin and the marketplace (2026-11-30) |
+
 ---
 
 ## 2. Model and effort routing (token economy)
 
 Declare `model:` and `effort:` on **every** agent. Deviating requires a one-line justification
-in the agent body.
+in the agent body: a line that names the declared values in backticks, joined by a slash, and cites
+this section, for example `` `model: sonnet` / `effort: medium` per AUTHORING.md §2: <reason> ``.
+A stale line (other values than the declared ones) does not count.
 
 | Work | model | effort |
 |---|---|---|
@@ -345,6 +490,41 @@ in the agent body.
 | Implementation, review, test authoring, refactoring, docs | `sonnet` | `medium` |
 | Architecture, threat modelling, legal analysis, economic modelling, final synthesis | `opus` | `high` |
 | Adversarial verification of a high-stakes finding | `opus` | `xhigh` |
+
+The table names **aliases**, not versions. What each alias resolves to, from which Claude Code
+version, on which provider, and which effort levels each model accepts is read from
+`plugins/foundry-core/data/models.json` (sources and `checkedOn` on every entry), never asserted here.
+`plugins/foundry-core/data/agent-classes.json` maps each agent to one row above, and
+`foundry models audit` compares the declaration with it (exit 0 clean, 1 findings, 2 could-not-measure).
+
+Rules beyond the table (a maintainer decision, 2026-11-30, correctable):
+
+- **`fable`.** Assigned to **no** agent by default. Declare it only per agent, with the one-line
+  justification, or through a project override. Reasons, from the registry's sources: it is
+  positioned for the hardest, long-horizon work and sits highest in the cost order (S5, S27); it
+  requires 30-day data retention and is unavailable under zero data retention (S6); it returns a 400
+  for forced tool use (S6). The audit fails an unjustified `fable`.
+- **`inherit`.** The agent takes its caller's model, so its class cannot be checked. Never for the
+  adversarial-verification class: the caller's model is not under the agent's control.
+- **Pinned full ids (`claude-…`).** Allowed only when the id has an entry in `models.json`. The audit
+  fails a pinned id whose retirement date has passed and reports a deprecated one; the validator
+  warns on both and on an id with no entry. Prefer an alias: an alias follows the provider's
+  current model, a pin does not.
+- **Effort per model.** Use only a level the resolved model accepts (registry `effort`). `haiku`
+  resolves to Haiku 5.5 on the Anthropic API but to Haiku 4.5 on Bedrock, Google Cloud and Microsoft
+  Foundry, where effort has no effect, so `effort: low` on a `haiku` agent saves tokens only on the
+  first. `max` is valid in agent frontmatter and `--effort`; the `effortLevel` **setting** does not
+  accept it.
+- **Precedence for a subagent's model** (first that applies): the per-invocation `model` parameter
+  of the Agent tool (alias only); the agent's own `model:`; `CLAUDE_CODE_SUBAGENT_MODEL`; the
+  caller's model. So `CLAUDE_CODE_SUBAGENT_MODEL` does **not** override an agent that declares
+  `model:`; only `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (Claude Code 2.1.257 and later) does, and it
+  makes every per-agent declaration moot. `model: inherit` and nested subagents follow their parent.
+- **Gated classes.** Changing `model:` or `effort:` on an adversarial-verification or `opus`
+  synthesis agent needs an `llm-evaluator` eval first (ROADMAP M68). The run is recorded in
+  `plugins/foundry-core/data/model-change-evals.json`; `foundry models audit --diff <base>` exits 1
+  on a gated change with no recorded run (agent, change, run id, dataset version). A planning row is
+  proposed in `docs/proposals/m68-planning-row.md` and is **not** adopted.
 
 **Context firewall (mandatory).** Any agent that reads a lot (research, audit, sweep) MUST:
 1. write its full output to `.foundry/blackboard/<wave>/<agent>.json`, and
@@ -408,7 +588,11 @@ Every agent declares, verbatim, in its body:
 
 Schemas live in `plugins/foundry-core/schemas/*.schema.json` (JSON Schema 2020-12) and are
 versioned by filename: `finding.v1`, `adr.v1`, `plan.v1`, `requirement.v1`, `risk.v1`,
-`estimate.v1`, `compliance-check.v1`, `review.v1`, `handoff.v1`, `handoff.v2`, `fact.v1`, `tracker-item.v1`.
+`estimate.v1`, `compliance-check.v1`, `review.v1`, `handoff.v1`, `handoff.v2`, `fact.v1`, `tracker-item.v1`,
+`check-result.v1`, `pack.v2`, `strike.v1`. `check-result.v1` is written by the kernel check runner (`lib/checks.mjs`), not
+by an agent. `pack.v2` is a pack file a plugin ships in `packs/`, read by the kernel loader (`lib/packs.mjs`).
+`strike.v1` is the trace of the opt-in "Scan wide, strike narrow" pilot (M13); it is written under the agent name
+`<agent>.strike`, and its cross-field rules live in `lib/strike.mjs`.
 `handoff.v2` supersedes `handoff.v1` (addressee, `awaiting-reply`); new work uses v2 and `v1` stays
 valid until nothing references it.
 
@@ -510,3 +694,30 @@ and follow it. If it is not, apply the reduced checklist in `references/tdd-fall
 - `${CLAUDE_PROJECT_DIR}` does not follow a worktree; resolve the project root from the `cwd` field
   on hook stdin, as every Foundry hook does.
 - Read-only agents (audit, research, review) must **not** use worktrees — it is pure overhead.
+
+## 9. The lateral protocol ("Scan wide, strike narrow")
+
+An opt-in protocol (`plugins/foundry-core/references/lateral-strike.md`, ROADMAP §4.1). Decision
+D3: it ships **off**. No measurement yet shows that it helps, so the rules below keep its text away
+from every agent until a project asks for it.
+
+- **No agent file carries protocol text.** A file under `plugins/*/agents/` must not contain the
+  `foundry:lateral-strike` sentinels or a copy of the Card. A static copy costs tokens in every run
+  even when the protocol is off. `validate-assets` and
+  `node scripts/sync-lateral-card.mjs --check` fail on one.
+- **One path to an agent.** `hooks/lateral-inject.mjs` (`SubagentStart`) sends the Card, the
+  `## Card` section of the reference, to the agents named in
+  `plugins/foundry-core/data/lateral-pilot.json`, and only when `.foundry/config.json` has
+  `lateral.enabled` exactly `true`. Absent, `false`, malformed or before `foundry init`, it sends
+  nothing. An unreadable Card also sends nothing.
+- **Size limits.** The reference is at most 120 lines and the Card at most 10.
+- **The exempt list.** `scripts/lateral-exempt.json` names agents that will never receive the
+  Card, each with a non-empty `reason`. An entry must name a real agent outside the pilot set;
+  a zombie, duplicate or blank-reason entry always fails. The list binds the rest of the roster
+  only when `lateral-pilot.json` sets `enforceAllAgents: true`: then every agent must be in the
+  pilot set or exempt. It ships `false` until the M13 eval decides a wider rollout.
+- **Rollback is configuration.** Set `lateral.enabled` to `false`. To clean a branch that
+  reintroduced static blocks, run `node scripts/sync-lateral-card.mjs --rollback`.
+- **Flipping the default is its own milestone (M67)**, and needs the M13 decision rule to pass on
+  data from opted-in real projects. Do not change the default in passing.
+- **Changing the protocol** follows the `change-lateral-protocol` runbook.

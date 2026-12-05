@@ -2,6 +2,7 @@
 .foundry/scratch/
 .foundry/metrics/
 .foundry/blackboard/
+.foundry/install-state.json
 
 # Node
 node_modules/

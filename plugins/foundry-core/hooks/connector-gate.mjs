@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/**
+ * PreToolUse(mcp__.*) — the Tier 2 connector gate (ROADMAP M17, section 4.10).
+ *
+ * Every MCP tool call whose name `data/outward-tools.json` classifies as `outward` or
+ * `irreversible` gets `ask`: a person confirms it before it runs. A name the table does not know
+ * is outward. `local` (Foundry's own server) and `read` names get no opinion. The ledger row for
+ * a call that runs is written by foundry-business hooks/action-ledger.mjs on PostToolUse, never
+ * here: a denied or declined call has no row, because nothing happened.
+ *
+ * Headless mode. Measured on Claude Code 2.1.337 (2026-12-05 spike): in `claude -p`, both the
+ * `default` and the `dontAsk` permission modes turn this hook's `ask` into a denial; the reason
+ * reaches the model in the tool result and the call is listed under `permission_denials`.
+ * `bypassPermissions` was NOT measured. So the reason below is written to read correctly as a
+ * denial too, and says how to proceed.
+ *
+ * Under `scale: enterprise` (profiles/scales.json, dimension tier2Actions) the call also needs an
+ * approver distinct from the preparer. The hook payload carries no user identity, so the
+ * approver is an ATTESTATION in `.foundry/approvals.json`, shaped like overrides.json:
+ *   { "approvals": [{ "tool": "mcp__acme__send_invoice", "preparer": "alice", "approver": "bob",
+ *                     "expires": "2026-12-31", "ref": "TICKET-42" }] }
+ * (`tool` is an exact name or a prefix ending in `*`). Without an active attestation the call is
+ * denied, not asked; with one it is still asked. An attestation records who said they approved;
+ * it does not authenticate them.
+ *
+ * Switches (fact-0009: a level never disables a gate whose own flag says it is on):
+ *  - silent until `.foundry/` exists (`foundry init`), like every blocking gate;
+ *  - off under `enforcement: "off"` and under `connectors.gate: false`, and nothing else;
+ *    `enforcement: "warn"` still asks — `ask` is already the soft form of this gate.
+ *
+ * Fail closed: if anything below throws once the call is known to be a connector call in an
+ * initialised project, the gate asks. A PreToolUse hook that crashes lets the call through.
+ *
+ * VERIFIABLE BEHAVIOUR CONTRACT — each line is checkable by piping a payload into this file:
+ *  1. A tool name without the `mcp__` prefix: exit 0, no stdout. An empty or unparseable payload,
+ *     a non-object, or one without a string `tool_name`: exit 2, empty stdout, and a reason on
+ *     stderr saying the hook input was unreadable (fail closed; Hazard H1, 2026-12-05).
+ *  2. No `.foundry/`, `enforcement: "off"` or `connectors.gate: false`: exit 0, no stdout — even
+ *     for an unreadable payload, since the gate is off.
+ *  3. A `local` or `read` name: exit 0, no stdout.
+ *  4. An `outward` or `irreversible` name: one `hookSpecificOutput` with `permissionDecision`
+ *     `ask` and a reason naming the tool, its class and how to proceed in headless mode.
+ *  5. Under `enterprise` without an active attestation: `deny` (exit 2, reason on stderr — the
+ *     deny channel of lib/foundry.mjs decide()), the reason naming
+ *     `.foundry/approvals.json` and the attestation's state; with one: `ask`, naming the approver.
+ *  6. A missing or malformed outward-tools.json: every `mcp__` name is asked, Foundry's own too.
+ *  7. No part of `tool_input` appears in the output or in any file this hook writes.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  readGateInput, failClosedOnCrash, setGateCwd, payloadCwd, failClosed, gatePolicy, projectRoot, decide, noOpinion, recordMetric, paths,
+} from '../lib/foundry.mjs';
+import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals } from '../lib/outward-tools.mjs';
+import { SCALES_FILENAME, loadScales, resolveScale, tier2Requirements, evaluateTier2Action } from '../lib/scales.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const TABLE_FILE = path.join(HERE, '..', 'data', 'outward-tools.json');
+const APPROVALS = 'approvals.json';
+
+/**
+ * The scale matrix the kernel ships: FOUNDRY_PROFILES_DIR, then the plugin's bundled profiles/,
+ * then the repository clone's. Deliberately NOT the project's own profiles/: a scales.json
+ * dropped into the project being worked on must not be able to relax the two-person rule.
+ */
+function scalesFile() {
+  const dirs = [
+    process.env.FOUNDRY_PROFILES_DIR && path.resolve(process.env.FOUNDRY_PROFILES_DIR),
+    path.join(HERE, '..', 'profiles'),
+    path.join(HERE, '..', '..', '..', 'profiles'),
+  ].filter(Boolean);
+  const dir = dirs.find((d) => fs.existsSync(path.join(d, SCALES_FILENAME))) || dirs[dirs.length - 1];
+  return path.join(dir, SCALES_FILENAME);
+}
+
+/**
+ * What the scale demands. A readable matrix answers through tier2Requirements (an unknown scale
+ * fails closed there). An unreadable one cannot be consulted: an unset scale keeps the pre-M16
+ * behaviour (confirmation only), a set one is treated as the strictest and needs an approver.
+ */
+function requirements(cfg) {
+  const sc = loadScales(scalesFile());
+  if (sc.error) {
+    const set = typeof cfg.scale === 'string';
+    return { scales: null, scale: set ? cfg.scale : 'unset', distinctApprover: set, note: set ? 'the scale matrix could not be read, so the strictest rule applies' : '' };
+  }
+  const id = resolveScale(sc.scales, cfg.scale).id;
+  return { scales: sc.scales, scale: id, distinctApprover: tier2Requirements(sc.scales, id).distinctApprover, note: '' };
+}
+
+const HEADLESS = 'In headless mode (claude -p) this confirmation cannot be shown, so the call is denied: '
+  + 'run it in an interactive session, or, if this tool only reads, classify it under '
+  + 'connectors.toolClasses.read in .foundry/config.json, a change reviewed in git.';
+
+function gate(input, root, cfg) {
+  const name = input.tool_name;
+  const table = loadOutwardTools(TABLE_FILE);
+  const v = classifyTool(name, table.table || null, compileToolClasses(cfg.connectors?.toolClasses));
+  if (!v || !v.gated) noOpinion();
+
+  const why = v.basis === 'no-table'
+    ? `the connector table could not be read (${table.error}), so every connector call is treated as outward`
+    : v.basis === 'default' ? 'no rule in data/outward-tools.json names it, and an unknown connector tool is outward'
+      : v.basis === 'config' ? 'connectors.toolClasses in .foundry/config.json says so'
+        : `its operation "${v.operation}" carries a ${v.class === 'irreversible' ? 'no-undo' : 'write or send'} verb`;
+  const head = `Foundry connector gate (Tier 2): ${name} is classified ${v.class} — ${why}. `
+    + 'A third party can observe this call. Confirm it only if you meant it; when it runs, foundry-business writes one action-ledger row (tool name and outcome, never its arguments).';
+
+  const req = requirements(cfg);
+  if (req.distinctApprover) {
+    const ap = findApproval(readApprovals(path.join(paths(root).base, APPROVALS)), name, new Date().toISOString().slice(0, 10));
+    const active = ap.state === 'active';
+    const verdict = req.scales
+      ? evaluateTier2Action(req.scales, req.scale, {
+        preparer: ap.entry?.preparer, approver: active ? ap.entry.approver : undefined, confirmed: true, ledgerRow: true,
+      })
+      : { missing: active ? [] : ['distinct-approver'] };
+    if (verdict.missing.includes('distinct-approver')) {
+      recordMetric(root, { kind: 'gate_blocked', gate: 'connector-approver', tool: name.slice(0, 200) });
+      decide('PreToolUse', 'deny',
+        `${head}\nScale "${req.scale}" requires an approver distinct from the preparer (two-person rule)${req.note ? `; ${req.note}` : ''}. `
+        + `No active attestation names this tool in .foundry/approvals.json (state: ${ap.state}). `
+        + 'Add { "tool", "preparer", "approver", "expires", "ref" } with an approver who is not the preparer and an expiry date, then retry; the call will still ask for confirmation.');
+    }
+    recordMetric(root, { kind: 'gate_escalated', gate: 'connector', tool: name.slice(0, 200), class: v.class });
+    decide('PreToolUse', 'ask',
+      `${head}\nApprover attested in .foundry/approvals.json: ${String(ap.entry.approver).slice(0, 80)} (preparer ${String(ap.entry.preparer).slice(0, 80)}, expires ${ap.entry.expires}). ${HEADLESS}`);
+  }
+  recordMetric(root, { kind: 'gate_escalated', gate: 'connector', tool: name.slice(0, 200), class: v.class });
+  decide('PreToolUse', 'ask', `${head}\n${HEADLESS}`);
+}
+
+failClosedOnCrash('connector-gate');
+const { input, problem } = await readGateInput();
+setGateCwd(payloadCwd(input));
+const unreadable = problem || (typeof input.tool_name === 'string' ? null : 'tool_name is missing or not a string');
+if (!unreadable && !input.tool_name.startsWith('mcp__')) noOpinion();
+// The policy root, not projectRoot(): a nested `.git` must not switch the gate off (gatePolicy).
+let policy;
+try { policy = gatePolicy(payloadCwd(input)); } catch { policy = { root: projectRoot(payloadCwd(input)), cfg: {} }; }
+if (!policy) noOpinion();
+const { root } = policy;
+const cfg = policy.cfg || {};
+if (cfg.enforcement === 'off') noOpinion();
+if (cfg.connectors && cfg.connectors.gate === false) noOpinion();
+// Fail closed (Hazard H1, 2026-12-05): a call whose tool name cannot be read cannot be
+// classified, and this hook only runs for mcp__ calls. Deny, not ask: an `ask` needs the JSON
+// channel, which a harness sending a foreign payload may not read either.
+if (unreadable) failClosed(root, 'connector-gate', unreadable, input);
+try {
+  gate(input, root, cfg);
+} catch (e) {
+  decide('PreToolUse', 'ask',
+    `Foundry connector gate (Tier 2): ${input.tool_name} could not be classified (${e && e.message}), so it is treated as outward. Confirm it only if you meant it. ${HEADLESS}`);
+}

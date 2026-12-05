@@ -25,7 +25,7 @@ because `PreToolUse` never sees a command that a skill injects while it loads.
 | `git-clean-force` | `git clean` with `-d`, `-f` or `-x` | Deletes untracked and ignored files, including `.env` files. List them with `git clean -n` first |
 | `db-drop` | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE TABLE`, case-insensitive | Destructive schema change. Route it through a reviewed migration |
 | `chmod-777` | `chmod 777` | World-writable permissions. Grant the narrowest mode that works |
-| `curl-pipe-shell` | `curl` or `wget` piped into `sh`, `bash` or `sudo sh` | Executes unreviewed remote code. Download, read, then run |
+| `curl-pipe-shell` | `curl` or `wget` piped into `sh`, `bash` or `sudo sh` | Executes code nobody has read: a download piped into a shell or evaluator, or (PowerShell) an encoded command that cannot be decoded. Download or decode it, read it, then run it |
 | `history-rewrite` | `git filter-branch`, `git filter-repo`, `bfg` | Rewrites the whole repository history. Coordinate with every collaborator first |
 
 The block message names the rule, gives the reason, and prints the exact JSON to add to

@@ -4,7 +4,8 @@
  * user just asked, and flags a runbook when the prompt matches its trigger.
  * Budget: 30s timeout, so this stays keyword-based and offline.
  */
-import { readHookInput, projectRoot, searchFacts, listRunbooks, config, addContext, noOpinion } from '../lib/foundry.mjs';
+import { readHookInput, projectRoot, searchFacts, listRunbooks, config, addContext, noOpinion, foundryInitialised } from '../lib/foundry.mjs';
+import { extractCorrections, recordCorrections } from '../lib/corrections.mjs';
 
 const input = await readHookInput();
 // UserPromptSubmit delivers the text as `prompt`; `user_prompt` was never populated,
@@ -13,6 +14,11 @@ const prompt = String(input.prompt ?? input.user_prompt ?? '');
 if (prompt.length < 12) noOpinion();
 
 const root = projectRoot(input.cwd);
+// Correction candidates: store only the matched sentence in gitignored scratch, never a fact.
+// Only `memory-curator` may promote one (M09). Failure here must never block the prompt.
+if (foundryInitialised(root)) {
+  try { recordCorrections(root, extractCorrections(prompt)); } catch { /* best effort */ }
+}
 const cfg = config(root);
 const facts = searchFacts(root, prompt, { limit: Math.min(5, cfg.memoryRetrieval.maxFacts), minScore: 3 });
 

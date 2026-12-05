@@ -15,6 +15,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCounts, checkReviewDates } from './lib/counts-gate.mjs';
+import { checkNodeFloor } from './lib/node-lts.mjs';
+import { checkStatusMarkers } from './lib/status-markers.mjs';
+import { checkPacks } from './lib/pack-gate.mjs';
+import { checkLateral } from './lib/lateral-gate.mjs';
+import { loadModelRules, checkModelDeclaration } from './lib/model-gate.mjs';
+import { checkIntegrity, compareToCommitted, readCommittedManifest, MANIFEST } from '../plugins/foundry-core/lib/integrity.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGINS = path.join(ROOT, 'plugins');
@@ -22,8 +28,8 @@ const PLUGINS = path.join(ROOT, 'plugins');
 // Every module-level constant lives here, above the driver loop that runs at import time.
 // A `const` declared further down the file is still in its temporal dead zone when that loop
 // calls into a function that reads it, and the script dies with a ReferenceError.
-const MODELS = ['sonnet', 'opus', 'haiku', 'fable', 'inherit'];
-const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+// Accepted model aliases and effort values are derived from the registry (M68), not listed here.
+const MODEL_RULES = loadModelRules(path.join(PLUGINS, 'foundry-core', 'data', 'models.json'));
 const ISOLATIONS = ['worktree', 'remote'];
 const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
 const SKILL_MAX_LINES = 500;
@@ -254,12 +260,20 @@ for (const name of fs.readdirSync(PLUGINS).filter((d) => fs.statSync(path.join(P
   validateAgents(path.join(dir, 'agents'));
   validateSkills(path.join(dir, 'skills'));
   validateHooks(path.join(dir, 'hooks', 'hooks.json'));
+  validateIntegrity(dir);
   validateWorkflows(path.join(dir, 'workflows'));
   validateOutputStyles(path.join(dir, 'output-styles'));
   validatePacks(path.join(dir, 'packs'));
   validateJsonTree(path.join(dir, 'schemas'), (f) => { count('schemas'); return f; });
 }
 currentPlugin = null;
+// ROADMAP M12: every plugin's packs/ through the kernel loader — pack.v1 theme enum and unknown keys,
+// pack.v2 schema plus the rules the schema subset cannot express. [UNVERIFIED] crosswalks are errors here.
+{
+  const gate = checkPacks(PLUGINS);
+  for (const e of gate.errors) err(e.file, e.message);
+  for (const w of gate.warnings) warn(w.file, w.message);
+}
 for (const [name, scripts] of Object.entries(hookScripts)) perPlugin[name].hookScripts = scripts.size;
 
 /* --------------------------------------------------------- source encoding */
@@ -316,10 +330,8 @@ function validateAgents(dir) {
     else if (data.description.length < 40) warn(full, 'description is very short; it is the routing key Claude uses to pick this agent');
 
     if (!data.model) err(full, 'missing "model" — every Foundry agent declares its model (AUTHORING.md §2)');
-    else if (!MODELS.includes(data.model) && !/^claude-/.test(data.model)) err(full, `model "${data.model}" is not a valid alias or model id`);
-
     if (!data.effort) err(full, 'missing "effort" — every Foundry agent declares its effort (AUTHORING.md §2)');
-    else if (!EFFORTS.includes(data.effort)) err(full, `effort "${data.effort}" is not one of ${EFFORTS.join(', ')}`);
+    checkModelFields(full, data);
 
     // The agent-definition frontmatter schema in 2.1.250 is `isolation:le(["worktree","remote"])`.
     // "remote" runs the agent in a remote cloud environment; its availability is gated, and when
@@ -378,8 +390,7 @@ function validateSkills(dir) {
     else if (!/\buse (when|whenever|for|to|it|this|before|after|during)\b|\bwhen (the user|a |an |you|someone|starting|finishing)|\binvoke when\b|\bbefore \b|\bafter \b/i.test(data.description)) {
       warn(full, 'description says what the skill does but not WHEN to use it');
     }
-    if (data.model && !MODELS.includes(data.model) && !/^claude-/.test(data.model)) err(full, `invalid model "${data.model}"`);
-    if (data.effort && !EFFORTS.includes(data.effort)) err(full, `invalid effort "${data.effort}"`);
+    checkModelFields(full, data);
 
     checkAgentRef(full, data, AGENT_IDS);
     checkReferences(full, source, path.join(dir, entry.name), path.dirname(dir));
@@ -439,8 +450,8 @@ function validateHooks(file) {
   if (!fs.existsSync(file)) return;
   const cfg = readJson(file);
   if (!cfg) { err(file, 'unparseable hooks.json'); return; }
-  // The 34 events of Claude Code 2.1.332 (binary enum and https://code.claude.com/docs/en/hooks.md,
-  // both read 2026-11-29). PreSkillShellCommand, PreModelSwitch and PostModelSwitch are new since
+  // The 34 events of Claude Code 2.1.332 (binary enum re-read 2026-11-30; https://code.claude.com/docs/en/hooks.md
+  // read 2026-11-29). AUTHORING.md §1.5 lists the same set. PreSkillShellCommand, PreModelSwitch and PostModelSwitch are new since
   // 2.1.250. The 2.1.330 binary's plugin loader drops an unknown event key from hooks.json with a
   // warn-level note and still loads the other events; earlier versions were not traced.
   const VALID_EVENTS = new Set([
@@ -460,18 +471,51 @@ function validateHooks(file) {
           if (!hook.args) err(file, `${event}: command hooks must use exec form (command + args) for cross-platform safety`);
           checkHookScript(file, event, hook);
         }
-        // Verbatim from the binary: `function iWe(){let e=a.CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS;
+        // 2.1.250 binary, verbatim: `function iWe(){let e=a.CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS;
         // if(e!==void 0&&e>0)return e; let t=0,...; for(let u of o)for(let p of u.hooks)
         // if(p.timeout&&p.timeout*1000>t)t=p.timeout*1000; return Math.max(1500,Math.min(t,60000))}`
         // — so 1500 ms is the FLOOR of the SessionEnd budget, not a shared cap, and the largest
         // declared timeout RAISES it. Declaring a longer timeout is how a SessionEnd hook avoids
         // being cut off, not how it gets cut off. The only silent loss is a timeout above the
         // 60 s ceiling, which is clamped away without a word.
+        // Re-traced in 2.1.332 (2026-11-30): the timeouts scanned come from settings files and the
+        // main-thread agent only. A PLUGIN hook's timeout — the only kind this validator sees —
+        // never enters the shared budget at all (AUTHORING.md §1.5), so it is warned about here.
         if (event === 'SessionEnd' && typeof hook.timeout === 'number' && hook.timeout > 60) {
-          warn(file, `SessionEnd timeout ${hook.timeout}s is silently clamped to the 60s ceiling on the shared SessionEnd budget (only CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS can raise it further)`);
+          warn(file, `SessionEnd timeout ${hook.timeout}s exceeds 60s; a plugin-declared timeout never raises the shared SessionEnd budget (1.5s unless CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS is set), so design for 1.5s`);
         }
       }
     }
+  }
+}
+
+/**
+ * Hook integrity (ROADMAP M07): a hook script, a file it imports, a checker file, or a
+ * hooks.json entry that differs from `hooks/integrity.json` fails, naming the file. A missing
+ * manifest is an error too — "could not measure" must never read as "matched".
+ *
+ * The manifest sits in the tree it vouches for, so regenerating it after an edit turns drift
+ * into match. The working-tree manifest is therefore also compared with the one committed at
+ * HEAD, and every re-pinned file is a distinct warning: "manifest changed in working tree".
+ * Not an error — regenerating before a commit is the normal workflow — but never silent.
+ */
+function validateIntegrity(dir) {
+  const r = checkIntegrity(dir, { repoRoot: ROOT });
+  if (r.status === 'no-hooks') return;
+  for (const p of r.problems) {
+    err(path.join(dir, p.file), `hook integrity ${r.status} — ${p.message}; review the change, then run node scripts/hook-integrity.mjs --write`);
+  }
+  if (r.status === 'could-not-measure') return;
+  const manifestFile = path.join(dir, 'hooks', MANIFEST);
+  const cmp = compareToCommitted(fs.readFileSync(manifestFile, 'utf8'), readCommittedManifest(dir));
+  if (cmp.status === 'changed') {
+    warn(manifestFile, `hook integrity: manifest changed in working tree — ${cmp.changed.length} pin(s) differ from HEAD (${cmp.changed.join(', ')}); a match against a regenerated manifest proves nothing until those diffs are reviewed`);
+  } else if (cmp.status === 'not-committed') {
+    warn(manifestFile, 'hook integrity: manifest not committed at HEAD — nothing anchors it yet, so a match proves only that it was regenerated');
+  } else if (cmp.status === 'unreadable') {
+    warn(manifestFile, 'hook integrity: the manifest at HEAD or in the working tree does not parse; cannot compare them');
+  } else if (cmp.status === 'no-git') {
+    warn(manifestFile, 'hook integrity: no git repository, so the manifest could not be compared with HEAD; a match is against the working-tree manifest only');
   }
 }
 
@@ -538,6 +582,8 @@ function validatePacks(dir) {
     const full = path.join(dir, file);
     const pack = readJson(full);
     if (!pack) { err(full, 'unparseable JSON'); continue; }
+    // pack.v2 (and any unknown format) is validated entirely by the kernel loader in checkPacks().
+    if ('schema' in pack) continue;
 
     const header = pack.pack;
     if (!header) { err(full, 'missing "pack" header'); continue; }
@@ -593,6 +639,11 @@ function checkLanguage(file, source) {
 const driftGates = [
   ['counts gate', checkCounts({ root: ROOT, tally: stats, perPlugin })],
   ['review dates', checkReviewDates({ root: ROOT })],
+  ['node floor', checkNodeFloor({ root: ROOT })],
+  // ROADMAP §2.5 (M11): metadata.foundry.status on every plugin, [incubating] prefix, defaultEnabled.
+  ['status markers', checkStatusMarkers({ root: ROOT })],
+  // ROADMAP M14 (decision D3): no static lateral block in an agent; exemptions carry a reason.
+  ['lateral protocol', checkLateral({ root: ROOT })],
 ];
 for (const [name, r] of driftGates) {
   for (const e of r.errors) errors.push(e);
@@ -600,6 +651,19 @@ for (const [name, r] of driftGates) {
 }
 
 /* ------------------------------------------------------------------ output */
+
+/** Model and effort against the registry: invalid values are errors; a deprecated, retired or unregistered pinned id is a warning. */
+function checkModelFields(file, data) {
+  if (MODEL_RULES.error) {
+    if (!modelRegistryReported) { err(path.join(PLUGINS, 'foundry-core', 'data', 'models.json'), MODEL_RULES.error); modelRegistryReported = true; }
+    return;
+  }
+  if (MODEL_RULES.stale && !modelRegistryReported) { warn(path.join(PLUGINS, 'foundry-core', 'data', 'models.json'), MODEL_RULES.stale); modelRegistryReported = true; }
+  const r = checkModelDeclaration(MODEL_RULES.rules, data.model, data.effort);
+  for (const m of r.errors) err(file, m);
+  for (const m of r.warnings) warn(file, m);
+}
+let modelRegistryReported = false;
 
 function frontmatter(source) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(source);
@@ -620,7 +684,10 @@ console.log('Foundry asset validation\n');
 console.log(`  ${stats.plugins} plugins · ${stats.agents} agents · ${stats.skills} skills · ${stats.hooks} hooks · ${stats.workflows} workflows · ${stats.schemas} schemas · ${stats.outputStyles} output styles\n`);
 
 for (const [name, r] of driftGates) {
-  const measured = r.figuresChecked !== undefined ? `${r.figuresChecked} figures in ${r.filesScanned} files` : `${r.pagesChecked} pages`;
+  const measured = r.figuresChecked !== undefined ? `${r.figuresChecked} figures in ${r.filesScanned} files`
+    : r.claimsChecked !== undefined ? `${r.claimsChecked} statements, floor Node ${r.floor}`
+      : r.pluginsChecked !== undefined ? `${r.counts.stable} stable, ${r.counts.incubating} incubating`
+        : r.agentsChecked !== undefined ? `${r.agentsChecked} agents` : `${r.pagesChecked} pages`;
   console.log(`  ${name}: ${r.status} (${measured})`);
 }
 console.log('');

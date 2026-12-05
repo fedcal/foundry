@@ -448,6 +448,14 @@ describe('functional non-regression', () => {
     assert.match(res.result.content[0].text, /Blackboard artifacts:/);
   });
 
+  test('token_report labels every figure with its basis (an unlabelled figure is a defect)', async () => {
+    const res = await client.callTool('token_report', {});
+    const figures = res.result.content[0].text.split('\n').filter((l) => /~\d+ tokens/.test(l));
+    assert.ok(figures.length >= 4);
+    for (const l of figures) assert.match(l, /"basis": "(estimated|measured)"/, l);
+    assert.match(res.result.content[0].text, /Measured usage: none recorded/);
+  });
+
   test('resources/read serves the memory index and the contracts list', async () => {
     const idx = await client.request('resources/read', { uri: 'foundry://memory/index' });
     assert.match(idx.result.contents[0].text, /Foundry memory index/);

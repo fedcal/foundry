@@ -3,7 +3,7 @@ title: Profili
 description: Che cosa seleziona ciascuno dei cinque profili, che cosa cambia davvero su disco applicarne uno e come scriverne uno tuo.
 sidebar:
   order: 3
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-11-30"
 ---
 
 Un profilo risponde a una sola domanda: per questo tipo di progetto, quali plugin, quali regole di
@@ -55,6 +55,53 @@ imporre il context firewall dei subagenti — questi ultimi due sono governati d
 [Gate](/foundry/it/concepts/gates/).
 :::
 
+## Scala: solo, PMI, enterprise
+
+I cinque profili qui sopra rispondono a *che tipo di progetto*. Un secondo asse, indipendente,
+risponde a *quanto è grande l'organizzazione che c'è dietro*. Si sceglie con `--scale`:
+
+```bash
+foundry profile startup-mvp --scale solo
+foundry profile angular-spring-enterprise --scale enterprise
+```
+
+La scala è salvata come `scale` in `.foundry/config.json`. La matrice è un dato, non codice:
+`profiles/scales.json`. È l'asse della scala, non un profilo di contesto, quindi `foundry profile`
+non lo elenca e non lo applica mai.
+
+| Dimensione | `solo` | `sme` | `enterprise` | Letta da |
+|---|---|---|---|---|
+| Controlli di dominio | avviso | blocco su contabilità, fatture e sicurezza; avviso sul marketing | blocco ovunque | il resolver del kernel; i pack di dominio arrivano con `pack.v2` (M12) |
+| Azioni Tier 2 | conferma per azione | conferma e una riga di registro obbligatoria | regola dei quattro occhi: chi prepara non è chi approva | registro: `foundry-business`; conferma e approvatore: il gate di M17 |
+| Pack caricati | paese di origine più i mercati in cui si vende | più i pack delle suddivisioni quando emergono i fatti di nexus | ogni pack per ogni entità legale | `pack.v2` (M12) |
+| Contabilità | rimando ai principi contabili locali | principi locali, più IFRS se il gruppo lo richiede | IFRS o US GAAP con un registro delle performance obligation | da M18 a M22 |
+| Controlli HR | spenti salvo assunzioni | annunci di lavoro, onboarding, offboarding | più il flag di screening dell'AI Act Allegato III(4) e la rendicontazione sulla trasparenza retributiva | M28 |
+| Registro fornitori | facoltativo | obbligatorio, con la verifica dei rinnovi | obbligatorio, con i campi del registro DORA quando `org.financial-entity` | M29 |
+| Sicurezza | gate di ingaggio, controlli host in avviso | più il linting delle detection | più evidenze bloccate per periodo e un export dell'audit trail | M34, M38, da M40 a M42 |
+| Ruoli accorpati | vendite e assistenza possono avere un solo responsabile | responsabili separati | responsabili separati con separazione dei compiti | M24, M27 |
+
+Che cosa fa oggi una scala, e che cosa non fa:
+
+- **Scrive `scale` e nient'altro** in `config.json`. Non cambia mai `enforcement`, `verifyOnStop` né
+  l'impostazione propria di un altro gate. `startup-mvp --scale enterprise` mantiene
+  `enforcement: "warn"`.
+- **`sme` ed `enterprise` abilitano anche `foundry-business`**, perché è quel plugin a scrivere il
+  registro delle azioni che queste scale rendono obbligatorio. `foundry doctor` fallisce quando una
+  di queste scale è impostata e il registro è spento (`business.actionLedger: false`,
+  `enforcement: "off"` o il plugin disabilitato).
+- **La regola dei quattro occhi non è ancora applicata da nessun hook.** Il kernel la risolve, e un
+  test mostra che un'azione Tier 2 di fixture richiede un approvatore distinto con `enterprise` e non
+  con `solo`. Il gate `PreToolUse` che la applica alle chiamate dei connettori MCP è M17.
+- Le altre sei dimensioni sono risolte dalla chiave e mostrate da `foundry doctor`. Le verticali
+  nominate nell'ultima colonna le leggeranno quando usciranno.
+- **Una scala non impostata** vale `solo`, cioè ciò che Foundry faceva prima che le scale esistessero,
+  e `doctor` lo dice in una `note`. **Una scala sconosciuta** (un refuso) è trattata come
+  `enterprise`, la più severa, e `doctor` fallisce finché non viene corretta.
+- `scales.json` può contenere, per ogni scala, un blocco `models` che sostituisce modello ed effort di
+  una classe di lavoro. Nessuno viene distribuito. Nessuna voce può toccare la classe di verifica
+  avversariale: se succede, `foundry models audit` esce con `1` e `doctor` fallisce. Vedi
+  [Modelli e routing](/foundry/it/reference/models/).
+
 ## Che cosa cambia davvero applicare un profilo
 
 `foundry profile <id>` tocca esattamente due file.
@@ -67,7 +114,8 @@ imporre il context firewall dei subagenti — questi ultimi due sono governati d
 - `permissions.defaultMode` viene sovrascritto se il profilo ne dichiara uno.
 
 **`.foundry/config.json`** — riscritto come la configurazione effettiva corrente fusa con il
-`foundryConfig` del profilo. Le chiavi che il profilo non nomina mantengono il valore attuale.
+`foundryConfig` del profilo, più `scale` quando si passa `--scale`. Le chiavi che il profilo non
+nomina mantengono il valore attuale, compresa una `scale` già presente.
 
 Poi stampa l'elenco dei plugin e ricorda di riavviare o di eseguire `/reload-plugins`.
 

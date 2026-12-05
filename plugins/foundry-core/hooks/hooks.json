@@ -39,6 +39,22 @@
             "type": "command",
             "statusMessage": "Foundry: checking command safety",
             "timeout": 15,
+            "onFailure": "block",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Foundry: checking PowerShell command safety",
+            "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
@@ -53,9 +69,25 @@
             "type": "command",
             "statusMessage": "Foundry: scanning for secrets and protected paths",
             "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/guard-write.mjs"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Foundry: checking connector action",
+            "timeout": 15,
+            "onFailure": "block",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/connector-gate.mjs"
             ]
           }
         ]
@@ -69,6 +101,22 @@
             "type": "command",
             "statusMessage": "Foundry: checking skill command safety",
             "timeout": 15,
+            "onFailure": "block",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Foundry: checking skill PowerShell command safety",
+            "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
@@ -91,6 +139,33 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "Read|Grep|Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/track-read.mjs"
+            ]
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/lateral-inject.mjs"
+            ]
+          }
+        ]
       }
     ],
     "SubagentStop": [
@@ -103,6 +178,14 @@
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/subagent-firewall.mjs"
+            ]
+          },
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/strike-check.mjs"
             ]
           }
         ]
@@ -147,6 +230,20 @@
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-end.mjs"
+            ]
+          }
+        ]
+      }
+    ],
+    "PostModelSwitch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/model-switch.mjs"
             ]
           }
         ]

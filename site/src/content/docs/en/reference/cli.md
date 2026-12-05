@@ -3,7 +3,7 @@ title: CLI
 description: Every foundry subcommand, its flags and arguments, and the exact shape of what it prints.
 sidebar:
   order: 1
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 The CLI is a Node.js script shipped as `plugins/foundry-core/bin/foundry.mjs`. It has zero runtime
@@ -41,10 +41,13 @@ foundry doctor                check state, memory, runbooks and artifacts
 foundry memory index          rebuild the memory index
 foundry memory search <q>     search stored facts
 foundry memory prune          list expired, superseded and malformed facts
-foundry tokens                report what this project's memory costs per session
+foundry tokens                report what this project's memory costs per session, labelled estimated or measured
+foundry usage ingest <file>   record measured token counts from OTLP metrics or a transcript
 foundry runbooks              list available runbooks
 foundry validate <id> <file>  validate a JSON artifact against a contract
 foundry profile [name]        list or apply a project profile
+foundry uninstall [--apply]   remove the files install.mjs recorded (dry run by default)
+foundry repair [--apply]      restore deleted recorded files, report modified ones as drift
 ```
 
 `runbook` is accepted as an alias for `runbooks`. `help`, `--help` and `-h` all print the usage
@@ -77,9 +80,13 @@ On a project that already had `.foundry/`, the first word is `Repaired` instead 
 
 No arguments.
 
-Runs eleven checks and prints one line each, prefixed with `  ok  ` or ` FAIL `. A failing check
-adds a second indented line with the detail. (Ten, when `config.json` is missing or unparseable:
-the type check then has nothing to inspect and is skipped.)
+Runs eleven state checks, the scale lines (M16, M68: two or three, plus one per model override),
+then four more that look outside `.foundry` (hook integrity, MCP server
+health, hook coexistence, rule files), and prints one line each. That is seventeen lines (two scale lines) on an
+installation that declares one MCP server; the server line repeats once per declared server. Each
+line is prefixed `  ok  `, ` FAIL `, ` CNM  ` (could not measure) or ` note `. A failing check adds a
+second indented line with the detail. (Ten state checks, when `config.json` is missing or
+unparseable: the type check then has nothing to inspect and is skipped.)
 
 | Check | Fails when |
 |---|---|
@@ -94,6 +101,14 @@ the type check then has nothing to inspect and is skipped.)
 | runbooks document rollback | a runbook mentioning deploy, migrate, release, delete or drop has no `## Rollback` section |
 | no expired gate overrides still in the file | an override in `.foundry/overrides.json` has an `expires` date in the past |
 | every blackboard artifact validates against its contract | an artifact is unparseable, has an unknown or missing `schema`, or fails validation |
+| hook integrity | a hook script, `hooks.json` entry or library file it imports differs from the SHA-256 in the plugin's `hooks/integrity.json` (`node scripts/hook-integrity.mjs --write` regenerates it after a reviewed change); `CNM` when no manifest can be read |
+| MCP server health | a declared MCP server starts but does not answer `tools/list` (`FAIL`); `CNM` when it cannot be probed at all |
+| hook coexistence | never fails: a `note` lists hook events that another installed plugin or settings layer also handles. Each runs; the note is the list |
+| rule files | never fails: a `note` lists agents named in `~/.claude/rules/` or `.claude/rules/` that are not installed |
+| scale (M16) | `scale` names no scale in `profiles/scales.json` (it is then treated as the strictest). An unset scale is a `note`; a set one is `ok` and lists the eight dimensions it drives |
+| action ledger (M16) | only under a scale that makes the ledger mandatory: `business.actionLedger` is `false`, `enforcement` is `off`, or `foundry-business` is not enabled |
+| adversarial class (M68) | never changes: always shows the class's model and effort from `agent-classes.json` |
+| model overrides (M68) | a `scales.json` override for the active scale is invalid or touches the adversarial class; each valid one is a `note` naming the scale profile that set it |
 
 ```
   ok   .foundry state directory exists
@@ -113,8 +128,9 @@ the type check then has nothing to inspect and is skipped.)
 1 check(s) failed.
 ```
 
-Exit code is the number of failures capped to `1`; `0` when everything passes, in which case the
-final line is `All checks passed.`
+Exit code is `1` when any check failed, `2` when nothing failed but at least one check could not
+measure (`CNM`), and `0` otherwise, in which case the final line is `All checks passed.` A `note`
+never changes the exit code.
 
 ## `foundry memory`
 
@@ -173,17 +189,25 @@ No arguments. Reports what the project's memory configuration costs per session.
 ```
 Foundry token accounting
 
-  memory index (always loaded)   ~1840 tokens  (budget 4000)
-  facts, retrieved on demand     ~9210 tokens across 15 facts
-  runbooks, retrieved on demand  ~6400 tokens
-  blackboard artifacts           ~24800 tokens (never loaded wholesale)
+  memory index (always loaded)   ~1840 tokens  (budget 4000) [estimated]
+  facts, retrieved on demand     ~9210 tokens across 15 facts [estimated]
+  runbooks, retrieved on demand  ~6400 tokens [estimated]
+  blackboard artifacts           ~24800 tokens (never loaded wholesale) [estimated]
 
-  eager loading would cost       ~40410 tokens per session
-  index-first costs              ~1840 tokens per session
-  saving                         ~38570 tokens per session (95%)
+  eager loading would cost       ~40410 tokens per session [estimated]
+  index-first costs              ~1840 tokens per session [estimated]
+  saving                         ~38570 tokens per session (95%) [estimated]
 
 Estimates use ~4 characters per token. For billed usage see /cost and /usage.
+
+Measured usage (from OpenTelemetry metrics or transcripts you ingested)
+  none recorded, so every figure above is [estimated]. ...
 ```
+
+Every figure carries `[estimated]` or `[measured]`. After `foundry usage ingest`, a measured block lists
+totals per session, agent, model, plugin, skill, wave and workflow with the cache-read ratio
+(`could-not-measure` when the source has no cache counts). See
+[Token accounting](/foundry/en/reference/token-accounting/).
 
 The `saving` line is printed only when there is something to load. The percentage is
 `1 - index / eager`, rounded.
@@ -204,6 +228,21 @@ With no runbooks:
 ```
 No runbooks. Create one with the `runbook` skill after any task worth repeating.
 ```
+
+## `foundry packs`
+
+Reads packs through the kernel loader (`lib/packs.mjs`), over the `packs/` directory of every
+enabled plugin. This is how `compliance-engine` reads packs.
+
+| Command | What it does |
+|---|---|
+| `foundry packs [list] [--json]` | every loaded pack (`kind/id`, format, plugin, control count, parent) and every load problem |
+| `foundry packs show <ref> [--profile <file>] [--control <id>]` | one resolved pack as JSON: parent data merged, inherited and subdivision controls listed, each control with `allowedStatuses` and, with a profile, its `applicability` |
+| `foundry packs check <ref> [--control <id>]` | runs the controls' `checks[]` through the check runner and prints `check-result.v1` JSON |
+
+`<ref>` is `kind/id`, or `id` when only one kind has it. `--plugins-dir <dir>` reads a different
+plugins directory. Exit codes: `0` clean, `1` a pack not loaded or a check that failed, `2` could not
+measure (no pack, an unknown ref, an unreadable profile, a check that could not measure).
 
 ## `foundry validate <schema-id> <path-to-json>`
 
@@ -226,6 +265,58 @@ INVALID against finding.v1:
 With a missing argument: `Usage: foundry validate <schema-id> <path-to-json>`, exit `1`.
 With an unknown contract: `Unknown contract "x". Available: adr.v1, compliance-check.v1, …`,
 exit `1`.
+
+## `foundry uninstall` and `foundry repair`
+
+`scripts/install.mjs` writes `.foundry/install-state.json` at the end of every install. It lists
+each file the installer copied into `.claude/` (local mode), as a POSIX path relative to the project
+root with its sha256, and what it merged into `.claude/settings.json` and `.mcp.json`. These two
+commands act on that record and on nothing else.
+
+```
+foundry uninstall [--dry-run | --apply]
+foundry repair    [--dry-run | --apply]
+```
+
+Both default to `--dry-run`: they print what they would do and change nothing. Passing both flags
+is an error (exit `1`). The record is treated as untrusted input: `foundry init` gitignores it, and
+its paths are checked on every read and again immediately before each delete or copy. An absolute
+path, a `..` segment, a path outside `.claude/agents/` or `.claude/skills/`, or a path that reaches
+through a symlink or junction is reported as `unsafe` and never touched. A record that is itself
+reached through a symlink is unreadable (exit `2`). A modified file is never deleted, and there is
+no flag to force it.
+
+Each action prints one line, `  <verb> <path>`:
+
+| Verb | Meaning |
+|---|---|
+| `remove` | (`uninstall`) recorded, unchanged since install: deleted with `--apply` |
+| `keep` | (`uninstall`) the file existed before the install, so it is never deleted |
+| `missing` | (`uninstall`) already gone |
+| `restore` | (`repair`) deleted since install: copied back from the plugin tree the running `foundry` CLI belongs to (the record's `repo` field is ignored), only if the source still has the recorded hash |
+| `unrestorable` | (`repair`) deleted, but the source is gone or has changed: re-run the installer |
+| `drift` | modified since install. **Never deleted and never overwritten.** Review it yourself |
+| `unsafe` | the record names a path outside the project or reached through a symlink, or `.claude/settings.json` / `.mcp.json` is a symlink: left untouched |
+
+`uninstall --apply` also reverts exactly what the installer added to `.claude/settings.json` (its
+`enabledPlugins` keys, the `foundry` marketplace, its hook entries) and `.mcp.json` (its servers),
+and deletes either file only if the installer created it and nothing else remains. It leaves
+`CLAUDE.md`, permission rules added by a profile and the whole of `.foundry/` (memory, runbooks,
+config) in place, and lists them under `Left in place:`. It removes the record when nothing remains
+recorded, and keeps it while a `drift` file does.
+
+Exit codes follow the check convention:
+
+| Exit | Meaning |
+|---|---|
+| `0` | clean: every recorded file handled, or the install matches its record |
+| `1` | findings: `drift`, `unsafe`, `unrestorable`, or (dry run of `repair`) damage to restore |
+| `2` | could not measure: there is no readable `.foundry/install-state.json`. Nothing was touched |
+
+A marketplace-mode install copies no files, so its record lists none and `uninstall` only reverts
+the settings entries.
+
+---
 
 ## `foundry profile [name]`
 
@@ -256,6 +347,13 @@ Restart Claude Code, or run /reload-plugins, for the change to take effect.
 ```
 
 An unknown name prints `No profile "<name>".` and exits `1`.
+
+`--scale <id>` (or `--scale=<id>`) also writes `scale` into `.foundry/config.json` and enables the
+plugins that scale lists in `profiles/scales.json` (`sme` and `enterprise` add `foundry-business`).
+It is validated before anything is written: an unknown scale, or a missing `scales.json`, exits `1`
+and leaves both files untouched. Without `--scale`, an existing `scale` is kept. `scales.json` is not
+a context profile: the listing skips it and `foundry profile scales` exits `1`. See
+[Profiles](/foundry/en/start/profiles/#scale-solo-sme-enterprise).
 
 ### Profiles
 

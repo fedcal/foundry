@@ -3,7 +3,7 @@ title: Scrivere asset
 description: Una lettura discorsiva delle regole che ogni agente, skill, hook e workflow di Foundry deve rispettare — la CI le fa rispettare.
 sidebar:
   order: 5
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 :::note[La fonte normativa è il file, non questa pagina]
@@ -60,8 +60,11 @@ I subagent si annidano fino a tre livelli sotto la conversazione principale e co
 `SendMessage`. Al limite di profondità lo strumento `Agent` viene rimosso. Questi strumenti sono
 **sempre** negati ai subagent, quindi non scrivere mai un agente che dipenda da essi:
 
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `ScheduleWakeup`,
-`TaskOutput`, `Workflow`.
+`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `propose_skills`,
+`ScheduleWakeup`, `WaitForMcpServers`, `Workflow`.
+
+`TaskOutput` è stato rimosso del tutto da Claude Code (2.1.332); il file di output di un task in
+background si legge con `Read`.
 
 Limita esplicitamente la profondità con `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`.
 
@@ -217,9 +220,30 @@ Contratto di output su stdout:
 } }
 ```
 
-Budget che contano: gli hook `SessionEnd` condividono **1,5 s** fra tutti i plugin;
-`UserPromptSubmit` ha un timeout di 30 s e ogni prompt lo paga. Uscire con 0 senza stdout significa
+Budget che contano: gli hook `SessionEnd` condividono **1,5 s** fra tutti i plugin, e il `timeout`
+dichiarato da un plugin non lo alza (tracciato nel binario della 2.1.332; il riferimento degli hook
+dice che un timeout per hook lo porta fino a 60 s, il che vale solo per gli hook dei file di
+impostazioni); `UserPromptSubmit` ha un timeout di 30 s e ogni prompt lo paga. Su `PostToolUse`,
+`decision: "block"` spiega al modello perché un risultato è inaccettabile ma non può annullare la
+chiamata, che è già stata eseguita. Foundry distribuisce solo hook `command` e imposta
+`onFailure: "block"` su ogni voce di guardia, quindi un errore o un timeout bloccano; ogni guardia
+intercetta i propri errori e resta in silenzio prima di `foundry init`. Uscire con 0 senza stdout significa
 *nessuna opinione*.
+
+Un **diniego** su `PreToolUse` o `PreSkillShellCommand` è il codice di uscita 2, con il motivo su
+stderr e nulla su stdout (dal 2026-12-05): il riferimento degli hook dice che un hook che esce con 2
+«routes the same way as `"deny"`», con stderr come motivo, ed è il canale di diniego documentato
+anche dagli altri strumenti che importano gli hook di `.claude/`. `ask` resta sul JSON qui sopra con
+codice 0. Una guardia **fallisce in chiusura**: dopo `foundry init` e con la guardia attiva, un
+payload vuoto, non analizzabile o non oggetto, oppure privo del campo che la guardia legge, viene
+negato con un motivo che dice che l'input dell'hook era illeggibile. `enforcement: "warn"` non
+attenua questo diniego. Gli hook che non sono guardie restano sicuri in caso di errore.
+
+In `claude -p` headless, sia la modalità di permesso `default` sia `dontAsk` trasformano un `ask` di
+`PreToolUse` in un diniego la cui motivazione arriva al modello (misurato su Claude Code 2.1.337,
+2026-12-05; `bypassPermissions` non misurato), quindi la motivazione di un `ask` deve leggersi anche
+come diniego e dire come procedere. I matcher sono espressioni regolari: nello stesso spike `^Rea.*`
+è scattato su `Read`.
 
 ## Workflow
 
@@ -301,6 +325,23 @@ Il pattern da usare dentro una skill:
   sullo stdin dell'hook, come fa ogni hook di Foundry.
 - Gli agenti di sola lettura — audit, ricerca, revisione — **non** devono usare i worktree. È puro
   sovraccarico.
+
+## Il protocollo laterale è opt-in
+
+"Scan wide, strike narrow" viene distribuito **spento**. Nessun file di agente ne contiene il testo:
+una copia statica costerebbe token a ogni esecuzione di un progetto che non l'ha chiesta. Quando
+`.foundry/config.json` imposta `lateral.enabled` a `true`, l'hook `SubagentStart`
+`lateral-inject.mjs` invia la Card di dieci righe ai sei agenti pilota elencati in
+`plugins/foundry-core/data/lateral-pilot.json`. Se la chiave è assente, `false` o malformata, non
+invia nulla. Nulla ha ancora misurato che il protocollo aiuti.
+
+- `validate-assets` e `node scripts/sync-lateral-card.mjs --check` falliscono se un file di agente
+  contiene un blocco statico.
+- `scripts/lateral-exempt.json` elenca gli agenti che non ricevono mai la Card, ciascuno con un
+  motivo non vuoto. Vincola l'intero elenco solo se il manifesto pilota imposta
+  `enforceAllAgents: true`; viene distribuito `false`.
+- Per tornare indietro, imposta `lateral.enabled` a `false`. Cambiare il default è un traguardo
+  separato (M67) che richiede dati misurati da progetti reali.
 
 ## L'asticella di qualità
 

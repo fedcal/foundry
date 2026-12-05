@@ -25,7 +25,10 @@
   ],
   "metadata": {
     "foundry.vertical": "development",
-    "foundry.contracts": "v1"
+    "foundry.contracts": "v1",
+    "foundry": {
+      "status": "stable"
+    }
   },
   "dependencies": [
     {

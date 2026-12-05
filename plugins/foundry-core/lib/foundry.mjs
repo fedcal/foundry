@@ -7,7 +7,9 @@
  */
 
 import fs from 'node:fs';
+import { validateTokenBudgets } from './token-budgets.mjs';
 import path from 'node:path';
+import { validConnectors } from './outward-tools.mjs';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
@@ -23,6 +25,76 @@ export function projectRoot(cwd) {
     if (parent === dir) return path.resolve(start);
     dir = parent;
   }
+}
+
+/**
+ * The `.foundry/` directories that govern a gate at `cwd`, nearest first.
+ *
+ * projectRoot() stops at the first `.git`, so `mkdir x/.git && cd x` — or any submodule, or a
+ * nested clone — used to resolve to a root with no `.foundry/` and switch every gate off (appsec
+ * review of 0873b87, 2026-12-05). Gates therefore look further: every ancestor of `cwd` up to the
+ * OUTERMOST one holding a `.git` (file or directory) that has a `.foundry/` takes part. With no
+ * `.git` anywhere above, only the nearest `.foundry/` does, as before. Stopping at the outermost
+ * repository keeps a stray `.foundry/` in a temp or home directory outside every repository from
+ * arming unrelated projects.
+ */
+export function policyChain(cwd) {
+  const start = path.resolve(cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  const ancestors = [];
+  for (let dir = start; ; dir = path.dirname(dir)) {
+    ancestors.push(dir);
+    if (path.dirname(dir) === dir) break;
+  }
+  const hasFoundry = (d) => fs.existsSync(path.join(d, '.foundry'));
+  let top = -1;
+  ancestors.forEach((d, i) => { if (fs.existsSync(path.join(d, '.git'))) top = i; });
+  if (top === -1) {
+    const nearest = ancestors.find(hasFoundry);
+    return nearest ? [nearest] : [];
+  }
+  return ancestors.slice(0, top + 1).filter(hasFoundry);
+}
+
+const STRICTNESS = { off: 0, warn: 1, gate: 2 };
+const stricter = (a, b) => ((STRICTNESS[a] ?? 2) >= (STRICTNESS[b] ?? 2) ? a : b);
+
+/**
+ * What a gate enforces at `cwd`: `{ root, cfg }`, or null when no `.foundry/` governs it (the
+ * project never ran `foundry init`, so the gate stays silent).
+ *
+ * The invariant: nothing created below an initialised project can weaken a gate there, and an
+ * outer project's settings cannot weaken an inner one's. So:
+ *  - `root` (overrides, metrics, approvals) is the nearest `.foundry/` that holds a config.json;
+ *    an empty planted `x/.foundry/` is not a configuration and does not drop the outer one.
+ *  - `enforcement` is the strictest any governing `.foundry/` sets (one with no config.json counts
+ *    as the defaults, i.e. armed); `protectedPaths` is their union; `secretScan`,
+ *    `readBeforeWrite` and `connectors.gate` are off only when every one of them sets it off.
+ *    Everything else is read from `root`'s config.
+ * Hook STATE (the read ledger, session files) still lives under projectRoot(); only the policy
+ * moved. A project that never ran `foundry init` inside a repository that did is now gated.
+ */
+export function gatePolicy(cwd) {
+  const chain = policyChain(cwd);
+  if (!chain.length) return null;
+  const configured = chain.filter((d) => fs.existsSync(paths(d).config));
+  const root = configured[0] || chain[0];
+  // Every governing .foundry/ votes, with defaults where it has no config.json: an outer
+  // project that never wrote one is still armed, so a planted inner `off` cannot disarm it.
+  const own = config(root);
+  const cfgs = [own, ...chain.filter((d) => d !== root).map((d) => config(d))];
+  const onSomewhere = (get) => cfgs.some((c) => get(c) !== false);
+  return {
+    root,
+    chain,
+    cfg: {
+      ...own,
+      enforcement: cfgs.map((c) => c.enforcement).reduce(stricter),
+      protectedPaths: [...new Set(cfgs.flatMap((c) => (Array.isArray(c.protectedPaths) ? c.protectedPaths : [])))],
+      secretScan: onSomewhere((c) => c.secretScan),
+      readBeforeWrite: onSomewhere((c) => c.readBeforeWrite),
+      connectors: { ...(own.connectors || {}), gate: onSomewhere((c) => c.connectors?.gate) },
+    },
+  };
 }
 
 export function paths(root) {
@@ -55,15 +127,44 @@ function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
+/**
+ * Paths whose edit escalates to the user. Beyond CI, lockfiles and applied migrations, the lint,
+ * formatter and coverage-threshold configs (ROADMAP M08): loosening a rule or lowering a threshold
+ * is the cheapest way for an agent to make a failing check pass. Only dedicated config files are
+ * listed — package.json and pyproject.toml also carry those settings, but gating every manifest
+ * edit would teach people to click through. `globMatch` has no brace expansion: one form per line.
+ */
+export const DEFAULT_PROTECTED_PATHS = Object.freeze([
+  '.github/workflows/**', '**/*.lock', 'package-lock.json', 'db/migrations/**',
+  // Foundry's own switchboard: an edit here can turn every gate off (always protected, see guard-write).
+  '**/.foundry/config.json',
+  // lint
+  '**/.eslintrc', '**/.eslintrc.*', '**/eslint.config.*', '**/.stylelintrc', '**/.stylelintrc.*',
+  '**/stylelint.config.*', '**/ruff.toml', '**/.ruff.toml', '**/.flake8', '**/.pylintrc',
+  '**/.golangci.yml', '**/.golangci.yaml', '**/.golangci.toml', '**/clippy.toml', '**/.clippy.toml',
+  // formatter
+  '**/.prettierrc', '**/.prettierrc.*', '**/prettier.config.*', '**/biome.json', '**/biome.jsonc',
+  '**/.editorconfig', '**/rustfmt.toml', '**/.rustfmt.toml', '**/.clang-format',
+  // coverage thresholds
+  '**/.nycrc', '**/.nycrc.*', '**/.c8rc', '**/.c8rc.*', '**/.coveragerc', '**/codecov.yml',
+  '**/.codecov.yml', '**/jest.config.*', '**/vitest.config.*', '**/karma.conf.*',
+]);
+
 function configDefaults() {
   return {
     indexTokenBudget: 4000,
     handoffSummaryTokenBudget: 300,
     enforcement: 'gate', // 'gate' | 'warn' | 'off'
-    protectedPaths: ['.github/workflows/**', '**/*.lock', 'package-lock.json', 'db/migrations/**'],
+    protectedPaths: [...DEFAULT_PROTECTED_PATHS],
+    readBeforeWrite: true,
     secretScan: true,
     verifyOnStop: true,
     memoryRetrieval: { maxFacts: 8, minScore: 1 },
+    tokenBudgets: {},
+    // "Scan wide, strike narrow" (ROADMAP §4.1): the protocol is opt-in (decision D3) and its
+    // trace check ships switched off. Neither may change without the M13 eval.
+    lateral: { enabled: false },
+    lateralStrike: 'off', // 'off' | 'warn' | 'block'
   };
 }
 
@@ -89,10 +190,25 @@ const CONFIG_RULES = {
     check: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
     expected: 'an array of glob strings (note the plural: ["**/*.lock"], not "**/*.lock")',
   },
+  readBeforeWrite: bool,
   secretScan: bool,
   verifyOnStop: bool,
   memoryRetrieval: { check: isPlainObject, expected: 'an object' },
+  tokenBudgets: { check: isPlainObject, expected: 'an object' },
+  // M16: the scale axis. Only the id's shape is checked here; whether it names a scale in
+  // profiles/scales.json is doctor's job, and an unknown id fails closed to the strictest scale
+  // (lib/scales.mjs). There is no default: an unset scale is reported, never invented.
+  scale: { check: (v) => typeof v === 'string' && /^[a-z][a-z0-9-]*$/.test(v), expected: 'a scale id such as "solo", "sme" or "enterprise"' },
+  lateral: {
+    check: (v) => isPlainObject(v) && typeof v.enabled === 'boolean' && Object.keys(v).every((k) => k === 'enabled'),
+    expected: 'an object of the form { "enabled": true } or { "enabled": false }',
+  },
+  lateralStrike: { check: (v) => ['off', 'warn', 'block'].includes(v), expected: 'one of "off", "warn", "block"' },
+  // M17: the Tier 2 connector gate. Absent means on; only `gate: false` (or enforcement "off")
+  // switches it off (fact-0009). toolClasses maps a class to expressions over full mcp__ names.
+  connectors: { check: validConnectors, expected: 'an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }' },
 };
+
 
 const MEMORY_RETRIEVAL_RULES = {
   maxFacts: positiveNumber,
@@ -127,6 +243,13 @@ export function readConfig(root) {
   for (const [key, value] of Object.entries(raw)) {
     if (key.startsWith('_')) { merged[key] = value; continue; } // by convention a comment, as in overrides.json
     if (key === 'memoryRetrieval') continue; // handled below, sub-key by sub-key
+    if (key === 'tokenBudgets') {
+      // Entry by entry: a budget with mode "stop" is rejected with a message, never accepted and ignored.
+      const v = validateTokenBudgets(value);
+      merged.tokenBudgets = v.budgets;
+      issues.push(...v.issues);
+      continue;
+    }
     const rule = CONFIG_RULES[key];
     if (!rule) {
       merged[key] = value;
@@ -846,16 +969,139 @@ export function loadSchema(id, schemaDir) {
 
 /* ------------------------------------------------------------ hook plumbing */
 
-export async function readHookInput() {
+async function readStdinText() {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
-  const raw = Buffer.concat(chunks).toString('utf8').trim();
-  if (!raw) return {};
+  return Buffer.concat(chunks).toString('utf8').trim();
+}
+
+/**
+ * The payload for a hook that must never block: context injection, ledgers, telemetry, Stop
+ * and SubagentStop. Anything unreadable becomes `{}` and the hook degrades to no opinion.
+ * A GATE must not use this — see readGateInput().
+ */
+export async function readHookInput() {
+  let raw;
   try {
-    return JSON.parse(raw);
+    raw = await readStdinText();
   } catch {
     return {};
   }
+  if (!raw) return {};
+  try {
+    // `null`, an array or a scalar parse fine and then crash the first `input.cwd`: exit 1 with
+    // a stack trace on stderr. A non-object is as unreadable as invalid JSON.
+    const parsed = JSON.parse(raw);
+    return isPlainObject(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The payload for a gate: `{ input, problem }`. `problem` is null when stdin held a JSON
+ * object, otherwise a short description of why it could not be read; `input` is then `{}`
+ * so field access cannot throw. The gate decides what a problem means — every PreToolUse gate
+ * fails closed on one (failClosed below), because readHookInput()'s `{}` turned an
+ * unreadable or foreign-shaped payload (another harness importing .claude/ hooks) into
+ * "nothing to block": every gate allowed everything while appearing installed.
+ */
+export async function readGateInput() {
+  let raw;
+  try {
+    raw = await readStdinText();
+  } catch {
+    return { input: {}, problem: 'stdin could not be read' };
+  }
+  if (!raw) return { input: {}, problem: 'stdin was empty' };
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { input: {}, problem: 'stdin is not valid JSON' };
+  }
+  if (!isPlainObject(parsed)) {
+    const kind = parsed === null ? 'null' : Array.isArray(parsed) ? 'an array' : `a ${typeof parsed}`;
+    return { input: {}, problem: `stdin is JSON ${kind}, not an object` };
+  }
+  return { input: parsed, problem: null };
+}
+
+/** `cwd` from a gate payload, only when it is a usable string. */
+export function payloadCwd(input) {
+  return isPlainObject(input) && typeof input.cwd === 'string' && input.cwd ? input.cwd : undefined;
+}
+
+/** `tool_input` when it is an object, else null. */
+export function toolInputOf(input) {
+  return isPlainObject(input) && isPlainObject(input.tool_input) ? input.tool_input : null;
+}
+
+const KEY_SHOWN_MAX = 40;
+/**
+ * Where a person, not the model, reads how to handle an unreadable-input denial. The reason does
+ * not tell the model how to switch the gates off: it could do that itself (appsec review of
+ * 0873b87), so .foundry/config.json is also protected (DEFAULT_PROTECTED_PATHS, guard-bash rule
+ * `foundry-config-write`).
+ */
+export const GATE_DOCS_URL = 'https://fedcal.github.io/foundry/en/reference/hooks/';
+const KEYS_SHOWN_MAX = 12;
+
+/**
+ * The reason a gate gives when it cannot read the call it is gating. It names the gate, the
+ * problem and — to help diagnose a foreign payload — at most twelve top-level field NAMES,
+ * each cut to a safe alphabet. Never a value: tool_input is third-party text and must not
+ * reach the model through a gate's reason (connector-gate contract item 7).
+ */
+export function unreadableReason(gate, problem, input) {
+  const keys = isPlainObject(input)
+    ? Object.keys(input).map((k) => k.replace(/[^\w.-]/g, '').slice(0, KEY_SHOWN_MAX)).filter(Boolean).slice(0, KEYS_SHOWN_MAX)
+    : [];
+  return `Foundry gate \`${gate}\` denied this tool call because its hook input was unreadable: ${problem}.\n` +
+    'A gate that cannot see what it is gating fails closed instead of letting the call through.\n' +
+    (keys.length ? `Top-level fields received: ${keys.join(', ')}.\n` : '') +
+    'Claude Code sends a JSON object carrying every field this gate reads. If this session runs in another tool that imports .claude/ hooks ' +
+    '(its payload is not the Claude Code shape), Foundry\'s gates do not support that tool yet. ' +
+    `Tell the person running this session; what they can do is described at ${GATE_DOCS_URL}.`;
+}
+
+let crashCwd;
+
+/** Tell the crash handler which `cwd` the payload named, once it is known. */
+export function setGateCwd(cwd) {
+  crashCwd = cwd;
+}
+
+/**
+ * A gate that throws exits 1, and hooks.json marks every gate entry `onFailure: "block"` (hooks
+ * reference, "Block the action when a hook fails"), so a crash would block the call even in a
+ * project that never ran `foundry init`. This handler decides instead: no governing `.foundry/`
+ * or `enforcement: "off"` gives no opinion, anything else is an exit-2 deny that says the gate
+ * failed. Only the error's NAME is quoted; its message can carry payload text. Install it before
+ * the gate reads stdin.
+ */
+export function failClosedOnCrash(gate) {
+  const handler = (err) => {
+    let armed;
+    try {
+      const policy = gatePolicy(crashCwd);
+      armed = Boolean(policy) && policy.cfg.enforcement !== 'off';
+    } catch {
+      armed = true;
+    }
+    if (!armed) process.exit(0);
+    const name = String((err && err.name) || 'Error').replace(/[^\w]/g, '').slice(0, 40);
+    denyByExit2(`Foundry gate \`${gate}\` failed (${name}) while checking this call, so it denied it instead of letting it through.\n` +
+      `This is a defect in the gate. Tell the person running this session; see ${GATE_DOCS_URL}.`);
+  };
+  process.on('uncaughtException', handler);
+  process.on('unhandledRejection', handler);
+}
+
+/** Record and deny an unreadable call. Call only after the gate's own off-switches. */
+export function failClosed(root, gate, problem, input) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'unreadable-input', hook: gate });
+  decide('PreToolUse', 'deny', unreadableReason(gate, problem, input));
 }
 
 export function emit(payload) {
@@ -895,7 +1141,34 @@ export function foundryInitialised(root) {
  */
 const BLOCK_VIA_DECISION = new Set(['Stop', 'SubagentStop']);
 
+/**
+ * Deny on PreToolUse (and PreSkillShellCommand, which reads the same format): exit 2 with the
+ * reason on stderr and nothing on stdout. Claude Code hooks reference
+ * (https://code.claude.com/docs/en/hooks, "Exit code 2" and "PreToolUse decision control",
+ * read 2026-12-05): "A hook that blocks by exiting 2 routes the same way as \"deny\": Claude
+ * sees the stderr message as the denial reason", and on PreToolUse an exit-2 call "stays
+ * blocked" whatever stdout says; "PreSkillShellCommand decision control" lists exit 2 as a
+ * block too. Exit 2 with the reason on stderr is also the deny channel Codex, Gemini CLI, Qwen
+ * Code, Copilot and Devin document, where the JSON permissionDecision is not understood by all
+ * of them (research 2026-12-05, Hazard H1b). JSON is not sent alongside: Gemini parses stdout
+ * only on exit 0 and Qwen ignores it on exit 2, and the Claude docs say to pick one channel.
+ * `ask` has no exit-code form, so it stays exit 0 with hookSpecificOutput.
+ */
+function denyByExit2(reason) {
+  const text = `${String(reason)}\n`;
+  try {
+    fs.writeSync(2, text);
+  } catch {
+    process.stderr.write(text);
+  }
+  process.exit(2);
+}
+
 export function decide(hookEventName, permissionDecision, permissionDecisionReason, extra = {}) {
+  if (!BLOCK_VIA_DECISION.has(hookEventName) && permissionDecision === 'deny') {
+    denyByExit2(permissionDecisionReason);
+    return;
+  }
   if (BLOCK_VIA_DECISION.has(hookEventName)) {
     if (permissionDecision === 'deny') {
       emit({ decision: 'block', reason: permissionDecisionReason, ...extra });

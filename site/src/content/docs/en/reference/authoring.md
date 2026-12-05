@@ -3,7 +3,7 @@ title: Authoring assets
 description: A readable walkthrough of the rules every Foundry agent, skill, hook and workflow must satisfy — CI enforces them.
 sidebar:
   order: 5
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 :::note[The normative source is the file, not this page]
@@ -59,8 +59,11 @@ Subagents nest up to three levels below the main conversation and communicate wi
 At the depth limit the `Agent` tool is withheld. These tools are **always** withheld from
 subagents, so never write an agent that depends on them:
 
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `ScheduleWakeup`,
-`TaskOutput`, `Workflow`.
+`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `propose_skills`,
+`ScheduleWakeup`, `WaitForMcpServers`, `Workflow`.
+
+`TaskOutput` was removed from Claude Code altogether (2.1.332); a background task's output file is
+read with `Read`.
 
 Cap the depth explicitly with `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`.
 
@@ -215,8 +218,26 @@ Output contract on stdout:
 } }
 ```
 
-Budgets that matter: `SessionEnd` hooks share **1.5 s** across all plugins; `UserPromptSubmit` has
-a 30 s timeout and every prompt pays it. Exit 0 with no stdout means *no opinion*.
+Budgets that matter: `SessionEnd` hooks share **1.5 s** across all plugins, and a plugin's own
+`timeout` does not raise it (traced in the 2.1.332 binary; the hooks reference says a per-hook
+timeout raises it to 60 s, which holds only for settings-file hooks); `UserPromptSubmit` has a 30 s
+timeout and every prompt pays it. On `PostToolUse`, `decision: "block"` tells the model why a result
+is unacceptable but cannot undo the call, which has already run. Foundry ships only `command` hooks
+and sets `onFailure: "block"` on every gate entry, so a crash or timeout blocks; each gate catches
+its own crashes and stays silent before `foundry init`. Exit 0 with no stdout means *no opinion*.
+
+A `PreToolUse` or `PreSkillShellCommand` **deny** is exit 2 with the reason on stderr and nothing on
+stdout (since 2026-12-05): the hooks reference says an exit-2 hook "routes the same way as
+`"deny"`" with stderr as the reason, and it is the deny channel other harnesses that import
+`.claude/` hooks also document. `ask` stays on the JSON above with exit 0. A gate **fails closed**:
+once `foundry init` has run and the gate is on, an empty, unparseable or non-object payload, or one
+without the field the gate reads, is denied with a reason saying the hook input was unreadable.
+`enforcement: "warn"` does not soften that deny. Hooks that are not gates stay fail-safe.
+
+In headless `claude -p`, both the `default` and the `dontAsk` permission modes turn a `PreToolUse`
+`ask` into a denial whose reason reaches the model (measured on Claude Code 2.1.337, 2026-12-05;
+`bypassPermissions` not measured), so an `ask` reason must also read as a denial and say how to
+proceed. Matchers are regular expressions: `^Rea.*` fired on `Read` in the same spike.
 
 ## Workflows
 
@@ -295,6 +316,22 @@ The pattern to use inside a skill:
 - `${CLAUDE_PROJECT_DIR}` does not follow a worktree; resolve the project root from the `cwd` field
   on hook stdin, as every Foundry hook does.
 - Read-only agents — audit, research, review — must **not** use worktrees. It is pure overhead.
+
+## The lateral protocol is opt-in
+
+"Scan wide, strike narrow" ships **off**. No agent file carries any of its text: a static copy would
+cost tokens in every run of a project that never asked for it. When `.foundry/config.json` sets
+`lateral.enabled` to `true`, the `SubagentStart` hook `lateral-inject.mjs` sends the ten-line Card
+to the six pilot agents in `plugins/foundry-core/data/lateral-pilot.json`. Absent, `false` or
+malformed, it sends nothing. Nothing has yet measured that the protocol helps.
+
+- `validate-assets` and `node scripts/sync-lateral-card.mjs --check` fail on a static block in an
+  agent file.
+- `scripts/lateral-exempt.json` lists agents that never receive the Card, each with a non-empty
+  reason. It binds the whole roster only when the pilot manifest sets `enforceAllAgents: true`;
+  it ships `false`.
+- To roll back, set `lateral.enabled` to `false`. Flipping the default is a separate milestone
+  (M67) that needs measured data from real projects.
 
 ## The quality bar
 

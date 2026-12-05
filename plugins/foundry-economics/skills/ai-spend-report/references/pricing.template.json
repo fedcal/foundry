@@ -5,24 +5,30 @@
   "asOf": "<<TBC: YYYY-MM-DD the prices were read>>",
   "notes": "<<TBC: tier, region, batch/priority mode, contractual discount, and anything else that makes these prices specific to this project>>",
   "models": {
-    "<<TBC: model-id-1>>": {
+    "claude-fable-5-2": {
+      "inputPerMTok": 0,
+      "outputPerMTok": 0,
+      "cacheWritePerMTok": 0,
+      "cacheReadPerMTok": 0
+    },
+    "claude-opus-5-5": {
+      "inputPerMTok": 0,
+      "outputPerMTok": 0,
+      "cacheWritePerMTok": 0,
+      "cacheReadPerMTok": 0
+    },
+    "claude-sonnet-5-5": {
+      "inputPerMTok": 0,
+      "outputPerMTok": 0,
+      "cacheWritePerMTok": 0,
+      "cacheReadPerMTok": 0
+    },
+    "claude-haiku-5-5": {
       "inputPerMTok": 0,
       "outputPerMTok": 0,
       "cacheWritePerMTok": 0,
       "cacheReadPerMTok": 0,
-      "_comment": "price per 1,000,000 tokens, in the currency above"
-    },
-    "<<TBC: model-id-2>>": {
-      "inputPerMTok": 0,
-      "outputPerMTok": 0,
-      "cacheWritePerMTok": 0,
-      "cacheReadPerMTok": 0
-    },
-    "<<TBC: model-id-3>>": {
-      "inputPerMTok": 0,
-      "outputPerMTok": 0,
-      "cacheWritePerMTok": 0,
-      "cacheReadPerMTok": 0
+      "_comment": "Haiku 5.5 is priced higher for prompts over 100K tokens: enter the tier you use and say which in notes. Fill every value from the provider page, never from memory."
     }
   },
   "otherServices": {

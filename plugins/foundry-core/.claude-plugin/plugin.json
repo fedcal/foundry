@@ -23,7 +23,10 @@
   ],
   "metadata": {
     "foundry.vertical": "core",
-    "foundry.contracts": "v1"
+    "foundry.contracts": "v1",
+    "foundry": {
+      "status": "stable"
+    }
   },
   "defaultEnabled": true
 }

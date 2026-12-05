@@ -1,52 +1,72 @@
 #!/usr/bin/env node
 /**
- * PreToolUse(Write|Edit|NotebookEdit) — two gates:
+ * PreToolUse(Write|Edit|NotebookEdit) — three gates:
  *  1. hard deny on credentials being written into tracked files;
- *  2. escalate to the user on protected paths (CI workflows, lockfiles, applied migrations).
+ *  2. escalate to the user on protected paths (CI workflows, lockfiles, applied migrations,
+ *     lint, formatter and coverage-threshold configs);
+ *  3. read-before-write: escalate the first write to an existing file this session never read
+ *     (track-read.mjs keeps the ledger). Governed by `readBeforeWrite`, overridable as
+ *     `read-before-write`; a new file is never gated, and without a session id it stays silent.
  */
+import fs from 'node:fs';
 import path from 'node:path';
-import { readHookInput, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised } from '../lib/foundry.mjs';
+import {
+  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, projectRoot, activeOverride, decide, noOpinion, recordMetric,
+} from '../lib/foundry.mjs';
+import { isKnown, sessionDirName } from '../lib/read-ledger.mjs';
+import { SECRETS, DOCUMENTED_EXAMPLES } from '../lib/secrets.mjs';
 
-const SECRETS = [
-  { id: 'aws-access-key', re: /\bAKIA[0-9A-Z]{16}\b/, label: 'AWS access key id' },
-  // A raw AWS secret has no prefix, so it is only recognisable beside its key name.
-  { id: 'aws-secret-key', re: /\baws_secret_access_key\s*[:=]\s*["']?[A-Za-z0-9/+=]{40,}/i, label: 'AWS secret access key' },
-  // `github_pat_…` is the fine-grained personal access token, which `gh[pousr]_` never matched.
-  { id: 'github-token', re: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})\b/, label: 'GitHub token' },
-  { id: 'anthropic-key', re: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/, label: 'Anthropic API key' },
-  // The `{32,}` alphanumeric run is the legacy format. Every OpenAI key issued since 2024 is
-  // `sk-proj-…`, whose second hyphen the alphanumeric class can never cross — so the gate that
-  // names OpenAI missed OpenAI. The prefixes stay explicit: `sk-[A-Za-z0-9_-]{32,}` would also
-  // match any long kebab-case identifier beginning with `sk-`, and this gate has no override.
-  { id: 'openai-key', re: /\bsk-(?:(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{32,})\b/, label: 'OpenAI-style API key' },
-  { id: 'stripe-key', re: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/, label: 'Stripe secret key' },
-  { id: 'slack-token', re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/, label: 'Slack token' },
-  { id: 'private-key', re: /-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/, label: 'private key block' },
-  { id: 'jwt', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/, label: 'JWT' },
-  { id: 'connection-string', re: /\b(postgres(ql)?|mysql|mongodb(\+srv)?):\/\/[^\s:@/]+:[^\s:@/]+@/, label: 'database URL with inline password' },
+// Case-insensitive volumes are the default on macOS and Windows: `.GitHub/Workflows/ci.yml`
+// is the same file as `.github/workflows/ci.yml` there, so the protected-path match folds case.
+// On a case-sensitive volume of either platform this only adds prompts, never removes one.
+const FOLD_CASE = process.platform === 'darwin' || process.platform === 'win32';
+
+failClosedOnCrash('guard-write');
+const { input, problem } = await readGateInput();
+setGateCwd(payloadCwd(input));
+const ti = toolInputOf(input);
+const pathField = [ti?.file_path, ti?.notebook_path].find((v) => typeof v === 'string');
+
+/**
+ * Every text the call could put in the file, whatever the tool is called. An earlier version
+ * read `content ?? new_string ?? new_source` — the first field present, regardless of the tool —
+ * so an Edit carrying a stray `content` hid the secret in its `new_string`, and a foreign tool
+ * whose text sat under `text` was never scanned (appsec review of 0873b87). Now every top-level
+ * string field is scanned except the path fields and `old_string` (removing a secret must pass),
+ * plus the new strings of an `edits` batch. Bounded: at most MAX_EDITS batch entries.
+ */
+const NOT_TEXT = new Set(['file_path', 'notebook_path', 'old_string']);
+const MAX_EDITS = 1000;
+const editEntries = Array.isArray(ti?.edits) ? ti.edits.slice(0, MAX_EDITS).filter((e) => e && typeof e === 'object') : null;
+const texts = [
+  ...Object.entries(ti || {}).filter(([k, v]) => !NOT_TEXT.has(k) && typeof v === 'string').map(([, v]) => v),
+  ...(editEntries || []).flatMap((e) => Object.entries(e).filter(([k, v]) => k !== 'old_string' && typeof v === 'string').map(([, v]) => v)),
 ];
+const tool = typeof input.tool_name === 'string' ? input.tool_name : '';
+// What must be readable. Write and Edit name their text field; NotebookEdit may carry none (a
+// cell delete). Any other or missing tool name with a path but no text at all is a write this
+// gate cannot see into, so it is unreadable rather than "nothing to scan".
+const textMissing = tool === 'Write' ? (typeof ti?.content !== 'string' ? 'tool_input.content is missing or not a string on a Write' : null)
+  : tool === 'Edit' ? (typeof ti?.new_string !== 'string' && !editEntries ? 'tool_input.new_string is missing or not a string on an Edit' : null)
+    : tool === 'NotebookEdit' ? null
+      : (texts.length ? null : `no text field found for tool "${tool.replace(/[^\w.-]/g, '').slice(0, 40) || '(none)'}"`);
+const unreadable = problem
+  || (!ti ? 'tool_input is missing or not an object' : null)
+  || (pathField === undefined ? 'tool_input.file_path (or notebook_path) is missing or not a string' : null)
+  || textMissing;
+const file = pathField || '';
+const content = texts.join('\n');
 
-// Values published by vendors specifically for documentation. Blocking these would stop
-// anyone documenting the secret gate itself — including this project's own quickstart.
-const DOCUMENTED_EXAMPLES = [
-  'AKIAIOSFODNN7EXAMPLE',                      // AWS documentation example access key id
-  'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',  // AWS documentation example secret key
-  'AKIAI44QH8DHBEXAMPLE',                      // AWS documentation example access key id
-];
-
-const input = await readHookInput();
-const file = String(input.tool_input?.file_path || input.tool_input?.notebook_path || '');
-// NotebookEdit delivers the text as new_source; without it the notebook path was
-// matched by the hook but never actually scanned.
-const content = String(
-  input.tool_input?.content ?? input.tool_input?.new_string ?? input.tool_input?.new_source ?? '',
-);
-if (!file) noOpinion();
-
-const root = projectRoot(input.cwd);
-if (!foundryInitialised(root)) noOpinion();
-const cfg = config(root);
+// Fail closed (Hazard H1, 2026-12-05), after the off-switches: see guard-bash.mjs. The policy
+// root, not projectRoot(): a nested `.git` must not switch the gate off (gatePolicy). The read
+// ledger stays where track-read.mjs writes it, under projectRoot().
+const stateRoot = projectRoot(payloadCwd(input));
+const policy = gatePolicy(payloadCwd(input));
+if (!policy) noOpinion();
+const { root, cfg } = policy;
 if (cfg.enforcement === 'off') noOpinion();
+if (unreadable) failClosed(root, 'guard-write', unreadable, input);
+if (!file) noOpinion();
 const rel = path.relative(root, path.resolve(root, file)).replace(/\\/g, '/');
 
 if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/^plugins\/foundry-core\/hooks\//.test(rel)) {
@@ -66,20 +86,86 @@ if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/
 }
 
 const protectedGlobs = cfg.protectedPaths || [];
-const hit = protectedGlobs.find((g) => globMatch(g, rel));
+// .foundry/config.json decides whether every gate is on. It is in DEFAULT_PROTECTED_PATHS, but a
+// project's own protectedPaths replaces that list and an override for `protected-path` would
+// silence it, so it is checked here on its own: always asked, never overridable. Before the
+// protected-path check, so the reason names the real stake.
+const CONFIG_GLOB = '**/.foundry/config.json';
+const configNames = [rel, ...(realRelative(root, path.resolve(root, file)) ? [realRelative(root, path.resolve(root, file))] : [])];
+if (configNames.some((n) => globMatch(CONFIG_GLOB, n, FOLD_CASE)) || /(^|[\\/])\.foundry[\\/]+config\.json$/i.test(file)) {
+  recordMetric(root, { kind: 'gate_escalated', gate: 'foundry-config', file: rel });
+  decide('PreToolUse', 'ask',
+    `\`${rel}\` is Foundry's configuration: it decides whether every Foundry gate is on, so a change to it is always confirmed by a person.\n` +
+    'Confirm only if you asked for this change.');
+}
+// Both the path as written and the path it really lands on: a write through a symlinked
+// directory (wf/ci.yml -> .github/workflows/ci.yml) must be judged by its destination.
+const realRel = realRelative(root, path.resolve(root, file));
+// Also relative to the nearest repository: a nested project's own `.github/workflows/` is
+// protected there even when the policy comes from an outer `.foundry/`.
+const stateRel = stateRoot !== root ? path.relative(stateRoot, path.resolve(stateRoot, file)).replace(/\\/g, '/') : null;
+const names = [...new Set([rel, realRel, stateRel].filter((n) => n && !n.startsWith('..')))];
+if (!names.length) names.push(rel);
+const hit = protectedGlobs.find((g) => names.some((n) => globMatch(g, n, FOLD_CASE)));
 if (hit && !activeOverride(root, 'protected-path')) {
   recordMetric(root, { kind: 'gate_escalated', gate: 'protected-path', file: rel });
+  const shown = realRel && realRel !== rel ? `\`${rel}\` (resolves to \`${realRel}\`)` : `\`${rel}\``;
   decide('PreToolUse', 'ask',
-    `\`${rel}\` matches the protected pattern \`${hit}\`.\nChanges here affect CI, dependency integrity or applied migrations. Confirm this is intended.`);
+    `${shown} matches the protected pattern \`${hit}\`.\nChanges here affect CI, dependency integrity, applied migrations or the checks that judge the code (lint, format, coverage thresholds). Confirm this is intended.`);
+}
+
+if (cfg.readBeforeWrite !== false && sessionDirName(input.session_id)) {
+  // Relative to the session's working directory, as track-read.mjs resolves it.
+  const base = typeof input.cwd === 'string' && input.cwd ? path.resolve(input.cwd) : stateRoot;
+  const target = path.resolve(base, file);
+  let exists = false;
+  try { exists = fs.statSync(target).isFile(); } catch { /* a new file is never gated */ }
+  if (exists && !isKnown(stateRoot, input.session_id, target) && !activeOverride(root, 'read-before-write')) {
+    recordMetric(root, { kind: 'gate_escalated', gate: 'read-before-write', file: rel });
+    decide('PreToolUse', 'ask',
+      `\`${rel}\` already exists and has not been read in this session, so this write would replace content that was never seen.\n` +
+      `Read the file first, or confirm the overwrite. To switch this check off for a while, add an expiring override for the gate \`read-before-write\` in .foundry/overrides.json.`);
+  }
 }
 noOpinion();
 
-function globMatch(glob, target) {
-  const re = new RegExp('^' + glob
-    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*\*\//g, '(?:.*/)?')
-    .replace(/\*\*/g, '.*')
-    .replace(/\*/g, '[^/]*')
-    .replace(/\?/g, '[^/]') + '$');
-  return re.test(target);
+// Glob to RegExp, one token at a time. The earlier chain of .replace() calls rewrote the
+// double-star-slash token to `(?:.*/)?` and then ran the `*` and `?` rules over its own output,
+// producing `([^/]:.[^/]*/)` — a pattern that needs a literal colon — so every glob starting
+// with a double-star-slash, the default `**/*.lock` included, never matched anything.
+function globMatch(glob, target, foldCase = false) {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*' && glob[i + 1] === '*' && glob[i + 2] === '/') { re += '(?:.*/)?'; i += 2; }
+    else if (c === '*' && glob[i + 1] === '*') { re += '.*'; i += 1; }
+    else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`^${re}$`, foldCase ? 'i' : '').test(target);
+}
+
+/**
+ * `abs` relative to the real project root after resolving symlinks: the real path of `abs` if
+ * it exists, otherwise of its nearest existing ancestor with the missing tail re-appended.
+ * Null when it cannot be resolved or lands outside the project. POSIX separators.
+ */
+function realRelative(rootDir, abs) {
+  let realRoot;
+  try { realRoot = fs.realpathSync.native(rootDir); } catch { return null; }
+  let cur = abs;
+  let tail = [];
+  let real = null;
+  while (real === null) {
+    try { real = fs.realpathSync.native(cur); } catch {
+      const parent = path.dirname(cur);
+      if (parent === cur) return null;
+      tail = [path.basename(cur), ...tail];
+      cur = parent;
+    }
+  }
+  const out = path.relative(realRoot, path.join(real, ...tail));
+  if (!out || out.startsWith('..') || path.isAbsolute(out)) return null;
+  return out.replace(/\\/g, '/');
 }

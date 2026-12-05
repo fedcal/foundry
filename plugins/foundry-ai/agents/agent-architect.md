@@ -100,8 +100,8 @@ Two rules that prevent the most expensive mistakes:
   recursion with a credit card attached. In Claude Code, subagents nest at most 3 levels below
   the main conversation and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` caps it — set it deliberately.
   Note that `AskUserQuestion`, `EnterPlanMode`/`ExitPlanMode`, `EndConversation`,
-  `ScheduleWakeup`, `TaskOutput` and `Workflow` are withheld from subagents, so **no subagent
-  design may depend on prompting the user directly**; escalation must be a returned artefact the
+  `ScheduleWakeup`, `WaitForMcpServers`, `propose_skills` and `Workflow` are withheld from
+  subagents, so **no subagent design may depend on prompting the user directly**; escalation must be a returned artefact the
   parent acts on.
 
 ## Step 3 — state

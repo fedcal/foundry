@@ -19,6 +19,7 @@
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -71,14 +72,55 @@ function runGuard(root, input) {
     encoding: 'utf8',
     cwd: root,
   });
-  assert.equal(error, undefined, `guard-bash failed to spawn: ${error}`);
-  assert.equal(stderr, '', `guard-bash wrote to stderr: ${stderr}`);
-  assert.equal(status, 0, `guard-bash exited with status ${status}`);
-  const trimmed = stdout.trim();
-  return trimmed ? JSON.parse(trimmed) : null;
+  return hookResult({ stdout, stderr, status, error }, 'guard-bash');
 }
 
 const hso = (out) => out?.hookSpecificOutput ?? {};
+
+/* --------------------------------------------------- the Bash/PowerShell twin rule (M05) */
+
+// The two events on which a hook can refuse a shell command before it runs.
+const GATE_EVENTS = ['PreToolUse', SKILL_EVENT];
+const PLUGINS_DIR = path.join(PLUGIN, '..');
+
+/**
+ * Whether a hooks.json matcher selects `tool`, read the way Claude Code reads it: absent, empty or
+ * `*` selects everything; a plain `A|B` list is compared name by name; anything else is a regex
+ * anchored on the whole tool name. Reading matchers instead of comparing strings means the twin
+ * check holds whether the twin is a separate `PowerShell` entry or a combined `Bash|PowerShell`.
+ */
+function matcherCovers(matcher, tool) {
+  if (matcher === undefined || matcher === '' || matcher === '*') return true;
+  if (/^[\w|]+$/.test(matcher)) return matcher.split('|').includes(tool);
+  try { return new RegExp(`^(?:${matcher})$`).test(tool); } catch { return false; }
+}
+
+/** Every plugin's hooks.json, parsed. A plugin with no hooks has nothing to twin. */
+function allHookConfigs() {
+  return fs.readdirSync(PLUGINS_DIR)
+    .map((plugin) => ({ plugin, file: path.join(PLUGINS_DIR, plugin, 'hooks', 'hooks.json') }))
+    .filter(({ file }) => fs.existsSync(file))
+    .map(({ plugin, file }) => ({ plugin, cfg: JSON.parse(fs.readFileSync(file, 'utf8')) }));
+}
+
+/** `<plugin> <event> <script>` for every script that gates Bash on an event but not PowerShell. */
+function missingPowerShellTwins(configs) {
+  const scripts = (cfg, event, tool) => new Set((cfg.hooks?.[event] || [])
+    .filter((e) => matcherCovers(e.matcher, tool))
+    .flatMap((e) => e.hooks || [])
+    .filter((h) => h.type === 'command')
+    .map((h) => (h.args || []).join(' ')));
+  const missing = [];
+  for (const { plugin, cfg } of configs) {
+    for (const event of GATE_EVENTS) {
+      const pwsh = scripts(cfg, event, 'PowerShell');
+      for (const script of scripts(cfg, event, 'Bash')) {
+        if (!pwsh.has(script)) missing.push(`${plugin} ${event} ${script}`);
+      }
+    }
+  }
+  return missing;
+}
 
 /** What the runtime will honour on this event: a deny, on the PreToolUse-format channel. */
 function assertSkillDeny(out) {
@@ -109,6 +151,21 @@ describe('hooks.json registers guard-bash for skill-injected commands', () => {
     assert.ok(Array.isArray(h.args), 'exec form requires args');
     assert.equal(typeof h.timeout, 'number');
     assert.equal(typeof h.statusMessage, 'string');
+  });
+
+  test('every Bash gate in every plugin has its PowerShell twin on the same event (M05)', () => {
+    assert.deepEqual(missingPowerShellTwins(allHookConfigs()), [],
+      'a Bash gate with no PowerShell twin leaves the same command ungated on Windows');
+  });
+
+  test('negative control: the twin check fails on a config whose Bash gate lacks its PowerShell twin', () => {
+    const doctored = structuredClone(cfg);
+    for (const event of GATE_EVENTS) {
+      doctored.hooks[event] = (doctored.hooks[event] || []).filter((e) => !matcherCovers(e.matcher, 'PowerShell') || matcherCovers(e.matcher, 'Bash'));
+    }
+    const missing = missingPowerShellTwins([{ plugin: 'doctored', cfg: doctored }]);
+    assert.ok(missing.some((m) => m.includes('PreToolUse') && m.includes('guard-bash.mjs')), `PreToolUse twin not reported: ${missing}`);
+    assert.ok(missing.some((m) => m.includes(SKILL_EVENT) && m.includes('guard-bash.mjs')), `${SKILL_EVENT} twin not reported: ${missing}`);
   });
 
   test('every script gating PreToolUse/Bash also gates PreSkillShellCommand/Bash', () => {
@@ -169,9 +226,12 @@ describe('guard-bash on PreSkillShellCommand', () => {
     }
   });
 
-  test('fails open on a missing tool_input or command', () => {
+  // Until 2026-12-05 this test was 'fails open on a missing tool_input or command' (Hazard H1).
+  test('fails closed on a missing tool_input or command; an empty command gets no opinion', () => {
     const root = initRoot();
-    assert.equal(runGuard(root, { hook_event_name: SKILL_EVENT, tool_name: 'Bash', command_name: 'x' }), null);
+    const out = runGuard(root, { hook_event_name: SKILL_EVENT, tool_name: 'Bash', command_name: 'x' });
+    assert.equal(hso(out).permissionDecision, 'deny');
+    assert.match(hso(out).permissionDecisionReason, /hook input was unreadable/);
     assert.equal(runGuard(root, skillInput('')), null);
   });
 

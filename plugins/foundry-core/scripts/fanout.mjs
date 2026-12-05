@@ -17,6 +17,9 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import process from 'node:process';
+import { planSpawn } from './win-spawn.mjs';
+
+const CLAUDE_NOT_FOUND = 'the `claude` CLI was not found on PATH';
 
 const args = parseArgs(process.argv.slice(2));
 
@@ -72,9 +75,10 @@ async function worker() {
       .replaceAll('{{item}}', typeof item === 'string' ? item : JSON.stringify(item))
       .replaceAll('{{index}}', String(index));
 
-    const cliArgs = ['-p', prompt, '--output-format', 'json', '--allowedTools', allowedTools];
-    if (args['mcp-config']) cliArgs.push('--mcp-config', args['mcp-config']);
-    if (args.model) cliArgs.push('--model', args.model);
+    const flags = ['--output-format', 'json', '--allowedTools', allowedTools];
+    if (args['mcp-config']) flags.push('--mcp-config', args['mcp-config']);
+    if (args.model) flags.push('--model', args.model);
+    const cliArgs = ['-p', prompt, ...flags];
 
     if (args['dry-run']) {
       console.error(`[dry-run] claude ${cliArgs.map(quote).join(' ')}`);
@@ -83,7 +87,7 @@ async function worker() {
     }
 
     try {
-      const { code, stdout, stderr } = await run('claude', cliArgs);
+      const { code, stdout, stderr } = await run(prompt, flags);
       if (code !== 0) {
         failures += 1;
         results[index] = { item: label, ok: false, error: stderr.slice(0, 2000) || `exit ${code}` };
@@ -102,14 +106,26 @@ async function worker() {
   }
 }
 
-function run(cmd, cliArgs) {
+function run(prompt, flags) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, cliArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let plan;
+    try {
+      plan = planSpawn('claude', prompt, flags);
+    } catch (err) {
+      // On Windows planSpawn resolves the binary itself and throws ENOENT before spawn() runs.
+      reject(new Error(err.code === 'ENOENT' ? CLAUDE_NOT_FOUND : err.message));
+      return;
+    }
+    const child = spawn(plan.command, plan.args, { stdio: [plan.stdin === null ? 'ignore' : 'pipe', 'pipe', 'pipe'], ...plan.options });
+    if (plan.stdin !== null) {
+      child.stdin.on('error', () => {}); // a child that exits without reading stdin is not an error here
+      child.stdin.end(plan.stdin);
+    }
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.stderr.on('data', (d) => { stderr += d; });
-    child.on('error', (err) => reject(new Error(err.code === 'ENOENT' ? 'the `claude` CLI was not found on PATH' : err.message)));
+    child.on('error', (err) => reject(new Error(err.code === 'ENOENT' ? CLAUDE_NOT_FOUND : err.message)));
     child.on('close', (code) => resolve({ code, stdout, stderr }));
   });
 }

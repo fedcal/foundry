@@ -27,19 +27,15 @@ jobs:
           node-version: 22
       - name: Validate plugin manifests, agents, skills, hooks and workflows
         run: node scripts/validate-assets.mjs
-      - name: Unit tests for every plugin, with a coverage floor
-        # The thresholds fail the run, so coverage cannot regress unnoticed — which is how it
-        # got low enough to need a four-wave repair. They sit about a point under what the
-        # suite currently measures (96.75 line / 83.04 branch / 95.10 funcs): enough headroom
-        # for the ~0.07 run-to-run variance observed in lib/foundry.mjs, not enough to hide a
-        # real loss. Raise them when the suite clears the next point; never lower them to make
-        # a red build green.
-        run: >
-          node --test --experimental-test-coverage
-          --test-coverage-lines=96
-          --test-coverage-branches=82
-          --test-coverage-functions=94
-          'plugins/*/test/*.test.mjs'
+      - name: No agent carries a static lateral-protocol block (ROADMAP M14)
+        # Exit 1 on a static block in an agent file or an oversized Card or reference. The Card
+        # reaches agents only through hooks/lateral-inject.mjs, and only when lateral.enabled is true.
+        run: node scripts/sync-lateral-card.mjs --check
+      - name: Real-task coverage per plugin (ROADMAP 2.2)
+        # Exit 1 when a tasks.json entry points at an asset or test that no longer exists, 2 when
+        # nothing could be measured. Plugins without a catalogue are listed, not failed.
+        run: node scripts/task-coverage.mjs
+      # Unit tests moved to the `test` job below: they run on every OS x Node line, not only here.
       - name: Syntax check every executable asset
         run: |
           set -euo pipefail
@@ -48,6 +44,77 @@ jobs:
             node --check "$f" || { echo "syntax error: $f"; fail=1; }
           done < <(find plugins scripts -name '*.mjs' -o -name '*.js' | sort)
           exit $fail
+
+  node-lts:
+    name: Read supported Node lines
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The Node lines under test come from scripts/data/node-lts.json (dated, with its source), never
+    # from this file. When Node retires a line, that one file changes and the matrix follows.
+    outputs:
+      node: ${{ steps.lines.outputs.node }}
+      newest: ${{ steps.lines.outputs.newest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: lines
+        run: node scripts/node-matrix.mjs >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Unit tests (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: node-lts
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      # A compatibility matrix: the point is to learn which combinations break, not to stop at the first.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ${{ fromJSON(needs.node-lts.outputs.node) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Unit tests for every plugin, with a coverage floor
+        # The thresholds fail the run on every leg, so coverage cannot regress unnoticed on any OS or
+        # Node line. They sit about a point under what the suite currently measures (96.75 line /
+        # 83.04 branch / 95.10 funcs): enough headroom for the ~0.07 run-to-run variance observed in
+        # lib/foundry.mjs, not enough to hide a real loss. Raise them when the suite clears the next
+        # point; never lower them to make a red build green.
+        run: >
+          node --test --experimental-test-coverage
+          --test-coverage-lines=96
+          --test-coverage-branches=82
+          --test-coverage-functions=94
+          'plugins/*/test/*.test.mjs'
+      - name: Time the scriptable quickstart steps in a fresh temp directory
+        # One leg per OS is enough: the newest supported line.
+        if: matrix.node == needs.node-lts.outputs.newest
+        run: node scripts/quickstart-timing.mjs --runs 3
+
+  tests-complete:
+    name: Unit tests pass on every OS and Node line
+    # The stable name to require in the ruleset: matrix leg names are generated and change with the matrix.
+    # always(): a skipped or cancelled leg must fail this job, not make it disappear.
+    if: always()
+    needs: [node-lts, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every matrix leg succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "upstream results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then
+              echo "::error::an upstream job ended as '$r', not 'success'"
+              exit 1
+            fi
+          done
 
   manifests:
     name: Manifests satisfy the platform validator

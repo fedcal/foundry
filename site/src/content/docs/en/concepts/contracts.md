@@ -1,9 +1,9 @@
 ---
 title: Contracts
-description: The twelve versioned schemas agents hand each other, how a validation failure reaches the agent that caused it, how to read a JSON-pointer error, and why a published version is never edited.
+description: The fifteen versioned schemas agents hand each other, how a validation failure reaches the agent that caused it, how to read a JSON-pointer error, and why a published version is never edited.
 sidebar:
   order: 4
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 When one agent hands another a paragraph of prose, the receiver has to interpret it, and any
@@ -38,11 +38,12 @@ Remove `failureScenario` and the artifact is rejected. A finding without one is 
 the schema refuses it — with no human in the loop, because the rejection goes straight back to the
 agent that wrote it.
 
-Every one of the twelve schemas requires `schema` and `producedBy`, and every one sets
+Every artifact schema requires `schema` and `producedBy`; `pack.v2` describes a data file a plugin ships, so it
+requires `schema` only. Every one of the fifteen sets
 `additionalProperties: false`. An unexpected field is an error rather than a silently ignored one,
 so a typo in a property name is caught instead of dropped.
 
-## The twelve contracts
+## The fifteen contracts
 
 They live in `plugins/foundry-core/schemas/` as JSON Schema 2020-12, named
 `<noun>.v<major>.schema.json`.
@@ -60,6 +61,9 @@ They live in `plugins/foundry-core/schemas/` as JSON Schema 2020-12, named
 | `review.v1` | The outcome of a review pass, findings ranked by severity | `target`, `dimension`, `verdict`, `findings`, `summary` |
 | `risk.v1` | A risk with quantified exposure and an owned mitigation | `id`, `title`, `category`, `probability`, `impactEur`, `mitigation`, `owner`, `status` |
 | `tracker-item.v1` | One unit of work normalised out of a specific issue tracker | `provider`, `sourceId`, `title` (≤200), `type`, `state`, `nativeState` |
+| `check-result.v1` | One run of one deterministic check, its exit code mapped to `pass`, `review`, `fail` or `could-not-measure` | `checkId`, `plugin`, `kind`, `target`, `status`, `exitCode`, `reason`, `evidence`, `startedAt`, `finishedAt`, `durationMs`, `tool` |
+| `pack.v2` | A jurisdiction, tax or standard pack read by the kernel pack loader (a data file, not a blackboard artifact; no `producedBy`) | `pack` (`id`, `kind`, `name`, `scope`, `lastReviewed`, `sources`, `verificationRequired`), `controls` |
+| `strike.v1` | The trace of one "Scan wide, strike narrow" pass (opt-in pilot, M13): skip or scan, the angles, the chosen one, the inversion checks | `mode`, `class`, `why` |
 
 Three of these encode a rule rather than a shape. `adr.v1` requires at least two options, because a
 decision record with one option is a justification written after the fact. `compliance-check.v1`
@@ -143,7 +147,7 @@ segment per level: `/<property>` for an object key, `/<index>` for an array posi
 | `#/probability: above maximum 1` | The `probability` field | A numeric bound |
 | `#/schema: must equal "finding.v1"` | The `schema` field | The artifact declares a different contract from the one it is being checked against |
 
-The validator covers the keyword subset the twelve contracts use: `const`, `enum`, `type`, `required`,
+The validator covers the keyword subset the fifteen contracts use: `const`, `enum`, `type`, `required`,
 `properties`, `additionalProperties: false`, `minLength`/`maxLength`/`pattern`/`format`
 (`date`, `date-time`, `uri`), `minimum`/`maximum`, `minItems`/`maxItems`/`items`, and `$ref`
 resolved by filename within the same schema directory.

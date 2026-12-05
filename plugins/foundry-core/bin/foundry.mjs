@@ -14,8 +14,25 @@ import {
   projectRoot, paths, ensureDirs, config, configIssues,
   activeFacts, listFacts, searchFacts, buildIndex, listRunbooks,
   estimateTokens, validate, loadSchema, mergePermissions,
-  configState,
+  configState, DEFAULT_PROTECTED_PATHS,
 } from '../lib/foundry.mjs';
+import {
+  STATE_REL, readState, inspectAll, inspectFile, sourceFor, sha256, toPosix, revertMerges, leftInPlace,
+  pruneEmptyDirs, confined, mkdirConfined, unsafeSharedFiles,
+} from '../lib/install-record.mjs';
+import { coexistenceChecks } from '../lib/doctor-checks.mjs';
+import { listCandidates } from '../lib/corrections.mjs';
+import { ingestUsageFile, readEvents, summarizeUsage } from '../lib/usage.mjs';
+import { enabledPluginNames as enabledPluginsIn } from '../lib/plugins.mjs';
+import { packsCommand } from '../lib/packs-cli.mjs';
+import {
+  loadRegistry, loadClasses, readAgentDirs, defaultAgentDirs, readSettings, auditModels, isoToday, REGISTRY_FILE, CLASSES_FILE,
+  ADVERSARIAL_CLASS,
+} from '../lib/models.mjs';
+import { loadEvals, diffModels, toCheckResult, overrideLine, EVALS_FILE } from '../lib/model-routing.mjs';
+import {
+  SCALES_FILENAME, isContextProfileFile, loadScales, resolveScale, describeDimensions, tier2Requirements, modelOverrides,
+} from '../lib/scales.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCHEMA_DIR = path.join(HERE, '..', 'schemas');
@@ -42,9 +59,14 @@ const commands = {
   doctor,
   memory,
   tokens,
+  usage,
+  models,
   runbooks,
+  packs: async (args) => { process.exitCode = await packsCommand(args, { root: ROOT }); },
   validateCmd,
   profile,
+  uninstall: () => installRecord('uninstall'),
+  repair: () => installRecord('repair'),
   help,
 };
 
@@ -70,7 +92,7 @@ function init() {
       handoffSummaryTokenBudget: 300,
       secretScan: true,
       verifyOnStop: true,
-      protectedPaths: ['.github/workflows/**', '**/*.lock', 'package-lock.json', 'db/migrations/**'],
+      protectedPaths: [...DEFAULT_PROTECTED_PATHS],
     }, null, 2) + '\n');
   }
 
@@ -83,8 +105,9 @@ function init() {
 
   const gitignore = path.join(ROOT, '.gitignore');
   // Wave artefacts hold intermediate output — code excerpts, security findings —
-  // and were committed by default.
-  const entries = ['.foundry/scratch/', '.foundry/metrics/', '.foundry/blackboard/'];
+  // and were committed by default. The install record is machine-local, and a committed one is
+  // an input someone else wrote that `foundry uninstall` and `repair` would act on.
+  const entries = ['.foundry/scratch/', '.foundry/metrics/', '.foundry/blackboard/', '.foundry/install-state.json'];
   const current = fs.existsSync(gitignore) ? fs.readFileSync(gitignore, 'utf8') : '';
   const missing = entries.filter((e) => !current.includes(e));
   if (missing.length) {
@@ -96,9 +119,9 @@ function init() {
   console.log('Next: seed memory with the `foundry-init` skill, then run `foundry doctor`.');
 }
 
-function doctor() {
+async function doctor() {
   const checks = [];
-  const add = (ok, label, detail = '') => checks.push({ ok, label, detail });
+  const add = (ok, label, detail = '') => checks.push({ status: ok ? 'ok' : 'fail', label, detail });
 
   add(fs.existsSync(P.base), '.foundry state directory exists', P.base);
   // Three states, not two. "absent" used to take the else branch, so doctor printed
@@ -120,6 +143,9 @@ function doctor() {
 
   const cfg = config(ROOT);
   add(['gate', 'warn', 'off'].includes(cfg.enforcement), `enforcement level is valid ("${cfg.enforcement}")`);
+
+  // M16 / M68: the active scale, what it drives, and every model override in effect.
+  checks.push(...scaleChecks(cfg));
 
   const facts = activeFacts(ROOT);
   const all = listFacts(ROOT);
@@ -180,13 +206,119 @@ function doctor() {
       detail.filter(Boolean).join('\n         '));
   }
 
-  let failures = 0;
+  // M07: hook integrity, MCP health, hook coexistence, rule files (lib/doctor-checks.mjs).
+  checks.push(...await coexistenceChecks({
+    pluginRoot: path.resolve(HERE, '..'), projectRoot: ROOT, home: os.homedir(), enabled: enabledPluginNames(), cfg,
+  }));
+
+  // Exit 1 when anything failed; else 2 when anything could not be measured; else 0. A check
+  // that could not look must never be reported as one that looked and passed.
+  const TAG = { ok: '  ok  ', fail: ' FAIL ', cnm: ' CNM  ', note: ' note ' };
+  const tally = { ok: 0, fail: 0, cnm: 0, note: 0 };
   for (const c of checks) {
-    if (!c.ok) failures += 1;
-    console.log(`${c.ok ? '  ok  ' : ' FAIL '} ${c.label}${c.detail ? `\n         ${c.detail}` : ''}`);
+    tally[c.status] += 1;
+    const detail = c.detail ? `\n         ${String(c.detail).replace(/\n(?! {9})/g, '\n         ')}` : '';
+    console.log(`${TAG[c.status]} ${c.label}${detail}`);
   }
-  console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
-  process.exitCode = failures ? 1 : 0;
+  if (tally.fail) console.log(`\n${tally.fail} check(s) failed.`);
+  else if (tally.cnm) console.log(`\nNothing failed, but ${tally.cnm} check(s) could not measure (could-not-measure): exit 2.`);
+  else console.log('\nAll checks passed.');
+  process.exitCode = tally.fail ? 1 : tally.cnm ? 2 : 0;
+}
+
+/**
+ * `foundry models audit` (M68): declared model and effort per agent against data/models.json and
+ * data/agent-classes.json. Exit 0 clean, 1 findings, 2 could-not-measure (section 2.3).
+ */
+function models([sub, ...args]) {
+  if (sub !== 'audit') {
+    console.error('usage: foundry models audit [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>] [--today YYYY-MM-DD] [--json] | --diff <base> [--evals <file>]');
+    process.exitCode = 1;
+    return;
+  }
+  const opt = { agents: [], registry: REGISTRY_FILE, classes: CLASSES_FILE, scales: null, today: isoToday(), json: false, diff: null, evals: EVALS_FILE };
+  const startedAt = new Date();
+  for (let i = 0; i < args.length; i += 1) {
+    const a = args[i];
+    const val = () => args[++i];
+    if (a === '--json') opt.json = true;
+    else if (a === '--agents') opt.agents.push(path.resolve(val() || ''));
+    else if (a === '--registry') opt.registry = path.resolve(val() || '');
+    else if (a === '--classes') opt.classes = path.resolve(val() || '');
+    else if (a === '--scales') opt.scales = path.resolve(val() || '');
+    else if (a === '--today') opt.today = val();
+    else if (a === '--diff') opt.diff = val();
+    else if (a === '--evals') opt.evals = path.resolve(val() || '');
+    else { console.error(`unknown option ${a}`); process.exitCode = 1; return; }
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(opt.today || '')) { console.error('--today takes YYYY-MM-DD'); process.exitCode = 1; return; }
+
+  const argv = ['models', 'audit', ...args];
+  const emit = (exitCode, summary, findings, reasonDetail) => {
+    const checkId = opt.diff ? 'models-audit-diff' : 'models-audit';
+    console.log(JSON.stringify(toCheckResult({ checkId, argv, exitCode, summary, findings, startedAt, finishedAt: new Date(), reasonDetail }), null, 2));
+    process.exitCode = exitCode;
+  };
+  const cnm = (reason) => {
+    if (opt.json) return emit(2, 'could not measure', {}, reason);
+    console.log(`could-not-measure: ${reason}`);
+    process.exitCode = 2;
+  };
+  if (opt.diff !== null && !opt.diff) { console.error('--diff takes a base ref'); process.exitCode = 1; return; }
+  if (opt.diff) return modelsDiff(opt, emit, cnm);
+  const reg = loadRegistry(opt.registry, opt.today);
+  if (reg.error) return cnm(reg.error);
+  const cls = loadClasses(opt.classes);
+  if (cls.error) return cnm(cls.error);
+  const agents = readAgentDirs(opt.agents.length ? opt.agents : defaultAgentDirs(ROOT));
+  if (!agents.length) return cnm('no agent files found (looked in plugins/*/agents and .claude/agents; pass --agents <dir>)');
+
+  const r = auditModels({ registry: reg.registry, classes: cls.classes, agents, today: opt.today, settings: readSettings(ROOT) });
+  const sc = auditScales(opt.scales, reg.registry, cls.classes);
+  r.fail.push(...sc.fail); r.cnm.push(...sc.cnm); r.notes.push(...sc.notes);
+  r.exitCode = r.fail.length ? 1 : r.cnm.length ? 2 : 0;
+  const disagree = Object.entries(cls.classes.agents).filter(([, e]) => e && typeof e === 'object' && e.independentClass && e.independentClass !== e.class);
+  const withIndep = Object.values(cls.classes.agents).filter((e) => e && typeof e === 'object' && e.independentClass).length;
+  const indepNote = withIndep ? `independentClass (blind second opinion, not a gate): ${disagree.length} of ${withIndep} agents differ from their class: ${disagree.map(([n, e]) => `${n} ${e.class}->${e.independentClass}`).join(', ') || 'none'}` : '';
+  if (opt.json) {
+    const summary = `${r.agents} agent(s); registry checked ${reg.registry.checkedOn}, expires ${reg.registry.expires}; ${r.fail.length} finding(s), ${r.cnm.length} could-not-measure; ${sc.summary}`;
+    const extra = { justified: r.justified.map((j) => ({ agent: j.agent, rule: 'justified-deviation', message: `class ${j.class} expects ${j.expected}, declares ${j.declared}` })) };
+    if (indepNote) extra.independent = [{ agent: '*', rule: 'independent-class', message: indepNote }];
+    emit(r.exitCode, summary, { FAIL: r.fail, CNM: r.cnm, ...extra, note: r.notes });
+  } else {
+    console.log(`Model audit: ${r.agents} agent(s); registry checked ${reg.registry.checkedOn}, expires ${reg.registry.expires}`);
+    console.log(`  ${sc.summary}`);
+    const show = (tag, list) => { for (const f of list) console.log(`  ${tag} ${f.agent}: ${f.message}`); };
+    show('FAIL', r.fail);
+    show('CNM ', r.cnm);
+    for (const j of r.justified) console.log(`  justified ${j.agent}: class ${j.class} expects ${j.expected}, declares ${j.declared} (one-line justification in the agent body)`);
+    for (const b of r.borderline) console.log(`  borderline ${b.agent} [${b.class}]: ${b.reason}`);
+    show('note', r.notes);
+    if (indepNote) console.log(`  note *: ${indepNote}`);
+    if (r.fail.length) console.log(`\n${r.fail.length} finding(s).`);
+    else if (r.cnm.length) console.log(`\nNothing failed, but ${r.cnm.length} item(s) could not be measured (could-not-measure): exit 2.`);
+    else console.log('\nAll declared models and efforts match their work class.');
+  }
+  if (!opt.json) process.exitCode = r.exitCode;
+}
+
+/** `foundry models audit --diff <base>` (M68): eval-before-change for gated classes. */
+function modelsDiff(opt, emit, cnm) {
+  const cls = loadClasses(opt.classes);
+  if (cls.error) return cnm(cls.error);
+  const ev = loadEvals(opt.evals);
+  if (ev.error) return cnm(ev.error);
+  const agents = readAgentDirs(opt.agents.length ? opt.agents : defaultAgentDirs(ROOT));
+  if (!agents.length) return cnm('no agent files found (looked in plugins/*/agents and .claude/agents; pass --agents <dir>)');
+  const r = diffModels({ agents, classes: cls.classes, evals: ev.evals, base: opt.diff });
+  const summary = `${r.changes.length} model/effort change(s) since ${opt.diff}; gated classes: ${ev.evals.gatedClasses.join(', ')}; ${r.fail.length} without a recorded eval`;
+  if (opt.json) return emit(r.exitCode, summary, { FAIL: r.fail, CNM: r.cnm, note: r.notes }, r.cnm[0] && r.cnm[0].message);
+  console.log(`Model diff vs ${opt.diff}: ${summary}`);
+  for (const f of r.fail) console.log(`  FAIL ${f.agent}: ${f.message}`);
+  for (const f of r.cnm) console.log(`  CNM  ${f.agent}: ${f.message}`);
+  for (const f of r.notes) console.log(`  note ${f.agent}: ${f.message}`);
+  if (!r.changes.length) console.log('  no declared model or effort changed.');
+  process.exitCode = r.exitCode;
 }
 
 function memory([sub = 'index', ...args]) {
@@ -233,7 +365,14 @@ function memory([sub = 'index', ...args]) {
     console.log('\nRetire a fact by setting `expires`, not by deleting it: the history of a decision is part of its value.');
     return;
   }
-  console.error('Usage: foundry memory [index|search <query>|prune]');
+  if (sub === 'candidates') {
+    const list = listCandidates(ROOT);
+    if (!list.length) return console.log('0 candidates pending.');
+    console.log(`${list.length} candidates pending (review with the memory-curator agent; never auto-written):`);
+    list.forEach((c, i) => console.log(`  ${i + 1}. ${c.at.slice(0, 10)}  ${c.sentence}`));
+    return;
+  }
+  console.error('Usage: foundry memory [index|search <query>|prune|candidates]');
   process.exitCode = 1;
 }
 
@@ -247,25 +386,7 @@ function memory([sub = 'index', ...args]) {
  * of `false` is a disable, not an absence.
  */
 function enabledPluginNames() {
-  const files = [
-    path.join(os.homedir(), '.claude', 'settings.json'),
-    path.join(ROOT, '.claude', 'settings.json'),
-    path.join(ROOT, '.claude', 'settings.local.json'),
-  ];
-  const state = {};
-  let sawAny = false;
-  for (const file of files) {
-    const settings = readJson(file);
-    const raw = settings && typeof settings === 'object' ? settings.enabledPlugins : null;
-    if (!raw) continue;
-    const entries = Array.isArray(raw) ? raw.map((k) => [k, true]) : Object.entries(raw);
-    for (const [key, on] of entries) {
-      state[String(key).split('@')[0]] = Boolean(on);
-      sawAny = true;
-    }
-  }
-  if (!sawAny) return null;
-  return new Set(Object.entries(state).filter(([, on]) => on).map(([name]) => name));
+  return enabledPluginsIn({ root: ROOT, home: os.homedir() });
 }
 
 /**
@@ -325,30 +446,61 @@ function tokens() {
   const runbookTokens = listRunbooks(ROOT).reduce((n, b) => n + estimateTokens(fs.readFileSync(b.file, 'utf8')), 0);
 
   console.log('Foundry token accounting\n');
-  console.log(`  memory index (always loaded)   ~${estimateTokens(idx)} tokens  (budget ${cfg.indexTokenBudget})`);
-  console.log(`  facts, retrieved on demand     ~${factTokens} tokens across ${facts.length} facts`);
-  console.log(`  runbooks, retrieved on demand  ~${runbookTokens} tokens`);
-  console.log(`  blackboard artifacts           ~${bbTokens} tokens (never loaded wholesale)`);
+  console.log(`  memory index (always loaded)   ~${estimateTokens(idx)} tokens  (budget ${cfg.indexTokenBudget}) [estimated]`);
+  console.log(`  facts, retrieved on demand     ~${factTokens} tokens across ${facts.length} facts [estimated]`);
+  console.log(`  runbooks, retrieved on demand  ~${runbookTokens} tokens [estimated]`);
+  console.log(`  blackboard artifacts           ~${bbTokens} tokens (never loaded wholesale) [estimated]`);
   const surface = pluginSurface();
   if (surface.scoped) {
-    console.log(`  plugin surface (always loaded)  ~${surface.total} tokens — ${surface.agents} agent and ${surface.skills} skill descriptions across ${surface.plugins} enabled plugin${surface.plugins === 1 ? '' : 's'}`);
+    console.log(`  plugin surface (always loaded)  ~${surface.total} tokens — ${surface.agents} agent and ${surface.skills} skill descriptions across ${surface.plugins} enabled plugin${surface.plugins === 1 ? '' : 's'} [estimated]`);
   } else {
     // Nothing in any settings scope names a plugin, so this is not a measurement of what
     // this project loads: it is what the whole tree would cost with every plugin enabled.
-    console.log(`  plugin surface (upper bound)    ~${surface.total} tokens — ${surface.agents} agent and ${surface.skills} skill descriptions across all ${surface.plugins} plugins in the tree`);
+    console.log(`  plugin surface (upper bound)    ~${surface.total} tokens — ${surface.agents} agent and ${surface.skills} skill descriptions across all ${surface.plugins} plugins in the tree [estimated]`);
     console.log('                                 no settings file names an enabled plugin, so this is a ceiling, not a measurement');
   }
   console.log('');
   const eager = factTokens + runbookTokens + bbTokens;
   const lazy = estimateTokens(idx);
-  console.log(`  eager loading would cost       ~${eager} tokens per session`);
-  console.log(`  index-first costs              ~${lazy} tokens per session`);
-  if (eager > 0) console.log(`  saving                         ~${Math.max(0, eager - lazy)} tokens per session (${Math.round((1 - lazy / Math.max(eager, 1)) * 100)}%)`);
+  console.log(`  eager loading would cost       ~${eager} tokens per session [estimated]`);
+  console.log(`  index-first costs              ~${lazy} tokens per session [estimated]`);
+  if (eager > 0) console.log(`  saving                         ~${Math.max(0, eager - lazy)} tokens per session (${Math.round((1 - lazy / Math.max(eager, 1)) * 100)}%) [estimated]`);
   if (surface.plugins > 0) {
-    console.log(`\n  The saving above is about memory only. Foundry ${surface.scoped ? 'also adds' : 'would add at most'} ~${surface.total} tokens`);
+    console.log(`\n  The saving above is about memory only. Foundry ${surface.scoped ? 'also adds' : 'would add at most'} ~${surface.total} tokens [estimated]`);
     console.log('  of plugin surface to every session; disable the verticals you are not using.');
   }
   console.log('\nEstimates use ~4 characters per token. For billed usage see /cost and /usage.');
+  printMeasured();
+}
+
+/** Measured usage from `foundry usage ingest`, labelled apart from the estimates above. */
+function printMeasured() {
+  const s = summarizeUsage(readEvents(ROOT));
+  console.log('\nMeasured usage (from OpenTelemetry metrics or transcripts you ingested)');
+  if (!s.events) {
+    console.log('  none recorded, so every figure above is [estimated]. Collect real counts with the file exporter in');
+    console.log('  docs/reference/token-accounting, then run: foundry usage ingest <file>');
+    return;
+  }
+  const row = (name, t) => console.log(`  ${name.padEnd(30)} in ${t.input}  out ${t.output}  cache-read ${t.cacheRead}  cache-write ${t.cacheCreation}  cache-read ratio ${t.cacheReadRatio} [measured]`);
+  row('total', s.total);
+  for (const [title, group] of [['session', s.bySession], ['agent', s.byAgent], ['model', s.byModel], ['plugin', s.byPlugin], ['skill', s.bySkill], ['wave', s.byWave], ['workflow', s.byWorkflow]]) {
+    for (const [k, t] of Object.entries(group)) row(`${title} ${k}`, t);
+  }
+  console.log('  Cost: run the ai-spend-report aggregate script; with no pricing.json it prints <<UNPRICED>>.');
+}
+
+function usage(args) {
+  const [sub, file, ...flags] = args;
+  if (sub !== 'ingest' || !file) {
+    console.error('usage: foundry usage ingest <otlp-metrics.jsonl | transcript.jsonl> [--wave <name>] [--workflow <name>]');
+    process.exit(1);
+  }
+  const flag = (n) => { const i = flags.indexOf(n); return i >= 0 ? flags[i + 1] : undefined; };
+  ensureDirs(ROOT);
+  const r = ingestUsageFile(ROOT, path.resolve(file), { wave: flag('--wave'), workflow: flag('--workflow') });
+  console.log(r.duplicate ? `Already ingested (same content): ${r.format} source, nothing written.`
+    : `Recorded ${r.written} usage event(s) from the ${r.format} source. Counts only; no prompt or tool content is read.`);
 }
 
 function runbooks() {
@@ -423,8 +575,19 @@ function mergeEnabledPlugins(current, plugins) {
   return kept;
 }
 
-function profile([name]) {
+function profile(args) {
   const dir = profilesDir();
+  let name; let scale;
+  for (let i = 0; i < args.length; i += 1) {
+    const a = args[i];
+    if (a === '--scale') {
+      scale = args[++i];
+      if (!scale || scale.startsWith('--')) { console.error('--scale takes a scale id: run `foundry profile` to list them.'); process.exitCode = 1; return; }
+    } else if (a.startsWith('--scale=')) scale = a.slice('--scale='.length);
+    else if (a.startsWith('-')) { console.error(`unknown option ${a}. usage: foundry profile [name] [--scale <id>]`); process.exitCode = 1; return; }
+    else if (name === undefined) name = a;
+    else { console.error(`unexpected argument "${a}". usage: foundry profile [name] [--scale <id>]`); process.exitCode = 1; return; }
+  }
   // This guard used to sit inside the no-argument branch, so on a plugin-only install
   // `foundry profile startup-mvp` answered `No profile "startup-mvp".` — which names neither
   // the real cause (there is no profiles directory at all) nor anything the user could run
@@ -438,7 +601,7 @@ function profile([name]) {
   }
   if (!name) {
     console.log('Available profiles:\n');
-    for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+    for (const f of fs.readdirSync(dir).filter(isContextProfileFile)) {
       // One unreadable file in profiles/ used to take the whole listing down with a raw
       // SyntaxError, and the message above invites users to drop their own JSON in here.
       const p = readJson(path.join(dir, f));
@@ -446,6 +609,8 @@ function profile([name]) {
       console.log(`  ${String(p.id || f.replace(/\.json$/, '')).padEnd(26)} ${p.description || ''}`);
     }
     console.log('\nApply one with: foundry profile <id>');
+    const sc = loadScales(path.join(dir, SCALES_FILENAME));
+    if (sc.scales) console.log(`Add a scale with: foundry profile <id> --scale ${sc.scales.order.join('|')}`);
     return;
   }
   // A profile id names a file in the profiles directory and nothing else. Interpolating the
@@ -456,6 +621,11 @@ function profile([name]) {
     process.exitCode = 1;
     return;
   }
+  if (!isContextProfileFile(`${name}.json`)) {
+    console.error(`"${name}" is not a context profile: ${SCALES_FILENAME} holds the scale axis. Use \`foundry profile <id> --scale <scale>\`.`);
+    process.exitCode = 1;
+    return;
+  }
   const file = path.join(dir, `${name}.json`);
   if (!fs.existsSync(file)) {
     // Every sibling error in this file names a recovery — the id-format rejection points at
@@ -463,7 +633,7 @@ function profile([name]) {
     // The names come from the filenames rather than each profile's `id` field, because the
     // lookup above is by filename: an id that disagrees with its filename is not something
     // the user could type here.
-    const available = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+    const available = fs.readdirSync(dir).filter(isContextProfileFile).map((f) => f.replace(/\.json$/, ''));
     console.error(`No profile "${name}".${available.length ? ` Available: ${available.sort().join(', ')}` : ' The profiles directory is empty.'}`);
     process.exitCode = 1;
     return;
@@ -480,6 +650,26 @@ function profile([name]) {
     return;
   }
   prof.id = typeof prof.id === 'string' ? prof.id : name;
+
+  // The scale is validated before anything is written, so a typo leaves no half-applied profile.
+  let scaleDef = null;
+  let scales = null;
+  if (scale !== undefined) {
+    const sc = loadScales(path.join(dir, SCALES_FILENAME));
+    if (sc.error) {
+      console.error(`Cannot apply --scale: ${sc.error}`);
+      process.exitCode = 1;
+      return;
+    }
+    scales = sc.scales;
+    if (!scales.order.includes(scale)) {
+      console.error(`"${scale}" is not a scale. Scales: ${scales.order.join(', ')}.`);
+      process.exitCode = 1;
+      return;
+    }
+    scaleDef = scales.scales[scale];
+  }
+  const plugins = [...new Set([...prof.plugins, ...(scaleDef ? scaleDef.plugins : [])])];
   const settingsDir = path.join(ROOT, '.claude');
   fs.mkdirSync(settingsDir, { recursive: true });
   const settingsPath = path.join(settingsDir, 'settings.json');
@@ -515,20 +705,28 @@ function profile([name]) {
     // Claude Code stores enabledPlugins as a record {"<plugin>@<marketplace>": bool}.
     // Spreading that object into an array threw "is not iterable" on every project
     // that already had plugins enabled — which is every real project.
-    enabledPlugins: mergeEnabledPlugins(current.enabledPlugins, prof.plugins),
+    enabledPlugins: mergeEnabledPlugins(current.enabledPlugins, plugins),
     permissions,
   };
   fs.writeFileSync(settingsPath, JSON.stringify(merged, null, 2) + '\n');
 
   ensureDirs(ROOT);
-  const cfg = { ...config(ROOT), ...(prof.foundryConfig || {}) };
+  // A scale writes `scale` and nothing else into config.json: it never changes enforcement,
+  // verifyOnStop or any other gate's own flag (fact-0009). Without --scale, an existing scale stays.
+  const cfg = { ...config(ROOT), ...(prof.foundryConfig || {}), ...(scale !== undefined ? { scale } : {}) };
   fs.writeFileSync(P.config, JSON.stringify(cfg, null, 2) + '\n');
 
   console.log(`Applied profile "${prof.id}".`);
-  console.log(`  plugins:  ${prof.plugins.join(', ')}`);
+  console.log(`  plugins:  ${plugins.join(', ')}`);
   console.log(`  settings: ${path.relative(ROOT, settingsPath)}`);
   for (const line of notices) console.log(`  ${line}`);
   console.log(`  config:   ${path.relative(ROOT, P.config)} (enforcement: ${cfg.enforcement})`);
+  if (scales) {
+    console.log(`  scale:    ${scale}${scaleDef.plugins.length ? ` (adds ${scaleDef.plugins.join(', ')})` : ''}`);
+    for (const d of describeDimensions(scales, scale)) console.log(`    ${d.label.padEnd(16)} ${d.summary}${d.status === 'resolved' ? '' : ' [enforced]'}`);
+  } else if (cfg.scale) {
+    console.log(`  scale:    ${cfg.scale} (kept from config.json)`);
+  }
 
   // A profile carries advice the CLI used to silently drop. A recommendation nobody is told
   // about is the same as no recommendation.
@@ -546,21 +744,247 @@ function profile([name]) {
   console.log('\nRestart Claude Code, or run /reload-plugins, for the change to take effect.');
 }
 
+/**
+ * `foundry uninstall` and `foundry repair`: act on the files `scripts/install.mjs` recorded in
+ * .foundry/install-state.json, and on nothing else. Dry run unless --apply is given.
+ * Exit codes follow the check convention: 0 clean, 1 findings (drift, damage, unsafe record),
+ * 2 could not measure (no readable record).
+ */
+function installRecord(action) {
+  const flags = rest.filter((a) => a.startsWith('--'));
+  const unknown = flags.filter((f) => f !== '--apply' && f !== '--dry-run');
+  if (unknown.length || (flags.includes('--apply') && flags.includes('--dry-run'))) {
+    console.error(`foundry ${action} takes --dry-run (default) or --apply, not both${unknown.length ? `; unknown: ${unknown.join(' ')}` : ''}.`);
+    process.exit(1);
+  }
+  const apply = flags.includes('--apply');
+
+  const read = readState(ROOT);
+  if (read.error) {
+    console.error(read.error === 'absent'
+      ? `No install record at ${toPosix(STATE_REL)}: nothing to ${action}. Foundry cannot tell which files it wrote; none were touched.`
+      : `Install record ${toPosix(STATE_REL)} is unreadable (${read.detail}); none were touched.`);
+    process.exit(2);
+  }
+  const { state } = read;
+  const results = inspectAll(ROOT, state);
+  const by = (status) => results.filter((r) => r.status === status);
+  const label = (r) => r.entry?.path ?? String(r.entry?.path);
+
+  console.log(`Foundry ${action} (${apply ? 'apply' : 'dry run: nothing is changed; pass --apply to act'}), ${state.files.length} recorded file(s), mode ${state.mode}`);
+  for (const r of by('unsafe')) console.log(`  unsafe ${JSON.stringify(r.entry?.path)}${r.detail ? ` (${r.detail})` : ''}`);
+  // Only uninstall edits settings.json and .mcp.json; a symlinked one is no finding for repair.
+  const unsafeShared = action === 'uninstall' ? unsafeSharedFiles(ROOT) : [];
+  for (const u of unsafeShared) console.log(`  unsafe ${u.path} (${u.reason}): left untouched`);
+  let findings = by('unsafe').length + unsafeShared.length;
+
+  if (action === 'uninstall') {
+    const removable = results.filter((r) => r.status === 'ok' && !r.entry.preexisting);
+    for (const r of removable) console.log(`  remove ${label(r)}`);
+    for (const r of results.filter((x) => x.status === 'ok' && x.entry.preexisting)) console.log(`  keep ${label(r)}`);
+    for (const r of by('missing')) console.log(`  missing ${label(r)}`);
+    for (const r of by('drift')) console.log(`  drift ${label(r)}`);
+    findings += by('drift').length;
+    const merges = revertMerges(ROOT, state, false);
+    for (const m of merges) console.log(`  edit ${m}`);
+    if (by('drift').length) console.log('  note: drift means modified since install, so kept; review it and delete it yourself.');
+    if (by('ok').some((r) => r.entry.preexisting)) console.log('  note: keep means the file existed before the install, so it is never removed.');
+    console.log('Left in place:');
+    for (const l of leftInPlace(state)) console.log(`  - ${l}`);
+
+    if (apply) {
+      const claude = path.join(ROOT, '.claude');
+      const skipped = [];
+      for (const r of removable) {
+        // Re-inspect immediately before deleting: the check above is not the act.
+        const now = inspectFile(ROOT, r.entry);
+        if (now.status !== 'ok') {
+          console.log(`  skipped ${label(r)}: ${now.status} on re-check, kept`);
+          skipped.push(r.entry);
+          continue;
+        }
+        fs.rmSync(now.full, { force: true });
+        pruneEmptyDirs(path.dirname(now.full), claude);
+      }
+      findings += skipped.length;
+      revertMerges(ROOT, state, true);
+      // Refused (unsafe) entries stay recorded too, so a later uninstall can still remove them.
+      const remaining = [...by('unsafe').map((r) => r.entry), ...by('drift').map((r) => r.entry), ...skipped];
+      const recordFile = path.join(ROOT, STATE_REL);
+      if (!confined(ROOT, recordFile).ok) {
+        console.log(`  unsafe ${toPosix(STATE_REL)}: the record is no longer a plain file inside the project, left untouched`);
+        findings += 1;
+      } else if (remaining.length) {
+        fs.writeFileSync(recordFile, JSON.stringify({ ...state, files: remaining, merged: {} }, null, 2) + '\n');
+        console.log(`Record kept: ${remaining.length} file(s) remain.`);
+      } else {
+        fs.rmSync(recordFile, { force: true });
+        console.log('Uninstalled. The install record was removed.');
+      }
+    }
+  } else {
+    let restored = 0;
+    let stuck = 0;
+    for (const r of by('missing')) {
+      const src = sourceFor(r.entry);
+      const usable = src && sha256(fs.readFileSync(src)) === r.entry.sha256;
+      if (!usable) {
+        console.log(`  unrestorable ${label(r)}`);
+        stuck += 1;
+        continue;
+      }
+      if (apply && !restoreOne(src, r.entry)) {
+        console.log(`  unrestorable ${label(r)}: refused on re-check`);
+        stuck += 1;
+        continue;
+      }
+      console.log(`  restore ${label(r)}`);
+      restored += 1;
+    }
+    for (const r of by('drift')) console.log(`  drift ${label(r)}`);
+    if (by('drift').length) console.log('  note: drift means modified since install; repair never overwrites it. Delete it and repair again to reset it.');
+    if (stuck) console.log('  note: unrestorable means the source file is gone or changed since install, or the path is no longer safe; re-run scripts/install.mjs.');
+    findings += by('drift').length + stuck + (apply ? 0 : restored);
+    if (!by('missing').length && !by('drift').length && !by('unsafe').length) console.log('  Install matches its record.');
+    else if (apply) console.log(`Restored ${restored} file(s).`);
+  }
+  process.exit(findings ? 1 : 0);
+}
+
+/**
+ * Copy one verified source back into place. Directories are created one component at a time
+ * without following symlinks, the target is re-inspected after that, and the copy refuses to
+ * replace anything that appeared in between (COPYFILE_EXCL). Returns false when refused.
+ */
+function restoreOne(src, entry) {
+  const before = inspectFile(ROOT, entry);
+  if (before.status !== 'missing') return false;
+  try {
+    mkdirConfined(ROOT, path.dirname(before.full));
+    const now = inspectFile(ROOT, entry);
+    if (now.status !== 'missing') return false;
+    fs.copyFileSync(src, now.full, fs.constants.COPYFILE_EXCL);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function help() {
   console.log(`foundry — Foundry for Claude Code
 
   foundry init                  create or repair .foundry state in this project
-  foundry doctor                check state, memory, runbooks and artifacts
+  foundry doctor                check state, memory, runbooks, artifacts, hook integrity,
+                                MCP health and coexistence (exit 0 ok, 1 failed, 2 could-not-measure)
   foundry memory index          rebuild the memory index
   foundry memory search <q>     search stored facts
+  foundry memory candidates     list pending correction candidates (not memory)
   foundry memory prune          list expired, superseded and malformed facts, and the
                                 facts that fall outside the index token budget
-  foundry tokens                report what this project's memory costs per session
+  foundry tokens                report what this project's memory costs per session, each figure
+                                labelled estimated or measured
+  foundry usage ingest <file>   record measured token counts from OTLP metrics or a transcript [--wave n] [--workflow n]
+  foundry models audit          check every agent's declared model and effort against the model
+                                registry and its work class (exit 0 clean, 1 findings, 2 could-not-measure)
+                                [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>]
+                                [--today YYYY-MM-DD] [--json]
+  foundry packs [list]          every pack the kernel loader reads from enabled plugins
+  foundry packs show <ref>      one resolved pack as JSON [--profile <file>] [--control <id>]
+  foundry packs check <ref>     run its checks[] into check-result.v1 (exit 0 clean, 1 failed,
+                                2 could-not-measure) [--control <id>] [--plugins-dir <dir>]
   foundry runbooks              list available runbooks
   foundry validate <id> <file>  validate a JSON artifact against a contract
   foundry profile [name]        list or apply a project profile
+                                [--scale solo|sme|enterprise] sets the scale axis (profiles/scales.json)
+  foundry uninstall [--apply]   remove the files install.mjs recorded (dry run unless --apply)
+  foundry repair [--apply]      restore deleted recorded files; modified ones are reported as drift
 
 Project root: ${ROOT}`);
+}
+
+/* ------------------------------------------------------------------ scales */
+
+/**
+ * doctor lines for the scale axis (M16) and the scale-profile model policy (M68): the active
+ * scale and what it drives, the ledger a scale makes mandatory, the adversarial class (always
+ * shown) and every model override in effect with the scale that set it.
+ */
+function scaleChecks(cfg) {
+  const out = [];
+  const push = (status, label, detail = '') => out.push({ status, label, detail });
+  const sc = loadScales(path.join(profilesDir(), SCALES_FILENAME));
+  if (sc.error) {
+    if (sc.missing && !cfg.scale) push('note', `scale: not set, and no ${SCALES_FILENAME} found beside the profiles`);
+    else push('cnm', `scale${cfg.scale ? ` "${cfg.scale}"` : ''}: could not read the scale matrix`, sc.error);
+    return out;
+  }
+  const scales = sc.scales;
+  const r = resolveScale(scales, cfg.scale);
+  const t2 = tier2Requirements(scales, r.id);
+  const dims = describeDimensions(scales, r.id);
+  const enforced = dims.filter((d) => d.status === 'enforced').map((d) => d.name);
+  const detail = [
+    ...dims.map((d) => `${d.label}: ${d.summary}`),
+    `Tier 2: confirmation ${t2.confirm ? 'required' : 'not required'}; ledger row ${t2.ledger}; distinct approver ${t2.distinctApprover ? 'required' : 'not required'}. Confirmation and the distinct approver are enforced by hooks/connector-gate.mjs on every mcp__ call it classifies Tier 2 (M17); the approver is an attestation in .foundry/approvals.json.`,
+  ].join('\n');
+  if (r.source === 'fail-closed') push('fail', r.issue, detail);
+  else if (r.source === 'default') push('note', `scale: not set; resolves to "${r.id}" (run \`foundry profile <id> --scale ${scales.order.join('|')}\`)`);
+  else push('ok', `scale: ${r.id} (set in config.json); ${dims.length} of ${dims.length} dimensions resolved, enforced today: ${enforced.join(', ') || 'none'}`, detail);
+
+  if (t2.ledger === 'mandatory') {
+    const label = `scale ${r.id} requires an action-ledger row`;
+    const enabled = enabledPluginNames();
+    if (cfg.enforcement === 'off') push('fail', `${label}, but enforcement is "off", which switches the ledger off`);
+    else if (cfg.business && cfg.business.actionLedger === false) push('fail', `${label}, but business.actionLedger is false in config.json`);
+    else if (enabled === null) push('cnm', `${label}; could not tell whether foundry-business is enabled (no settings file names a plugin)`);
+    else if (!enabled.has('foundry-business')) push('fail', `${label}, but foundry-business, which writes it, is not enabled`, `run \`foundry profile <id> --scale ${r.id}\` or enable foundry-business@foundry`);
+    else push('ok', `${label}: foundry-business is enabled and business.actionLedger is not false`);
+  }
+
+  const reg = loadRegistry(REGISTRY_FILE, isoToday());
+  const cls = loadClasses(CLASSES_FILE);
+  if (reg.error || cls.error) {
+    push('cnm', 'model overrides: could not read the model registry or the work classes', reg.error || cls.error);
+    return out;
+  }
+  const adv = cls.classes.classes[ADVERSARIAL_CLASS];
+  push(adv ? 'ok' : 'cnm', adv
+    ? `${ADVERSARIAL_CLASS}: ${adv.model}/${adv.effort}; no scale override can change it`
+    : `${ADVERSARIAL_CLASS}: no such class in agent-classes.json`);
+  const mo = modelOverrides(scales, r.id, { registry: reg.registry, classes: cls.classes });
+  for (const v of mo.violations) push('fail', `scale override rejected and not applied: ${v.message}`);
+  for (const o of mo.overrides) {
+    push('note', `model override (declarative) ${o.class}: ${o.from} -> ${o.to}, set by scale profile "${o.scale}"`,
+      `why: ${o.why}\nno agent file or setting is rewritten; models audit checks the entry`);
+  }
+  return out;
+}
+
+/** The scales.json check of `foundry models audit` (M68): no override may touch the adversarial class. */
+function auditScales(explicit, registry, classes) {
+  const file = explicit || path.join(profilesDir(), SCALES_FILENAME);
+  const res = { fail: [], cnm: [], notes: [], summary: '' };
+  const sc = loadScales(file);
+  if (sc.error) {
+    if (sc.missing && !explicit) {
+      res.summary = `${SCALES_FILENAME}: not found beside the profiles; no scale override can be in effect`;
+    } else {
+      res.cnm.push({ agent: SCALES_FILENAME, rule: 'scales-unreadable', message: sc.error });
+      res.summary = `${SCALES_FILENAME}: could not be read`;
+    }
+    return res;
+  }
+  let count = 0;
+  for (const id of sc.scales.order) {
+    const mo = modelOverrides(sc.scales, id, { registry, classes });
+    for (const v of mo.violations) res.fail.push({ agent: `${SCALES_FILENAME}:${id}`, rule: v.rule, message: v.message });
+    for (const o of mo.overrides) {
+      count += 1;
+      res.notes.push({ agent: `${SCALES_FILENAME}:${id}`, rule: 'scale-override', message: `${o.class} ${o.from} -> ${o.to} (declarative): ${o.why}` });
+    }
+  }
+  res.summary = `${SCALES_FILENAME}: ${sc.scales.order.length} scale(s), ${count} model override(s)`;
+  return res;
 }
 
 /* ----------------------------------------------------------------- helpers */

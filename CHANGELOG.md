@@ -9,25 +9,215 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Added
 
+- **Model routing policy (M68, part 2).** `foundry models audit --json` now emits a `check-result.v1`
+  (pass, fail or could-not-measure with reason `exit-2`; never `review`); the earlier ad-hoc JSON
+  shape is gone. `foundry models audit --diff <base> [--evals <file>]` lists every `model:` or
+  `effort:` change since `<base>` on an agent in a gated class and exits 1 when none has a recorded
+  run in the new data file `model-change-evals.json` (no eval is run by Foundry; none is recorded
+  yet). The session-start context gains one line when a model override is in effect (a scale
+  profile's declarative override, or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`). `agent-classes.json`
+  carries a blind `independentClass` per agent, never seeded from the declarations; the audit reports
+  how many differ and does not gate on it. A planning-row proposal sits in
+  `docs/proposals/m68-planning-row.md`, pending maintainer decision. No agent's model changed.
+- **Lateral protocol rollout, opt-in and off (M14, partial).** "Scan wide, strike narrow" is now
+  injected by the new `SubagentStart` hook `lateral-inject.mjs` only when `.foundry/config.json`
+  sets `lateral.enabled: true`; the six pilot agents no longer carry a static block, so a project
+  that has not opted in sends agents no protocol text (and no longer pays the ~190-token card).
+  Adds `AUTHORING.md` §9, a `lateral protocol` gate in `validate-assets`, `sync-lateral-card.mjs
+  --check` in `validate.yml` and `--rollback`, an empty exempt list that binds only with
+  `enforceAllAgents: true`, and the `change-lateral-protocol` runbook. Not yet: widening to all 81
+  agents, `lateralStrike: warn`, and any eval result; nothing has measured that the protocol helps.
+- **Measured token accounting and budgets (M69, partial).** `foundry usage ingest` records counts-only
+  `usage` events from OTLP/JSON metrics files (`claude_code.token.usage`) or, as an undocumented
+  fallback observed on one machine on 2026-11-30, from session transcripts. `foundry tokens` and
+  `token_report` label every figure `estimated` or `measured` and print the cache-read ratio
+  (`could-not-measure` without cache counts). A record-only `PostModelSwitch` hook writes
+  `model_switch`. `tokenBudgets` warns through a field on `session_end`; `stop` is rejected by
+  configuration validation because no hook is verified to stop a wave. `ai-spend-report` prices
+  usage from `pricing.json` (`<<UNPRICED>>` when absent, stale prices flagged). No new contract
+  (`usage.v1`) was needed: events stay inside `events.jsonl` and no usage record crosses an agent
+  boundary. Not yet: the spike facts through `memory_write`, the cache-invalidation question, a run
+  against a live collector.
+- **Connector tiers (M17).** `plugins/foundry-core/data/outward-tools.json` classifies MCP tool
+  names as `local`, `read`, `outward` or `irreversible`; a name the table does not know is
+  `outward`, and Foundry's own server is `local`. A new `PreToolUse` hook on `mcp__.*`
+  (`connector-gate.mjs`) answers `ask` for every outward or irreversible call, also under
+  `enforcement: "warn"` (fact-0009); only `enforcement: "off"` or the new `connectors.gate: false`
+  switch it off, and `connectors.toolClasses` reclassifies a tool. Under `scale: enterprise` it
+  denies the call unless `.foundry/approvals.json` holds an unexpired attestation naming an approver
+  other than the preparer, which makes `evaluateTier2Action()` enforced at last. The attestation is
+  a record, not authentication. `foundry-business`'s action ledger gained a `mcp__.*` matcher group
+  and writes one row per outward connector call that runs, with the tool name, server, class,
+  outcome, `source: "connector"` and `approvedBy`, never the call's input or output; it classifies
+  through a byte-identical copy of the table and matcher, kept equal by a test. `foundry doctor`
+  prints a connector-tier line. Spike (Claude Code 2.1.337, 2026-12-05): a regex `PreToolUse`
+  matcher fires, and in `claude -p` both the `default` and `dontAsk` modes turn the hook's `ask`
+  into a denial reported under `permission_denials`; `bypassPermissions` was not measured.
+- **Scale profiles (M16).** `foundry profile <ctx> --scale solo|sme|enterprise` writes the new
+  `config.json` `scale` key and nothing else: it never changes `enforcement` or another gate's own
+  flag (fact-0009). The §4.9 matrix is data in `profiles/scales.json` (8 dimensions x 3 scales, each
+  naming its consumer); `lib/scales.mjs` resolves it. An unset scale is `solo` and reported; an
+  unknown one fails closed to `enterprise`. `sme` and `enterprise` enable `foundry-business` for the
+  mandatory ledger row, and `doctor` fails if the ledger is off. The two-person rule is resolved and
+  tested on a Tier 2 fixture; M17 enforces it. `doctor` shows the scale, the
+  adversarial class and every `scales.json` model override; `models audit` exits 1 on an override
+  that touches the adversarial class. No override ships. Not yet: the session-start override line.
+- **`pack.v2` and the kernel pack loader (M12).** `pack.v2.schema.json` is the fifteenth schema:
+  `kind` (`jurisdiction`, `tax`, `standard`), `parent` chain resolved within a kind, `subdivisions`,
+  editions and `watch`, `normative` (`guidance` never yields `non-compliant`: `boundStatus` clamps it
+  to `partial`), `owner`, `mapsTo` (without `source` and `sourceDate` it is `[UNVERIFIED]` and fails
+  `validate-assets`), runnable `checks[]`, `repoObservable`, validator `data`, dated `changes` and a
+  `rateTableSource` pointer; no rate value is ever shipped. `lib/packs.mjs` discovers `packs/` in every
+  enabled plugin and loads `pack.v1` unchanged (global-baseline 40, eu 39, it 16, north-america 26,
+  uk-apac-latam 26 controls). The check runner now executes `glob`, `regex` and `json-path` in process;
+  expecting absence and finding nothing is `review`. `foundry packs list|show|check` is how
+  `compliance-engine` reads packs. `validate-assets` now checks the `pack.v1` theme enum and unknown
+  keys, and warns that `eu-en301549-conformance` names `product.desktop-app`, a fact outside the §4
+  vocabulary (it evaluates as unknown). Fixture packs of each kind are fictitious; no real tax or
+  standards content ships.
+- **Model registry and audit (M68, partial).** `plugins/foundry-core/data/models.json` records each
+  Claude Code alias, model id, status and retirement date, effort support, tokenizer note and
+  provider caveat, each with `source`, `checkedOn` and `expires`, and no price. `agent-classes.json`
+  maps each agent to a row of `AUTHORING.md` §2. `foundry models audit` reports declared model and
+  effort against the class, pinned ids that are deprecated or retired, efforts a model does not
+  accept and an `effortLevel` of `max` (exit 0, 1 or 2). `validate-assets.mjs` derives its accepted
+  aliases from the registry and warns on deprecated, retired or unregistered pinned ids.
+  `AUTHORING.md` §2 gains rules for `fable` (assigned to no agent by default), `inherit`, pinned ids,
+  effort per model and `CLAUDE_CODE_SUBAGENT_MODEL(_FORCE)` precedence. Not yet: the spike facts,
+  `--diff`. No agent's model or effort was changed.
+- **Pricing template and caching notes.** `pricing.template.json` names the four current model ids
+  (prices remain zero placeholders); `ai-cost-controller` and `token-budget` cite minimum cacheable
+  lengths, per-model cache-read multipliers and the tokenizer difference, read 2026-11-30.
 - **"Why Foundry" page (M03).** `start/why-foundry` in English and Italian, linked from both home
   pages. Every figure carries its date and a link to its source; the page states Foundry's
   weaknesses and non-goals next to the comparison with `superpowers` and ECC.
 - **Quickstart timings (M03).** The quickstart's "ten minutes" is replaced by measured step
   timings: macOS, 2026-11-30, Claude Code 2.1.332. The interactive `/plugin` steps were not timed.
   Windows and Linux runs are pending M04.
+- **CI matrix: 3 operating systems x 3 Node lines (M04).** `validate.yml` runs the unit tests on
+  Linux, macOS and Windows against the supported Node LTS lines read from `scripts/data/node-lts.json`;
+  the documented Node floor is checked against that file by the validator, and Windows portability
+  fixes (spawn, paths, macro expansion in `install.mjs`) are in. Verified here: the floor check and
+  the local suite on macOS. Not verified: Windows and the other Node lines. CI on draft PR #18 ran the
+  matrix before the Windows fixes: Linux 3/3 and macOS green, Windows 0/3 with 15 failures, now fixed
+  but not re-run. Coverage thresholds per leg and the `gh run list` criterion are unverified.
+- **PowerShell gate (M05).** `guard-bash` and the business action ledger also fire for the
+  `PowerShell` tool, with twin rules for recursive forced delete and download-to-expression, and for
+  skill-injected shell commands. Verified: fixture tests for every Bash gate's twin. Not verified: the
+  hook payload shape was read from the 2.1.332 binary; no real PowerShell session was run.
+- **`foundry uninstall` and `foundry repair` (M06).** `install.mjs` records what it wrote;
+  `uninstall --apply` removes only recorded files and keeps unrelated ones; `repair` restores a
+  deleted recorded file and reports a modified one as `drift` without overwriting it. Verified by
+  tests, with `install.mjs` coverage 99.5% lines and 78.7% branches. Not verified on Windows.
+- **Hook integrity and doctor coexistence (M07).** Each plugin with hooks ships
+  `hooks/integrity.json` (SHA-256 of scripts, entries and imported libraries);
+  `node scripts/hook-integrity.mjs --write` regenerates it and `validate-assets` fails on drift,
+  naming the file. `foundry doctor` gains four lines: hook integrity, MCP server health, hook
+  coexistence and rule files, and exits `2` when something could not be measured. Verified by tests
+  and a one-byte edit. The manifest detects change, not malice: whoever can edit a hook can rewrite its manifest.
+- **Read-before-write gate (M08).** A first `Write` or `Edit` to an existing file the session has not
+  read escalates; new files are never gated. The default `protectedPaths` now also cover lint,
+  formatter and coverage-threshold configs, and `**/` globs match at the root (they did not before).
+  Verified by tests. Not verified: behaviour across Claude Code versions other than 2.1.332.
+- **Correction candidates (M09).** Prompts that correct the agent are stored as candidate sentences
+  under `.foundry/scratch/corrections/` and `session-start` reports `N candidates pending`; only the
+  `memory-curator` turns a candidate into a fact. Verified by tests. Detection is pattern-based: it
+  misses corrections phrased differently and has no measured precision.
+- **Parsers (M10).** `lib/parse/` reads CSV, INI, properties, YAML subset, XML, plist, pbxproj, sshd
+  config (first value wins, with `Include` drop-ins), CIDR and calendar data, returning
+  `could-not-measure` rather than throwing. Verified: CRLF, BOM, empty and malformed fixtures; every
+  parser at or above 98.5% lines and 93.9% branches. Not verified: the full matrix, nor real-world
+  corpora beyond the fixtures. The YAML reader is a subset, not YAML 1.2.
+- **Check runner, `check-result.v1` and task coverage (M11).** `lib/checks.mjs` runs a
+  `scripts/*.mjs` check with `execFile` and no shell, maps exit 0/1/2 to `pass`/`fail`/
+  `could-not-measure`, and maps every other ending (another code, a crash, a timeout, a signal, an
+  output overflow, a spawn error, a missing script) to `could-not-measure` with a reason, never
+  `pass`. A preload turns an uncaught error into a `crash` instead of the exit 1 that reads as
+  "violations found". A heuristic check (`heuristic: true` in its entry, or declared in its JSON
+  stdout) that exits 0 is `review`, never `pass` (ROADMAP §2.3). The new contract `check-result.v1`
+  is the thirteenth schema, with four statuses. `scripts/task-coverage.mjs` prints covered/total per
+  plugin from `references/tasks.json` and runs in CI. Only a check or a skill covers a task (strict
+  §2.2), so `foundry-business`, the reference catalogue, is at 2/7: its action-ledger hook does not
+  count. Every plugin now declares
+  `metadata.foundry.status`; all thirteen are `stable` (ROADMAP §2.5), and `validate-assets` fails a
+  missing marker or an incubating plugin without the `[incubating]` prefix. Verified by tests on
+  macOS with Node 26.13.1, including the crash preload. Not verified: the preload and the signal and
+  timeout paths on Windows and on Node 22 and 24. `claude plugin validate --strict` (Claude Code
+  2.1.332) accepts the nested `metadata.foundry` object on `foundry-core` and `foundry-business`.
 
 ### Changed
 
+- **`AUTHORING.md` re-verified against Claude Code 2.1.332.** Header, hook events (all 34 listed),
+  `PostToolUse` blocking (`decision: "block"` and `updatedToolOutput`: the tool has already run),
+  the `SessionEnd` budget (binary and docs disagree; the binary rule is kept), the subagent
+  withheld-tools list (`TaskOutput` removed; `propose_skills`, `WaitForMcpServers` added), new agent,
+  skill, manifest and hook fields with whether Foundry uses them, and fast mode. Verified: binary
+  schemas and `claude plugin validate --strict` on every plugin. Not verified: which events a skill
+  `hooks` block accepts.
 - **README claims a mechanism, not a cure (M03).** "Foundry fixes it" becomes a claim about
   mechanism, linked to the hook tests that show the `guard-bash`, `guard-write`,
   `subagent-firewall` and `stop-verify` gates fire. README now links the quickstart.
 
 ### Fixed
 
+- **`foundry init` wrote four protected paths (M08).** It now writes the library defaults, so a new
+  project is protected the same way as one that has no `config.json`.
 - **`foundry doctor` check count.** The Italian quickstart, installation and CLI reference pages
   said ten checks; the command runs eleven (ten when `config.json` is missing or unparseable, because
   the type check is then skipped). The Italian CLI reference now lists the missing `config.json`
   type check. The English pages were already correct.
+
+### Security
+
+- **Gate review fixes.** An independent review of the fail-closed change found four gaps, each now
+  closed with a regression test (`plugins/foundry-core/test/gate-review.test.mjs`).
+  - `guard-write` scanned only the first text field present, so a secret under `text`, or in an
+    `Edit`'s `new_string` beside a stray `content`, was written unscanned. It now scans every text
+    field except the path and `old_string`, and denies a write by an unknown tool that carries a
+    path but no text. `guard-claims` denies a payload whose `hook_event_name` is not `PreToolUse`.
+  - The unreadable-input reason told the model how to switch the gates off. It now points the
+    person to the hooks documentation. `.foundry/config.json` is a default protected path, always
+    asked on Write and Edit, and the new `guard-bash` rule `foundry-config-write` denies shell writes
+    to it.
+  - Some `guard-bash` rules took time quadratic in the command's length: `curl-pipe-shell`, the
+    `rm` flag scan, and the PowerShell `Remove-Item`, `cmd /c` and `.NET` delete scans. A long
+    enough command outlasted the 15 s timeout, which lets the call through. They are now linear.
+    Commands over 100,000 characters are denied unread. Every gate entry in `hooks.json` sets
+    `onFailure: "block"` (Claude Code 2.1.295 or later), and a gate that crashes denies, unless the
+    project is uninitialised or `enforcement` is `off`.
+  - Gates stopped at the first `.git`, so a nested clone, a submodule or `mkdir x/.git` switched
+    them all off. Every `.foundry/` up to the outermost repository now governs a gate: the strictest
+    `enforcement` applies, `protectedPaths` are combined, and a gate's own switch is off only when
+    all of them turn it off. As a result, a project that never ran `foundry init` inside a
+    repository that did is now gated.
+- **Gates fail closed on unreadable hook input.** `guard-bash`, `guard-write`, `connector-gate`
+  and `foundry-growth`'s `guard-claims` read an empty, unparseable or non-object payload, or one
+  without the field the gate needs (for example a `Bash` call with no string
+  `tool_input.command`), as "nothing to block" and allowed the call. That included the payload of
+  any other tool that imports `.claude/` hooks in its own shape. They now deny it, with a reason
+  saying the hook input was unreadable, once `foundry init` has run and the gate is on.
+  `enforcement: "warn"` does not soften this deny. Non-gate hooks (context injection, ledgers,
+  telemetry, `Stop` and `SubagentStop`) stay fail-safe, and no longer crash on JSON `null`, an
+  array or a scalar.
+- **Deny channel.** A `PreToolUse` or `PreSkillShellCommand` deny is now exit code 2 with the
+  reason on stderr and nothing on stdout. Claude Code's hooks reference ("Exit code 2", "PreToolUse
+  decision control") documents that this blocks the call, with stderr as the reason Claude reads.
+  It is also the deny channel that Codex, Gemini CLI, Qwen Code, Copilot and Devin document. `ask`
+  is unchanged: exit 0 with `hookSpecificOutput`. `guard-write` now also scans the new strings of
+  an `Edit` `edits` batch.
+- **Path handling.** The install record is now written only inside its own directory. The write
+  guard resolves symbolic links and compares paths case-insensitively where the filesystem does,
+  so a protected path cannot be reached through an alias.
+- **Credential redaction.** Credentials embedded in URLs are redacted from recorded corrections
+  and from other persisted text, through a shared `lib/secrets.mjs`.
+- **PowerShell command scanning.** The Bash guard now splits PowerShell input into statements
+  and inspects encoded commands before applying its gates; an encoded command that cannot be
+  decoded is blocked under `curl-pipe-shell`, whose message is reworded accordingly.
+- **Integrity manifests.** The hook-integrity check compares each manifest with the one committed
+  at `HEAD`, and the checker's own files are pinned, so a manifest cannot be rewritten to bless
+  its own change. Windows process spawning is hardened in the same pass.
+- **Not verified.** The PowerShell syntax handling has not been run against a real `pwsh`, and
+  Windows behaviour is unverified until CI runs the matrix.
 
 ### Known gaps
 

@@ -1,9 +1,10 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { ensureDirs, paths } from '../lib/foundry.mjs';
@@ -19,12 +20,11 @@ after(() => fs.rmSync(root, { recursive: true, force: true }));
 
 /** Run a hook the way Claude Code does: JSON on stdin, JSON or nothing on stdout. */
 function runHook(name, input) {
-  const stdout = execFileSync('node', [path.join(HOOKS, name)], {
+  const r = spawnSync('node', [path.join(HOOKS, name)], {
     input: JSON.stringify({ cwd: root, ...input }),
     encoding: 'utf8',
   });
-  const trimmed = stdout.trim();
-  return trimmed ? JSON.parse(trimmed) : null;
+  return hookResult(r, name);
 }
 
 // PreToolUse answers on hookSpecificOutput.permissionDecision (allow|deny|ask|defer).

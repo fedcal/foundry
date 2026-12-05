@@ -3,14 +3,14 @@ title: Hook e gate
 description: Ogni hook di Foundry — evento, matcher, che cosa blocca, il messaggio esatto che restituisce e il percorso di override documentato.
 sidebar:
   order: 3
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
-`foundry-core` registra nove script di hook su otto eventi in `plugins/foundry-core/hooks/hooks.json`. Tutti usano la
+`foundry-core` registra quattordici script di hook su dieci eventi in `plugins/foundry-core/hooks/hooks.json`. Tutti usano la
 *forma exec* degli hook (`command` + `args`, mai una pipeline di shell), così girano senza modifiche
 su Linux, macOS e Windows.
 
-Quattro di essi possono bloccare. Gli altri iniettano contesto o registrano una metrica.
+Cinque di essi possono bloccare. Gli altri iniettano contesto o registrano una metrica.
 
 ## Tutti gli hook
 
@@ -21,11 +21,16 @@ Quattro di essi possono bloccare. Gli altri iniettano contesto o registrano una 
 | `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | **sì** |
 | `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | **sì** (solo deny) |
 | `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **sì** |
+| `PreToolUse` | `mcp__.*` | `connector-gate.mjs` | 15 s | **sì** (ask; deny sotto `enterprise` senza approvatore) |
 | `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
+| `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | no |
+| `SubagentStart` | — | `lateral-inject.mjs` | 10 s | no; non invia nulla se `lateral.enabled` non è `true` |
 | `SubagentStop` | — | `subagent-firewall.mjs` | 15 s | **sì** |
+| `SubagentStop` | — | `strike-check.mjs` | 10 s | solo con `lateralStrike: "block"`; distribuito a `"off"` |
 | `Stop` | — | `stop-verify.mjs` | 25 s | **sì** |
 | `PreCompact` | — | `precompact-persist.mjs` | 20 s | no |
 | `SessionEnd` | — | `session-end.mjs` | 5 s | no |
+| `PostModelSwitch` | — | `model-switch.mjs` | 5 s | no |
 
 Ogni guardia legge `.foundry/config.json`. Quando `enforcement` è `off`, ogni guardia restituisce
 subito nessuna opinione. Quando è `warn`, `guard-bash` degrada il diniego a un `ask` su
@@ -35,12 +40,41 @@ continuano a negare. `subagent-firewall` e `stop-verify` sono governati dalle pr
 impostazioni — `handoffSummaryTokenBudget` e `verifyOnStop` — e vengono disattivati solo da
 `enforcement: off`.
 
+**Un input illeggibile viene negato.** `guard-bash`, `guard-write`, `connector-gate` e `guard-claims`
+di `foundry-growth` falliscono in chiusura. Dopo `foundry init` e con la guardia attiva, negano una
+chiamata il cui input è vuoto, non è JSON valido, non è un oggetto JSON oppure non ha il campo che la
+guardia legge (`tool_input.command`, il percorso del file o `tool_name`). Il motivo inizia con
+``Foundry gate `<name>` denied this tool call because its hook input was unreadable:``. Elenca al
+massimo dodici nomi di campi di primo livello, utili a diagnosticare il payload di un altro strumento
+che importa gli hook di `.claude/`, e mai un valore. `enforcement: "warn"` non attenua questo
+diniego. Per lavorare senza le guardie, imposta `"enforcement": "off"`. Gli altri hook non bloccano
+mai per un input illeggibile.
+
+**A quale progetto obbedisce una guardia.** Una guardia non si ferma al primo `.git` sopra la
+cartella di lavoro: un clone annidato, un submodule o un `mkdir x/.git` risolvevano a una radice
+senza `.foundry/` e disattivavano ogni guardia. Ogni `.foundry/` fino al repository più esterno
+governa la guardia. Vale l'`enforcement` più restrittivo fra tutti, i loro `protectedPaths` si
+sommano, e l'interruttore di una guardia è spento solo se lo spengono tutti. Un progetto che non ha
+mai eseguito `foundry init` dentro un repository che lo ha fatto è quindi sorvegliato.
+
+**Quando una guardia fallisce.** Ogni voce di guardia in `hooks.json` imposta `onFailure: "block"`,
+quindi una guardia che va in errore o in timeout blocca la chiamata invece di lasciarla passare
+(Claude Code 2.1.295 o successivo). Prima di `foundry init` o con `enforcement: "off"` una guardia
+che va in errore non esprime comunque alcuna opinione.
+
+**Come viene inviato un diniego.** Un diniego è il codice di uscita 2, con il motivo su stderr e nulla
+su stdout. Il riferimento degli hook di Claude Code («Exit code 2», «PreToolUse decision control»)
+documenta che così la chiamata è bloccata e che Claude legge stderr come motivo. Anche altri
+strumenti documentano lo stesso canale. Un `ask` è il codice 0 con
+`hookSpecificOutput.permissionDecision: "ask"` su stdout.
+
 ---
 
 ## Gate: comandi Bash distruttivi
 
-`PreToolUse` su `Bash` e `PreSkillShellCommand` su `Bash`. Otto regole con nome, ciascuna con una
-ragione dichiarata e una via d'uscita.
+`PreToolUse` su `Bash` e `PreSkillShellCommand` su `Bash`. Nove regole con nome, ciascuna con una
+ragione dichiarata e una via d'uscita. I comandi più lunghi di 100.000 caratteri vengono negati
+senza essere letti: scrivili in un file di script ed esegui lo script.
 
 Il secondo evento conta perché `PreToolUse` non scatta mai per un comando che una skill inietta
 mentre viene caricata (`` !`cmd` `` in uno `SKILL.md`). Senza di esso, un comando distruttivo dentro
@@ -51,13 +85,14 @@ passano per `PowerShell` oggi non sono sorvegliati da Foundry.
 
 | Id regola | Blocca | Perché |
 |---|---|---|
+| `foundry-config-write` | una redirezione, `tee`, `sed -i`, `cp`/`mv`/`rm`, un interprete o un cmdlet PowerShell di scrittura che nomina `.foundry/config.json` (controllata anche per `echo`) | Scrive il file che decide se ogni guardia di Foundry è attiva. Modificalo tu, in un editor o in un commit revisionato. |
 | `rm-recursive-force` | `rm -rf` in qualsiasi ordine di flag | Cancellazione ricorsiva forzata. Cancella percorsi specifici, o spostali prima in una directory di scratch. |
 | `git-push-force` | `git push --force` o `-f` (ma non `--force-with-lease`) | Il force push riscrive storia condivisa. Usa `--force-with-lease`, e mai sul branch predefinito. |
 | `git-reset-hard-remote` | `git reset --hard origin/…` o `upstream/…` | Scarta ogni commit locale e ogni modifica in corso. Prima fai stash o crea un branch. |
 | `git-clean-force` | `git clean` con `-d`, `-f` o `-x` | Cancella file non tracciati e ignorati, inclusi i file `.env`. Elencali prima con `git clean -n`. |
 | `db-drop` | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE TABLE` | Modifica distruttiva di schema. Passa da una migrazione revisionata. |
 | `chmod-777` | `chmod 777` | Permessi scrivibili da chiunque. Concedi il modo più stretto che funzioni. |
-| `curl-pipe-shell` | `curl … \| sh` o `wget … \| bash`, con o senza `sudo` | Esegue codice remoto non revisionato. Scarica, leggi, poi esegui. |
+| `curl-pipe-shell` | `curl … \| sh` o `wget … \| bash`, con o senza `sudo` | Esegue codice che nessuno ha letto: un download inviato in pipe a una shell o a un interprete, oppure (PowerShell) un comando codificato che non si può decodificare. Scarica o decodifica, leggi, poi esegui. |
 | `history-rewrite` | `git filter-branch`, `git filter-repo`, `bfg` | Riscrive l'intera storia del repository. Coordinati prima con ogni collaboratore. |
 
 Il messaggio ha sempre la stessa forma:
@@ -113,7 +148,10 @@ in un file `.example`; se è reale, non dovrebbe stare in un file tracciato.
 ### Percorsi protetti — escalation
 
 I percorsi che corrispondono a `config.protectedPaths` vengono escalati all'utente invece di essere
-negati. Predefiniti: `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`.
+negati. Predefiniti: `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`,
+`**/.foundry/config.json`. Per `.foundry/config.json` la conferma è sempre richiesta, anche quando i
+`protectedPaths` del progetto non lo elencano o è attivo un override `protected-path`: è il file che
+decide se ogni guardia è attiva.
 
 ```
 `.github/workflows/ci.yml` matches the protected pattern `.github/workflows/**`.
@@ -121,6 +159,52 @@ Changes here affect CI, dependency integrity or applied migrations. Confirm this
 ```
 
 Sovrascrivibile con l'id di gate `protected-path`.
+
+## Gate: azioni tramite connettore (Tier 2)
+
+`connector-gate.mjs` gira su `PreToolUse` con il matcher regex `mcp__.*` (ROADMAP M17). Classifica
+il **nome** dello strumento MCP con `plugins/foundry-core/data/outward-tools.json`, mai i suoi
+argomenti:
+
+| Classe | Esempio | Cosa succede |
+|---|---|---|
+| `local` | `mcp__plugin_foundry-core_foundry__memory_write` (il server di Foundry) | niente |
+| `read` | `mcp__acme__list_invoices` (un verbo di lettura in testa) | niente: una lettura Tier 1 |
+| `outward` | `mcp__acme__send_invoice`, e **ogni nome che la tabella non conosce** | `ask` |
+| `irreversible` | `mcp__stripe__create_refund`, una cancellazione, una pubblicazione o un rilascio | `ask` |
+
+Quando una chiamata outward o irreversible viene eseguita, `foundry-business` scrive una riga in
+`.foundry/audit/actions.jsonl` con nome dello strumento, server, classe ed esito. Non registra mai
+input né output dello strumento. Una chiamata negata o rifiutata non viene eseguita e non lascia righe.
+
+**Modalità headless.** Misurato su Claude Code 2.1.337 (2026-12-05): in `claude -p`, sia la modalità
+di permesso `default` sia `dontAsk` trasformano questo `ask` in un diniego. La motivazione arriva al
+modello nel risultato dello strumento e la chiamata compare in `permission_denials`.
+`bypassPermissions` non è stato misurato. Per lasciare girare senza presidio uno strumento che legge
+soltanto, classificalo in `.foundry/config.json`:
+
+```json
+{ "connectors": { "toolClasses": { "read": ["^mcp__analytics__run_report$"] } } }
+```
+
+**`scale: enterprise`.** La chiamata richiede anche un approvatore diverso da chi la prepara. Il
+payload dell'hook non porta alcuna identità utente, quindi l'approvatore è un'attestazione in
+`.foundry/approvals.json`:
+
+```json
+{ "approvals": [{ "tool": "mcp__acme__send_invoice", "preparer": "alice", "approver": "bob",
+                  "expires": "2026-12-31", "ref": "TICKET-42" }] }
+```
+
+Senza una voce attiva (non scaduta, con preparatore e approvatore indicati e diversi) la chiamata è
+**negata**. Con una voce attiva viene comunque chiesta conferma. Un'attestazione è un record
+revisionato in git, non un'autenticazione.
+
+**Interruttori.** Spento solo con `enforcement: "off"` o `connectors.gate: false`.
+`enforcement: "warn"` chiede comunque (fact-0009). `foundry doctor` stampa una riga sui tier dei
+connettori: letture Tier 1 e strumenti Tier 2 per ogni server MCP sano, `FAIL` quando il gate non è
+registrato o è spento mentre sono esposti strumenti Tier 2, `could-not-measure` quando la tabella non
+si legge.
 
 ## Gate: firewall di contesto sui ritorni dei subagent
 
@@ -254,6 +338,13 @@ un modo di fallire pesante per una comodità. Che cosa significhi in pratica per
 Accoda una riga di metrica `session_end` con la ragione di chiusura e l'id di sessione. Gli hook
 `SessionEnd` condividono un budget di 1,5 secondi fra tutti i plugin, quindi questo fa il minimo e
 non tocca mai la rete.
+Se una voce di `tokenBudgets` è superata aggiunge anche un campo `budgetWarnings` a quella riga e stampa una
+riga su stderr; non blocca mai. Vedi [Contabilità dei token](/foundry/it/reference/token-accounting/).
+
+### `PostModelSwitch`
+
+Solo registrazione. Scrive un evento `model_switch` (`session`, `from`, `to`, origine del cambio) e non
+stampa nulla. Non afferma nulla sulla cache del prompt.
 
 ---
 

@@ -3,7 +3,7 @@ title: Compatibility
 description: Which Claude Code version Foundry targets, which plugin schema fields it depends on, and how to check your setup.
 sidebar:
   order: 6
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 ## Requirements
@@ -11,7 +11,7 @@ last_reviewed: "2026-11-29"
 | Requirement | Version | Notes |
 |---|---|---|
 | Claude Code | **2.1.332** | The runtime Foundry is verified against. No minimum version was tested; see below |
-| Node.js | **22 or later** | For the kernel: CLI, MCP server, hooks. CI tests Node 22 |
+| Node.js | **22 or later** | For the kernel: CLI, MCP server, hooks. CI tests every supported Node LTS line |
 | `superpowers` | optional | Foundry delegates to it and degrades gracefully when absent |
 
 There are no other runtime dependencies. `npm install` is never required to use Foundry — every
@@ -25,8 +25,9 @@ Only four Claude Code versions were ever checked, so Foundry claims no minimum v
 | 2.1.250 | The `AUTHORING.md` component schemas and hook contract, against the installed binary | 2026-08-28 |
 | 2.1.330 | The plugin loader's handling of the unknown `PreSkillShellCommand` key, traced in the binary | Recorded in the 0.2.1 changelog |
 | 2.1.332 | The 34-event hook set, against the binary and the hooks reference | 2026-11-29 |
+| 2.1.332 | `AUTHORING.md` §1 re-verified against the binary: hook event enum, hook input and output schemas (`PostToolUse` `decision: "block"` and `updatedToolOutput`), the `SessionEnd` budget function, the subagent tool deny-set (`TaskOutput` removed; `propose_skills` and `WaitForMcpServers` added), and the agent, skill and manifest fields added since 2.1.250. `claude plugin validate --strict` passed on every plugin and on the marketplace | 2026-11-30 |
 
-The header of `AUTHORING.md` states the 2.1.250 and 2.1.332 verification dates. Versions between and
+The header of `AUTHORING.md` states the 2.1.332 verification date and method; 2.1.250 is the earlier baseline. Versions between and
 before these four were not checked.
 
 The `PreSkillShellCommand` gate, which applies `guard-bash` to commands that skills inject while
@@ -44,7 +45,7 @@ missing any of them will not run it correctly.
 | `dependencies` in `plugin.json` | every vertical | Each vertical declares `foundry-core`, so installing one pulls the kernel |
 | `bin/` added to PATH | `foundry-core` | Puts `bin/foundry.mjs` within reach. Claude Code adds the directory, not a shim, so the name on PATH is `foundry.mjs` — see [CLI](/foundry/en/reference/cli/) |
 | `mcpServers` merged from `.mcp.json` | `foundry-core` | Registers the `foundry` MCP server |
-| `hooks` merged from `hooks/hooks.json` | `foundry-core` | Registers the nine hook entries |
+| `hooks` merged from `hooks/hooks.json` | `foundry-core` | Registers the fourteen hook scripts |
 | `workflows/` | `foundry-core` | Three dynamic workflows |
 | `outputStyles` from `output-styles/` | `foundry-core` | Three output styles |
 | `metadata` free-form object | every plugin | Carries `foundry.vertical` and `foundry.contracts` |
@@ -78,7 +79,7 @@ The version is shown in the header. Foundry is verified against 2.1.332.
 node --version
 ```
 
-CI tests Node 22. If this prints anything below `v22`, the CLI, the hooks and the MCP server were
+CI tests every supported Node LTS line (`scripts/data/node-lts.json`) on Linux, macOS and Windows. If this prints anything below `v22`, the CLI, the hooks and the MCP server were
 not tested on your version and may fail. Nothing else in Foundry depends on Node.
 
 ### Foundry itself
@@ -141,8 +142,8 @@ silently take its default branch.
 
 ## Known limits
 
-- Foundry's hook contract was verified against the 2.1.250 binary on 2026-08-28, and its hook event
-  set against 2.1.332 on 2026-11-29. A newer Claude Code that changes hook payload field names — `last_assistant_message`, `transcript_path`, `worktree_path`,
+- Foundry's hook contract was re-verified against the 2.1.332 binary on 2026-11-30 (first verified
+  against 2.1.250 on 2026-08-28). A newer Claude Code that changes hook payload field names — `last_assistant_message`, `transcript_path`, `worktree_path`,
   `reason`, `agent_type` — would silently degrade the gates that read them, since a hook that
   cannot read its input returns *no opinion* rather than blocking.
 - The `Stop` gate parses the transcript file as JSON lines. A change to that format disables the

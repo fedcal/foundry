@@ -3,7 +3,7 @@ title: foundry-legal
 description: Un motore di conformità guidato da pacchetti di giurisdizione, più analisi di privacy, governance dell'AI, conformità di accessibilità e licenze.
 sidebar:
   order: 8
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-11-30"
 ---
 
 :::caution[Valutazione tecnica automatica. Non è consulenza legale.]
@@ -99,6 +99,14 @@ AgID sull'accessibilità, il Codice dell'Amministrazione Digitale (D.Lgs. 82/200
 contratti pubblici (D.Lgs. 36/2023) e il recepimento italiano della direttiva NIS2 vigilato da ACN.
 
 ### Formato del pacchetto
+
+I pacchetti sono letti dal loader del kernel in `foundry-core` (`foundry packs`), quindi qualunque
+plugin abilitato può distribuirne. Due formati si caricano fianco a fianco (ADR-0003): `pack.v1`,
+congelato, e `pack.v2` (`packs/PACK-FORMAT.v2.md`), che aggiunge `kind` (`jurisdiction`, `tax`,
+`standard`), una catena `parent`, `subdivisions`, edizioni, forza normativa (`guidance` non produce mai
+`non-compliant`), responsabili, corrispondenze con fonte, `checks[]` eseguibili, ambito
+dell'evidenza, `data` per i validatori, `changes` datati e un puntatore `rateTableSource`. Nessun
+valore di aliquota viene mai distribuito. I cinque pacchetti distribuiti sono ancora `pack.v1`.
 
 `packs/PACK-FORMAT.md` è la descrizione normativa di `pack.v1`. In sintesi:
 

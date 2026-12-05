@@ -3,7 +3,7 @@ title: Compatibilità
 description: Quale versione di Claude Code prende di mira Foundry, quali campi dello schema dei plugin usa e come verificare la propria installazione.
 sidebar:
   order: 6
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-11-30"
 ---
 
 ## Requisiti
@@ -11,7 +11,7 @@ last_reviewed: "2026-11-29"
 | Requisito | Versione | Note |
 |---|---|---|
 | Claude Code | **2.1.332** | Il runtime rispetto al quale Foundry è verificato. Nessuna versione minima è stata provata; vedi sotto |
-| Node.js | **22 o successiva** | Per il kernel: CLI, server MCP, hook. La CI prova Node 22 |
+| Node.js | **22 o successiva** | Per il kernel: CLI, server MCP, hook. La CI prova ogni linea LTS di Node supportata |
 | `superpowers` | facoltativo | Foundry gli delega e degrada con grazia quando è assente |
 
 Non ci sono altre dipendenze a runtime. `npm install` non è mai necessario per usare Foundry: ogni
@@ -26,8 +26,9 @@ versione minima:
 | 2.1.250 | Gli schemi dei componenti e il contratto degli hook di `AUTHORING.md`, sul binario installato | 2026-08-28 |
 | 2.1.330 | Come il loader dei plugin tratta la chiave sconosciuta `PreSkillShellCommand`, tracciato nel binario | Registrato nel changelog della 0.2.1 |
 | 2.1.332 | I 34 eventi degli hook, sul binario e sul riferimento degli hook | 2026-11-29 |
+| 2.1.332 | §1 di `AUTHORING.md` riverificato sul binario: l'enumerazione degli eventi, gli schemi di input e di output degli hook (`decision: "block"` e `updatedToolOutput` su `PostToolUse`), la funzione del budget di `SessionEnd`, l'insieme degli strumenti negati ai subagent (`TaskOutput` rimosso; aggiunti `propose_skills` e `WaitForMcpServers`) e i campi di agenti, skill e manifest aggiunti dopo la 2.1.250. `claude plugin validate --strict` è passato su ogni plugin e sul marketplace | 2026-11-30 |
 
-L'intestazione di `AUTHORING.md` riporta le date di verifica della 2.1.250 e della 2.1.332. Le
+L'intestazione di `AUTHORING.md` riporta la data e il metodo di verifica della 2.1.332; la 2.1.250 è la base precedente. Le
 versioni intermedie e quelle precedenti a queste quattro non sono state controllate.
 
 Il gate `PreSkillShellCommand`, che applica `guard-bash` ai comandi che le skill iniettano mentre si
@@ -46,7 +47,7 @@ una di esse non lo eseguirà correttamente.
 | `dependencies` in `plugin.json` | ogni verticale | Ogni verticale dichiara `foundry-core`, quindi installandone una arriva il kernel |
 | `bin/` aggiunto al PATH | `foundry-core` | Porta `bin/foundry.mjs` a portata di mano. Claude Code aggiunge la directory, non uno shim, quindi il nome sul PATH è `foundry.mjs` — vedi [CLI](/foundry/it/reference/cli/) |
 | `mcpServers` fuso da `.mcp.json` | `foundry-core` | Registra il server MCP `foundry` |
-| `hooks` fusi da `hooks/hooks.json` | `foundry-core` | Registra le nove voci di hook |
+| `hooks` fusi da `hooks/hooks.json` | `foundry-core` | Registra i dodici script di hook |
 | `workflows/` | `foundry-core` | Tre workflow dinamici |
 | `outputStyles` da `output-styles/` | `foundry-core` | Tre stili di output |
 | Oggetto libero `metadata` | ogni plugin | Porta `foundry.vertical` e `foundry.contracts` |
@@ -80,7 +81,7 @@ La versione è mostrata nell'intestazione. Foundry è verificato sulla 2.1.332.
 node --version
 ```
 
-La CI prova Node 22. Se stampa qualcosa sotto `v22`, la CLI, gli hook e il server MCP non sono stati
+La CI prova ogni linea LTS di Node supportata (`scripts/data/node-lts.json`) su Linux, macOS e Windows. Se stampa qualcosa sotto `v22`, la CLI, gli hook e il server MCP non sono stati
 provati sulla tua versione e potrebbero fallire. Nient'altro in Foundry dipende da Node.
 
 ### Foundry stesso
@@ -146,8 +147,8 @@ scritto sui tre valori originali prenda in silenzio il suo ramo di default.
 
 ## Limiti noti
 
-- Il contratto degli hook di Foundry è stato verificato sul binario della 2.1.250 il 2026-08-28, e
-  l'insieme dei suoi eventi sulla 2.1.332 il 2026-11-29. Una versione più recente di Claude Code che
+- Il contratto degli hook di Foundry è stato riverificato sul binario della 2.1.332 il 2026-11-30
+  (la prima verifica, sulla 2.1.250, è del 2026-08-28). Una versione più recente di Claude Code che
   cambiasse i nomi dei campi nel payload degli hook — `last_assistant_message`, `transcript_path`,
   `worktree_path`, `reason`, `agent_type` — degraderebbe in silenzio i gate che li leggono, poiché un
   hook che non riesce a leggere il proprio input restituisce *nessuna opinione* anziché bloccare.

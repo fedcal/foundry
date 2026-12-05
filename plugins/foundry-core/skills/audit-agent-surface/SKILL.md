@@ -91,6 +91,31 @@ find ~/.claude/hooks .claude/hooks -type f -perm -o+w 2>/dev/null
 Flag any hook script whose provenance cannot be established: not shipped by an installed plugin,
 not in version control, not written by the user.
 
+**Foundry's own hooks carry a manifest.** Each Foundry plugin that wires hooks ships
+`hooks/integrity.json`: a sha256 (CRLF normalised to LF) for every hook script, every file those
+scripts import, and every `hooks.json` entry. Read it through `foundry doctor` rather than by hand:
+
+```bash
+foundry doctor    # exit 0 ok, 1 a check failed, 2 a check could not measure
+```
+
+| `doctor` line | Finding |
+|---|---|
+| `hook integrity: match` | The covered files hash to the manifest shipped beside them: no unregenerated drift. Not proof of provenance (see below); no finding on its own |
+| `hook integrity: drift` | **high** — a named hook file changed since release; read the diff before the next session |
+| `hook integrity: could-not-measure` | **medium** — no manifest; Foundry hook provenance is unverified, never report it as clean |
+| `N hook events overlap with other plugins or settings` | **low**, or higher when the other source is unpinned — two hooks on one event both run; confirm they do not contradict |
+| `MCP server "foundry": could-not-measure` / `unhealthy` | report it under Step 4; the memory tools are not reachable |
+
+`match` detects accidental or unregenerated drift: a hook, an imported file or the checker
+edited without the manifest being rewritten. It does not stop a determined attacker. The
+manifest lives in the same writable directory as the code it vouches for, so anyone who can
+edit a hook can regenerate or hand-edit `integrity.json`, or edit the checker, and `doctor` will
+still print `match`. Provenance needs an anchor outside that directory: compare the installed
+manifest with the one at the release tag or marketplace commit. In the Foundry repository,
+the asset validator warns about every pin that differs from the manifest committed at
+HEAD. The manifest does not make the release trustworthy, and it covers no third-party plugin.
+
 ## Step 4 — MCP servers
 
 ```bash
