@@ -21,7 +21,7 @@ import {
   pruneEmptyDirs, confined, mkdirConfined, unsafeSharedFiles,
 } from '../lib/install-record.mjs';
 import { spawnSync } from 'node:child_process';
-import { guardConfig, guardPermissions, withheldEdits } from '../lib/profile-guard.mjs';
+import { guardConfig, guardPermissions, withheldEdits, unsafeProjectRoot } from '../lib/profile-guard.mjs';
 import { coexistenceChecks } from '../lib/doctor-checks.mjs';
 
 // Node 22 is the oldest LTS line CI runs (site: start/installation).
@@ -624,12 +624,20 @@ function profile(args) {
     else if (name === undefined) name = a;
     else { console.error(`unexpected argument "${a}". usage: foundry profile [name] [--scale <id>]`); process.exitCode = 1; return; }
   }
-  // Decided before anything is read or written (lib/profile-guard.mjs). Existing means a
-  // .foundry/ is there at all: one without config.json is armed by defaults (gatePolicy). In an
-  // existing project nothing that loosens is applied, by anyone: no flag, terminal or variable
-  // changes that (F1c). The loosening part is printed for a person to make in their editor.
-  // Any governing .foundry/ counts, not only this root's own: a profile applied whole in a
-  // subdirectory would plant the nearest config.json under an initialised repository.
+  // Decided before anything is read or written (lib/profile-guard.mjs). Nothing that loosens is
+  // applied, in any project, by anyone: no flag, terminal or variable changes that (F1c, F1d).
+  // The loosening part is printed for a person to make in their editor. And a profile is never
+  // applied to the home directory, to a settings.json that is the user's own, or to a directory
+  // that is not a project (re-review of 03a6e37, F1d). Listing the profiles writes nothing.
+  const unsafe = name ? unsafeProjectRoot(ROOT) : null;
+  if (unsafe) {
+    console.error(`Refusing \`foundry profile\`: ${unsafe}.`);
+    console.error('Nothing was written. Run it from inside the repository you want to configure.');
+    process.exitCode = 1;
+    return;
+  }
+  // Existing means any governing .foundry/, not only this root's own. It decides only whether a
+  // caller may choose the profiles directory: in an initialised project, never.
   const existing = fs.existsSync(P.base) || gatePolicy(ROOT) !== null;
   const dir = profilesDir({ allowOverride: !existing });
   if (existing && process.env.FOUNDRY_PROFILES_DIR) {
@@ -741,8 +749,8 @@ function profile(args) {
   // `foundry profile` is documented as the safe one-command way to configure a project, so
   // it must not quietly relax the project's permission posture. mergePermissions refuses to
   // loosen defaultMode and reports every rule it added; printing is the caller's job.
-  // In an existing project, loosening parts wait for a person (lib/profile-guard.mjs).
-  const guardedPerms = guardPermissions(prof.permissions, { existing });
+  // Loosening parts always wait for a person (lib/profile-guard.mjs).
+  const guardedPerms = guardPermissions(prof.permissions, current.permissions);
   const { permissions, notices } = mergePermissions(current.permissions || {}, guardedPerms.permissions);
 
   const merged = {
@@ -767,8 +775,7 @@ function profile(args) {
   const rankScales = loadScales(path.join(profilesDir({ allowOverride: false }), SCALES_FILENAME)).scales;
   const wanted = { ...(prof.foundryConfig || {}), ...(scale !== undefined ? { scale } : {}) };
   const currentCfg = config(ROOT);
-  const guardedCfg = guardConfig(currentCfg, wanted, {
-    existing, protectedDefault: DEFAULT_PROTECTED_PATHS, scaleOrder: rankScales ? rankScales.order : null,
+  const guardedCfg = guardConfig(currentCfg, wanted, { protectedDefault: DEFAULT_PROTECTED_PATHS, scaleOrder: rankScales ? rankScales.order : null,
   });
   const cfg = guardedCfg.config;
   fs.writeFileSync(P.config, JSON.stringify(cfg, null, 2) + '\n');
@@ -825,8 +832,8 @@ function gatesStillArmed(root) {
  * config.json is always asked (guard-write) and settings.json is their own file.
  */
 function printWithheld(withheld, edits, settingsPath) {
-  console.log('  Not applied: this project is already initialised, and `foundry profile` never loosens');
-  console.log('  its gates or permissions, whoever runs it:');
+  console.log('  Not applied: `foundry profile` never lowers a gate or widens permissions, in any project,');
+  console.log('  whoever runs it:');
   for (const line of withheld) console.log(`    - ${line}`);
   const show = (file, obj) => {
     if (!Object.keys(obj).length) return;

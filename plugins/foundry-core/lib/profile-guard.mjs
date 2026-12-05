@@ -1,3 +1,8 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { PERMISSION_MODE_RANK, canonicalMode } from './foundry.mjs';
+
 /**
  * What `foundry profile` may change in an initialised project, and what it leaves for a person.
  *
@@ -8,12 +13,16 @@
  * a variable, a glob or an escape so that no guard-bash pattern saw it. A process cannot tell a
  * person from a program that drives it, so the CLI has NO trust path any more:
  *
- * In an EXISTING project (`.foundry/` is there, with or without config.json), `foundry profile`
- * applies only what tightens or is neutral, whatever the flags, the terminal or the environment.
- * The rest is printed as the exact JSON to put in .foundry/config.json and .claude/settings.json;
- * the person makes that edit in their editor (a Write to config.json is always asked by
- * guard-write; settings.json is the person's own file). A project with no `.foundry/` has no
- * gates to lower and takes a profile whole.
+ * `foundry profile` and `scripts/install.mjs --profile` apply only what tightens or is neutral,
+ * in EVERY project, fresh or initialised, whatever the flags, the terminal or the environment.
+ * The re-review of 03a6e37 (F1d) showed why "fresh" cannot be an exception: outside any project
+ * the root fell back to the working directory, so `cd ~ && foundry profile startup-mvp` wrote
+ * `allow` rules and `defaultMode` into the user's own ~/.claude/settings.json. The rest is
+ * printed as the exact JSON to put in .foundry/config.json and .claude/settings.json; the person
+ * makes that edit in their editor (a Write to config.json is always asked by guard-write;
+ * settings.json is the person's own file). A fresh project gets the tightening parts at `gate`.
+ * `unsafeProjectRoot` refuses, before anything is written, a root that is the home directory,
+ * whose settings.json is the user settings file, or that is neither a repository nor a project.
  *
  * guardConfig is an ALLOW-LIST (re-review of e42bd85, F1b): a key applies only when this module
  * knows how to rank it.
@@ -27,6 +36,29 @@
  *    boolean may be switched on, never off; nested objects are compared key by key; any other
  *    value that differs from the current one is withheld, because it cannot be ranked.
  */
+
+const realOrSelf = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+
+/**
+ * Why `root` must not receive a profile, or null when it may. Checked before any write.
+ *  - the home directory itself (real paths compared): its .claude/settings.json is the user's
+ *    settings for every project;
+ *  - a root whose .claude/settings.json resolves, through any symlink, to that same file;
+ *  - a root with neither `.git` nor `.foundry`: not a project, so not what the person meant.
+ */
+export function unsafeProjectRoot(root, home = os.homedir()) {
+  const realRoot = realOrSelf(root);
+  const realHome = realOrSelf(home);
+  if (realRoot === realHome) return `${root} is your home directory: a profile there would change your user settings for every project`;
+  const userSettings = realOrSelf(path.join(home, '.claude', 'settings.json'));
+  const here = path.join(root, '.claude', 'settings.json');
+  const resolved = fs.existsSync(here) ? realOrSelf(here) : path.join(realOrSelf(path.join(root, '.claude')), 'settings.json');
+  if (resolved === userSettings) return `${here} resolves to your user settings file (${userSettings})`;
+  if (!fs.existsSync(path.join(root, '.git')) && !fs.existsSync(path.join(root, '.foundry'))) {
+    return `${root} is neither a git repository nor a Foundry project; run this inside a repository`;
+  }
+  return null;
+}
 
 const ORDERS = {
   enforcement: ['off', 'warn', 'gate'],
@@ -100,20 +132,27 @@ function mergeRanked(cur, next, where, ctx) {
  * strict first, or null when it cannot be read.
  * Returns { config, withheld: string[] } where config is the full config to write.
  */
-export function guardConfig(current, profileCfg, { existing, protectedDefault = [], scaleOrder = null }) {
-  if (!existing) return { config: { ...current, ...profileCfg }, withheld: [] };
+export function guardConfig(current, profileCfg, { protectedDefault = [], scaleOrder = null } = {}) {
   const ctx = { withheld: [], protectedDefault, scaleOrder };
   return { config: mergeRanked(current, isObj(profileCfg) ? profileCfg : {}, '', ctx), withheld: ctx.withheld };
 }
 
-/** Split a profile's permissions: in an existing project, allow rules and defaultMode are withheld. */
-export function guardPermissions(perms, { existing }) {
+/**
+ * Split a profile's permissions: allow rules are always withheld, and so is defaultMode, unless
+ * the settings already name a mode that the profile's is strictly stricter than (F1d). An unset
+ * mode is not "default": setting one where there was none is the change F1d made to ~/.claude.
+ */
+export function guardPermissions(perms, currentPerms = {}) {
   const p = isObj(perms) ? perms : {};
-  if (!existing) return { permissions: p, withheld: [] };
   const withheld = [];
   const { allow, defaultMode, ...rest } = p;
   if (Array.isArray(allow) && allow.length) withheld.push(`allow rules not added: ${allow.join(', ')}`);
-  if (defaultMode !== undefined) withheld.push(`defaultMode not set (the profile suggests "${defaultMode}")`);
+  if (defaultMode !== undefined) {
+    const to = PERMISSION_MODE_RANK[canonicalMode(defaultMode)];
+    const from = PERMISSION_MODE_RANK[canonicalMode(isObj(currentPerms) ? currentPerms.defaultMode : undefined)];
+    if (to !== undefined && from !== undefined && to < from) return { permissions: { ...rest, defaultMode }, withheld };
+    withheld.push(`defaultMode not set (the profile suggests "${defaultMode}")`);
+  }
   return { permissions: rest, withheld };
 }
 

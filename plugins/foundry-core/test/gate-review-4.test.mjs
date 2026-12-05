@@ -20,6 +20,10 @@ import { fileURLToPath } from 'node:url';
 import { ensureDirs } from '../lib/foundry.mjs';
 import { guardConfig } from '../lib/profile-guard.mjs';
 
+// A temporary HOME, never the real one and never the project: the CLI refuses to apply a
+// profile to the home directory (re-review of 03a6e37, F1d).
+const FAKE_HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-home-')));
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOOKS = path.join(HERE, '..', 'hooks');
 const CLI = path.join(HERE, '..', 'bin', 'foundry.mjs');
@@ -52,7 +56,7 @@ const configWriteDenied = (r) => r.status === 2 && /foundry-config-write/.test(r
 
 /** The CLI as the Bash tool runs it: no terminal, and whatever environment the caller chose. */
 function cli(cwd, args, extra = {}, { dropClaudeCode = false } = {}) {
-  const env = cleanEnv({ FOUNDRY_PROJECT_DIR: cwd, HOME: cwd, USERPROFILE: cwd, ...extra });
+  const env = cleanEnv({ FOUNDRY_PROJECT_DIR: cwd, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME, ...extra });
   if (dropClaudeCode) delete env.CLAUDECODE;
   return spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env, input: '' });
 }

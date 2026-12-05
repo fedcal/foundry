@@ -237,7 +237,11 @@ describe('foundry profile', () => {
       assert.ok(settings.extraKnownMarketplaces?.foundry, 'the foundry marketplace must be registered');
 
       const cfg = readJson(path.join(dir, '.foundry', 'config.json'));
-      if (profileDef.foundryConfig?.enforcement) assert.equal(cfg.enforcement, profileDef.foundryConfig.enforcement);
+      // F1d (re-review of 03a6e37): a profile never lowers enforcement automatically, even in a
+      // fresh project; a stricter level still applies.
+      const RANK = { off: 0, warn: 1, gate: 2 };
+      const asked = profileDef.foundryConfig?.enforcement;
+      if (asked) assert.equal(cfg.enforcement, RANK[asked] >= RANK.gate ? asked : 'gate');
     });
   }
 
@@ -294,7 +298,8 @@ describe('foundry profile', () => {
       settings.permissions.allow.includes('Read(./my-preexisting-rule/**)'),
       'merging a profile must not drop a permission the project already had',
     );
-    assert.ok(settings.permissions.allow.length > 1, 'the profile\'s own allow rules must also be present');
+    // F1d: the profile's allow rules are never added automatically; they are printed instead.
+    assert.deepEqual(settings.permissions.allow, ['Read(./my-preexisting-rule/**)']);
   });
 
   test('rejects an unknown profile name without crashing', () => {
@@ -1476,7 +1481,10 @@ describe('scripts/install.mjs', () => {
 
     assert.ok(fs.existsSync(path.join(dir, '.foundry', 'config.json')), 'install must run `foundry init` on the target');
     const cfg = readJson(path.join(dir, '.foundry', 'config.json'));
-    assert.equal(cfg.enforcement, 'warn', 'the profile\'s foundryConfig must be applied on top of the defaults');
+    // F1d: the profile's tightening part applies on top of the defaults; its "warn" is printed.
+    assert.equal(cfg.enforcement, 'gate', 'a profile never lowers enforcement automatically');
+    assert.deepEqual(cfg.protectedPaths.filter((p) => ['.github/workflows/**', '**/*.lock'].includes(p)).sort(), ['**/*.lock', '.github/workflows/**']);
+    assert.match(r.stdout, /"enforcement": "warn"/);
 
     const claudeMd = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
     assert.match(claudeMd, /## Foundry/);
@@ -1802,14 +1810,14 @@ describe('scripts/install.mjs permission merging', () => {
 
     const r = runInstall(['--target', dir, '--profile', 'startup-mvp']);
     assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.stdout, /keeping defaultMode "default"/);
-    assert.match(r.stdout, /which is more permissive/);
+    // F1d: a looser mode is withheld before the merge sees it, and printed for the person.
+    assert.match(r.stdout, /defaultMode not set \(the profile suggests "acceptEdits"\)/);
 
     const settings = readJson(path.join(dir, '.claude', 'settings.json'));
     assert.equal(settings.permissions.defaultMode, 'default', 'the installer must not widen a mode the user chose');
     // Refusing the mode must not abort the rest of the merge.
     assert.ok(settings.permissions.allow.includes('Read(./pre-existing/**)'));
-    assert.ok(settings.permissions.allow.includes('Bash(npm:*)'), 'the profile\'s own allow rules still apply');
+    assert.ok(!settings.permissions.allow.includes('Bash(npm:*)'), 'F1d: allow rules are never added automatically');
     assert.deepEqual(settings.permissions.deny, ['Read(./.env)', 'Read(./.env.*)']);
   });
 

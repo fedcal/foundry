@@ -20,8 +20,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { resolveMacros } from './lib/macros.mjs';
-import { guardConfig, guardPermissions } from '../plugins/foundry-core/lib/profile-guard.mjs';
-import { DEFAULT_PROTECTED_PATHS } from '../plugins/foundry-core/lib/foundry.mjs';
+import { guardConfig, guardPermissions, withheldEdits, unsafeProjectRoot } from '../plugins/foundry-core/lib/profile-guard.mjs';
+import { DEFAULT_PROTECTED_PATHS, gatePolicy } from '../plugins/foundry-core/lib/foundry.mjs';
 import {
   STATE_VERSION, STATE_REL, readState, sha256, toPosix, confined,
 } from '../plugins/foundry-core/lib/install-record.mjs';
@@ -39,6 +39,14 @@ const mode = args.mode || 'marketplace';
 if (!['marketplace', 'local'].includes(mode)) usage(1, `unknown mode "${mode}"`);
 if (!fs.existsSync(target)) usage(1, `target directory does not exist: ${target}`);
 if (path.resolve(target) === REPO) usage(1, 'refusing to install Foundry into the Foundry repository itself');
+// Never the home directory, a settings.json that is the user's own, or a directory that is not a
+// project: the installer writes .claude/settings.json at the target (re-review of 03a6e37, F1d).
+{
+  const unsafe = unsafeProjectRoot(target);
+  if (unsafe) usage(1, `refusing to install: ${unsafe}. Nothing was written`);
+}
+// Initialised means any governing .foundry/, as in the CLI, decided before this run creates one.
+const initialised = fs.existsSync(path.join(target, '.foundry')) || gatePolicy(target) !== null;
 
 const previous = readState(target).state || null;
 // What this run added to files it does not own, kept for `foundry uninstall` (M06).
@@ -91,12 +99,12 @@ if (mode === 'marketplace') {
   installLocally();
 }
 
-// A project that already has .foundry/ is initialised: like `foundry profile`, the installer then
-// applies only what tightens it and lists the rest for the person's editor (re-review of f674d17).
-const initialised = fs.existsSync(path.join(target, '.foundry'));
+// Any profile applies only what tightens or is neutral, here as in `foundry profile` (F1c, F1d):
+// `allow` rules, `defaultMode` and a lower enforcement are printed for the person, never written.
 const withheld = [];
+let edits = null;
 if (profile) {
-  const gp = guardPermissions(profile.permissions || {}, { existing: initialised });
+  const gp = guardPermissions(profile.permissions || {}, settings.permissions);
   withheld.push(...gp.withheld);
   settings.permissions = mergePermissions(settings.permissions || {}, gp.permissions);
 }
@@ -108,16 +116,24 @@ console.log(`  wrote ${path.relative(target, settingsPath)}`);
 runFoundry(['init']);
 if (profile?.foundryConfig) {
   const cfgPath = path.join(target, '.foundry', 'config.json');
-  const gc = guardConfig(readJson(cfgPath) || {}, profile.foundryConfig, { existing: initialised, protectedDefault: DEFAULT_PROTECTED_PATHS });
+  const currentCfg = readJson(cfgPath) || {};
+  const gc = guardConfig(currentCfg, profile.foundryConfig, { protectedDefault: DEFAULT_PROTECTED_PATHS });
   withheld.push(...gc.withheld);
+  edits = withheldEdits({ applied: gc.config, wanted: profile.foundryConfig, current: currentCfg, perms: profile.permissions, currentPerms: settings.permissions });
   writeJson(cfgPath, gc.config);
   console.log(`  wrote ${path.relative(target, cfgPath)}`);
 }
 
 if (withheld.length) {
-  console.log('  Not applied (the project was already initialised; nothing that loosens it is written):');
+  console.log(`  Not applied (${initialised ? 'the project was already initialised; ' : ''}a profile never lowers a gate or widens permissions):`);
   for (const line of withheld) console.log(`    - ${line}`);
-  console.log('  Make those changes yourself in .foundry/config.json and .claude/settings.json, in your editor.');
+  const show = (file, obj) => {
+    if (!obj || !Object.keys(obj).length) return;
+    console.log(`  To apply them, set these top-level keys in ${file} yourself, in your editor:`);
+    for (const line of JSON.stringify(obj, null, 2).split('\n')) console.log(`    ${line}`);
+  };
+  if (edits) { show('.foundry/config.json', edits.config); show('.claude/settings.json', edits.settings); }
+  else console.log('  Make those changes yourself in .claude/settings.json, in your editor.');
 }
 wireClaudeMd();
 writeInstallState();

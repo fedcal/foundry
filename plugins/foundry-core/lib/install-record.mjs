@@ -149,9 +149,11 @@ export function readState(root) {
  *   unsafe   the recorded path is not a safe relative path, or reaches outside the project
  *            through a symlink
  */
-export function inspectFile(root, entry) {
+export function inspectFile(root, entry, pluginsRoot = PLUGINS_ROOT) {
   const full = resolveRecorded(root, entry?.path);
   if (!full) return { entry, status: 'unsafe', full: null };
+  const target = installTargetOf(entry, pluginsRoot);
+  if (!target.ok) return { entry, status: 'unsafe', full: null, detail: target.reason };
   const safe = confined(root, full);
   if (!safe.ok) return { entry, status: 'unsafe', full: null, detail: safe.reason };
   let st;
@@ -164,8 +166,40 @@ export function inspectFile(root, entry) {
   return { entry, status, full };
 }
 
-export function inspectAll(root, state) {
-  return state.files.map((entry) => inspectFile(root, entry));
+export function inspectAll(root, state, pluginsRoot = PLUGINS_ROOT) {
+  return state.files.map((entry) => inspectFile(root, entry, pluginsRoot));
+}
+
+/**
+ * Is `entry` a file `scripts/install.mjs` could have written? The record is writable from the
+ * shell, so every entry is checked against what the installer actually does: it copies
+ * `plugins/<plugin>/<rel>` to `.claude/<rel>` and nowhere else (re-review of 03a6e37). An entry
+ * whose path is not `.claude/` + its source's `rel`, or whose source is not a file shipped in a
+ * Foundry plugin, is refused: otherwise `uninstall` would delete, and `repair` create, any file
+ * under .claude/agents or .claude/skills a forged record names (a hash of a person's own agent is
+ * easy to compute from the shell). A file of the person's own that has exactly the name of a
+ * shipped Foundry agent or skill file is still indistinguishable; that residual is documented.
+ */
+export function installTargetOf(entry, pluginsRoot = PLUGINS_ROOT) {
+  const rel = entry?.source?.rel;
+  if (typeof rel !== 'string' || entry?.path !== `.claude/${rel}`) return { ok: false, reason: 'not where the installer puts its source' };
+  if (!/^foundry(?:-[a-z0-9]+)*$/.test(String(entry.source.plugin))) return { ok: false, reason: 'not a Foundry plugin' };
+  if (!sourceFor(entry, pluginsRoot)) return { ok: false, reason: 'no such file in the Foundry plugin' };
+  return { ok: true };
+}
+
+/** A settings entry the installer could have added: a Foundry plugin, hook or MCP server. */
+const FOUNDRY_PLUGIN_KEY = /^foundry(?:-[a-z0-9]+)*@foundry$/;
+const FOUNDRY_HOOK = /[\\/]+plugins[\\/]+foundry(?:-[a-z0-9]+)*[\\/]+hooks[\\/]+[^\\/"]+\.mjs/;
+function shippedMcpServers(pluginsRoot = PLUGINS_ROOT) {
+  const names = new Set();
+  let dirs = [];
+  try { dirs = fs.readdirSync(pluginsRoot); } catch { return names; }
+  for (const d of dirs) {
+    const cfg = readJsonFile(path.join(pluginsRoot, d, '.mcp.json'));
+    for (const n of Object.keys(cfg?.mcpServers || {})) names.add(n);
+  }
+  return names;
 }
 
 /**
@@ -212,7 +246,11 @@ export function revertMerges(root, state, apply) {
   const settings = confined(root, settingsFile).ok ? readJsonFile(settingsFile) : null;
   if (settings && m.settings) {
     const next = structuredClone(settings);
+    const refusedBefore = actions.length;
+    // The record is writable from the shell: only entries the installer could have added are
+    // removed, never another plugin, a person's own hook or another MCP server (re-review of 03a6e37).
     for (const key of m.settings.enabledPlugins || []) {
+      if (!FOUNDRY_PLUGIN_KEY.test(String(key))) { actions.push(`settings.json: refused enabledPlugins "${key}" (not a Foundry plugin)`); continue; }
       if (next.enabledPlugins && key in next.enabledPlugins) {
         delete next.enabledPlugins[key];
         actions.push(`settings.json: remove enabledPlugins "${key}"`);
@@ -223,6 +261,7 @@ export function revertMerges(root, state, apply) {
       actions.push('settings.json: remove extraKnownMarketplaces "foundry"');
     }
     for (const { event, key } of m.settings.hooks || []) {
+      if (typeof key !== 'string' || !FOUNDRY_HOOK.test(key)) { actions.push(`settings.json: refused ${event} hook (not a Foundry hook)`); continue; }
       const entries = next.hooks?.[event];
       if (!Array.isArray(entries)) continue;
       let removed = false;
@@ -240,7 +279,7 @@ export function revertMerges(root, state, apply) {
     for (const k of ['enabledPlugins', 'extraKnownMarketplaces', 'hooks']) {
       if (next[k] && !Object.keys(next[k]).length) delete next[k];
     }
-    if (apply && actions.length) writeOrRemove(root, settingsFile, next, m.settings.created);
+    if (apply && actions.some((a, i) => i >= refusedBefore && !a.includes(': refused '))) writeOrRemove(root, settingsFile, next, m.settings.created);
   }
 
   const mcpFile = path.join(root, '.mcp.json');
@@ -248,14 +287,17 @@ export function revertMerges(root, state, apply) {
   if (mcp && m.mcp) {
     const next = structuredClone(mcp);
     const before = actions.length;
+    const shipped = shippedMcpServers();
+    let refused = 0;
     for (const name of m.mcp.servers || []) {
+      if (!shipped.has(name)) { actions.push(`.mcp.json: refused server "${name}" (not a Foundry server)`); refused += 1; continue; }
       if (next.mcpServers && name in next.mcpServers) {
         delete next.mcpServers[name];
         actions.push(`.mcp.json: remove server "${name}"`);
       }
     }
     if (next.mcpServers && !Object.keys(next.mcpServers).length) delete next.mcpServers;
-    if (apply && actions.length > before) writeOrRemove(root, mcpFile, next, m.mcp.created);
+    if (apply && actions.length - refused > before) writeOrRemove(root, mcpFile, next, m.mcp.created);
   }
   return actions;
 }

@@ -20,6 +20,10 @@ import {
 import { loadRegistry, loadClasses, ADVERSARIAL_CLASS } from '../lib/models.mjs';
 import { readConfig } from '../lib/foundry.mjs';
 
+// A temporary HOME, never the real one and never the project: the CLI refuses to apply a
+// profile to the home directory (re-review of 03a6e37, F1d).
+const FAKE_HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-home-')));
+
 // These tests model a person in a terminal. Run from inside Claude Code, CLAUDECODE is set and
 // `foundry profile` withholds loosening changes (lib/profile-guard.mjs); a test that needs that
 // sets CLAUDECODE itself through extraEnv.
@@ -51,7 +55,7 @@ function makeProject() {
 }
 function runCli(cwd, args, extraEnv = {}) {
   try {
-    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, HOME: cwd, USERPROFILE: cwd, ...extraEnv };
+    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME, ...extraEnv };
     delete env.CLAUDE_PROJECT_DIR;
     const stdout = execFileSync('node', [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, stdout, stderr: '' };
@@ -308,7 +312,9 @@ describe('foundry profile <context> --scale <scale>', () => {
         const cfg = readJson(cfgFile);
         assert.equal(cfg.scale, scale);
         const prof = readJson(path.join(PROFILES_DIR, `${ctx}.json`));
-        if (prof.foundryConfig?.enforcement) assert.equal(cfg.enforcement, prof.foundryConfig.enforcement, 'a scale never rewrites enforcement');
+        // F1d: enforcement is never lowered automatically, so a fresh project stays at gate unless
+        // the profile asks for gate itself; a scale never rewrites it either way.
+        if (prof.foundryConfig?.enforcement) assert.equal(cfg.enforcement, 'gate', 'a scale never rewrites enforcement');
         assert.deepEqual(readConfig(dir).issues, [], 'every key in the written config.json must type-check');
         assert.match(r.stdout, new RegExp(`scale: +${scale}`));
         const settings = readJson(path.join(dir, '.claude', 'settings.json'));

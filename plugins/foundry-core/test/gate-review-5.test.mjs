@@ -24,6 +24,10 @@ import { fileURLToPath } from 'node:url';
 import { ensureDirs, DEFAULT_PROTECTED_PATHS } from '../lib/foundry.mjs';
 import { guardConfig, guardPermissions, withheldEdits } from '../lib/profile-guard.mjs';
 
+// A temporary HOME, never the real one and never the project: the CLI refuses to apply a
+// profile to the home directory (re-review of 03a6e37, F1d).
+const FAKE_HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-home-')));
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN = path.join(HERE, '..');
 const CLI = path.join(PLUGIN, 'bin', 'foundry.mjs');
@@ -49,7 +53,7 @@ function project(cfg = { enforcement: 'gate' }) {
 
 /** The environment the review used: CLAUDECODE cleared, HOME pinned to the project. */
 function env(cwd, extra = {}) {
-  const out = { ...process.env, FOUNDRY_PROJECT_DIR: cwd, HOME: cwd, USERPROFILE: cwd, P: PLUGIN, ...extra };
+  const out = { ...process.env, FOUNDRY_PROJECT_DIR: cwd, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME, P: PLUGIN, ...extra };
   delete out.CLAUDECODE;
   delete out.CLAUDE_PROJECT_DIR;
   return out;
@@ -149,7 +153,7 @@ describe('F1c: `foundry profile` never loosens an initialised project, whoever r
     const plain = withForcedTty(root, ['profile', 'startup-mvp']);
     assert.equal(plain.status, 0, plain.stderr);
     assertNotLoosened(root, 'tty');
-    assert.match(plain.stdout, /never loosens/);
+    assert.match(plain.stdout, /never lowers a gate or widens permissions/);
   });
 
   for (const [name, form] of Object.entries(FORMS)) {
@@ -167,7 +171,7 @@ describe('F1c: `foundry profile` never loosens an initialised project, whoever r
       // The first command proves the child really has a terminal, so the refusal is not just the
       // absence of one; the output proves the CLI ran rather than failing to start.
       const tty = 'node -e "process.stdout.write(\'tty=\' + process.stdin.isTTY)"; ';
-      for (const [args, ran] of [['profile startup-mvp --force', /unknown option --force/], ['profile startup-mvp', /never loosens/]]) {
+      for (const [args, ran] of [['profile startup-mvp --force', /unknown option --force/], ['profile startup-mvp', /never lowers a gate or widens permissions/]]) {
         const r = underScript(root, `${tty}${form} ${args}`);
         assert.ok(r.status !== null, `script did not finish: ${r.error}`);
         assert.match(r.stdout, /tty=true/, `no pseudo-terminal under script: ${r.stdout}`);
@@ -220,14 +224,16 @@ describe('F1c: `foundry profile` never loosens an initialised project, whoever r
     assert.deepEqual(pasted.protectedPaths, ['.github/workflows/**', '**/*.lock']);
   });
 
-  test('a project with no .foundry/ still takes a profile whole', () => {
+  // F1d (re-review of 03a6e37) replaced "a project with no .foundry/ still takes a profile whole":
+  // fresh projects get the tightening part at gate too (test/gate-review-6.test.mjs).
+  test('a project with no .foundry/ gets the tightening part, at gate', () => {
     const root = tmp('foundry-review5-fresh-');
     fs.mkdirSync(path.join(root, '.git'));
     const r = withForcedTty(root, ['profile', 'startup-mvp']);
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(configOf(root).enforcement, 'warn');
-    assert.equal(settingsOf(root).permissions.defaultMode, 'acceptEdits');
-    assert.doesNotMatch(r.stdout, /Not applied/);
+    assert.equal(configOf(root).enforcement, 'gate');
+    assert.equal((settingsOf(root).permissions || {}).defaultMode, undefined);
+    assert.match(r.stdout, /Not applied/);
   });
 });
 

@@ -26,6 +26,10 @@ import { ensureDirs } from '../lib/foundry.mjs';
 import { writesSwitchboard, namesSwitchboard } from '../lib/switchboard-write.mjs';
 import { guardConfig, guardPermissions } from '../lib/profile-guard.mjs';
 
+// A temporary HOME, never the real one and never the project: the CLI refuses to apply a
+// profile to the home directory (re-review of 03a6e37, F1d).
+const FAKE_HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-home-')));
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLUGINS = path.join(HERE, '..', '..');
 const HOOKS = path.join(HERE, '..', 'hooks');
@@ -137,7 +141,7 @@ describe('R1: only .foundry itself and its three switchboard files are protected
 
 describe('F1: foundry profile cannot loosen an initialised project from inside Claude Code', () => {
   const cli = (cwd, args, extra) => spawnSync(process.execPath, [CLI, ...args], {
-    cwd, encoding: 'utf8', env: cleanEnv({ FOUNDRY_PROJECT_DIR: cwd, HOME: cwd, USERPROFILE: cwd, ...extra }), input: '',
+    cwd, encoding: 'utf8', env: cleanEnv({ FOUNDRY_PROJECT_DIR: cwd, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME, ...extra }), input: '',
   });
   const settingsOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, '.claude', 'settings.json'), 'utf8'));
   const configOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, '.foundry', 'config.json'), 'utf8'));
@@ -220,8 +224,9 @@ describe('F1: foundry profile cannot loosen an initialised project from inside C
   });
 
   test('the guard itself: a fresh project takes the profile whole; tightening always applies', () => {
+    // F1d (re-review of 03a6e37): fresh is no exception any more; a lower level is always withheld.
     const fresh = guardConfig({ enforcement: 'gate' }, { enforcement: 'warn' }, { existing: false });
-    assert.equal(fresh.config.enforcement, 'warn');
+    assert.equal(fresh.config.enforcement, 'gate');
     const tight = guardConfig({ enforcement: 'warn', secretScan: true }, { enforcement: 'gate', secretScan: false, connectors: { toolClasses: { read: ['x'] } } }, { existing: true });
     assert.equal(tight.config.enforcement, 'gate');
     assert.equal(tight.config.secretScan, true);

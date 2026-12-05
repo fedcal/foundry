@@ -350,10 +350,10 @@ export function configState(root) {
  * strict only ever means a profile is refused, which is the direction this guard exists for.
  * Do not "correct" it to the runtime's numbers without re-reading that sentence.
  */
-const PERMISSION_MODE_RANK = { plan: 0, dontAsk: 1, default: 2, acceptEdits: 3, auto: 4, bypassPermissions: 5 };
+export const PERMISSION_MODE_RANK = { plan: 0, dontAsk: 1, default: 2, acceptEdits: 3, auto: 4, bypassPermissions: 5 };
 
 /** `manual` is the runtime's accepted alias for `default` (settings schema, 2.1.250). */
-const canonicalMode = (mode) => (mode === 'manual' ? 'default' : mode);
+export const canonicalMode = (mode) => (mode === 'manual' ? 'default' : mode);
 
 /**
  * Union a profile's permission rules into the ones a project already has.
