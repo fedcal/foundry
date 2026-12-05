@@ -3,7 +3,7 @@ title: Changelog
 description: Release history for the Foundry marketplace and its thirteen plugins.
 sidebar:
   order: 3
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-11-29"
 ---
 
 Plugin versions move in lockstep, as the canonical
@@ -13,28 +13,10 @@ repository is authoritative.
 
 ## Unreleased
 
+## 0.2.8, 2026-12-05
+
 ### Added
 
-- **Lateral protocol rollout, opt-in and off (M14, partial).** "Scan wide, strike narrow" is now
-  injected by the new `SubagentStart` hook `lateral-inject.mjs` only when `.foundry/config.json`
-  sets `lateral.enabled: true`; the six pilot agents no longer carry a static block, so a project
-  that has not opted in sends agents no protocol text (and no longer pays the ~190-token card).
-  Adds `AUTHORING.md` §9, a `lateral protocol` gate in `validate-assets`, `sync-lateral-card.mjs
-  --check` in `validate.yml` and `--rollback`, an empty exempt list that binds only with
-  `enforceAllAgents: true`, and the `change-lateral-protocol` runbook. Not yet: widening to all 81
-  agents, `lateralStrike: warn`, and any eval result; nothing has measured that the protocol helps.
-
-- **Measured token accounting and budgets (M69, partial).** `foundry usage ingest` records counts-only
-  `usage` events from OTLP/JSON metrics files (`claude_code.token.usage`) or, as an undocumented
-  fallback observed on one machine on 2026-11-30, from session transcripts. `foundry tokens` and
-  `token_report` label every figure `estimated` or `measured` and print the cache-read ratio
-  (`could-not-measure` without cache counts). A record-only `PostModelSwitch` hook writes
-  `model_switch`. `tokenBudgets` warns through a field on `session_end`; `stop` is rejected by
-  configuration validation because no hook is verified to stop a wave. `ai-spend-report` prices
-  usage from `pricing.json` (`<<UNPRICED>>` when absent, stale prices flagged). No new contract
-  (`usage.v1`) was needed: events stay inside `events.jsonl` and no usage record crosses an agent
-  boundary. Not yet: the spike facts through `memory_write`, the cache-invalidation question, a run
-  against a live collector.
 - **Connector tiers (M17).** `plugins/foundry-core/data/outward-tools.json` classifies MCP tool
   names as `local`, `read`, `outward` or `irreversible`; a name the table does not know is
   `outward`, and Foundry's own server is `local`. A new `PreToolUse` hook on `mcp__.*`
@@ -50,13 +32,66 @@ repository is authoritative.
   prints a connector-tier line. Spike (Claude Code 2.1.337, 2026-12-05): a regex `PreToolUse`
   matcher fires, and in `claude -p` both the `default` and `dontAsk` modes turn the hook's `ask`
   into a denial reported under `permission_denials`; `bypassPermissions` was not measured.
+
+
+## 0.2.7, 2026-12-05
+
+### Added
+
+- **Lateral protocol rollout, opt-in and off (M14, partial).** "Scan wide, strike narrow" is now
+  injected by the new `SubagentStart` hook `lateral-inject.mjs` only when `.foundry/config.json`
+  sets `lateral.enabled: true`; the six pilot agents no longer carry a static block, so a project
+  that has not opted in sends agents no protocol text (and no longer pays the ~190-token card).
+  Adds `AUTHORING.md` §9, a `lateral protocol` gate in `validate-assets`, `sync-lateral-card.mjs
+  --check` in `validate.yml` and `--rollback`, an empty exempt list that binds only with
+  `enforceAllAgents: true`, and the `change-lateral-protocol` runbook. Not yet: widening to all 81
+  agents, `lateralStrike: warn`, and any eval result; nothing has measured that the protocol helps.
+
+### Fixed
+
+- **CI coverage flake on macOS.** The coverage floor is now measured on the three Linux legs; macOS
+  and Windows run every test without coverage, because Node intermittently wrote an empty V8
+  coverage file on macOS runners and failed legs where every test passed.
+
+
+## 0.2.6, 2026-12-05
+
+### Added
+
+- **Model routing policy (M68, part 2).** `foundry models audit --json` now emits a `check-result.v1`
+  (pass, fail or could-not-measure with reason `exit-2`; never `review`); the earlier ad-hoc JSON
+  shape is gone. `foundry models audit --diff <base> [--evals <file>]` lists every `model:` or
+  `effort:` change since `<base>` on an agent in a gated class and exits 1 when none has a recorded
+  run in the new data file `model-change-evals.json` (no eval is run by Foundry; none is recorded
+  yet). The session-start context gains one line when a model override is in effect (a scale
+  profile's declarative override, or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`). `agent-classes.json`
+  carries a blind `independentClass` per agent, never seeded from the declarations; the audit reports
+  how many differ and does not gate on it. A planning-row proposal sits in
+  `docs/proposals/m68-planning-row.md`, pending maintainer decision. No agent's model changed.
+
+
+## 0.2.5, 2026-12-05
+
+### Added
+
+- **Measured token accounting and budgets (M69, partial).** `foundry usage ingest` records counts-only
+  `usage` events from OTLP/JSON metrics files (`claude_code.token.usage`) or, as an undocumented
+  fallback observed on one machine on 2026-11-30, from session transcripts. `foundry tokens` and
+  `token_report` label every figure `estimated` or `measured` and print the cache-read ratio
+  (`could-not-measure` without cache counts). A record-only `PostModelSwitch` hook writes
+  `model_switch`. `tokenBudgets` warns through a field on `session_end`; `stop` is rejected by
+  configuration validation because no hook is verified to stop a wave. `ai-spend-report` prices
+  usage from `pricing.json` (`<<UNPRICED>>` when absent, stale prices flagged). No new contract
+  (`usage.v1`) was needed: events stay inside `events.jsonl` and no usage record crosses an agent
+  boundary. Not yet: the spike facts through `memory_write`, the cache-invalidation question, a run
+  against a live collector.
 - **Scale profiles (M16).** `foundry profile <ctx> --scale solo|sme|enterprise` writes the new
   `config.json` `scale` key and nothing else: it never changes `enforcement` or another gate's own
   flag (fact-0009). The §4.9 matrix is data in `profiles/scales.json` (8 dimensions x 3 scales, each
   naming its consumer); `lib/scales.mjs` resolves it. An unset scale is `solo` and reported; an
   unknown one fails closed to `enterprise`. `sme` and `enterprise` enable `foundry-business` for the
   mandatory ledger row, and `doctor` fails if the ledger is off. The two-person rule is resolved and
-  tested on a Tier 2 fixture; M17 enforces it. `doctor` shows the scale, the
+  tested on a Tier 2 fixture but enforced by no hook until M17. `doctor` shows the scale, the
   adversarial class and every `scales.json` model override; `models audit` exits 1 on an override
   that touches the adversarial class. No override ships. Not yet: the session-start override line.
 - **`pack.v2` and the kernel pack loader (M12).** `pack.v2.schema.json` is the fifteenth schema:
@@ -85,12 +120,6 @@ repository is authoritative.
 - **Pricing template and caching notes.** `pricing.template.json` names the four current model ids
   (prices remain zero placeholders); `ai-cost-controller` and `token-budget` cite minimum cacheable
   lengths, per-model cache-read multipliers and the tokenizer difference, read 2026-11-30.
-- **"Why Foundry" page (M03).** `start/why-foundry` in English and Italian, linked from both home
-  pages. Every figure carries its date and a link to its source; the page states Foundry's
-  weaknesses and non-goals next to the comparison with `superpowers` and ECC.
-- **Quickstart timings (M03).** The quickstart's "ten minutes" is replaced by measured step
-  timings: macOS, 2026-11-30, Claude Code 2.1.332. The interactive `/plugin` steps were not timed.
-  Windows and Linux runs are pending M04.
 - **CI matrix: 3 operating systems x 3 Node lines (M04).** `validate.yml` runs the unit tests on
   Linux, macOS and Windows against the supported Node LTS lines read from `scripts/data/node-lts.json`;
   the documented Node floor is checked against that file by the validator, and Windows portability
@@ -151,18 +180,11 @@ repository is authoritative.
   skill, manifest and hook fields with whether Foundry uses them, and fast mode. Verified: binary
   schemas and `claude plugin validate --strict` on every plugin. Not verified: which events a skill
   `hooks` block accepts.
-- **README claims a mechanism, not a cure (M03).** "Foundry fixes it" becomes a claim about
-  mechanism, linked to the hook tests that show the `guard-bash`, `guard-write`,
-  `subagent-firewall` and `stop-verify` gates fire. README now links the quickstart.
 
 ### Fixed
 
 - **`foundry init` wrote four protected paths (M08).** It now writes the library defaults, so a new
   project is protected the same way as one that has no `config.json`.
-- **`foundry doctor` check count.** The Italian quickstart, installation and CLI reference pages
-  said ten checks; the command runs eleven (ten when `config.json` is missing or unparseable, because
-  the type check is then skipped). The Italian CLI reference now lists the missing `config.json`
-  type check. The English pages were already correct.
 
 ### Security
 
@@ -328,6 +350,31 @@ repository is authoritative.
   its own change. Windows process spawning is hardened in the same pass.
 - **Not verified.** The PowerShell syntax handling has not been run against a real `pwsh`, and
   Windows behaviour is unverified until CI runs the matrix.
+
+
+## 0.2.4, 2026-12-05
+
+### Added
+
+- **"Why Foundry" page (M03).** `start/why-foundry` in English and Italian, linked from both home
+  pages. Every figure carries its date and a link to its source; the page states Foundry's
+  weaknesses and non-goals next to the comparison with `superpowers` and ECC.
+- **Quickstart timings (M03).** The quickstart's "ten minutes" is replaced by measured step
+  timings: macOS, 2026-11-30, Claude Code 2.1.332. The interactive `/plugin` steps were not timed.
+  Windows and Linux runs are pending M04.
+
+### Changed
+
+- **README claims a mechanism, not a cure (M03).** "Foundry fixes it" becomes a claim about
+  mechanism, linked to the hook tests that show the `guard-bash`, `guard-write`,
+  `subagent-firewall` and `stop-verify` gates fire. README now links the quickstart.
+
+### Fixed
+
+- **`foundry doctor` check count.** The Italian quickstart, installation and CLI reference pages
+  said ten checks; the command runs eleven (ten when `config.json` is missing or unparseable, because
+  the type check is then skipped). The Italian CLI reference now lists the missing `config.json`
+  type check. The English pages were already correct.
 
 ### Known gaps
 
