@@ -27,6 +27,76 @@ export function projectRoot(cwd) {
   }
 }
 
+/**
+ * The `.foundry/` directories that govern a gate at `cwd`, nearest first.
+ *
+ * projectRoot() stops at the first `.git`, so `mkdir x/.git && cd x` — or any submodule, or a
+ * nested clone — used to resolve to a root with no `.foundry/` and switch every gate off (appsec
+ * review of 0873b87, 2026-12-05). Gates therefore look further: every ancestor of `cwd` up to the
+ * OUTERMOST one holding a `.git` (file or directory) that has a `.foundry/` takes part. With no
+ * `.git` anywhere above, only the nearest `.foundry/` does, as before. Stopping at the outermost
+ * repository keeps a stray `.foundry/` in a temp or home directory outside every repository from
+ * arming unrelated projects.
+ */
+export function policyChain(cwd) {
+  const start = path.resolve(cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  const ancestors = [];
+  for (let dir = start; ; dir = path.dirname(dir)) {
+    ancestors.push(dir);
+    if (path.dirname(dir) === dir) break;
+  }
+  const hasFoundry = (d) => fs.existsSync(path.join(d, '.foundry'));
+  let top = -1;
+  ancestors.forEach((d, i) => { if (fs.existsSync(path.join(d, '.git'))) top = i; });
+  if (top === -1) {
+    const nearest = ancestors.find(hasFoundry);
+    return nearest ? [nearest] : [];
+  }
+  return ancestors.slice(0, top + 1).filter(hasFoundry);
+}
+
+const STRICTNESS = { off: 0, warn: 1, gate: 2 };
+const stricter = (a, b) => ((STRICTNESS[a] ?? 2) >= (STRICTNESS[b] ?? 2) ? a : b);
+
+/**
+ * What a gate enforces at `cwd`: `{ root, cfg }`, or null when no `.foundry/` governs it (the
+ * project never ran `foundry init`, so the gate stays silent).
+ *
+ * The invariant: nothing created below an initialised project can weaken a gate there, and an
+ * outer project's settings cannot weaken an inner one's. So:
+ *  - `root` (overrides, metrics, approvals) is the nearest `.foundry/` that holds a config.json;
+ *    an empty planted `x/.foundry/` is not a configuration and does not drop the outer one.
+ *  - `enforcement` is the strictest any governing `.foundry/` sets (one with no config.json counts
+ *    as the defaults, i.e. armed); `protectedPaths` is their union; `secretScan`,
+ *    `readBeforeWrite` and `connectors.gate` are off only when every one of them sets it off.
+ *    Everything else is read from `root`'s config.
+ * Hook STATE (the read ledger, session files) still lives under projectRoot(); only the policy
+ * moved. A project that never ran `foundry init` inside a repository that did is now gated.
+ */
+export function gatePolicy(cwd) {
+  const chain = policyChain(cwd);
+  if (!chain.length) return null;
+  const configured = chain.filter((d) => fs.existsSync(paths(d).config));
+  const root = configured[0] || chain[0];
+  // Every governing .foundry/ votes, with defaults where it has no config.json: an outer
+  // project that never wrote one is still armed, so a planted inner `off` cannot disarm it.
+  const own = config(root);
+  const cfgs = [own, ...chain.filter((d) => d !== root).map((d) => config(d))];
+  const onSomewhere = (get) => cfgs.some((c) => get(c) !== false);
+  return {
+    root,
+    chain,
+    cfg: {
+      ...own,
+      enforcement: cfgs.map((c) => c.enforcement).reduce(stricter),
+      protectedPaths: [...new Set(cfgs.flatMap((c) => (Array.isArray(c.protectedPaths) ? c.protectedPaths : [])))],
+      secretScan: onSomewhere((c) => c.secretScan),
+      readBeforeWrite: onSomewhere((c) => c.readBeforeWrite),
+      connectors: { ...(own.connectors || {}), gate: onSomewhere((c) => c.connectors?.gate) },
+    },
+  };
+}
+
 export function paths(root) {
   const base = path.join(root, '.foundry');
   return {
@@ -66,6 +136,8 @@ function isPlainObject(v) {
  */
 export const DEFAULT_PROTECTED_PATHS = Object.freeze([
   '.github/workflows/**', '**/*.lock', 'package-lock.json', 'db/migrations/**',
+  // Foundry's own switchboard: an edit here can turn every gate off (always protected, see guard-write).
+  '**/.foundry/config.json',
   // lint
   '**/.eslintrc', '**/.eslintrc.*', '**/eslint.config.*', '**/.stylelintrc', '**/.stylelintrc.*',
   '**/stylelint.config.*', '**/ruff.toml', '**/.ruff.toml', '**/.flake8', '**/.pylintrc',
@@ -966,6 +1038,13 @@ export function toolInputOf(input) {
 }
 
 const KEY_SHOWN_MAX = 40;
+/**
+ * Where a person, not the model, reads how to handle an unreadable-input denial. The reason does
+ * not tell the model how to switch the gates off: it could do that itself (appsec review of
+ * 0873b87), so .foundry/config.json is also protected (DEFAULT_PROTECTED_PATHS, guard-bash rule
+ * `foundry-config-write`).
+ */
+export const GATE_DOCS_URL = 'https://fedcal.github.io/foundry/en/reference/hooks/';
 const KEYS_SHOWN_MAX = 12;
 
 /**
@@ -983,7 +1062,40 @@ export function unreadableReason(gate, problem, input) {
     (keys.length ? `Top-level fields received: ${keys.join(', ')}.\n` : '') +
     'Claude Code sends a JSON object carrying every field this gate reads. If this session runs in another tool that imports .claude/ hooks ' +
     '(its payload is not the Claude Code shape), Foundry\'s gates do not support that tool yet. ' +
-    'To work in this project without Foundry\'s gates, set "enforcement": "off" in .foundry/config.json, a change reviewed in git.';
+    `Tell the person running this session; what they can do is described at ${GATE_DOCS_URL}.`;
+}
+
+let crashCwd;
+
+/** Tell the crash handler which `cwd` the payload named, once it is known. */
+export function setGateCwd(cwd) {
+  crashCwd = cwd;
+}
+
+/**
+ * A gate that throws exits 1, and hooks.json marks every gate entry `onFailure: "block"` (hooks
+ * reference, "Block the action when a hook fails"), so a crash would block the call even in a
+ * project that never ran `foundry init`. This handler decides instead: no governing `.foundry/`
+ * or `enforcement: "off"` gives no opinion, anything else is an exit-2 deny that says the gate
+ * failed. Only the error's NAME is quoted; its message can carry payload text. Install it before
+ * the gate reads stdin.
+ */
+export function failClosedOnCrash(gate) {
+  const handler = (err) => {
+    let armed;
+    try {
+      const policy = gatePolicy(crashCwd);
+      armed = Boolean(policy) && policy.cfg.enforcement !== 'off';
+    } catch {
+      armed = true;
+    }
+    if (!armed) process.exit(0);
+    const name = String((err && err.name) || 'Error').replace(/[^\w]/g, '').slice(0, 40);
+    denyByExit2(`Foundry gate \`${gate}\` failed (${name}) while checking this call, so it denied it instead of letting it through.\n` +
+      `This is a defect in the gate. Tell the person running this session; see ${GATE_DOCS_URL}.`);
+  };
+  process.on('uncaughtException', handler);
+  process.on('unhandledRejection', handler);
 }
 
 /** Record and deny an unreadable call. Call only after the gate's own off-switches. */

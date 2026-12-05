@@ -225,8 +225,9 @@ dichiarato da un plugin non lo alza (tracciato nel binario della 2.1.332; il rif
 dice che un timeout per hook lo porta fino a 60 s, il che vale solo per gli hook dei file di
 impostazioni); `UserPromptSubmit` ha un timeout di 30 s e ogni prompt lo paga. Su `PostToolUse`,
 `decision: "block"` spiega al modello perché un risultato è inaccettabile ma non può annullare la
-chiamata, che è già stata eseguita. Foundry distribuisce solo hook `command` e non imposta
-`onFailure`. Uscire con 0 senza stdout significa
+chiamata, che è già stata eseguita. Foundry distribuisce solo hook `command` e imposta
+`onFailure: "block"` su ogni voce di guardia, quindi un errore o un timeout bloccano; ogni guardia
+intercetta i propri errori e resta in silenzio prima di `foundry init`. Uscire con 0 senza stdout significa
 *nessuna opinione*.
 
 Un **diniego** su `PreToolUse` o `PreSkillShellCommand` è il codice di uscita 2, con il motivo su

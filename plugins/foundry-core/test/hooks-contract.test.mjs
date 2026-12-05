@@ -66,7 +66,12 @@ after(() => {
 
 /** Low-level: run a hook with arbitrary stdin and an explicit subprocess cwd. */
 function spawnHook(name, rawStdin, cwd) {
-  return spawnSync('node', [path.join(HOOKS, name)], { input: rawStdin, encoding: 'utf8', cwd });
+  // A payload without `cwd` falls back to CLAUDE_PROJECT_DIR: when the suite runs inside a Claude
+  // Code session that variable names the (initialised) repository, not the temp project.
+  const env = { ...process.env };
+  delete env.CLAUDE_PROJECT_DIR;
+  delete env.FOUNDRY_PROJECT_DIR;
+  return spawnSync('node', [path.join(HOOKS, name)], { input: rawStdin, encoding: 'utf8', cwd, env });
 }
 
 /** Run a hook the way Claude Code does: JSON on stdin, JSON or nothing on stdout. */

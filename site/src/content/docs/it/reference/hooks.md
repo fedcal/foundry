@@ -50,6 +50,18 @@ che importa gli hook di `.claude/`, e mai un valore. `enforcement: "warn"` non a
 diniego. Per lavorare senza le guardie, imposta `"enforcement": "off"`. Gli altri hook non bloccano
 mai per un input illeggibile.
 
+**A quale progetto obbedisce una guardia.** Una guardia non si ferma al primo `.git` sopra la
+cartella di lavoro: un clone annidato, un submodule o un `mkdir x/.git` risolvevano a una radice
+senza `.foundry/` e disattivavano ogni guardia. Ogni `.foundry/` fino al repository più esterno
+governa la guardia. Vale l'`enforcement` più restrittivo fra tutti, i loro `protectedPaths` si
+sommano, e l'interruttore di una guardia è spento solo se lo spengono tutti. Un progetto che non ha
+mai eseguito `foundry init` dentro un repository che lo ha fatto è quindi sorvegliato.
+
+**Quando una guardia fallisce.** Ogni voce di guardia in `hooks.json` imposta `onFailure: "block"`,
+quindi una guardia che va in errore o in timeout blocca la chiamata invece di lasciarla passare
+(Claude Code 2.1.295 o successivo). Prima di `foundry init` o con `enforcement: "off"` una guardia
+che va in errore non esprime comunque alcuna opinione.
+
 **Come viene inviato un diniego.** Un diniego è il codice di uscita 2, con il motivo su stderr e nulla
 su stdout. Il riferimento degli hook di Claude Code («Exit code 2», «PreToolUse decision control»)
 documenta che così la chiamata è bloccata e che Claude legge stderr come motivo. Anche altri
@@ -60,8 +72,9 @@ strumenti documentano lo stesso canale. Un `ask` è il codice 0 con
 
 ## Gate: comandi Bash distruttivi
 
-`PreToolUse` su `Bash` e `PreSkillShellCommand` su `Bash`. Otto regole con nome, ciascuna con una
-ragione dichiarata e una via d'uscita.
+`PreToolUse` su `Bash` e `PreSkillShellCommand` su `Bash`. Nove regole con nome, ciascuna con una
+ragione dichiarata e una via d'uscita. I comandi più lunghi di 100.000 caratteri vengono negati
+senza essere letti: scrivili in un file di script ed esegui lo script.
 
 Il secondo evento conta perché `PreToolUse` non scatta mai per un comando che una skill inietta
 mentre viene caricata (`` !`cmd` `` in uno `SKILL.md`). Senza di esso, un comando distruttivo dentro
@@ -72,6 +85,7 @@ passano per `PowerShell` oggi non sono sorvegliati da Foundry.
 
 | Id regola | Blocca | Perché |
 |---|---|---|
+| `foundry-config-write` | una redirezione, `tee`, `sed -i`, `cp`/`mv`/`rm`, un interprete o un cmdlet PowerShell di scrittura che nomina `.foundry/config.json` (controllata anche per `echo`) | Scrive il file che decide se ogni guardia di Foundry è attiva. Modificalo tu, in un editor o in un commit revisionato. |
 | `rm-recursive-force` | `rm -rf` in qualsiasi ordine di flag | Cancellazione ricorsiva forzata. Cancella percorsi specifici, o spostali prima in una directory di scratch. |
 | `git-push-force` | `git push --force` o `-f` (ma non `--force-with-lease`) | Il force push riscrive storia condivisa. Usa `--force-with-lease`, e mai sul branch predefinito. |
 | `git-reset-hard-remote` | `git reset --hard origin/…` o `upstream/…` | Scarta ogni commit locale e ogni modifica in corso. Prima fai stash o crea un branch. |
@@ -134,7 +148,10 @@ in un file `.example`; se è reale, non dovrebbe stare in un file tracciato.
 ### Percorsi protetti — escalation
 
 I percorsi che corrispondono a `config.protectedPaths` vengono escalati all'utente invece di essere
-negati. Predefiniti: `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`.
+negati. Predefiniti: `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`,
+`**/.foundry/config.json`. Per `.foundry/config.json` la conferma è sempre richiesta, anche quando i
+`protectedPaths` del progetto non lo elencano o è attivo un override `protected-path`: è il file che
+decide se ogni guardia è attiva.
 
 ```
 `.github/workflows/ci.yml` matches the protected pattern `.github/workflows/**`.

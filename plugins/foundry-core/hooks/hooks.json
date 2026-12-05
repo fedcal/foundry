@@ -39,6 +39,7 @@
             "type": "command",
             "statusMessage": "Foundry: checking command safety",
             "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
@@ -53,6 +54,7 @@
             "type": "command",
             "statusMessage": "Foundry: checking PowerShell command safety",
             "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
@@ -67,6 +69,7 @@
             "type": "command",
             "statusMessage": "Foundry: scanning for secrets and protected paths",
             "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/guard-write.mjs"
@@ -81,6 +84,7 @@
             "type": "command",
             "statusMessage": "Foundry: checking connector action",
             "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/connector-gate.mjs"
@@ -97,6 +101,7 @@
             "type": "command",
             "statusMessage": "Foundry: checking skill command safety",
             "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"
@@ -111,6 +116,7 @@
             "type": "command",
             "statusMessage": "Foundry: checking skill PowerShell command safety",
             "timeout": 15,
+            "onFailure": "block",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.mjs"

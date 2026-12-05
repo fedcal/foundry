@@ -187,19 +187,26 @@ const SPLAT = /^[({]*@[A-Za-z_?][\w:]*[)};,]*$/;
 
 /** Each Remove-Item invocation: its parameter tokens, whether it splats, and its pipeline position. */
 function removeItemCalls(cmd) {
+  // One right-to-left pass per stage: what follows each Remove-Item is summarised as it is
+  // walked, instead of re-slicing the rest of the stage for every Remove-Item token. The old
+  // form was quadratic in `rm rm rm ...` (15 s on 99 kB, past the 15 s hook timeout; appsec
+  // review of 0873b87). Each call reports what any parameter after it sets, as before.
   const calls = [];
   for (const statement of statementsOf(cmd)) {
     statement.forEach((stage, position) => {
       const raw = rawTokens(stage);
-      raw.forEach((tok, i) => {
-        if (!REMOVE_ITEM.test(peel(tok))) return;
-        const rest = raw.slice(i + 1);
-        calls.push({
-          params: rest.map(peel).filter((t) => t.startsWith('-')),
-          splat: rest.some((t) => SPLAT.test(t)),
-          piped: position > 0,
-        });
-      });
+      let recurse = false;
+      let force = false;
+      let splat = false;
+      for (let i = raw.length - 1; i >= 0; i -= 1) {
+        const tok = peel(raw[i]);
+        if (REMOVE_ITEM.test(tok)) calls.push({ recurse, force, splat, piped: position > 0 });
+        if (tok.startsWith('-')) {
+          recurse = recurse || isRecurse(tok);
+          force = force || isForce(tok);
+        }
+        splat = splat || SPLAT.test(raw[i]);
+      }
     });
   }
   return calls;
@@ -209,12 +216,20 @@ function removeItemCalls(cmd) {
 function cmdExeRecursiveQuiet(cmd) {
   return allStages(cmd).some((stage) => {
     const tokens = words(stage).map((t) => t.toLowerCase());
-    return tokens.some((tok, i) => {
-      const rest = tokens.slice(i + 1);
-      if (tok === 'rd' || tok === 'rmdir') return rest.includes('/s') && rest.includes('/q');
-      if (tok === 'del' || tok === 'erase') return rest.includes('/s') && (rest.includes('/q') || rest.includes('/f'));
-      return false;
-    });
+    // Right to left, remembering which switches follow: linear, where slicing the rest of the
+    // stage for every token was quadratic in `rd rd rd ...`.
+    let s = false;
+    let q = false;
+    let f = false;
+    for (let i = tokens.length - 1; i >= 0; i -= 1) {
+      const tok = tokens[i];
+      if ((tok === 'rd' || tok === 'rmdir') && s && q) return true;
+      if ((tok === 'del' || tok === 'erase') && s && (q || f)) return true;
+      s = s || tok === '/s';
+      q = q || tok === '/q';
+      f = f || tok === '/f';
+    }
+    return false;
   });
 }
 
@@ -246,9 +261,17 @@ const DIRECTORY_DELETE = /\[(?:system\.)?io\.directory\]\s*::\s*delete\s*\(/gi;
 const INSTANCE_DELETE = /\.delete\s*\(\s*(?!\)|\$false\s*\)|0\s*\))/i;
 const VB_DELETE_ALL = /deletedirectory\s*\([^\n]*deleteallcontents/i;
 
+// The longest argument list read for one .NET Delete( call. Every call used to be read to its
+// closing parenthesis, so 3000 unclosed `[System.IO.Directory]::Delete(` re-read the rest of the
+// command each time: quadratic, 1.7 s on 99 kB (appsec review of 0873b87). A call whose arguments
+// run past this bound cannot be judged, so it is treated as the recursive delete (fail closed).
+const MAX_CALL_ARGS = 4096;
+
 function dotnetRecursiveDelete(cmd) {
   for (const m of cmd.matchAll(DIRECTORY_DELETE)) {
-    if (hasSecondArg(callArgs(cmd, m.index + m[0].length - 1))) return true;
+    const open = m.index + m[0].length - 1;
+    const args = callArgs(cmd.slice(0, open + MAX_CALL_ARGS + 2), open);
+    if (args.length >= MAX_CALL_ARGS || hasSecondArg(args)) return true;
   }
   return INSTANCE_DELETE.test(cmd) || VB_DELETE_ALL.test(cmd);
 }
@@ -295,10 +318,11 @@ function worldWritable(cmd) {
  */
 export const PWSH_TWINS = {
   'rm-recursive-force': (cmd) =>
-    removeItemCalls(cmd).some((c) => (c.params.some(isRecurse) && c.params.some(isForce))
-      || c.splat || (c.piped && c.params.some(isForce)))
+    removeItemCalls(cmd).some((c) => (c.recurse && c.force) || c.splat || (c.piped && c.force))
     || cmdExeRecursiveQuiet(cmd)
     || dotnetRecursiveDelete(cmd),
+  // The Bash test of foundry-config-write already names the PowerShell cmdlets that write a file.
+  'foundry-config-write': () => false,
   'git-push-force': () => false,
   'git-reset-hard-remote': () => false,
   'git-clean-force': () => false,

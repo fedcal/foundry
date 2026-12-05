@@ -375,9 +375,22 @@ input), `mcp_tool` (`server`, `tool`, `input` — calls a tool on an already-con
 server; docs: 2.1.328+), `prompt` and `agent`. Foundry uses none of them: an `http` hook sends
 session data off the machine, and an `mcp_tool` hook depends on a server the user may not have.
 `onFailure: "block"` (docs: 2.1.295+) makes a crash or timeout behave like exit 2; the binary
-ignores it, with a warning, on events that cannot block. Foundry does not set it: §1.7 requires
-every gate to be tested on its failure paths instead, and a crash that blocks every `Bash` call is
-an outage. Note the 2.1.329 change it compensates for: a `PreToolUse` hook that errors no longer
+ignores it, with a warning, on events that cannot block. **Every gate entry sets it** (since the
+appsec review of 0873b87, 2026-12-05): a gate that outlasts its timeout or crashes otherwise lets
+the call through (hooks reference, "Timeouts" and "Block the action when a hook fails"). The outage
+risk this section used to cite is handled in the gate: `failClosedOnCrash()` (and guard-claims'
+`denyOnCrash()`) turns a crash into no opinion when no `.foundry/` governs the project or
+enforcement is `off`, and into an exit-2 deny otherwise. Only gate entries carry it; context,
+ledger, `Stop` and `SubagentStop` hooks do not. Behaviour on Claude Code older than 2.1.295 is
+[UNVERIFIED]. Gates must also stay linear in their input: guard-bash caps a command at 100,000
+characters (longer is denied unread) and `test/gate-review.test.mjs` times each rule family.
+
+Gates resolve their **policy** with `gatePolicy()`, not `projectRoot()`: every `.foundry/` up to the
+outermost repository governs (strictest `enforcement`, union of `protectedPaths`, a gate's own
+switch off only when all turn it off), so a nested `.git` cannot switch a gate off. Hook state
+(the read ledger) stays under `projectRoot()`. The unreadable-input reason never tells the model how
+to switch a gate off; `.foundry/config.json` is always asked on Write/Edit and is guard-bash rule
+`foundry-config-write`. Note the 2.1.329 change it compensates for: a `PreToolUse` hook that errors no longer
 refuses a Code Mode script's call.
 
 Payload notes (2.1.332 input schemas). Fields Foundry gates read are unchanged: `Stop` and

@@ -50,7 +50,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  readGateInput, payloadCwd, failClosed, projectRoot, config, decide, noOpinion, recordMetric, foundryInitialised, paths,
+  readGateInput, failClosedOnCrash, setGateCwd, payloadCwd, failClosed, gatePolicy, projectRoot, decide, noOpinion, recordMetric, paths,
 } from '../lib/foundry.mjs';
 import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals } from '../lib/outward-tools.mjs';
 import { SCALES_FILENAME, loadScales, resolveScale, tier2Requirements, evaluateTier2Action } from '../lib/scales.mjs';
@@ -131,13 +131,17 @@ function gate(input, root, cfg) {
   decide('PreToolUse', 'ask', `${head}\n${HEADLESS}`);
 }
 
+failClosedOnCrash('connector-gate');
 const { input, problem } = await readGateInput();
+setGateCwd(payloadCwd(input));
 const unreadable = problem || (typeof input.tool_name === 'string' ? null : 'tool_name is missing or not a string');
 if (!unreadable && !input.tool_name.startsWith('mcp__')) noOpinion();
-const root = projectRoot(payloadCwd(input));
-if (!foundryInitialised(root)) noOpinion();
-let cfg;
-try { cfg = config(root); } catch { cfg = {}; }
+// The policy root, not projectRoot(): a nested `.git` must not switch the gate off (gatePolicy).
+let policy;
+try { policy = gatePolicy(payloadCwd(input)); } catch { policy = { root: projectRoot(payloadCwd(input)), cfg: {} }; }
+if (!policy) noOpinion();
+const { root } = policy;
+const cfg = policy.cfg || {};
 if (cfg.enforcement === 'off') noOpinion();
 if (cfg.connectors && cfg.connectors.gate === false) noOpinion();
 // Fail closed (Hazard H1, 2026-12-05): a call whose tool name cannot be read cannot be

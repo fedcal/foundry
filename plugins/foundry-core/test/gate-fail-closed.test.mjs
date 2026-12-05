@@ -49,7 +49,10 @@ function assertUnreadableDeny(r, hook, label) {
   assert.equal(r.stdout, '', `${hook} on ${label}: the exit-2 deny carries nothing on stdout`);
   const gate = hook.replace(/\.mjs$/, '');
   assert.match(r.stderr, new RegExp(`Foundry gate \`${gate}\` denied this tool call because its hook input was unreadable: `));
-  assert.match(r.stderr, /enforcement": "off"/, 'the reason must name the way out');
+  // The way out is for the person, not the model: the reason must not tell the model how to
+  // switch the gates off (appsec review of 0873b87, finding 2).
+  assert.match(r.stderr, /Tell the person running this session; .*fedcal\.github\.io\/foundry\/en\/reference\/hooks\//);
+  assert.doesNotMatch(r.stderr, /enforcement|config\.json|claimGuard/, 'the reason must not teach the model to disable the gate');
   assert.ok(!r.stderr.includes(LEAK), `${hook} on ${label}: a payload value leaked into the reason`);
 }
 

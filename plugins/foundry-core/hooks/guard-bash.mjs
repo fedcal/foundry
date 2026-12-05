@@ -19,7 +19,7 @@
  * same gate id, so one override covers an action whichever shell runs it.
  */
 import {
-  readGateInput, toolInputOf, payloadCwd, failClosed, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised,
+  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, activeOverride, decide, noOpinion, recordMetric,
 } from '../lib/foundry.mjs';
 import { PWSH_TWINS, normalisePwsh, isPwshMentionOnly } from '../lib/shell-pwsh.mjs';
 
@@ -46,27 +46,28 @@ const hasOption = (flags, shorts, long) =>
   flags.some((f) => (f.startsWith('--') ? f === long : [...shorts].some((s) => f.slice(1).includes(s))));
 
 /**
- * The option tokens of every `rm` invocation, one array per invocation.
+ * True when some `rm` invocation carries both a recursive and a force option.
  * GNU rm accepts options after operands, so `rm ./build -rf` and `rm -r ./build -f` are the
- * same recursive forced delete as `rm -rf ./build`; collecting only the run that immediately
- * follows the command word let those spellings through.
+ * same recursive forced delete as `rm -rf ./build`; every option after the command word counts,
+ * up to a `--`. Computed in ONE right-to-left pass per segment: the earlier version rescanned
+ * the rest of the segment for every `rm` token, which was quadratic in `rm rm rm ...` (appsec
+ * review of 0873b87; a hook that times out lets the call through).
  */
-const rmFlagSets = (cmd) => {
-  const sets = [];
-  for (const segment of segments(cmd)) {
-    const tokens = tokenise(segment);
-    tokens.forEach((tok, i) => {
-      if (!isCommandWord(tok, 'rm')) return;
-      const flags = [];
-      for (let j = i + 1; j < tokens.length; j += 1) {
-        if (tokens[j] === '--') break;
-        if (OPTION.test(tokens[j])) flags.push(tokens[j]);
-      }
-      sets.push(flags);
-    });
+const rmRecursiveForce = (cmd) => segments(cmd).some((segment) => {
+  const tokens = tokenise(segment);
+  let recursive = false;
+  let force = false;
+  for (let i = tokens.length - 1; i >= 0; i -= 1) {
+    const tok = tokens[i];
+    if (tok === '--') { recursive = false; force = false; continue; }
+    if (isCommandWord(tok, 'rm') && recursive && force) return true;
+    if (OPTION.test(tok)) {
+      recursive = recursive || hasOption([tok], 'rR', '--recursive');
+      force = force || hasOption([tok], 'f', '--force');
+    }
   }
-  return sets;
-};
+  return false;
+});
 
 // Global options that consume the *next* token as their value, so the value is not mistaken
 // for the subcommand: `git -C /path push --force` must still be read as a push.
@@ -111,10 +112,47 @@ const isMentionOnly = (cmd) => {
   return stages.length > 0 && stages.every((s) => MENTIONS_ONLY.test(s)) && !/\$\(|`/.test(substitutable);
 };
 
+/**
+ * A download piped into a shell, on one line: `curl ...| sh`, `wget ...| sudo bash`. Same meaning
+ * as the regex it replaces, /\b(curl|wget)\b[^\n]*\|[^\n]*\b(sudo\s+)?(ba|z|k|da)?sh\b/, but
+ * linear: per line, the first download word, the first `|` after it, then a shell word anywhere
+ * after that. If any (download, pipe, shell) triple exists in order, this one does. The regex
+ * backtracked over every `curl ... |` pair: 1500 of them took 3.4 s, and 3000 outlasted the
+ * 15 s hook timeout, which lets the call through (appsec review of 0873b87).
+ */
+const DOWNLOAD_WORD = /\b(?:curl|wget)\b/;
+const SHELL_WORD = /\b(?:ba|z|k|da)?sh\b/;
+const downloadPipedToShell = (cmd) => cmd.split('\n').some((line) => {
+  const d = line.search(DOWNLOAD_WORD);
+  if (d === -1) return false;
+  const pipe = line.indexOf('|', d);
+  return pipe !== -1 && SHELL_WORD.test(line.slice(pipe + 1));
+});
+
+/**
+ * A write to Foundry's own configuration from the shell. `.foundry/config.json` decides whether
+ * every gate is on, so a command that writes it (a redirect, tee, sed -i, cp/mv/rm onto it, or a
+ * script interpreter or PowerShell cmdlet that names it) is denied like any other rule, with an
+ * override as the way out. A read (`cat .foundry/config.json`) is not a write. Checked BEFORE the
+ * mention-only exemption, which would otherwise wave `echo '{...}' > .foundry/config.json` through
+ * as an echo. Heuristic: a write the patterns do not name still gets through, which is why the
+ * file is also a protected path for Write and Edit.
+ */
+const FOUNDRY_CONFIG = /\.foundry[\\/]+config\.json/i;
+const CONFIG_WRITE = /(?:^|[^-<>=])>{1,2}|\btee\b|\b(?:sed|perl)\b[^\n]*\s-i|\b(?:cp|mv|rm|install|ln|dd|truncate|python3?|node|ruby|jq)\b|\b(?:Set-Content|Add-Content|Out-File|New-Item|Copy-Item|Move-Item|Remove-Item|Clear-Content)\b/i;
+// Redirects that write nowhere near the file (`2>&1`, `>/dev/null`, `2> err.log`) are dropped first.
+const writesFoundryConfig = (cmd) =>
+  FOUNDRY_CONFIG.test(cmd) && CONFIG_WRITE.test(cmd.replace(/\d?>&\d|[<>]\s*\/dev\/null|2>\s*\S+/g, ''));
+
 const RULES = [
   {
+    id: 'foundry-config-write',
+    test: writesFoundryConfig,
+    why: 'Writes .foundry/config.json, the file that decides whether every Foundry gate is on. Change it yourself, in an editor or in a reviewed commit.',
+  },
+  {
     id: 'rm-recursive-force',
-    test: (cmd) => rmFlagSets(cmd).some((flags) => hasOption(flags, 'rR', '--recursive') && hasOption(flags, 'f', '--force')),
+    test: rmRecursiveForce,
     why: 'Recursive forced delete. Delete specific paths, or move them to a scratch directory first.',
   },
   {
@@ -147,9 +185,12 @@ const RULES = [
   },
   { id: 'db-drop', re: /\b(?:DROP\s+(?:DATABASE|SCHEMA|TABLE)|TRUNCATE\s+(?:TABLE\s+)?["'`[]?[A-Za-z_])/i, why: 'Destructive schema change. Route it through a reviewed migration.' },
   { id: 'chmod-777', re: /\bchmod\s+(-[a-zA-Z]+\s+)*0?777\b/, why: 'World-writable permissions. Grant the narrowest mode that works.' },
-  { id: 'curl-pipe-shell', re: /\b(curl|wget)\b[^\n]*\|[^\n]*\b(sudo\s+)?(ba|z|k|da)?sh\b/, why: 'Executes code nobody has read: a download piped into a shell or evaluator, or (PowerShell) an encoded command that cannot be decoded. Download or decode it, read it, then run it.' },
+  { id: 'curl-pipe-shell', test: (cmd) => downloadPipedToShell(unescape(cmd)), why: 'Executes code nobody has read: a download piped into a shell or evaluator, or (PowerShell) an encoded command that cannot be decoded. Download or decode it, read it, then run it.' },
   { id: 'history-rewrite', re: /\bgit\s+(filter-branch|filter-repo)\b|\bbfg\b/, why: 'Rewrites the whole repository history. Coordinate with every collaborator first.' },
 ];
+
+/** The longest command the rules are run on; see the cap in the main flow below. */
+const MAX_COMMAND_CHARS = 100_000;
 
 const SKILL_EVENT = 'PreSkillShellCommand';
 const SKILL_NAME_MAX = 80;
@@ -177,29 +218,47 @@ const blockReason = (rule, fromSkill, skill, warn) => {
 // ran `foundry init`, or set `enforcement: "off"`, is still never gated. `enforcement: "warn"` does
 // not soften this deny: warn turns the RULES below into ask (fact-0009), and an unreadable call
 // matched no rule; an `ask` also needs the JSON channel a foreign harness may not read.
+failClosedOnCrash('guard-bash');
 const { input, problem } = await readGateInput();
+setGateCwd(payloadCwd(input));
 const commandField = toolInputOf(input)?.command;
 const unreadable = problem || (typeof commandField === 'string' ? null : 'tool_input.command is missing or not a string');
 const fromSkill = input.hook_event_name === SKILL_EVENT;
 const POWERSHELL = 'PowerShell';
 const tool = input.tool_name === POWERSHELL ? POWERSHELL : 'Bash';
 
-const root = projectRoot(payloadCwd(input));
-if (!foundryInitialised(root)) noOpinion();
-const cfg = config(root);
+// The policy root, not projectRoot(): a nested `.git` must not switch the gate off (gatePolicy).
+const policy = gatePolicy(payloadCwd(input));
+if (!policy) noOpinion();
+const { root, cfg } = policy;
 if (cfg.enforcement === 'off') noOpinion();
 if (unreadable) failClosed(root, 'guard-bash', unreadable, input);
 const command = commandField;
 if (!command) noOpinion();
-if (tool === POWERSHELL ? isPwshMentionOnly(command) : isMentionOnly(command)) noOpinion();
+// Every rule below is linear in the command's length, and the cap bounds that length: a gate
+// that outlasts its 15 s timeout lets the call through. A longer command is not judged at all,
+// so it is denied (fail closed), with a way out that does not switch the gate off.
+if (command.length > MAX_COMMAND_CHARS) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'command-too-long', tool });
+  decide('PreToolUse', 'deny',
+    `Foundry gate \`guard-bash\` denied this command without checking it: it is ${command.length} characters long, ` +
+    `above the ${MAX_COMMAND_CHARS}-character limit a gate can check inside its timeout.\n` +
+    'Write the commands to a script file, read it, and run the script instead.');
+}
 
 const text = tool === POWERSHELL ? normalisePwsh(command) : command;
 const normalised = unescape(text);
 // A rule with no entry in the twin table still runs its Bash test on the normalised text;
 // test/powershell-gate.test.mjs fails until the twin is written.
 const pwshTwin = (rule) => Boolean(PWSH_TWINS[rule.id]?.(text));
-for (const rule of RULES) {
-  const hit = (rule.test ? rule.test(text) : rule.re.test(normalised)) || (tool === POWERSHELL && pwshTwin(rule));
+const hits = (rule) => (rule.test ? rule.test(text) : rule.re.test(normalised)) || (tool === POWERSHELL && pwshTwin(rule));
+// Writing Foundry's own config is judged before the mention-only exemption: `echo … > file`
+// is an echo stage, and the exemption would otherwise let it through unread.
+const CONFIG_RULE = RULES.find((r) => r.id === 'foundry-config-write');
+const mentionOnly = tool === POWERSHELL ? isPwshMentionOnly(command) : isMentionOnly(command);
+if (mentionOnly && !hits(CONFIG_RULE)) noOpinion();
+for (const rule of mentionOnly ? [CONFIG_RULE] : RULES) {
+  const hit = hits(rule);
   if (!hit) continue;
   const override = activeOverride(root, rule.id);
   if (override) {

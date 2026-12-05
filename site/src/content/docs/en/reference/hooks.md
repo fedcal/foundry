@@ -47,6 +47,17 @@ most twelve top-level field names to help diagnose a payload from another tool t
 `.claude/` hooks, and never a value. `enforcement: "warn"` does not soften this deny. To work without
 the gates, set `"enforcement": "off"`. The other hooks never block on unreadable input.
 
+**Which project a gate obeys.** A gate does not stop at the first `.git` above the working
+directory: a nested clone, a submodule or a `mkdir x/.git` used to resolve to a root with no
+`.foundry/` and switch every gate off. Every `.foundry/` up to the outermost repository governs the
+gate. The strictest `enforcement` among them applies, their `protectedPaths` are combined, and a
+gate's own switch is off only when all of them turn it off. A project that never ran `foundry init`
+inside a repository that did is therefore gated.
+
+**When a gate fails.** Every gate entry in `hooks.json` sets `onFailure: "block"`, so a gate that
+crashes or times out blocks the call instead of letting it through (Claude Code 2.1.295 or later).
+Before `foundry init` or under `enforcement: "off"` a crashing gate still gives no opinion.
+
 **How a deny is sent.** A deny is exit code 2 with the reason on stderr and nothing on stdout. Claude
 Code's hooks reference ("Exit code 2", "PreToolUse decision control") documents that this blocks
 the call and that Claude reads stderr as the reason. Other harnesses document the same channel. An
@@ -56,8 +67,9 @@ the call and that Claude reads stderr as the reason. Other harnesses document th
 
 ## Gate: destructive Bash commands
 
-`PreToolUse` on `Bash`, and `PreSkillShellCommand` on `Bash`. Eight named rules, each with a
-stated reason and a way out.
+`PreToolUse` on `Bash`, and `PreSkillShellCommand` on `Bash`. Nine named rules, each with a
+stated reason and a way out. Commands longer than 100,000 characters are denied unread: write
+them to a script file and run the script.
 
 The second event matters because `PreToolUse` never fires for a command that a skill injects while
 it loads (`` !`cmd` `` in a `SKILL.md`). Without it, a destructive command inside any installed
@@ -67,6 +79,7 @@ injected commands that run through `PowerShell` on Windows are not gated by Foun
 
 | Rule id | Blocks | Why |
 |---|---|---|
+| `foundry-config-write` | a redirect, `tee`, `sed -i`, `cp`/`mv`/`rm`, an interpreter or a PowerShell write cmdlet naming `.foundry/config.json` (checked even for `echo`) | Writes the file that decides whether every Foundry gate is on. Change it yourself, in an editor or in a reviewed commit. |
 | `rm-recursive-force` | `rm -rf` in any flag order | Recursive forced delete. Delete specific paths, or move them to a scratch directory first. |
 | `git-push-force` | `git push --force` or `-f` (but not `--force-with-lease`) | Force push rewrites shared history. Use `--force-with-lease`, and never on the default branch. |
 | `git-reset-hard-remote` | `git reset --hard origin/…` or `upstream/…` | Discards every local commit and working change. Stash or branch first. |
@@ -136,7 +149,9 @@ a `.example` file; if it is real, it should not be in a tracked file at all.
 ### Protected paths — escalate
 
 Paths matching `config.protectedPaths` escalate to the user rather than denying. Defaults:
-`.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`.
+`.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`, `**/.foundry/config.json`.
+`.foundry/config.json` is always asked, even when a project's own `protectedPaths` leaves it out or a
+`protected-path` override is active: it decides whether every gate is on.
 
 ```
 `.github/workflows/ci.yml` matches the protected pattern `.github/workflows/**`.
