@@ -40,6 +40,22 @@ continuano a negare. `subagent-firewall` e `stop-verify` sono governati dalle pr
 impostazioni — `handoffSummaryTokenBudget` e `verifyOnStop` — e vengono disattivati solo da
 `enforcement: off`.
 
+**Un input illeggibile viene negato.** `guard-bash`, `guard-write`, `connector-gate` e `guard-claims`
+di `foundry-growth` falliscono in chiusura. Dopo `foundry init` e con la guardia attiva, negano una
+chiamata il cui input è vuoto, non è JSON valido, non è un oggetto JSON oppure non ha il campo che la
+guardia legge (`tool_input.command`, il percorso del file o `tool_name`). Il motivo inizia con
+``Foundry gate `<name>` denied this tool call because its hook input was unreadable:``. Elenca al
+massimo dodici nomi di campi di primo livello, utili a diagnosticare il payload di un altro strumento
+che importa gli hook di `.claude/`, e mai un valore. `enforcement: "warn"` non attenua questo
+diniego. Per lavorare senza le guardie, imposta `"enforcement": "off"`. Gli altri hook non bloccano
+mai per un input illeggibile.
+
+**Come viene inviato un diniego.** Un diniego è il codice di uscita 2, con il motivo su stderr e nulla
+su stdout. Il riferimento degli hook di Claude Code («Exit code 2», «PreToolUse decision control»)
+documenta che così la chiamata è bloccata e che Claude legge stderr come motivo. Anche altri
+strumenti documentano lo stesso canale. Un `ask` è il codice 0 con
+`hookSpecificOutput.permissionDecision: "ask"` su stdout.
+
 ---
 
 ## Gate: comandi Bash distruttivi

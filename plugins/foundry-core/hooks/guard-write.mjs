@@ -10,7 +10,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { readHookInput, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised } from '../lib/foundry.mjs';
+import {
+  readGateInput, toolInputOf, payloadCwd, failClosed, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised,
+} from '../lib/foundry.mjs';
 import { isKnown, sessionDirName } from '../lib/read-ledger.mjs';
 import { SECRETS, DOCUMENTED_EXAMPLES } from '../lib/secrets.mjs';
 
@@ -19,19 +21,34 @@ import { SECRETS, DOCUMENTED_EXAMPLES } from '../lib/secrets.mjs';
 // On a case-sensitive volume of either platform this only adds prompts, never removes one.
 const FOLD_CASE = process.platform === 'darwin' || process.platform === 'win32';
 
-const input = await readHookInput();
-const file = String(input.tool_input?.file_path || input.tool_input?.notebook_path || '');
+const { input, problem } = await readGateInput();
+const ti = toolInputOf(input);
+const pathField = [ti?.file_path, ti?.notebook_path].find((v) => typeof v === 'string');
+// The text a Write or Edit is about to put in the file must be readable too: a call whose text
+// cannot be found would skip the secret scan, which is the same fail-open by another route.
+// Edit's `edits` batch form is the one guard-claims also reads; its new strings are scanned.
+const editTexts = Array.isArray(ti?.edits) ? ti.edits.map((e) => e?.new_string).filter((v) => typeof v === 'string') : null;
+const textMissing = (input.tool_name === 'Write' && typeof ti?.content !== 'string') ? 'tool_input.content is missing or not a string on a Write'
+  : (input.tool_name === 'Edit' && typeof ti?.new_string !== 'string' && !editTexts) ? 'tool_input.new_string is missing or not a string on an Edit'
+    : null;
+const unreadable = problem
+  || (!ti ? 'tool_input is missing or not an object' : null)
+  || (pathField === undefined ? 'tool_input.file_path (or notebook_path) is missing or not a string' : null)
+  || textMissing;
+const file = pathField || '';
 // NotebookEdit delivers the text as new_source; without it the notebook path was
 // matched by the hook but never actually scanned.
 const content = String(
-  input.tool_input?.content ?? input.tool_input?.new_string ?? input.tool_input?.new_source ?? '',
+  ti?.content ?? ti?.new_string ?? ti?.new_source ?? (editTexts ? editTexts.join('\n') : ''),
 );
-if (!file) noOpinion();
 
-const root = projectRoot(input.cwd);
+// Fail closed (Hazard H1, 2026-12-05), after the off-switches: see guard-bash.mjs.
+const root = projectRoot(payloadCwd(input));
 if (!foundryInitialised(root)) noOpinion();
 const cfg = config(root);
 if (cfg.enforcement === 'off') noOpinion();
+if (unreadable) failClosed(root, 'guard-write', unreadable, input);
+if (!file) noOpinion();
 const rel = path.relative(root, path.resolve(root, file)).replace(/\\/g, '/');
 
 if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/^plugins\/foundry-core\/hooks\//.test(rel)) {

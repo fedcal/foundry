@@ -18,7 +18,9 @@
  * normalised text AND its PowerShell twin from `lib/shell-pwsh.mjs` runs beside it, under the
  * same gate id, so one override covers an action whichever shell runs it.
  */
-import { readHookInput, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised } from '../lib/foundry.mjs';
+import {
+  readGateInput, toolInputOf, payloadCwd, failClosed, projectRoot, config, activeOverride, decide, noOpinion, recordMetric, foundryInitialised,
+} from '../lib/foundry.mjs';
 import { PWSH_TWINS, normalisePwsh, isPwshMentionOnly } from '../lib/shell-pwsh.mjs';
 
 // bash executes `r\m -rf x` as `rm -rf x`, so the escapes come out before anything matches.
@@ -169,17 +171,26 @@ const blockReason = (rule, fromSkill, skill, warn) => {
     `{"overrides":[{"gate":"${rule.id}","reason":"<why>","expires":"<YYYY-MM-DD>"}]}`;
 };
 
-const input = await readHookInput();
-const command = String(input.tool_input?.command || '');
-if (!command) noOpinion();
+// Fail closed (Hazard H1, 2026-12-05): a payload that is not a JSON object, or carries no string
+// `tool_input.command`, used to read as an empty command and pass every rule. It is now denied
+// with a reason saying the input was unreadable — after the off-switches, so a project that never
+// ran `foundry init`, or set `enforcement: "off"`, is still never gated. `enforcement: "warn"` does
+// not soften this deny: warn turns the RULES below into ask (fact-0009), and an unreadable call
+// matched no rule; an `ask` also needs the JSON channel a foreign harness may not read.
+const { input, problem } = await readGateInput();
+const commandField = toolInputOf(input)?.command;
+const unreadable = problem || (typeof commandField === 'string' ? null : 'tool_input.command is missing or not a string');
 const fromSkill = input.hook_event_name === SKILL_EVENT;
 const POWERSHELL = 'PowerShell';
 const tool = input.tool_name === POWERSHELL ? POWERSHELL : 'Bash';
 
-const root = projectRoot(input.cwd);
+const root = projectRoot(payloadCwd(input));
 if (!foundryInitialised(root)) noOpinion();
 const cfg = config(root);
 if (cfg.enforcement === 'off') noOpinion();
+if (unreadable) failClosed(root, 'guard-bash', unreadable, input);
+const command = commandField;
+if (!command) noOpinion();
 if (tool === POWERSHELL ? isPwshMentionOnly(command) : isMentionOnly(command)) noOpinion();
 
 const text = tool === POWERSHELL ? normalisePwsh(command) : command;

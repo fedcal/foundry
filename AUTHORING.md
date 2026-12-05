@@ -336,6 +336,26 @@ Sending a `Stop` gate a `permissionDecision` produces output nothing interprets.
 status **2** blocks too, using stderr as the reason; `continue: false` ends the turn outright.
 
 Exit 0 with no stdout = no opinion.
+
+**Deny on `PreToolUse` and `PreSkillShellCommand` is exit 2, reason on stderr, nothing on stdout**
+(since 2026-12-05; `lib/foundry.mjs` `decide()`). Hooks reference, read 2026-12-05: "A hook that
+blocks by exiting 2 routes the same way as `"deny"`: Claude sees the stderr message as the denial
+reason" ("PreToolUse decision control"), and on `PreToolUse` an exit-2 call "stays blocked" whatever
+stdout says ("Exit code 2"). It is also the one deny channel Codex, Gemini CLI, Qwen Code, Copilot
+and Devin document, where the JSON `permissionDecision` is not understood everywhere. JSON is not
+sent beside it: Gemini parses stdout only on exit 0 and Qwen ignores it on exit 2. `ask` has no
+exit-code form and stays Channel A with exit 0. `Stop` and `SubagentStop` stay on Channel B.
+
+**Gates fail closed on unreadable input.** A `PreToolUse` gate reads its payload with
+`readGateInput()`, never `readHookInput()` (which turns anything unreadable into `{}`, the right
+default for a hook that must never block). Empty stdin, invalid JSON, a non-object, or a payload
+without the field the gate reads (`tool_input.command` for a shell gate, a file path for a write
+gate, `tool_name` for the connector gate) is denied through `failClosed()`, with a reason that says
+the hook input was unreadable and names at most twelve top-level field names, never a value. The
+off-switches run first: before `foundry init`, under `enforcement: "off"` and under the gate's own
+flag the gate stays silent. `enforcement: "warn"` does not soften this deny (it softens the Bash
+rules, fact-0009; an `ask` would also need the JSON channel a foreign payload's harness may not
+read). Non-gate hooks stay fail-safe.
 `UserPromptSubmit` timeout is 30 s. `SessionEnd` hooks share a budget that is **1.5 s by default**:
 `Math.max(1500, Math.min(largestTimeoutMs, 60000))`, overridden by
 `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (re-traced in the 2.1.332 binary on 2026-11-30: when a
@@ -416,14 +436,16 @@ Requirements for a hook test:
 - **Spawn the hook as a real process** and assert on the raw JSON on stdout. Importing the
   module and asserting on a return value tests a different program from the one that ships;
   the wire format *is* the contract (§1.5), and only a subprocess exercises it.
-- **Assert the exit code and that stderr is empty.** Foundry hooks communicate through stdout
-  and exit 0; stderr is reserved for the exit-2 blocking channel that no Foundry hook uses.
+- **Assert the exit code and the channel.** Foundry hooks answer through stdout with exit 0 and
+  an empty stderr, except a `PreToolUse`/`PreSkillShellCommand` deny: exit 2, empty stdout, the
+  reason on stderr (§1.5). `test/hook-wire.mjs` reads both channels and asserts which one was used.
 - **Cover the opt-in arms, not just the firing one.** Every gate is silent before
   `foundry init`, under `enforcement: "off"`, under its own flag, and under an unexpired
   override — and must still fire under an *expired* one. Those arms are where a gate silently
   dies, and they are the arms nobody writes a test for.
 - **Cover the failure-open paths**: unparseable stdin, an unexpected shape, a missing field.
-  A hook that crashes on a payload is worse than no hook.
+  A hook that crashes on a payload is worse than no hook. A gate must DENY each of them once
+  initialised and on (`test/gate-fail-closed.test.mjs`); any other hook must stay silent.
 - Where a hook's header states a behaviour contract, each numbered item is a test, named for
   the item it pins. A contract nothing checks is documentation, not a contract.
 - **No raw control bytes in a source file.** A fixture that needs one writes the escape

@@ -169,6 +169,21 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Security
 
+- **Gates fail closed on unreadable hook input.** `guard-bash`, `guard-write`, `connector-gate`
+  and `foundry-growth`'s `guard-claims` read an empty, unparseable or non-object payload, or one
+  without the field the gate needs (for example a `Bash` call with no string
+  `tool_input.command`), as "nothing to block" and allowed the call. That included the payload of
+  any other tool that imports `.claude/` hooks in its own shape. They now deny it, with a reason
+  saying the hook input was unreadable, once `foundry init` has run and the gate is on.
+  `enforcement: "warn"` does not soften this deny. Non-gate hooks (context injection, ledgers,
+  telemetry, `Stop` and `SubagentStop`) stay fail-safe, and no longer crash on JSON `null`, an
+  array or a scalar.
+- **Deny channel.** A `PreToolUse` or `PreSkillShellCommand` deny is now exit code 2 with the
+  reason on stderr and nothing on stdout. Claude Code's hooks reference ("Exit code 2", "PreToolUse
+  decision control") documents that this blocks the call, with stderr as the reason Claude reads.
+  It is also the deny channel that Codex, Gemini CLI, Qwen Code, Copilot and Devin document. `ask`
+  is unchanged: exit 0 with `hookSpecificOutput`. `guard-write` now also scans the new strings of
+  an `Edit` `edits` batch.
 - **Path handling.** The install record is now written only inside its own directory. The write
   guard resolves symbolic links and compares paths case-insensitively where the filesystem does,
   so a protected path cannot be reached through an alias.

@@ -225,6 +225,14 @@ timeout and every prompt pays it. On `PostToolUse`, `decision: "block"` tells th
 is unacceptable but cannot undo the call, which has already run. Foundry ships only `command` hooks
 and does not set `onFailure`. Exit 0 with no stdout means *no opinion*.
 
+A `PreToolUse` or `PreSkillShellCommand` **deny** is exit 2 with the reason on stderr and nothing on
+stdout (since 2026-12-05): the hooks reference says an exit-2 hook "routes the same way as
+`"deny"`" with stderr as the reason, and it is the deny channel other harnesses that import
+`.claude/` hooks also document. `ask` stays on the JSON above with exit 0. A gate **fails closed**:
+once `foundry init` has run and the gate is on, an empty, unparseable or non-object payload, or one
+without the field the gate reads, is denied with a reason saying the hook input was unreadable.
+`enforcement: "warn"` does not soften that deny. Hooks that are not gates stay fail-safe.
+
 In headless `claude -p`, both the `default` and the `dontAsk` permission modes turn a `PreToolUse`
 `ask` into a denial whose reason reaches the model (measured on Claude Code 2.1.337, 2026-12-05;
 `bypassPermissions` not measured), so an `ask` reason must also read as a denial and say how to

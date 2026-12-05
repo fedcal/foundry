@@ -229,6 +229,15 @@ chiamata, che è già stata eseguita. Foundry distribuisce solo hook `command` e
 `onFailure`. Uscire con 0 senza stdout significa
 *nessuna opinione*.
 
+Un **diniego** su `PreToolUse` o `PreSkillShellCommand` è il codice di uscita 2, con il motivo su
+stderr e nulla su stdout (dal 2026-12-05): il riferimento degli hook dice che un hook che esce con 2
+«routes the same way as `"deny"`», con stderr come motivo, ed è il canale di diniego documentato
+anche dagli altri strumenti che importano gli hook di `.claude/`. `ask` resta sul JSON qui sopra con
+codice 0. Una guardia **fallisce in chiusura**: dopo `foundry init` e con la guardia attiva, un
+payload vuoto, non analizzabile o non oggetto, oppure privo del campo che la guardia legge, viene
+negato con un motivo che dice che l'input dell'hook era illeggibile. `enforcement: "warn"` non
+attenua questo diniego. Gli hook che non sono guardie restano sicuri in caso di errore.
+
 In `claude -p` headless, sia la modalità di permesso `default` sia `dontAsk` trasformano un `ask` di
 `PreToolUse` in un diniego la cui motivazione arriva al modello (misurato su Claude Code 2.1.337,
 2026-12-05; `bypassPermissions` non misurato), quindi la motivazione di un `ask` deve leggersi anche

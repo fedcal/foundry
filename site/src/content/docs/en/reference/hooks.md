@@ -38,6 +38,20 @@ opinion immediately. When it is `warn`, `guard-bash` downgrades a denial to an `
 Claude Code treats `ask` as deny, so it denies and says why. The secret detectors still deny. `subagent-firewall` and `stop-verify` are governed by their own settings —
 `handoffSummaryTokenBudget` and `verifyOnStop` — and are switched off only by `enforcement: off`.
 
+**Unreadable input is denied.** `guard-bash`, `guard-write`, `connector-gate` and
+`foundry-growth`'s `guard-claims` fail closed. Once `foundry init` has run and the gate is on, they
+deny a call whose hook input is empty, not valid JSON, not a JSON object, or missing the field the
+gate reads (`tool_input.command`, the file path, or `tool_name`). The reason starts
+``Foundry gate `<name>` denied this tool call because its hook input was unreadable:``. It lists at
+most twelve top-level field names to help diagnose a payload from another tool that imports
+`.claude/` hooks, and never a value. `enforcement: "warn"` does not soften this deny. To work without
+the gates, set `"enforcement": "off"`. The other hooks never block on unreadable input.
+
+**How a deny is sent.** A deny is exit code 2 with the reason on stderr and nothing on stdout. Claude
+Code's hooks reference ("Exit code 2", "PreToolUse decision control") documents that this blocks
+the call and that Claude reads stderr as the reason. Other harnesses document the same channel. An
+`ask` is exit 0 with `hookSpecificOutput.permissionDecision: "ask"` on stdout.
+
 ---
 
 ## Gate: destructive Bash commands

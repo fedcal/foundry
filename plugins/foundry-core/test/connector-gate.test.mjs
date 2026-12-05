@@ -9,6 +9,7 @@
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { hookResult } from './hook-wire.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,10 +44,10 @@ function gate(root, tool, { hook = HOOK, profiles = PROFILES, raw } = {}) {
   delete env.FOUNDRY_PROJECT_DIR;
   delete env.CLAUDE_PROJECT_DIR;
   const r = spawnSync('node', [hook], { input, encoding: 'utf8', cwd: root, env });
-  assert.equal(r.status, 0, r.stderr);
-  assert.ok(!r.stdout.includes(MARKER), 'tool_input leaked into the output (item 7)');
-  if (!r.stdout) return null;
-  const out = JSON.parse(r.stdout).hookSpecificOutput;
+  assert.ok(!r.stdout.includes(MARKER) && !r.stderr.includes(MARKER), 'tool_input leaked into the output (item 7)');
+  const parsed = hookResult(r, 'connector-gate');
+  if (!parsed) return null;
+  const out = parsed.hookSpecificOutput;
   assert.equal(out.hookEventName, 'PreToolUse');
   return out;
 }
@@ -77,11 +78,16 @@ describe('connector gate', () => {
     assert.match(irr.permissionDecisionReason, /classified irreversible/);
   });
 
-  test('a non-connector name or an unparseable payload gets no opinion (item 1)', () => {
+  // Until 2026-12-05 an unparseable or empty payload also got no opinion here: the gate failed
+  // open (Hazard H1). It is now denied as unreadable; a readable non-connector name is still silent.
+  test('a non-connector name gets no opinion; an unparseable or empty payload is denied as unreadable (item 1)', () => {
     const root = project();
     assert.equal(gate(root, 'Bash'), null);
-    assert.equal(gate(root, null, { raw: '{ nope' }), null);
-    assert.equal(gate(root, null, { raw: '' }), null);
+    for (const raw of ['{ nope', '', '{}']) {
+      const out = gate(root, null, { raw });
+      assert.equal(out.permissionDecision, 'deny', `payload ${JSON.stringify(raw)}`);
+      assert.match(out.permissionDecisionReason, /connector-gate.*hook input was unreadable/);
+    }
   });
 
   test('silent before foundry init, under enforcement off and under connectors.gate false (item 2)', () => {

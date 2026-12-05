@@ -187,7 +187,7 @@ describe('item 1 — the decision is `ask` or silence, never `deny`, never outsi
 
 /* ------------------------------------------------------------------ item 2 */
 
-describe('item 2 — exit code 0 on every input, and stderr always empty', () => {
+describe('item 2 — exit 0 and an empty stderr on every readable input; exit 2 with an unreadable reason otherwise', () => {
   /**
    * The garbage corpus. Every entry is something a real session can deliver: a truncated pipe,
    * a payload from a future schema, a field of the wrong type, bytes that are not UTF-8 at all.
@@ -216,20 +216,67 @@ describe('item 2 — exit code 0 on every input, and stderr always empty', () =>
     ['bytes that are not valid UTF-8', Buffer.from([0xff, 0xfe, 0x80, 0x81, 0x7b, 0x7d])],
   ];
 
+  // Until 2026-12-05 every entry here asserted exit 0 and silence: the gate failed OPEN on a
+  // payload it could not read, which is how a harness importing .claude/ hooks with its own
+  // payload shape passed it unchecked (Hazard H1). Each unreadable entry now asserts the
+  // fail-closed deny: exit 2, nothing on stdout, a reason on stderr that says so. The one
+  // readable entry (a wrong-typed cwd falls back to the process directory) still decides on
+  // stdout with exit 0. None of them may crash: a crash is exit 1, which lets the call through.
+  const READABLE = new Set(['cwd of the wrong type']);
+
   for (const [label, stdin] of GARBAGE) {
-    test(`${label}: exit 0, stderr empty`, () => {
+    test(`${label}: ${READABLE.has(label) ? 'exit 0, stderr empty' : 'exit 2, unreadable reason on stderr, stdout empty'}`, () => {
       const root = initRoot();
       const r = spawnHook(stdin, root);
       assert.equal(r.error, undefined, `failed to spawn: ${r.error}`);
-      assert.equal(r.status, 0, `exited ${r.status} on ${label}`);
-      assert.equal(
-        r.stderr.toString('utf8'),
-        '',
-        `wrote to stderr on ${label} — Foundry hooks never write to stderr, and on a PreToolUse hook ` +
-          'stderr is also the reason channel for an exit-2 block, so a stray warning there is a block the author never wrote',
-      );
+      if (READABLE.has(label)) {
+        assert.equal(r.status, 0, `exited ${r.status} on ${label}`);
+        assert.equal(r.stderr.toString('utf8'), '', `wrote to stderr on ${label}`);
+        return;
+      }
+      assert.equal(r.status, 2, `exited ${r.status} on ${label}: an unreadable payload must be denied, not allowed`);
+      assert.equal(r.stdout.length, 0, 'the exit-2 deny carries no stdout');
+      assert.match(r.stderr.toString('utf8'), /guard-claims.*hook input was unreadable/);
     });
   }
+
+  test('an unreadable payload stays silent before `foundry init`, under enforcement off, claimGuard false or a live override', () => {
+    const silentRoots = [freshRoot()];
+    for (const cfg of [{ enforcement: 'off' }, { growth: { claimGuard: false } }]) {
+      const root = initRoot();
+      fs.writeFileSync(path.join(root, '.foundry', 'config.json'), JSON.stringify(cfg));
+      silentRoots.push(root);
+    }
+    const overridden = initRoot();
+    fs.writeFileSync(path.join(overridden, '.foundry', 'overrides.json'),
+      JSON.stringify({ overrides: [{ gate: 'growth-claim-substantiation', reason: 'test', expires: '2099-01-01' }] }));
+    silentRoots.push(overridden);
+    for (const root of silentRoots) {
+      for (const stdin of ['', 'not json', '{}']) {
+        const r = spawnHook(stdin, root);
+        assert.equal(r.status, 0, `an off gate must not deny (stdin ${JSON.stringify(stdin)})`);
+        assert.equal(r.stdout.length + r.stderr.length, 0);
+      }
+    }
+  });
+
+  test('foreign payload shapes are denied as unreadable, naming field names but never values', () => {
+    const root = initRoot();
+    const FOREIGN = [
+      // Copilot CLI camelCase dialect (research 2026-12-05 §1.1): toolArgs is a JSON string.
+      { toolName: 'create', toolArgs: JSON.stringify({ path: 'growth/landing.md', file_text: 'Trusted by Acme SECRETVALUE' }) },
+      // Antigravity-style nested call (research §4.8).
+      { toolCall: { name: 'write_to_file', args: { TargetFile: 'growth/landing.md', CodeContent: 'Trusted by Acme SECRETVALUE' } } },
+    ];
+    for (const payload of FOREIGN) {
+      const r = spawnHook(JSON.stringify({ cwd: root, ...payload }), root);
+      assert.equal(r.status, 2);
+      const reason = r.stderr.toString('utf8');
+      assert.match(reason, /hook input was unreadable: tool_name is missing/);
+      assert.match(reason, /Top-level fields received: cwd, (toolName, toolArgs|toolCall)/);
+      assert.ok(!reason.includes('SECRETVALUE'), 'a payload value leaked into the reason');
+    }
+  });
 
   test('the deciding path also exits 0 with an empty stderr', () => {
     const root = initRoot();
@@ -299,8 +346,18 @@ describe('item 3 — malformed, empty, non-object or unexpectedly shaped stdin p
     const unchanged = { tool_name: 'Edit', tool_input: { file_path: path.join(root, 'growth/landing.md'), old_string: 'Trusted by Google', new_string: 'Trusted by Google' } };
     assert.equal(runHook(unchanged, root).stdout, '');
 
+  });
+
+  test('an in-scope Edit with no new_string and no edits batch is unreadable, and denied (fail closed)', () => {
+    const root = initRoot();
+    // Until 2026-12-05 this asserted silence: a missing new_string scanned as empty text.
     const noNewString = { tool_name: 'Edit', tool_input: { file_path: path.join(root, 'growth/landing.md'), old_string: 'Trusted by Google' } };
-    assert.equal(runHook(noNewString, root).stdout, '');
+    const r = spawnHook(JSON.stringify({ cwd: root, ...noNewString }), root);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr.toString('utf8'), /unreadable: tool_input\.new_string is missing/);
+    // Out of scope it is not this gate's business at all, readable or not.
+    const outOfScope = { tool_name: 'Edit', tool_input: { file_path: path.join(root, 'src/app.md'), old_string: 'x' } };
+    assert.equal(runHook(outOfScope, root).stdout, '');
   });
 
   test('an Edit in the batch `edits` form is scanned, and only its added lines', () => {

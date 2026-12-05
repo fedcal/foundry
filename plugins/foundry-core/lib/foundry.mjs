@@ -897,16 +897,99 @@ export function loadSchema(id, schemaDir) {
 
 /* ------------------------------------------------------------ hook plumbing */
 
-export async function readHookInput() {
+async function readStdinText() {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
-  const raw = Buffer.concat(chunks).toString('utf8').trim();
-  if (!raw) return {};
+  return Buffer.concat(chunks).toString('utf8').trim();
+}
+
+/**
+ * The payload for a hook that must never block: context injection, ledgers, telemetry, Stop
+ * and SubagentStop. Anything unreadable becomes `{}` and the hook degrades to no opinion.
+ * A GATE must not use this — see readGateInput().
+ */
+export async function readHookInput() {
+  let raw;
   try {
-    return JSON.parse(raw);
+    raw = await readStdinText();
   } catch {
     return {};
   }
+  if (!raw) return {};
+  try {
+    // `null`, an array or a scalar parse fine and then crash the first `input.cwd`: exit 1 with
+    // a stack trace on stderr. A non-object is as unreadable as invalid JSON.
+    const parsed = JSON.parse(raw);
+    return isPlainObject(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The payload for a gate: `{ input, problem }`. `problem` is null when stdin held a JSON
+ * object, otherwise a short description of why it could not be read; `input` is then `{}`
+ * so field access cannot throw. The gate decides what a problem means — every PreToolUse gate
+ * fails closed on one (failClosed below), because readHookInput()'s `{}` turned an
+ * unreadable or foreign-shaped payload (another harness importing .claude/ hooks) into
+ * "nothing to block": every gate allowed everything while appearing installed.
+ */
+export async function readGateInput() {
+  let raw;
+  try {
+    raw = await readStdinText();
+  } catch {
+    return { input: {}, problem: 'stdin could not be read' };
+  }
+  if (!raw) return { input: {}, problem: 'stdin was empty' };
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { input: {}, problem: 'stdin is not valid JSON' };
+  }
+  if (!isPlainObject(parsed)) {
+    const kind = parsed === null ? 'null' : Array.isArray(parsed) ? 'an array' : `a ${typeof parsed}`;
+    return { input: {}, problem: `stdin is JSON ${kind}, not an object` };
+  }
+  return { input: parsed, problem: null };
+}
+
+/** `cwd` from a gate payload, only when it is a usable string. */
+export function payloadCwd(input) {
+  return isPlainObject(input) && typeof input.cwd === 'string' && input.cwd ? input.cwd : undefined;
+}
+
+/** `tool_input` when it is an object, else null. */
+export function toolInputOf(input) {
+  return isPlainObject(input) && isPlainObject(input.tool_input) ? input.tool_input : null;
+}
+
+const KEY_SHOWN_MAX = 40;
+const KEYS_SHOWN_MAX = 12;
+
+/**
+ * The reason a gate gives when it cannot read the call it is gating. It names the gate, the
+ * problem and — to help diagnose a foreign payload — at most twelve top-level field NAMES,
+ * each cut to a safe alphabet. Never a value: tool_input is third-party text and must not
+ * reach the model through a gate's reason (connector-gate contract item 7).
+ */
+export function unreadableReason(gate, problem, input) {
+  const keys = isPlainObject(input)
+    ? Object.keys(input).map((k) => k.replace(/[^\w.-]/g, '').slice(0, KEY_SHOWN_MAX)).filter(Boolean).slice(0, KEYS_SHOWN_MAX)
+    : [];
+  return `Foundry gate \`${gate}\` denied this tool call because its hook input was unreadable: ${problem}.\n` +
+    'A gate that cannot see what it is gating fails closed instead of letting the call through.\n' +
+    (keys.length ? `Top-level fields received: ${keys.join(', ')}.\n` : '') +
+    'Claude Code sends a JSON object carrying every field this gate reads. If this session runs in another tool that imports .claude/ hooks ' +
+    '(its payload is not the Claude Code shape), Foundry\'s gates do not support that tool yet. ' +
+    'To work in this project without Foundry\'s gates, set "enforcement": "off" in .foundry/config.json, a change reviewed in git.';
+}
+
+/** Record and deny an unreadable call. Call only after the gate's own off-switches. */
+export function failClosed(root, gate, problem, input) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'unreadable-input', hook: gate });
+  decide('PreToolUse', 'deny', unreadableReason(gate, problem, input));
 }
 
 export function emit(payload) {
@@ -946,7 +1029,34 @@ export function foundryInitialised(root) {
  */
 const BLOCK_VIA_DECISION = new Set(['Stop', 'SubagentStop']);
 
+/**
+ * Deny on PreToolUse (and PreSkillShellCommand, which reads the same format): exit 2 with the
+ * reason on stderr and nothing on stdout. Claude Code hooks reference
+ * (https://code.claude.com/docs/en/hooks, "Exit code 2" and "PreToolUse decision control",
+ * read 2026-12-05): "A hook that blocks by exiting 2 routes the same way as \"deny\": Claude
+ * sees the stderr message as the denial reason", and on PreToolUse an exit-2 call "stays
+ * blocked" whatever stdout says; "PreSkillShellCommand decision control" lists exit 2 as a
+ * block too. Exit 2 with the reason on stderr is also the deny channel Codex, Gemini CLI, Qwen
+ * Code, Copilot and Devin document, where the JSON permissionDecision is not understood by all
+ * of them (research 2026-12-05, Hazard H1b). JSON is not sent alongside: Gemini parses stdout
+ * only on exit 0 and Qwen ignores it on exit 2, and the Claude docs say to pick one channel.
+ * `ask` has no exit-code form, so it stays exit 0 with hookSpecificOutput.
+ */
+function denyByExit2(reason) {
+  const text = `${String(reason)}\n`;
+  try {
+    fs.writeSync(2, text);
+  } catch {
+    process.stderr.write(text);
+  }
+  process.exit(2);
+}
+
 export function decide(hookEventName, permissionDecision, permissionDecisionReason, extra = {}) {
+  if (!BLOCK_VIA_DECISION.has(hookEventName) && permissionDecision === 'deny') {
+    denyByExit2(permissionDecisionReason);
+    return;
+  }
   if (BLOCK_VIA_DECISION.has(hookEventName)) {
     if (permissionDecision === 'deny') {
       emit({ decision: 'block', reason: permissionDecisionReason, ...extra });
