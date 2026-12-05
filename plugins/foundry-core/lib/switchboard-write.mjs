@@ -527,10 +527,11 @@ function opaqueWrite(seg, state) {
 }
 
 // `foundry profile` and `foundry uninstall --apply` write the switchboard themselves. Since the
-// re-review of e42bd85 they loosen nothing without --force from an interactive terminal
-// (lib/profile-guard.mjs), so CLAUDECODE no longer decides anything; denying the ways around the
-// old check, a pseudo-terminal wrapper, --force or a caller-chosen profiles directory next to the
-// CLI is defence in depth. The Bash tool has no terminal: a person runs these in their own.
+// re-review of f674d17 (F1c) neither has a trust path: in an initialised project a profile never
+// loosens and uninstall refuses while a gate is on, whatever the flags, terminal or environment
+// (lib/profile-guard.mjs, bin/foundry.mjs). The CLI is the boundary. The denials below are
+// defence in depth only, and are known to miss a CLI reached through a symlink, a variable, a
+// glob or an escape; no test may rely on them.
 // `foundry.mjs profile`, and the argv-list spelling `'foundry.mjs', 'profile'` of a wrapper.
 const FOUNDRY_CLI = /foundry(?:\.mjs)?["']?[\s,"'\]\[]+(?:profile|uninstall)\b/i;
 const CLEARS_CLAUDECODE = new RegExp([
@@ -545,8 +546,8 @@ const CLEARS_CLAUDECODE = new RegExp([
   String.raw`delete\s+process\.env\.CLAUDECODE|environ\.pop\(\s*['"]CLAUDECODE`,
 ].join('|'), 'i');
 
-// A caller-chosen profile, --force (meaningless without a terminal, so a sign of a fake one), or a
-// pseudo-terminal wrapper that would satisfy the TTY check.
+// A caller-chosen profile, --force (no longer an option; a sign of the old bypass), or a
+// pseudo-terminal wrapper of the kind that once satisfied a TTY check.
 const LOOSENS_FOUNDRY_CLI = /\bFOUNDRY_PROFILES_DIR\b|(?:^|\s)--force\b|\b(?:script|unbuffer|expect|socat|ptyexec|pexpect|winpty|conpty)\b|\bpty\.(?:spawn|fork|openpty)|node-pty/i;
 
 function clearsClaudeCodeForFoundryCli(text) {

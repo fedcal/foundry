@@ -193,6 +193,23 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Quinta revisione delle guardie.** Una nuova revisione del quarto giro ha mostrato che un
+  terminale non dimostra nulla: `script -q /dev/null node p.mjs profile startup-mvp --force`, con la
+  CLI raggiunta tramite un link simbolico, una variabile, un glob o un carattere di escape così che
+  `guard-bash` non vedesse mai `foundry profile`, dava alla CLI uno pseudo-terminale, abbassava
+  `enforcement` a `warn` e scriveva regole `allow` e `defaultMode` in `settings.json`. Ora la CLI
+  non ha più alcun percorso di fiducia, con test di regressione che la eseguono sotto un vero
+  pseudo-terminale e con `isTTY` forzato (`plugins/foundry-core/test/gate-review-5.test.mjs`).
+  - Un profilo applicato dopo l'inizializzazione rende soltanto più severo il progetto. In un
+    progetto con una `.foundry/`, `foundry profile` applica la parte più severa o neutra e stampa
+    il resto come il JSON esatto da impostare in `.foundry/config.json` e in
+    `.claude/settings.json`, una modifica che fai tu nel tuo editor. `--force` non esiste più;
+    nessuna opzione, nessun terminale e nessuna variabile d'ambiente cambia questo comportamento.
+  - `foundry uninstall --apply` si rifiuta finché un `.foundry/config.json` che governa il progetto
+    ha un `enforcement` diverso da `"off"` o un `lateralStrike` attivo, e li nomina uno per uno.
+    Spegnerli è una modifica per cui Claude Code chiede sempre conferma, quindi la persona ha già
+    detto sì prima che le guardie si spengano.
+  - I rifiuti di `guard-bash` accanto alla CLI restano, ma solo come difesa in profondità.
 - **Quarta revisione delle guardie.** Una nuova revisione del terzo giro ha trovato altre tre
   lacune in ciò di cui la CLI e la regola `foundry-config-write` si fidano, ciascuna ora con un test
   di regressione (`plugins/foundry-core/test/gate-review-4.test.mjs`).
