@@ -1114,8 +1114,9 @@ outward fields are open, exactly as for the four above.
 **Where this lands.** Unlike §4.1–§4.13, this work does **not** land in `foundry-core` before the
 domain phases. It lands in `foundry-standards` (scaffolded by M55, §3.3), in Phase 5, after the
 department plugins of Phase 2 and the host and security plugins of Phase 3 exist, because it wires
-their checks into flows. The kernel gains nothing: no new contract, no new hook event, no new field
-in `pack.v2`.
+their checks into flows. The kernel gains one `config.json` key, `standards.imsRoot` (§4.14.2),
+read only by `foundry-standards`. It gains no contract, no hook event, no CLI subcommand and no
+field in `pack.v2`.
 
 **The gap it closes.** M55–M62 **assess**: an adopted standard loads an edition-pinned `pack.v2`
 pack, and the check runner writes `check-result.v1` evidence per control. Nothing helps an
@@ -1138,7 +1139,10 @@ Certification readiness (M80) and edition watch (M81) consume all four.
 **What it never does** (unchanged from §10 and `fact-0006`):
 
 - Foundry prepares evidence. It **never certifies, attests or declares compliance**. A flow with all
-  its records present reports `evidence-complete`, not "compliant".
+  its records present reports `evidence-complete`, not "compliant" (the state set is in §4.14.4).
+  The one place the word appears is the `status` of a `compliance-check.v1` record that the
+  existing compliance engine writes per control (the I7 sweep); it is passed through unchanged,
+  with its disclaimer, and never summarised into an organisation-level claim.
 - Absence of evidence is never compliance. A missing record is a gap (exit 1); an unreadable one is
   `could-not-measure` (exit 2).
 - A guidance standard never produces "non-compliant" (§4.7 `normative: guidance`).
@@ -1190,9 +1194,10 @@ search's `checkedOn` and the open question. A bare `unknown` does not count.
 
 A wrong `certifiable` value is the most dangerous error the catalogue can make, because it tells a
 user they can, or cannot, be certified. Every value not taken from a publisher page is marked
-`[UNVERIFIED]` until M71 reads it (R23).
+`[UNVERIFIED]` until M71 reads it (R23). Today that is every value except two read at S1 or S2:
+27002 `none` (ISO FAQ) and SOC 2 `attestation` (AICPA, M57).
 
-**What rows produce.** A row with `pack: none` still appears in `foundry standards list` and in the
+**What rows produce.** A row with `pack: none` still appears in `standards-list.mjs` and in the
 gap analysis (M80) as "catalogued, no checks; evidence lives outside Foundry", so a user is never
 told that a standard Foundry has not encoded is satisfied. A row may be promoted to a pack only when
 at least one control is `repoObservable` `full` or `partial`, or when a flow in §4.14.4 needs it.
@@ -1222,7 +1227,7 @@ numbers are identifiers only; the description is Foundry's own paraphrase.
 | I4 | Objectives and planning (6.2) | objectives with measures, owners, dates | `okr-lint.mjs` (M32) pointed at IMS objectives; `decision-steward` measures outcomes | M32 |
 | I5 | Documented information and its control (7.5) | versioned, approved, reviewed documents | git history is the version record; `last_reviewed`-style review dates; a check that every IMS document has owner, approver and a review date not in the past | partly (site pages only, M02) |
 | I6 | Competence and awareness (7.2, 7.3) | competence requirements per role and evidence | `competence.csv` **(new)**: role → required competence → evidence reference → `expires`. `repoObservable: partial`: the row exists or not; the evidence itself is usually outside the repository and is `undetermined` with an `ask:` | missing |
-| I7 | Internal audit (9.2) | audit programme, audit reports, auditor independence | `audit-programme.json` **(new)**: area, adopted standard, frequency, last and next audit, auditor; a check that the auditor is not the owner of the area audited (the independence principle of ISO 19011:2026, guidance, paraphrased); the audit itself is a `foundry-compliance-sweep` run that writes `compliance-check.v1` per control and a `review.v1` | sweep exists; programme missing |
+| I7 | Internal audit (9.2) | audit programme, audit reports, auditor independence | `audit-programme.json` **(new)**: area, adopted standard, frequency, last and next audit, auditor; a check that the auditor is not the owner of the area audited (an independence principle of audit guidance; that ISO 19011:2026 keeps it is `[UNVERIFIED]`, only its edition was read); the audit itself is a `foundry-compliance-sweep` run that writes `compliance-check.v1` per control and a `review.v1` | sweep exists; programme missing |
 | I8 | Management review (9.3) | dated minutes covering the required inputs, with decisions and actions | a management-review record template whose input headings are Foundry's own labels mapped to the clause identifier; a check that every required input heading is present, every decision is a `decision` fact (`memory_write`) and every action is a tracker item with an owner and date | missing |
 | I9 | Nonconformity, corrective action, continual improvement (10) | NC log with correction, root cause, corrective action and effectiveness check | tracker items labelled `nonconformity` (`tracker-item.v1` through `tracker-operator`); a check that each closed one carries a root cause, a corrective action and an effectiveness-check date; the `postmortem` skill is the root-cause path | tracker exists; NC fields missing |
 
@@ -1250,7 +1255,8 @@ connect them to control identifiers.
 | Registers (M29, M30, M32, M43) | vendors, contracts, obligations, OKRs, restore tests | repository | supplier management; compliance obligations (37301); objectives; backup and continuity |
 | Human attestation, for `repoObservable: none` | a dated statement by a named owner, with what was looked at | `standards.imsRoot` | site, energy, health-and-safety and physical controls. Foundry records **who said it and when**; it never verifies it, and reports the control as `attested`, never as `pass` |
 
-**Population and sample.** An attestation over a period (SOC 2 Type II, an ISO surveillance audit)
+**Population and sample.** An attestation over a period (a SOC 2 report covering a period, whose
+type names are `[UNVERIFIED]` per research-04; an ISO surveillance audit)
 asks for a population, from which the auditor samples. `evidence-pack.mjs` (M80) lists the
 population of records per control over a stated period. Choosing the sample is the auditor's job
 and stays outside Foundry.
@@ -1260,8 +1266,24 @@ and stays outside Foundry.
 `plugins/foundry-standards/data/flows.json` **(new; data)**. Each row says, for one flow: the
 trigger, the Foundry mechanism that runs inside it, the record it leaves, the controls it serves
 (identifiers from loaded packs only, so the row fails when a pack drops a control), the owner, and
-`repoObservable`. `node plugins/foundry-standards/scripts/flow-map-check.mjs` **(new)** reports for
-each flow `evidence-complete`, `gap` (exit 1) or `could-not-measure` (exit 2).
+`repoObservable`. `node plugins/foundry-standards/scripts/flow-map-check.mjs` **(new)** reports one
+state per flow and per IMS element. The state set is defined here, once, and every milestone below
+uses it. These are **report-level labels**: the checks underneath still write `check-result.v1`,
+whose closed `status` enum (`pass`, `review`, `fail`, `could-not-measure`) is not changed. The label
+travels in the record's `reason`.
+
+| Flow state | Meaning | `check-result.v1` status | Exit |
+|---|---|---|---|
+| `evidence-complete` | every record the flow's controls point at exists and is dated inside the period | `pass` | 0 |
+| `no-occurrence` | the flow's trigger did not happen in the period (no incident, no new vendor), and the absence itself was measured | `review` | 0 |
+| `not-applicable` | a profile fact excludes the flow (for example `product.ai-system` false) | `review` | 0 |
+| `excluded` | the organisation excluded the control in its SoA, with a justification (M80) | `review` | 0 |
+| `attested` | `repoObservable: none`; a named owner's dated attestation exists (§4.14.3) | `review` | 0 |
+| `undetermined` | `repoObservable: none` or `partial`, and no attestation; carries an `ask:` | `review` | 0 |
+| `gap` | a record the flow should have left is missing | `fail` | 1 |
+| `could-not-measure` | an input is missing, unreadable or unparseable | `could-not-measure` | 2 |
+
+None of these states is "compliant".
 
 The **41 flows** below, plus the 9 IMS elements of §4.14.2, are the denominators of M72–M79. Flow
 IDs are stable, as milestone IDs are.
@@ -1320,8 +1342,12 @@ page**: on 2026-11-29 by research-04 (S1, through committee.iso.org, because www
 HTTP 403 to automated clients), or on 2026-12-05 for this revision (marked ‡, source register
 below). Every other row carries a number only, and M71 reads it. Class codes: `mss`, `req`
 (requirements), `gui` (guidance), `fwk` (framework), `law`. Certifiable codes: **C** certification,
-**A** attestation or assessment, **S** self-declared, **—** none. A class or certifiable value on a
-row marked † is model-derived and `[UNVERIFIED]`.
+**A** attestation or assessment, **S** self-declared, **—** none.
+
+**Only editions were read.** Every class and certifiable value in this table, on ‡ rows and on
+research-04 rows alike, is model-derived and `[UNVERIFIED]` (research-04 marks its own "Cert?"
+column partly as model knowledge), except 27002 `—` (ISO FAQ) and SOC 2 `A` (AICPA). On a row marked
+† the edition was not read either.
 
 | Domain | Standards (class · certifiable · edition or "—") | Implementing milestone |
 |---|---|---|
@@ -3846,9 +3872,9 @@ publisher's page, and what Foundry does with it. This is measured in two ways:
 
 - domains of §4.14.5 with at least one researched catalogue row move from **0 of 25 to 25 of 25**.
   "Researched" means the §4.14.1 rule: `source` and `checkedOn`, or `unknown` with `searched[]`;
-- seed rows marked † in §4.14.4 and §4.14.5 that still carry no read edition, class or
-  certifiable value move from **all of them** to **0**, each either read or recorded as `unknown`
-  with the sources searched.
+- seed rows of §4.14.5 whose edition (on † rows), class or certifiable value has not been read on
+  a publisher page move from **every seed row except two** (§4.14.1) to **0**, each value either
+  read or recorded as `unknown` with the sources searched.
 
 Today there is no catalogue, and nothing records which documents are guidance and which can be
 certified.
@@ -3861,8 +3887,9 @@ certified.
 - `plugins/foundry-standards/data/standards-catalogue.json` **(new; data)** with the §4.14.1 fields,
   seeded from §4.14.5 and from the M55–M62 packs.
 - `plugins/foundry-standards/scripts/catalogue-lint.mjs` **(new)**, exits 0, 1 and 2.
-- `foundry standards list [--domain <d>] [--adopted]` **(new subcommand)**: every row, with
-  `pack: none` rows printed as "catalogued, no checks".
+- `node plugins/foundry-standards/scripts/standards-list.mjs [--domain <d>] [--adopted]`
+  **(new; a plugin script, not a kernel subcommand)**: every row, with `pack: none` rows printed as
+  "catalogued, no checks".
 - A **standards-text policy** written with `licence-analyst` before any row is added: what may be
   stored (designations, clause and control identifiers, Foundry's own paraphrase) and what may not
   (titles of controls beyond a short label, requirement text). It extends §2.6 rule 2 and the CIS
@@ -3925,8 +3952,9 @@ and each adopted standard reads its evidence from them. This is measured in two 
 - [ ] A closed `nonconformity` tracker fixture with no effectiveness-check date exits 1.
 - [ ] A competence row whose evidence lives outside the repository reports `undetermined` with an
       `ask:`, never `pass`.
-- [ ] No output of `ims-check.mjs` contains the words "compliant" or "certified" outside a quoted
-      user string; a test greps the fixtures' outputs.
+- [ ] The human-readable report of `ims-check.mjs` never states "compliant" or "certified" as
+      Foundry's conclusion. A test greps the fixtures' report text, excluding quoted user text and
+      the `status` values of `compliance-check.v1` records passed through from the I7 sweep.
 
 **Agents:** `compliance-engine`, `risk-manager`, `decision-steward`, `evidence-grader`,
 `tracker-operator`, `runbook-author`.
@@ -3938,8 +3966,12 @@ and M17 (action ledger).
 
 **Outcome.** By M73, an engineering team that adopts a standard implements it in the way it already
 works: requirements, design, pull request, CI, release, change, incident and dependency intake each
-leave the record the standard's controls ask for. This is measured by flows F01–F08 of §4.14.4
-that report `evidence-complete` on this repository moving from **0 of 8 to 8 of 8**.
+leave the record the standard's controls ask for. This is measured in two ways:
+
+- flows F01–F08 that report `evidence-complete` on fixtures move from **0 of 8 to 8 of 8**;
+- flows F01–F08 that report a measured state on **this repository** (any state of §4.14.4 except
+  `could-not-measure`) move from **0 of 8 to 8 of 8**. A `gap` here is a truthful result and
+  becomes an issue; `no-occurrence` is expected for F07 if no incident happened in the period.
 
 **Scope:**
 
@@ -3953,8 +3985,10 @@ that report `evidence-complete` on this repository moving from **0 of 8 to 8 of 
 
 **Exit criteria:**
 
-- [ ] `node plugins/foundry-standards/scripts/flow-map-check.mjs --domain sdlc` exits 0 on this
-      repository, and every F01–F08 row prints `evidence-complete` with at least one dated record.
+- [ ] `node plugins/foundry-standards/scripts/flow-map-check.mjs --domain sdlc` exits 0 on the
+      fixture repository, with every F01–F08 row `evidence-complete` and at least one dated record.
+- [ ] The same command on this repository prints a measured state for each of F01–F08, and every
+      `gap` it prints has an open issue (handed to `github-operator`).
 - [ ] A fixture in which the F04 record glob matches nothing exits 1, and one in which the CI
       artefact directory is unreadable exits 2.
 - [ ] A flow row citing a control identifier that no loaded pack contains exits 1.
@@ -4149,8 +4183,8 @@ will pass. This is measured in two ways:
 
 - readiness artefacts generated for a fixture organisation adopting ISO/IEC 27001 move from **0 of 6
   to 6 of 6**: scope, gap analysis, SoA, audit programme results, management review, evidence pack;
-- generated readiness documents that contain the word "compliant" or "certified" as Foundry's own
-  claim stay at **0**, enforced by a test.
+- generated readiness documents that state "compliant" or "certified" as Foundry's own conclusion
+  stay at **0**, enforced by a test.
 
 **Scope:**
 
@@ -4162,8 +4196,9 @@ will pass. This is measured in two ways:
   or an exclusion has no justification. No control text (§2.6 rule 2).
 - `scripts/evidence-pack.mjs` **(new)**: a directory with an index and a SHA-256 per file
   (`node:crypto`), for a stated period, read-only copies of the records M72–M79 point at.
-- The readiness report wording is checked by the same claim patterns `guard-claims.mjs` enforces for
-  `foundry-growth`, reused rather than copied.
+- The readiness report wording is checked by a lexical tripwire of the same shape as
+  `foundry-growth/hooks/guard-claims.mjs`, implemented inside `foundry-standards`. That hook is
+  self-contained by design (a plugin may be installed without its siblings), so it is not imported.
 - SOC 2 and PCI DSS readiness use the M57 scheme language: an attestation is not a certificate.
 - A Track E row (E1) for a **lead auditor's** review of the readiness set on a real organisation.
 
@@ -4175,8 +4210,8 @@ will pass. This is measured in two ways:
       justification exits 1.
 - [ ] Every file in the evidence pack index matches its recorded SHA-256; a modified file makes the
       check exit 1.
-- [ ] `grep -riE '\b(compliant|certified|certification granted)\b'` over the generated readiness
-      documents finds nothing outside quoted user text.
+- [ ] `grep -riE '(^|[^-])\b(compliant|certified)\b'` over the generated readiness narrative
+      (not the passed-through `compliance-check.v1` records) finds nothing outside quoted user text.
 - [ ] The E1 lead-auditor review row is open.
 
 **Agents:** `compliance-engine`, `evidence-grader`, `evidence-verifier`, `risk-manager`.
@@ -4221,7 +4256,7 @@ by the scheduled job moving from **0** to **every row**, and by rows past `expir
 - [ ] `node plugins/foundry-standards/scripts/catalogue-lint.mjs` exits 0, and every domain of
       §4.14.5 has a researched row.
 - [ ] `node plugins/foundry-standards/scripts/flow-map-check.mjs --all` on the fixture organisation
-      prints a state for each of F01–F41 and I1–I9, and none of its output says "compliant".
+      prints a §4.14.4 state for each of F01–F41 and I1–I9; none of those states is "compliant".
 - [ ] The standards-text policy ADR (M71) exists, and the catalogue lint enforces its length limit.
 - [ ] Track E practitioner rows are open for a lead auditor (M72, M80) and for each business-flow
       milestone (M76–M79).
@@ -4543,9 +4578,9 @@ bands are re-scored at every phase gate.
 | R18 | connector credentials will live on the user's disk, and no Foundry check today flags connector key files | a key file is committed into a repository Foundry is working in | credential exposure and a mandatory rotation | Possible 0.35 | the `secret-hygiene` patterns in M70; `credentials` locations always outside the repository | a `secret-hygiene` finding on a `.p8` or `private_key` JSON file |
 | R19 | ISO, IEC, CIS and PCI texts are licensed, and a catalogue, flow register or SoA invites copying control wording (§2.6 rule 2) | a row, a template heading or a generated SoA reproduces standard text | a copyright claim and a forced removal of shipped data | Possible 0.35 | the standards-text policy ADR and length limit in M71; identifiers and Foundry's own paraphrase only; `licence-analyst` verdict before seeding | `catalogue-lint.mjs` exit 1 on a long text field; the verdict recorded before the merge |
 | R20 | standards revise on their own clocks: 19011, 9001, 14001, 27017, 27018, 27701 and 37001 all changed edition since 2024, and 22301, 31000 and 45001 are in revision (research-04 §2; R2c-19011) | a pack or catalogue row cites a withdrawn edition | guidance that sends a user to an audit with the wrong control set | Almost certain 0.85 over the horizon | `watch` and `expires` per row; M81 on the M44 job; a new pack per edition, the old one kept until the transition ends | M81 job exit 1 or 2 |
-| R21 | a gap analysis, an SoA and an evidence pack look like an audit outcome | a user, or a generated document, presents Foundry output as "compliant" or "certified" | false assurance to a customer or regulator, and liability for the user | Possible 0.35 | no "compliant" state anywhere (§4.14); absence is a gap; human attestations reported as `attested`; the `guard-claims` patterns over readiness output (M80) | the M80 grep test; any issue quoting Foundry output as a certificate |
+| R21 | a gap analysis, an SoA and an evidence pack look like an audit outcome | a user, or a generated document, presents Foundry output as "compliant" or "certified" | false assurance to a customer or regulator, and liability for the user | Possible 0.35 | no "compliant" state in any flow state or readiness narrative (§4.14.4); `compliance-check.v1` statuses passed through per control with their disclaimer, never summarised; absence is a gap; human attestations reported as `attested`; the `guard-claims` patterns over readiness output (M80) | the M80 grep test; any issue quoting Foundry output as a certificate |
 | R22 | "every standard in every domain" has no natural end (25 domains, dozens of standards each) | scope grows one standard at a time until Phase 5 never closes | Phase 5 and `0.7.0` slip without bound | Likely 0.60 | the catalogue holds the long tail as data rows; packs and flows only where evidence exists; sector standards in §9; T2 splits a milestone that grows | catalogue rows with `pack: planned` growing faster than packs shipped |
-| R23 | the `class` and `certifiable` values for every † row are model-derived (§4.14.5) | a row says a standard can be certified when it cannot, or the reverse | a user plans a certification that does not exist, or skips one that does | Possible 0.35 | `[UNVERIFIED]` until read; `evidence-verifier` on every `certifiable` value (M71) | `catalogue.test.mjs`; a practitioner finding (E1) |
+| R23 | the `class` and `certifiable` values of every catalogue seed row except two are model-derived (§4.14.5) | a row says a standard can be certified when it cannot, or the reverse | a user plans a certification that does not exist, or skips one that does | Possible 0.35 | `[UNVERIFIED]` until read, on every row; `evidence-verifier` on every `certifiable` value (M71) | `catalogue.test.mjs`; a practitioner finding (E1) |
 
 ### 7.2 Maintainer decisions and remaining open questions
 
@@ -4575,7 +4610,7 @@ revision.
 | Q14 | How strong is the enforcement of token budgets and of the model policy? (revision 2b, provisional) | **Applied provisionally:** budgets `warn` by default; `stop` only if the M69 spike proves it is enforceable, and otherwise rejected by configuration validation. The model audit gates in CI (exit 1 or 2 fails the build). The adversarial-class invariant cannot be relaxed by any profile or setting. |
 | Q15 | Which proposed connectors (§4.13) join the catalogue's measure? | Accept the three already named by research-03 (HubSpot, Zendesk, QuickBooks) when their milestones start; hold Google Ads, Merchant Center, Stripe and Bing Webmaster Tools as `proposed` until a consumer check needs a live read. |
 | Q16 | Does `models.json` belong in `foundry-core` or in `foundry-economics`? | `foundry-core`: the validator and the audit read it, and the kernel cannot depend on a vertical. Prices stay in `foundry-economics`. |
-| Q17 | Where do M71–M81 sit? (revision 2c, provisional) | **Applied provisionally, correctable by the maintainer:** at the end of Phase 5, as `0.6.9`–`0.6.19`, so no printed target in another phase moves and Phase 1 is untouched. M71, M72 and M73 may ship as soon as M55, M59 and M58 have. If the code-side flows should reach users before the department phases, M71 and M73 could be split out with M55–M58 into an earlier minor; that would change the phase order of §5.1, which is a sponsor decision. |
+| Q17 | Where do M71–M81 sit? (revision 2c, provisional) | **Applied provisionally, correctable by the maintainer:** at the end of Phase 5, as `0.6.9`–`0.6.19`, so no printed target in another phase moves and Phase 1 is untouched. M71, M72 and M73 may ship as soon as M55, M59 and M58 have. Pulling the code-side flows before the department phases is not a small move: M73 needs M72, which needs M59 (Phase 5) and M32 and M33 (Phase 2), so M55–M59 would have to move with them. That changes the phase order of §5.1, which is a sponsor decision. |
 | Q18 | "All standards in all domains" against §10, which says a number of standards is not a criterion | Both hold: the **catalogue** holds every standard as a sourced row (the request), and **progress** is measured by domains covered and by flows that leave records (§10). A standard with no repository evidence stays a catalogue row. |
 | Q19 | Where do the integrated management system records live in a user's project? | `docs/ims/` by default, configurable through `standards.imsRoot`. A project that already keeps them in a GRC tool points Foundry at an export (Tier 0) or a connector (Tier 1) instead. |
 | Q20 | How strict is the standards-text policy? | Identifiers plus Foundry's own paraphrase, with a length limit chosen in M71 by `licence-analyst`. Whether short control titles may be stored is a legal question, left to a lawyer if the verdict is unclear. |
@@ -4616,7 +4651,8 @@ milestone that depends on it.
   - Whether SLSA v1.0 is superseded (G13).
   - The `.git/index` parser, as a stdlib alternative to `git ls-files`.
 - **Standards in practice (revision 2c).**
-  - Every † row of §4.14.4 and §4.14.5: edition, class and certifiability (M71).
+  - Every † row of §4.14.4 and §4.14.5: edition; and every seed row: class and certifiability (M71).
+  - Whether ISO 19011:2026 keeps the auditor-independence principle M72 relies on.
   - The OWASP MASVS version, and whether the store policies have any standard behind them.
   - The Harmonized Structure clause numbering (M72 spike).
   - Whether the CIS "derivative works" ruling (R8) has an analogue in ISO's copyright terms (Q20).
@@ -4859,7 +4895,8 @@ introduction.
 
 - The header line notes that revision 2c is additive.
 - How to read: `M01`–`M70` became `M01`–`M81`.
-- §4 introduction: one sentence says that §4.14 lands in `foundry-standards`, in Phase 5.
+- §4 introduction: one sentence says that §4.14 lands in `foundry-standards`, in Phase 5. The
+  kernel gains one `config.json` key (`standards.imsRoot`) and nothing else.
 - §4.11: a note that revision 2c adds no contract.
 - §5.1: the Phase 5 row lists M71–M81.
 - §5.7: the phase outcome gains a paragraph for M71–M81, and the shared rules note the 2026-12-05
