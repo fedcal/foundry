@@ -179,16 +179,19 @@ lockstep: one release number, one tag `vX.Y.Z`.
   - `foundry profile startup-mvp`, run from the Bash tool, lowered `enforcement` from gate to warn
     and added allow rules and `defaultMode: acceptEdits`. Inside Claude Code, in a project that
     already has a `config.json`, a profile now applies only what tightens and prints the command
-    for the rest; `--force` works only from an interactive terminal.
+    for the rest; `--force` works only from an interactive terminal. A lower `--scale` is withheld
+    too, `foundry uninstall --apply` refuses inside Claude Code, and a Bash command that clears
+    `CLAUDECODE` to run either is denied.
   - A symlink to `.foundry/` (`ln -s .foundry f`, then `f/overrides.json`) reached the
-    switchboard. Targets are now resolved through symlinks on disk, dangling ones included, and
+    switchboard. Targets are now resolved through symlinks on disk, dangling ones included (past 64 lookups a
+    target counts as protected), and
     `ln` whose source is the switchboard is denied.
   - `>|` was read as a pipe, `$'\x2efoundry'` and `.fou$''ndry` were not decoded, and `sort -o`,
     `ditto`, `git mv`, `ed`, `ex`, `uniq`, `split`, `cpio -p`, `base64 -o`, `openssl -out`,
     `wget -O`, `curl -o`, `tar`, `unzip`, `patch` and `git checkout`/`restore`/`apply` were not
     treated as writers. They are now.
   - Brace expansion was exponential, and an unclosed `{a,a,…` quadratic: more than 8 groups or 256
-    alternatives now counts as a match, and both run in linear time.
+    alternatives now counts as a match, and brace, glob and `${` handling all run in linear time.
   - `guard-write` resolved a relative `file_path` against each governing project instead of the
     session's working directory.
 - **Documentation site dependencies (Dependabot).** `site/package-lock.json` refreshed within semver ranges and `astro` bumped 7.2.10 to 7.4.14 (same major, exact pin kept): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` reports 0 vulnerabilities and the build still emits 77 pages. The plugins have no runtime dependencies and were unaffected.

@@ -364,8 +364,11 @@ setting switched from on to off, `connectors` entries that exempt a tool, every 
 any `defaultMode`, lists them under `Not applied`, and prints the command to run yourself in a
 terminal outside Claude Code. From an interactive terminal inside Claude Code, `--force` applies
 them; without a terminal `--force` changes nothing. A project with no `config.json` yet takes the
-profile whole. The model can run this CLI through Bash, so without this rule one command could
-switch its own gates down.
+profile whole; a `.foundry/` without `config.json` counts as initialised. A lower `--scale` is
+withheld the same way. `foundry uninstall --apply` refuses inside Claude Code for the same reason.
+The model can run this CLI through Bash, so without this rule one command could switch its own
+gates down; a command that clears `CLAUDECODE` to run `foundry profile` or `foundry uninstall` is
+denied by `guard-bash` rule `foundry-config-write`.
 
 ### Profiles
 

@@ -353,9 +353,12 @@ elenchi vengono uniti), un'impostazione che passerebbe da attiva a spenta, le vo
 che esentano uno strumento, ogni regola `allow` e qualunque `defaultMode`; le elenca sotto
 `Not applied` e stampa il comando da eseguire tu stesso in un terminale fuori da Claude Code. Da un
 terminale interattivo dentro Claude Code, `--force` le applica; senza terminale `--force` non cambia
-nulla. Un progetto che non ha ancora `config.json` riceve il profilo per intero. Il modello può
+nulla. Un progetto senza `.foundry/` riceve il profilo per intero; una `.foundry/` senza
+`config.json` conta come inizializzata. Una `--scale` più bassa viene trattenuta allo stesso modo, e
+`foundry uninstall --apply` rifiuta di agire dentro Claude Code per la stessa ragione. Il modello può
 eseguire questa CLI tramite Bash, quindi senza questa regola un solo comando potrebbe abbassare le
-sue stesse guardie.
+sue stesse guardie; un comando che svuota `CLAUDECODE` per eseguire `foundry profile` o
+`foundry uninstall` viene negato dalla regola `foundry-config-write` di `guard-bash`.
 
 ### Profili
 

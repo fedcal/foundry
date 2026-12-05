@@ -203,18 +203,21 @@ fede il file nel repository.
   - `foundry profile startup-mvp`, eseguito dallo strumento Bash, abbassava `enforcement` da gate a
     warn e aggiungeva regole allow e `defaultMode: acceptEdits`. Dentro Claude Code, in un progetto
     che ha già un `config.json`, un profilo ora applica solo ciò che stringe e stampa il comando per
-    il resto; `--force` funziona solo da un terminale interattivo.
+    il resto; `--force` funziona solo da un terminale interattivo. Anche una `--scale` più bassa viene
+    trattenuta, `foundry uninstall --apply` rifiuta di agire dentro Claude Code, e un comando Bash che
+    svuota `CLAUDECODE` per eseguirli viene negato.
   - Un link simbolico a `.foundry/` (`ln -s .foundry f`, poi `f/overrides.json`) raggiungeva questi
     file. Ora le destinazioni vengono risolte attraverso i link simbolici sul disco, anche quelli
-    che puntano a un file non ancora esistente, e un `ln` la cui sorgente è uno di questi file è
+    che puntano a un file non ancora esistente (oltre 64 risoluzioni una destinazione conta come
+    protetta), e un `ln` la cui sorgente è uno di questi file è
     negato.
   - `>|` veniva letto come una pipe, `$'\x2efoundry'` e `.fou$''ndry` non venivano decodificati, e
     `sort -o`, `ditto`, `git mv`, `ed`, `ex`, `uniq`, `split`, `cpio -p`, `base64 -o`,
     `openssl -out`, `wget -O`, `curl -o`, `tar`, `unzip`, `patch` e `git checkout`/`restore`/`apply`
     non erano trattati come scritture. Ora lo sono.
   - L'espansione delle graffe era esponenziale, e una `{a,a,…` non chiusa quadratica: più di 8
-    gruppi o 256 alternative contano ora come corrispondenza, ed entrambi i casi richiedono tempo
-    lineare.
+    gruppi o 256 alternative contano ora come corrispondenza, e la gestione di graffe, glob e `${`
+    richiede tempo lineare.
   - `guard-write` risolveva un `file_path` relativo rispetto a ogni progetto che governa, invece che
     rispetto alla cartella di lavoro della sessione.
 - **Dipendenze del sito di documentazione (Dependabot).** `site/package-lock.json` aggiornato entro i range semver e `astro` portato da 7.2.10 a 7.4.14 (stessa major, pin esatto mantenuto): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` riporta 0 vulnerabilità e la build produce ancora 77 pagine. I plugin non hanno dipendenze runtime e non erano coinvolti.
