@@ -66,9 +66,10 @@ const stricter = (a, b) => ((STRICTNESS[a] ?? 2) >= (STRICTNESS[b] ?? 2) ? a : b
  * outer project's settings cannot weaken an inner one's. So:
  *  - `root` (overrides, metrics, approvals) is the nearest `.foundry/` that holds a config.json;
  *    an empty planted `x/.foundry/` is not a configuration and does not drop the outer one.
- *  - `enforcement` is the strictest any governing config.json sets; `protectedPaths` is their
- *    union; `secretScan`, `readBeforeWrite` and `connectors.gate` are off only when every one of
- *    them sets it off. Everything else is read from `root`'s config.
+ *  - `enforcement` is the strictest any governing `.foundry/` sets (one with no config.json counts
+ *    as the defaults, i.e. armed); `protectedPaths` is their union; `secretScan`,
+ *    `readBeforeWrite` and `connectors.gate` are off only when every one of them sets it off.
+ *    Everything else is read from `root`'s config.
  * Hook STATE (the read ledger, session files) still lives under projectRoot(); only the policy
  * moved. A project that never ran `foundry init` inside a repository that did is now gated.
  */
@@ -77,8 +78,10 @@ export function gatePolicy(cwd) {
   if (!chain.length) return null;
   const configured = chain.filter((d) => fs.existsSync(paths(d).config));
   const root = configured[0] || chain[0];
-  const cfgs = (configured.length ? configured : [root]).map((d) => config(d));
-  const own = cfgs[0];
+  // Every governing .foundry/ votes, with defaults where it has no config.json: an outer
+  // project that never wrote one is still armed, so a planted inner `off` cannot disarm it.
+  const own = config(root);
+  const cfgs = [own, ...chain.filter((d) => d !== root).map((d) => config(d))];
   const onSomewhere = (get) => cfgs.some((c) => get(c) !== false);
   return {
     root,

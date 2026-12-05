@@ -452,7 +452,8 @@ function claimPolicy(cwd) {
   if (!chain.length) return null;
   const configured = chain.filter((d) => fs.existsSync(path.join(d, '.foundry', 'config.json')));
   const root = configured[0] || chain[0];
-  const cfgs = (configured.length ? configured : [root]).map(readConfig);
+  // Every governing .foundry/ votes; one with no config.json counts as defaults (armed).
+  const cfgs = chain.map(readConfig);
   const off = cfgs.every((c) => c.enforcement === 'off' || (c.growth && c.growth.claimGuard === false));
   return { root, off };
 }

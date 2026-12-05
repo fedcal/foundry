@@ -23,7 +23,7 @@
     "lib/connector-tiers.mjs": "22b8a6239c58190e6ed6be22cf5985c365f33cac475620e4d91491c48bc3628c",
     "lib/corrections.mjs": "ad491ed2400c52065e247ba59cddebf3e473ffc08060783758c24382852b3a93",
     "lib/doctor-checks.mjs": "6552cc9900df7c4510b848aa74d02054fd957b4ffe2d32b8525e2101e3f68975",
-    "lib/foundry.mjs": "91a975601f7e902becf78dbbc669beb601459b8996583dbeb75779b587e7eefe",
+    "lib/foundry.mjs": "9196e2716b5f9cae5a6bbf11bd3f39310ecfb2be389a249db28415d5fa80575e",
     "lib/integrity.mjs": "e0bf5d008d31c6a901308c346a42aa2923a871915c06cde0b4e5216afd95e902",
     "lib/lateral.mjs": "7a51852638aa1cc49984f9f6bb3d956cac09ec519475beac1a64eee58657b456",
     "lib/mcp-probe.mjs": "f1f92a0c46a31ae50cc3b8c86c5bb4af21e278940969261da360156c2d810339",

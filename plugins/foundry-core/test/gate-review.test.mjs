@@ -254,7 +254,7 @@ describe('finding 4: a nested .git cannot switch the gates off', () => {
 
   test('a submodule: a .git FILE pointing into the parent', () => {
     const root = project();
-    const sub = path.join(root, 'vendor', 'lib');
+    const sub = path.join(root, 'modules', 'lib');
     fs.mkdirSync(sub, { recursive: true });
     fs.writeFileSync(path.join(sub, '.git'), 'gitdir: ../../.git/modules/lib\n');
     assertAllArmed(sub, 'submodule');
