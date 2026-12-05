@@ -110,7 +110,7 @@ passano per `PowerShell` oggi non sono sorvegliati da Foundry.
 
 | Id regola | Blocca | Perché |
 |---|---|---|
-| `foundry-config-write` | una scrittura la cui destinazione risolve a `.foundry/` stessa o a un file direttamente al suo interno (`config.json`, `overrides.json`, `approvals.json`), seguendo i `cd`: redirezioni, `tee`, destinazioni di `cp`/`mv`/`install`/`ln`/`rsync`, `sed -i`, `dd of=`, glob come `.foundry/conf*.json`, una destinazione costruita da una variabile quando il comando nomina `.foundry`, un interprete i cui argomenti nominano `.foundry`, cmdlet PowerShell di scrittura. Controllata anche per `echo`. Le letture come `jq . .foundry/config.json` o `git diff … > f` passano | Scrive la configurazione di Foundry, che decide se ogni guardia è attiva e che cosa lascia passare. Modificala tu, in un editor o in un commit revisionato. |
+| `foundry-config-write` | una scrittura la cui destinazione risolve a `.foundry/` stessa o a un file direttamente al suo interno (`config.json`, `overrides.json`, `approvals.json`), partendo dalla cartella di lavoro della sessione e seguendo i `cd` ovunque nel comando: redirezioni, `tee`, destinazioni di `cp`/`mv`/`install`/`ln`/`rsync`, `sed -i`, `dd of=`, glob come `.foundry/conf*.json`, una destinazione costruita da una variabile quando il comando nomina `.foundry`, un interprete i cui argomenti nominano `.foundry` o che riceve lo script da stdin o da un heredoc in un comando che nomina `.foundry`, `find -exec`/`-delete` e `xargs` che lancia un comando di scrittura in un tale comando, cmdlet PowerShell di scrittura. Controllata anche per `echo`. Le letture come `jq . .foundry/config.json` o `git diff … > f` passano | Scrive la configurazione di Foundry, che decide se ogni guardia è attiva e che cosa lascia passare. Modificala tu, in un editor o in un commit revisionato. |
 | `rm-recursive-force` | `rm -rf` in qualsiasi ordine di flag | Cancellazione ricorsiva forzata. Cancella percorsi specifici, o spostali prima in una directory di scratch. |
 | `git-push-force` | `git push --force` o `-f` (ma non `--force-with-lease`) | Il force push riscrive storia condivisa. Usa `--force-with-lease`, e mai sul branch predefinito. |
 | `git-reset-hard-remote` | `git reset --hard origin/…` o `upstream/…` | Scarta ogni commit locale e ogni modifica in corso. Prima fai stash o crea un branch. |
@@ -392,6 +392,10 @@ I gate basati su regole leggono `.foundry/overrides.json`, creato da `foundry in
   inerte, ma `foundry doctor` lo segnalerà come residuo.
 - L'uso di un override registra una metrica `gate_override_used` con la motivazione, così la traccia
   sopravvive alla sessione.
+- Quando più cartelle `.foundry/` governano la cartella di lavoro (un progetto dentro un repository
+  inizializzato), un override vale solo se è attivo in tutte.
+- La scrittura di `overrides.json` chiede sempre conferma su Write ed Edit, ed è negata dalla shell
+  da `foundry-config-write`.
 
 Id di gate sovrascrivibili: le otto regole Bash, e `protected-path`.
 

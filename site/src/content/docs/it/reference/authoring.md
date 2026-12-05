@@ -227,8 +227,13 @@ impostazioni); `UserPromptSubmit` ha un timeout di 30 s e ogni prompt lo paga. S
 `decision: "block"` spiega al modello perché un risultato è inaccettabile ma non può annullare la
 chiamata, che è già stata eseguita. Foundry distribuisce solo hook `command` e imposta
 `onFailure: "block"` su ogni voce di guardia, quindi un errore o un timeout bloccano; ogni guardia
-intercetta i propri errori e resta in silenzio prima di `foundry init`. Uscire con 0 senza stdout significa
-*nessuna opinione*.
+intercetta i propri errori e resta in silenzio prima di `foundry init`. Il prezzo: se `node` stesso
+non parte, ogni chiamata sorvegliata è bloccata su tutta la macchina; per uscirne si disattiva il
+plugin con `/plugin`, e `foundry doctor` controlla per primo il `node` nel PATH. Quando più cartelle
+`.foundry/` governano un progetto, una guardia le combina con `gatePolicy()` in modo che nessun
+livello possa indebolirla: valori più restrittivi, unione dei percorsi protetti e delle classi di
+strumenti verso l'esterno, e override, approvazioni o classificazioni `read` solo se ce l'hanno
+tutti i livelli. Uscire con 0 senza stdout significa *nessuna opinione*.
 
 Un **diniego** su `PreToolUse` o `PreSkillShellCommand` è il codice di uscita 2, con il motivo su
 stderr e nulla su stdout (dal 2026-12-05): il riferimento degli hook dice che un hook che esce con 2

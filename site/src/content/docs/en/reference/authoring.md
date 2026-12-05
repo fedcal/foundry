@@ -224,7 +224,13 @@ timeout raises it to 60 s, which holds only for settings-file hooks); `UserPromp
 timeout and every prompt pays it. On `PostToolUse`, `decision: "block"` tells the model why a result
 is unacceptable but cannot undo the call, which has already run. Foundry ships only `command` hooks
 and sets `onFailure: "block"` on every gate entry, so a crash or timeout blocks; each gate catches
-its own crashes and stays silent before `foundry init`. Exit 0 with no stdout means *no opinion*.
+its own crashes and stays silent before `foundry init`. The price: if `node` itself cannot start,
+every gated call is blocked on the whole machine; the recovery is disabling the plugin with
+`/plugin`, and `foundry doctor` checks the `node` on PATH first. When several `.foundry/`
+directories govern a project, a gate merges them with `gatePolicy()` so that no level can weaken
+it: strictest values, unions of protected paths and outward tool classes, and overrides,
+approvals or `read` classifications only when every level has them. Exit 0 with no stdout means
+*no opinion*.
 
 A `PreToolUse` or `PreSkillShellCommand` **deny** is exit 2 with the reason on stderr and nothing on
 stdout (since 2026-12-05): the hooks reference says an exit-2 hook "routes the same way as

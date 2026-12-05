@@ -180,12 +180,16 @@ repository is authoritative.
     Write and Edit, denied from the shell.
   - `foundry-config-write` missed `cd .foundry && echo … > config.json`, `cp x .foundry/` and a
     `conf*.json` glob, and denied reads such as `jq . .foundry/config.json`. It now resolves each
-    command's write targets, following `cd`, quotes and variables, in one linear pass.
+    command's write targets in one linear pass, starting from the session's working directory and
+    following `cd` in any position, quotes, variables, globs, brace expansion and shell escapes;
+    interpreters fed a script on stdin or a heredoc, `find -exec`/`-delete` and `xargs` running a
+    writer are judged by whether the command names `.foundry`.
   - **Availability trade-off, documented.** With `onFailure: "block"`, if `node` cannot start,
     every Bash, Write, Edit and MCP call is blocked on the whole machine, even in projects that
     never ran `foundry init`. This is kept on purpose. The recovery is to disable the plugin with
     `/plugin` (slash commands are not blocked), fix `node`, and enable it again. The hooks
-    reference says so, and `foundry doctor` now reports the `node` path and version first.
+    reference says so, and `foundry doctor` now starts the `node` on PATH, the one the hooks run,
+    and reports its path and version first.
 - **Gate review fixes.** An independent review of the fail-closed change found four gaps, each now
   closed with a regression test (`plugins/foundry-core/test/gate-review.test.mjs`).
   - `guard-write` scanned only the first text field present, so a secret under `text`, or in an

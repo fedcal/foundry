@@ -208,14 +208,17 @@ fede il file nel repository.
     su Write ed Edit, scrittura negata dalla shell.
   - `foundry-config-write` non vedeva `cd .foundry && echo … > config.json`, `cp x .foundry/` e un
     glob `conf*.json`, e negava letture come `jq . .foundry/config.json`. Ora risolve le
-    destinazioni di scrittura di ogni comando, seguendo `cd`, virgolette e variabili, in un'unica
-    passata lineare.
+    destinazioni di scrittura di ogni comando in un'unica passata lineare, partendo dalla cartella
+    di lavoro della sessione e seguendo `cd` in qualunque posizione, virgolette, variabili, glob,
+    espansione delle graffe ed escape della shell; gli interpreti che ricevono lo script da stdin o
+    da un heredoc, `find -exec`/`-delete` e `xargs` che lancia un comando di scrittura sono giudicati
+    in base al fatto che il comando nomini `.foundry`.
   - **Compromesso sulla disponibilità, documentato.** Con `onFailure: "block"`, se `node` non parte,
     ogni chiamata Bash, Write, Edit e MCP è bloccata su tutta la macchina, anche nei progetti che non
     hanno mai eseguito `foundry init`. È una scelta voluta. Per uscirne si disattiva il plugin con
     `/plugin` (i comandi slash non vengono bloccati), si sistema `node` e lo si riattiva. Il
-    riferimento degli hook lo spiega, e `foundry doctor` ora riporta per primi il percorso e la
-    versione di `node`.
+    riferimento degli hook lo spiega, e `foundry doctor` ora avvia il `node` nel PATH, quello che
+    eseguono gli hook, e ne riporta per primi il percorso e la versione.
 - **Correzioni dalla revisione delle guardie.** Una revisione indipendente della chiusura in caso
   di errore ha trovato quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
   (`plugins/foundry-core/test/gate-review.test.mjs`).

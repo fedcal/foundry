@@ -133,10 +133,13 @@ const downloadPipedToShell = (cmd) => cmd.split('\n').some((line) => {
 // A write to Foundry's switchboard (.foundry/ itself, config.json, overrides.json, approvals.json)
 // is found by resolving each command's write targets, `cd` included: lib/switchboard-write.mjs.
 
+let sessionCwd = '';
+
 const RULES = [
   {
     id: 'foundry-config-write',
-    test: writesSwitchboard,
+    // The session's cwd seeds the walk: Claude Code keeps a `cd .foundry` across Bash calls.
+    test: (c) => writesSwitchboard(c, sessionCwd),
     why: 'Writes Foundry\'s own configuration (.foundry/config.json, overrides.json or approvals.json, or the .foundry directory itself), which decides whether every gate is on and what it lets through. Change it yourself, in an editor or in a reviewed commit.',
   },
   {
@@ -218,6 +221,7 @@ const tool = input.tool_name === POWERSHELL ? POWERSHELL : 'Bash';
 
 // The policy root, not projectRoot(): a nested `.git` must not switch the gate off (gatePolicy).
 const policy = gatePolicy(payloadCwd(input));
+sessionCwd = payloadCwd(input) || '';
 if (!policy) noOpinion();
 const { root, cfg } = policy;
 if (cfg.enforcement === 'off') noOpinion();

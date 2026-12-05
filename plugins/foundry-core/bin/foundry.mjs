@@ -20,6 +20,7 @@ import {
   STATE_REL, readState, inspectAll, inspectFile, sourceFor, sha256, toPosix, revertMerges, leftInPlace,
   pruneEmptyDirs, confined, mkdirConfined, unsafeSharedFiles,
 } from '../lib/install-record.mjs';
+import { spawnSync } from 'node:child_process';
 import { coexistenceChecks } from '../lib/doctor-checks.mjs';
 
 // Node 22 is the oldest LTS line CI runs (site: start/installation).
@@ -122,6 +123,27 @@ function init() {
   console.log('Next: seed memory with the `foundry-init` skill, then run `foundry doctor`.');
 }
 
+/**
+ * The `node` the hooks will start: `hooks.json` runs `node` from PATH (exec form), so this spawns
+ * exactly that and reports its path and version. Could-not-measure is a failure: if this `node`
+ * cannot start, every gated call is blocked (`onFailure: "block"`).
+ */
+function nodeRuntimeCheck() {
+  const r = spawnSync('node', ['-p', 'process.execPath + " " + process.version'], { encoding: 'utf8', timeout: 10_000 });
+  const out = typeof r.stdout === 'string' ? r.stdout.trim() : '';
+  const m = /^(.*) (v(\d+)\.\S+)$/.exec(out);
+  const recovery = 'if `node` cannot start, every gated call is blocked: disable the plugin with /plugin to recover';
+  if (r.error || r.status !== 0 || !m) {
+    return { status: 'fail', label: '`node` on PATH could not be started — the gate hooks would block every gated call', detail: `${r.error ? r.error.code || r.error.message : `exit ${r.status}`}; ${recovery}` };
+  }
+  const ok = Number(m[3]) >= NODE_FLOOR;
+  return {
+    status: ok ? 'ok' : 'fail',
+    label: ok ? `node runtime ${m[2]} on PATH (Node ${NODE_FLOOR} is the tested floor)` : `node runtime ${m[2]} on PATH is older than Node ${NODE_FLOOR}, the tested floor`,
+    detail: `${m[1]} — the gate hooks run this binary; ${recovery}`,
+  };
+}
+
 async function doctor() {
   const checks = [];
   const add = (ok, label, detail = '') => checks.push({ status: ok ? 'ok' : 'fail', label, detail });
@@ -129,12 +151,8 @@ async function doctor() {
   // First, because every gate hook runs on this binary with `onFailure: "block"`: if `node` cannot
   // start, Claude Code blocks every Bash, Write, Edit and MCP call in every project, initialised
   // or not. The recovery is to disable the plugin (`/plugin disable`), not to retry.
-  const nodeMajor = Number(process.versions.node.split('.')[0]);
-  add(nodeMajor >= NODE_FLOOR,
-    nodeMajor >= NODE_FLOOR
-      ? `node runtime ${process.version} (Node ${NODE_FLOOR} is the tested floor)`
-      : `node runtime ${process.version} is older than Node ${NODE_FLOOR}, the tested floor — the gates may fail to start, and a gate that fails blocks the call`,
-    `${process.execPath} — the gate hooks run \`node\` from PATH; if it cannot start, every gated call is blocked: disable the plugin with /plugin disable to recover`);
+  // The hooks run `node` from PATH, which need not be the binary running this command.
+  checks.push(nodeRuntimeCheck());
 
   add(fs.existsSync(P.base), '.foundry state directory exists', P.base);
   // Three states, not two. "absent" used to take the else branch, so doctor printed

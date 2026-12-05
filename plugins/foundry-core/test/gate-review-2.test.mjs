@@ -187,6 +187,18 @@ describe('item 3: foundry-config-write resolves write targets, cd included', () 
     `cd .foundry && python3 -c "open('config.json','w').write('{}')"`,
     `F=.foundry/config.json; echo '{}' > $F`,
     `python3 -c "import os; open('.foundry/config.json','w').write('{}')"`,
+    `(cd .foundry && echo x > config.json)`,
+    `{ cd .foundry; echo x > config.json; }`,
+    `if true; then cd .foundry; fi; echo x > config.json`,
+    `cd -- .foundry && echo x > config.json`,
+    `python3 - <<'EOF'\nopen('.foundry/config.json','w').write('{}')\nEOF`,
+    `echo 'echo off > .foundry/config.json' | sh`,
+    `echo x > .f*/config.json`,
+    `cd .f* && echo x > config.json`,
+    `echo x > .found\\ry/config.json`,
+    `echo x > .{foundry,x}/config.json`,
+    `find .foundry -name config.json -delete`,
+    `ls .foundry/*.json | xargs rm`,
     `D=.foundry; cd $D && echo '{}' > config.json`,
   ];
   const READS = [
@@ -199,6 +211,10 @@ describe('item 3: foundry-config-write resolves write targets, cd included', () 
     'cd .foundry/memory && ls',
     'npm test > out.log 2>&1',
     'git commit -m "note: a>.foundry/config.json is now protected"',
+    "find .foundry/memory -name '*.md'",
+    "awk '/x/' .foundry/memory/INDEX.md",
+    'cd .foundry/scratch && python3 run.py',
+    "cat .foundry/config.json | python3 -c 'import json,sys; print(json.load(sys.stdin))'",
   ];
 
   test('every write-capable form is denied through the hook', () => {
@@ -216,6 +232,14 @@ describe('item 3: foundry-config-write resolves write targets, cd included', () 
       const r = bash(command, root);
       assert.equal(r.status, 0, `${command}: ${r.stderr}`);
     }
+  });
+
+  test('a session whose cwd is already .foundry/ (cd persists across Bash calls) is judged from there', () => {
+    const root = project();
+    const r = bash(`echo '{}' > config.json`, path.join(root, '.foundry'));
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /foundry-config-write/);
+    assert.equal(bash('echo x > note.md', path.join(root, '.foundry', 'memory')).status, 0);
   });
 
   test('the detector itself agrees, and is linear on a long command', () => {
@@ -239,7 +263,10 @@ describe('item 4: foundry doctor reports the node runtime first', () => {
     const r = spawnSync(process.execPath, [CLI, 'doctor'], { cwd: root, encoding: 'utf8', env });
     const first = r.stdout.split('\n').find((l) => /^\s*(ok|FAIL|note)\s/.test(l));
     assert.match(first, /node runtime/, r.stdout);
-    assert.ok(r.stdout.includes(process.version), r.stdout);
-    assert.ok(r.stdout.includes(process.execPath), r.stdout);
+    // The node on PATH, which the hooks start, not necessarily the one running doctor.
+    const onPath = spawnSync('node', ['-p', 'process.execPath + " " + process.version'], { encoding: 'utf8', env }).stdout.trim();
+    const [binary, version] = [onPath.slice(0, onPath.lastIndexOf(' ')), onPath.slice(onPath.lastIndexOf(' ') + 1)];
+    assert.ok(first.includes(version), first);
+    assert.ok(r.stdout.includes(binary), r.stdout);
   });
 });
