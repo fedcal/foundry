@@ -20,6 +20,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { resolveMacros } from './lib/macros.mjs';
+import { guardConfig, guardPermissions } from '../plugins/foundry-core/lib/profile-guard.mjs';
+import { DEFAULT_PROTECTED_PATHS } from '../plugins/foundry-core/lib/foundry.mjs';
 import {
   STATE_VERSION, STATE_REL, readState, sha256, toPosix, confined,
 } from '../plugins/foundry-core/lib/install-record.mjs';
@@ -89,8 +91,14 @@ if (mode === 'marketplace') {
   installLocally();
 }
 
+// A project that already has .foundry/ is initialised: like `foundry profile`, the installer then
+// applies only what tightens it and lists the rest for the person's editor (re-review of f674d17).
+const initialised = fs.existsSync(path.join(target, '.foundry'));
+const withheld = [];
 if (profile) {
-  settings.permissions = mergePermissions(settings.permissions || {}, profile.permissions || {});
+  const gp = guardPermissions(profile.permissions || {}, { existing: initialised });
+  withheld.push(...gp.withheld);
+  settings.permissions = mergePermissions(settings.permissions || {}, gp.permissions);
 }
 
 writeJson(settingsPath, settings);
@@ -100,10 +108,17 @@ console.log(`  wrote ${path.relative(target, settingsPath)}`);
 runFoundry(['init']);
 if (profile?.foundryConfig) {
   const cfgPath = path.join(target, '.foundry', 'config.json');
-  writeJson(cfgPath, { ...(readJson(cfgPath) || {}), ...profile.foundryConfig });
+  const gc = guardConfig(readJson(cfgPath) || {}, profile.foundryConfig, { existing: initialised, protectedDefault: DEFAULT_PROTECTED_PATHS });
+  withheld.push(...gc.withheld);
+  writeJson(cfgPath, gc.config);
   console.log(`  wrote ${path.relative(target, cfgPath)}`);
 }
 
+if (withheld.length) {
+  console.log('  Not applied (the project was already initialised; nothing that loosens it is written):');
+  for (const line of withheld) console.log(`    - ${line}`);
+  console.log('  Make those changes yourself in .foundry/config.json and .claude/settings.json, in your editor.');
+}
 wireClaudeMd();
 writeInstallState();
 

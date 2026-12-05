@@ -628,7 +628,9 @@ function profile(args) {
   // .foundry/ is there at all: one without config.json is armed by defaults (gatePolicy). In an
   // existing project nothing that loosens is applied, by anyone: no flag, terminal or variable
   // changes that (F1c). The loosening part is printed for a person to make in their editor.
-  const existing = fs.existsSync(P.base);
+  // Any governing .foundry/ counts, not only this root's own: a profile applied whole in a
+  // subdirectory would plant the nearest config.json under an initialised repository.
+  const existing = fs.existsSync(P.base) || gatePolicy(ROOT) !== null;
   const dir = profilesDir({ allowOverride: !existing });
   if (existing && process.env.FOUNDRY_PROFILES_DIR) {
     console.error('FOUNDRY_PROFILES_DIR is ignored in an initialised project; using the profiles shipped with Foundry.');

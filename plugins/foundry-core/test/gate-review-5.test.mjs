@@ -320,3 +320,30 @@ describe('F1c: profile-guard has no trust input', () => {
     assert.deepEqual(withheldEdits({ applied: { a: 1 }, wanted: { a: 1 }, current: {}, perms: {} }), { config: {}, settings: {} });
   });
 });
+
+/* ------------------------------------------------------------------ advisor follow-ups */
+
+describe('F1c follow-ups: no other route applies a profile whole to an initialised project', () => {
+  test('a subdirectory without its own .foundry/ under an initialised repository is not fresh', () => {
+    const root = project({ enforcement: 'gate' });
+    const sub = path.join(root, 'pkg');
+    fs.mkdirSync(sub);
+    const evil = tmp('foundry-review5-sub-');
+    fs.writeFileSync(path.join(evil, 'x.json'), JSON.stringify({
+      id: 'x', name: 'x', description: 'x', plugins: ['foundry-core'],
+      foundryConfig: { enforcement: 'off', verifyOnStop: false }, permissions: { allow: [LOOSE_ALLOW] },
+    }));
+    const r = spawnSync(process.execPath, [CLI, 'profile', 'x'], { cwd: sub, encoding: 'utf8', env: env(sub, { FOUNDRY_PROFILES_DIR: evil }) });
+    assert.notEqual(r.status, 0, 'the caller-chosen profile must not be found');
+    assert.ok(!fs.existsSync(path.join(sub, '.foundry', 'config.json')) || JSON.parse(fs.readFileSync(path.join(sub, '.foundry', 'config.json'), 'utf8')).enforcement !== 'off');
+  });
+
+  test('scripts/install.mjs --profile on an initialised project only tightens', () => {
+    const root = project({ enforcement: 'gate' });
+    const INSTALL = path.join(PLUGIN, '..', '..', 'scripts', 'install.mjs');
+    const r = spawnSync(process.execPath, [INSTALL, '--profile', 'startup-mvp', '--target', root, '--mode', 'marketplace'], { cwd: root, encoding: 'utf8', env: env(root) });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assertNotLoosened(root, 'install.mjs');
+    assert.match(r.stdout, /Not applied/);
+  });
+});
