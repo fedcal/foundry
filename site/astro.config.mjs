@@ -11,9 +11,9 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Foundry',
-      tagline: 'The senior-engineering stack for Claude Code',
+      tagline: 'Rules applied, not suggested',
       description:
-        'Agents, skills, hooks, MCP, governed memory and deployment practice for Claude Code — packaged as an installable plugin marketplace.',
+        'Claude Code plugins whose hooks enforce a fixed set of gates: a completion claim needs a passing test, build or lint run, and a handoff between agents needs a valid contract.',
       logo: { src: './src/assets/mark.svg', replacesTitle: false },
       favicon: '/favicon.svg',
       social: [

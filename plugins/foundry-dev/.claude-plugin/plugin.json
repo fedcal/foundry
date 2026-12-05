@@ -3,7 +3,7 @@
   "name": "foundry-dev",
   "displayName": "Foundry Development",
   "version": "0.2.3",
-  "description": "Senior engineering: architecture, functional design, protocols, security, integrations, UX/a11y, Angular, Spring Boot, databases, API and service versioning.",
+  "description": "Engineering: architecture, functional design, protocols, security, integrations, UX/a11y, Angular, Spring Boot, databases, API and service versioning.",
   "author": {
     "name": "Federico Calò",
     "url": "https://federicocalo.dev"

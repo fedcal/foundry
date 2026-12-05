@@ -2,19 +2,18 @@
 
 # Foundry
 
-**Lo stack di ingegneria senior per Claude Code.**
+**Regole applicate, non suggerite.**
 
-Tredici plugin. Un kernel. Memoria governata, contratti fra agenti, gate che spiegano se stessi
-e un budget di token davvero misurabile.
+Foundry è un insieme di plugin per Claude Code. I suoi hook fanno rispettare un insieme fisso di
+gate: una dichiarazione di completamento senza un test, una build o un lint andati a buon fine
+viene negata, e un passaggio di consegne fra agenti che non rispetta il suo JSON Schema viene
+rifiutato.
 
-Il protocollo "Scan wide, strike narrow" è **opt-in e spento di default**: nessun agente ne riceve
-il testo finché un progetto non imposta `lateral.enabled: true`, e nulla ha ancora misurato che aiuti.
-
+[Limiti](https://fedcal.github.io/foundry/it/start/limits/) ·
 [Documentazione](https://fedcal.github.io/foundry/it/) ·
 [Guida rapida](https://fedcal.github.io/foundry/it/start/quickstart/) ·
 [English](./README.md) ·
-[Contratto di authoring](./AUTHORING.md) ·
-[federicocalo.dev](https://federicocalo.dev)
+[Contratto di authoring](./AUTHORING.md)
 
 [![Validate](https://github.com/fedcal/foundry/actions/workflows/validate.yml/badge.svg)](https://github.com/fedcal/foundry/actions/workflows/validate.yml)
 [![Licenza](https://img.shields.io/badge/licenza-Apache--2.0-blue.svg)](./LICENSE)
@@ -23,74 +22,85 @@ il testo finché un progetto non imposta `lateral.enabled: true`, e nulla ha anc
 
 ---
 
+> **Che cosa significa «applicate», e dove finisce.** Foundry fa rispettare i propri gate,
+> elencati qui sotto. Non trasforma il testo del tuo `CLAUDE.md` in regole. Finché non esce la
+> milestone M82 (vedi la [roadmap](./ROADMAP.md)), i gate sui segreti e sui percorsi protetti
+> coprono solo gli strumenti Write ed Edit. Un file scritto tramite Bash (`sed -i`, un heredoc,
+> `tee`) non è ancora giudicato da quei gate, e le modalità auto e bypassPermissions di Claude Code
+> instradano molte modifiche proprio così
+> ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta).
+> Gli hook sono una cintura di sicurezza, non una sandbox. Leggi i [Limiti](https://fedcal.github.io/foundry/it/start/limits/).
+
+## Perché
+
+Gli utenti di Claude Code segnalano che una regola obbligatoria in `CLAUDE.md` non sopprime in modo
+affidabile il comportamento che nomina
+([anthropics/claude-code#65961](https://github.com/anthropics/claude-code/issues/65961)).
+Un prompt chiede. Un hook gira a ogni chiamata di strumento o a ogni turno, che il modello si
+ricordi o no del prompt.
+
+## Le regole che Foundry applica
+
+| Regola | Hook | Che cosa fa, e che cosa non può sapere |
+|---|---|---|
+| Verificare prima di dichiarare | Gate `Stop` | Nega un messaggio finale che dichiara il lavoro completo («all tests pass», «fixed the bug», «ready to ship» e un elenco fisso di frasi simili) quando nel turno nessun comando di test, build o lint è andato a buon fine. Un semplice «Done.» non lo attiva. Un lint riuscito lo soddisfa. Non può sapere se i test eseguiti coprono la modifica. |
+| I passaggi di consegne rispettano un contratto | `blackboard_write` e un hook `PostToolUse` | `blackboard_write` valida un artefatto contro il suo JSON Schema versionato prima di scriverlo e rimanda l'errore all'autore. |
+| Risposte dei subagenti limitate | Gate `SubagentStop` | Rifiuta la risposta di un subagente oltre il budget di token di handoff e chiede invece il percorso di un artefatto. |
+| Niente comandi distruttivi, niente segreti nei file | Gate `PreToolUse` | Regole Bash nominate (`rm-recursive-force`, `git-push-force` e altre) cercano pattern nel testo del comando. Dieci formati di segreto sono rilevati su Write ed Edit. Le scritture via shell non sono ancora giudicate dal controllo sui segreti. |
+
+I test di questi gate sono in [`hooks.test.mjs`](./plugins/foundry-core/test/hooks.test.mjs).
+Ogni gate dichiara i propri limiti nella [pagina Limiti](https://fedcal.github.io/foundry/it/start/limits/).
+
+## Per chi è
+
+- Per chi usa Claude Code su un repository con test, oggi rivede a mano il lavoro dell'agente e
+  vuole che un hook neghi un «fatto» non verificato.
+
+## Per chi non è
+
+- Per chi usa Cursor, Codex, Gemini CLI o Copilot. Foundry funziona solo con Claude Code. Per gli
+  altri harness usa [superpowers](https://github.com/obra/superpowers) o ECC.
+- Per chi ha bisogno di una sandbox o di un controllo certificato. Usa un container o una VM.
+- Per chi vuole più di un manutentore dietro uno strumento. Foundry ne ha uno solo.
+- Per chi cerca la prova che le sessioni producano lavoro migliore. La valutazione dei risultati è
+  progettata e non è mai stata eseguita.
+
 ## Installazione
 
 ```bash
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
-```
-
-`foundry-core` è il kernel, è obbligatorio e si abilita da solo all'installazione. Poi aggiungi i
-verticali che ti servono. **Ogni verticale è distribuito con `defaultEnabled: false`, quindi
-installarlo non basta: abilitalo, altrimenti nessuno dei suoi agenti e delle sue skill viene caricato.**
-
-```bash
-/plugin install foundry-dev@foundry        # architettura, Angular, Spring Boot, dati, sicurezza, UX
+/plugin install foundry-dev@foundry
 /plugin enable  foundry-dev@foundry
-/plugin install foundry-quality@foundry    # strategia di test, performance, osservabilità, SRE
+/plugin install foundry-quality@foundry
 /plugin enable  foundry-quality@foundry
-/plugin install foundry-ops@foundry        # CI/CD, container, Kubernetes, IaC, rilasci
-/plugin enable  foundry-ops@foundry
-/plugin install foundry-business@foundry   # governance per un'azienda gestita come flotta di agenti: registro delle azioni, revisione delle decisioni, evidenza graduata
-/plugin enable  foundry-business@foundry
 ```
 
-Oppure applica un profilo, che sceglie insieme plugin, permessi e livello di enforcement:
+`foundry-core` è il kernel e si abilita da solo all'installazione. Ogni altro plugin è distribuito
+con `defaultEnabled: false`: installalo e poi abilitalo, altrimenti nessuno dei suoi agenti e delle
+sue skill viene caricato. Poi esegui `foundry.mjs init` nel tuo progetto; la
+[guida rapida](https://fedcal.github.io/foundry/it/start/quickstart/) lo percorre e mostra un gate
+che scatta. Claude Code mette la cartella `bin/` di ogni plugin nel `PATH`, quindi la CLI risponde
+a `foundry.mjs`; crea un alias `foundry` se preferisci.
 
-```bash
-foundry profile angular-spring-enterprise
-```
+## Che cosa contiene
 
-Profili disponibili: `angular-spring-enterprise`, `oss-library`, `pa-italia`, `startup-mvp`, `full`.
-
-## Il problema che risolve
-
-Un agente di coding capace continua comunque a dimenticare quello che hai deciso la settimana
-scorsa, rilegge gli stessi file a ogni sessione, dichiara finito un lavoro senza averlo eseguito e
-produce output sicuri di sé che nessuno ha verificato. Aggiungere prompt non basta.
-Foundry lo affronta con un meccanismo per ogni difetto, e i test degli hook provano che i gate scattano:
-[`guard-bash`](./plugins/foundry-core/test/hooks.test.mjs), [`guard-write`](./plugins/foundry-core/test/hooks.test.mjs),
-[`subagent-firewall`](./plugins/foundry-core/test/hooks.test.mjs) e [`stop-verify`](./plugins/foundry-core/test/hooks.test.mjs).
-
-| Problema | Meccanismo |
-|---|---|
-| Le decisioni si perdono fra una sessione e l'altra | Memoria a quattro livelli: entra in contesto solo un indice (4000 token di default; il profilo `full` imposta 6000), il resto si recupera su richiesta |
-| I subagenti restituiscono muri di testo e bruciano il budget | Un gate su `SubagentStop` rifiuta le risposte oltre il budget di handoff e pretende un artefatto |
-| Gli agenti si passano prosa non strutturata | Dodici JSON Schema versionati; un hook `PostToolUse` rimanda le violazioni all'autore |
-| "Tutti i test passano" senza aver eseguito i test | Un gate su `Stop` blocca le dichiarazioni di completamento prive di un comando di verifica nel turno |
-| Segreti e comandi distruttivi che sfuggono | Gate `PreToolUse` con regole nominate e override documentati e a scadenza |
-| Nessuno sa quanto costa una sessione | Routing dei modelli per agente, context firewall e `foundry tokens` |
-
-## Cosa contiene
+<!-- count-exempt -->
+Tre plugin formano la vetrina:
 
 ```
-foundry-core        kernel: memoria, contratti, orchestrazione, gate, server MCP, CLI
-foundry-research    ricerca di dominio, valutazione tecnologica, documentazione
-foundry-dev         architettura, protocolli, integrazioni, sicurezza, UX/a11y, Angular, Spring, dati
-foundry-quality     strategia di test, contract e E2E testing, performance, osservabilità, SRE
-foundry-ai          pipeline RAG, valutazione LLM, architettura di agenti, prompt engineering
-foundry-data        analisi esplorativa, addestramento e valutazione di modelli, MLOps
-foundry-ops         GitHub Actions, container, Kubernetes, Terraform, cloud e PaaS, rilasci
-foundry-pmo         roadmap, backlog, requisiti, rischi, operazioni GitHub, reportistica
-foundry-business    governance della flotta di agenti: progetto dei ruoli, registro delle azioni,
-                    riesame delle decisioni, gradazione delle evidenze
-foundry-economics   cost engineering, FinOps, spesa AI, business case, finanziamenti
-foundry-legal       motore di compliance più jurisdiction pack: globale, UE/IT, Nord America, UK/APAC/LATAM
-foundry-growth      posizionamento, lancio, pubblico, finanziatori, reputazione, collaboratori
-foundry-oss         governance, processo RFC, triage, versionamento semantico, advisory di sicurezza
+foundry-core      kernel: gate, contratti, memoria governata, orchestrazione, server MCP, CLI
+foundry-dev       architettura, protocolli, integrazioni, sicurezza, UX/a11y, Angular, Spring, dati
+foundry-quality   strategia di test, contract e E2E testing, performance, osservabilità, SRE
 ```
 
-Ogni verticale dichiara `dependencies: [foundry-core]`, quindi installandone uno arriva anche il kernel.
+Ogni altro plugin è un'estensione: ricerca, AI, dati, ops, PMO, business, economia, legale,
+growth e governance OSS. Non è stato rimosso nulla; la
+[pagina Estensioni](https://fedcal.github.io/foundry/it/plugins/extensions/) li elenca.
+Ogni plugin dichiara `dependencies: [foundry-core]`, quindi installandone uno arriva anche il kernel.
+
+Foundry gestisce anche la memoria governata (un indice di al massimo 4000 token di default, il resto
+si recupera su richiesta) e stampa quanto costa una configurazione con `foundry.mjs tokens`.
 
 ## Come funziona
 
@@ -151,6 +161,13 @@ Tre meccanismi, scelti deliberatamente e non intercambiabili:
 - **fan-out headless** (`claude -p`) per la CI e per lavori più grandi del contesto di una sessione.
 
 Gli agenti che scrivono file in parallelo girano con `isolation: worktree`; quelli in sola lettura mai.
+
+## Stato
+
+Pre-1.0, mantenuto da una sola persona. La suite di test del repository contava 2164 test superati
+e 0 falliti il 2026-12-05 (`node --test 'plugins/*/test/*.test.mjs'`, macOS, Node v26). Dice che i
+gate fanno ciò per cui sono scritti. Non dice che migliorino i risultati: non esiste alcuna prova
+sui risultati. La CI gira su Linux, Windows e macOS.
 
 ## Requisiti
 
