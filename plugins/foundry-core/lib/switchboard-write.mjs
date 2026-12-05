@@ -449,7 +449,9 @@ function writeTargets(seg, state) {
   if (name === 'git') {
     const g = gitParts(args, state);
     if (g.sub === 'mv' && g.operands.length) add(g.operands[g.operands.length - 1], g.cwd);
-    if (['checkout', 'restore', 'apply', 'rm', 'reset'].includes(g.sub)) for (const t of g.operands) add(t, g.cwd);
+    if (['checkout', 'restore', 'rm', 'reset'].includes(g.sub)) for (const t of g.operands) add(t, g.cwd);
+    // git apply writes the paths inside the patch, below --directory when given.
+    if (g.sub === 'apply') for (const d of optionValues(g.rest, ['--directory'])) add(d, g.cwd);
   }
   return list;
 }
