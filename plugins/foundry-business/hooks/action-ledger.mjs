@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * PostToolUse(Bash|Write|Edit|WebFetch) — machine-written ledger of outward and irreversible actions.
+ * PostToolUse(Bash|Write|Edit|WebFetch, and mcp__.* since M17) — machine-written ledger of outward
+ * and irreversible actions.
  *
  * A fleet of agents acts on the world: it pushes, publishes, deploys, posts. The only trail
  * of that in the fleet this plugin was designed from was written by the agents themselves, by
@@ -67,8 +68,11 @@
  *  - It reads the command text, not its effect. `./deploy.sh` is routine to this hook, because
  *    nothing in the text says otherwise; add it to `business.actionClasses` once you know.
  *    Absence of a row is therefore NOT evidence that nothing outward happened.
- *  - It sees tool calls made through Bash, Write, Edit and WebFetch. An MCP tool that posts to
- *    Slack or opens an issue is not matched by this hook's matcher, and is not in the ledger.
+ *  - It sees tool calls made through Bash, Write, Edit, WebFetch and, since M17, MCP connector
+ *    tools (`mcp__.*`, a separate matcher group). A connector call is classified by its NAME alone
+ *    with `data/outward-tools.json` (a byte-identical copy of foundry-core's) and the project's
+ *    `connectors.toolClasses`, exactly as foundry-core:connector-gate classifies it. A call the
+ *    gate denied, or the user declined, never runs, so PostToolUse never fires and there is no row.
  *  - It does not decide whether an action was authorised. `authorisedBy` is the reference the
  *    project's config names, copied verbatim, or null. It is never inferred.
  *  - Redaction of the recorded command is best-effort pattern matching (bearer tokens, key
@@ -105,6 +109,12 @@
  *     `phase: "pre"`, `source: "skill-injection"` and `skill` (command_name cut to [\w:.-],
  *     at most 80 characters, "unnamed" when absent); `outcome` is "pending". A routine
  *     injected command appends nothing (item 5). PostToolUse rows never carry these keys.
+ * 13. An `mcp__` call (M17) the table classifies outward or irreversible — an unknown name is
+ *     outward — appends exactly one row with the item-6 keys followed by `source: "connector"`
+ *     and `approvedBy` (the approver of an active `.foundry/approvals.json` attestation for the
+ *     tool, else null). `action` is the tool name, `target` the server name. Nothing from
+ *     `tool_input` or `tool_response` is written: counts and metadata only. A `local` (Foundry's
+ *     own server) or `read` name appends nothing.
  *
  * DEGRADATION: nothing to degrade to. No dependency on foundry-core, an MCP server, git, gh,
  * network access or superpowers. Every failure resolves to silence, which is the same as not
@@ -113,6 +123,12 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals } from './outward-tools.mjs';
+
+// The connector table this plugin ships: a byte-identical copy of foundry-core's (M17), so the
+// ledger classifies an mcp__ name exactly as the connector gate does, with no sibling installed.
+const OUTWARD_TOOLS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'outward-tools.json');
 
 const MAX_ACTION = 300;      // chars of command / path / url kept in the row
 const MAX_CLASSIFY = 4_000;  // chars of a command ever classified; bounds worst-case work
@@ -524,6 +540,19 @@ const SKILL_EVENT = 'PreSkillShellCommand';
 const SKILL_NAME_MAX = 80;
 const skillName = (raw) => String(raw ?? '').replace(/[^\w:.-]/g, '').slice(0, SKILL_NAME_MAX) || 'unnamed';
 
+/**
+ * A connector (MCP) call, classified from its NAME only by the M17 table, with the project's
+ * `connectors.toolClasses` applied as the gate applies them. `local` and `read` are routine.
+ * The tool input is never read: the row carries the tool name and the server, nothing else.
+ */
+function classifyConnector(tool, cfg) {
+  const t = loadOutwardTools(OUTWARD_TOOLS);
+  const toolClasses = isObject(cfg.connectors) ? cfg.connectors.toolClasses : null;
+  const v = classifyTool(tool, t.table || null, compileToolClasses(toolClasses));
+  if (!v) return null;
+  return { cls: v.gated ? v.class : 'routine', target: v.server, action: tool, connector: true };
+}
+
 function classifyCall(tool, ti, table, root) {
   // External programs (git, gh, npm, curl) read the same under PowerShell as under Bash.
   if (tool === 'Bash' || tool === 'PowerShell') {
@@ -588,6 +617,12 @@ function authorisation(cfg, cls) {
   return null;
 }
 
+/** The approver an active `.foundry/approvals.json` attestation names for this tool, else null. */
+function approverOf(root, tool) {
+  const ap = findApproval(readApprovals(path.join(root, '.foundry', 'approvals.json')), tool, new Date().toISOString().slice(0, 10));
+  return ap.state === 'active' ? short(String(ap.entry.approver)) : null;
+}
+
 /* ----------------------------------------------------------------------- main */
 
 async function main() {
@@ -607,7 +642,9 @@ async function main() {
   if (isObject(cfg.business) && cfg.business.actionLedger === false) return;
 
   const tool = input.tool_name;
-  const verdict = classifyCall(tool, input.tool_input, compileTable(cfg), root);
+  const verdict = tool.startsWith('mcp__')
+    ? classifyConnector(tool, cfg)
+    : classifyCall(tool, input.tool_input, compileTable(cfg), root);
   if (!verdict || verdict.cls === 'routine') return;
 
   const row = {
@@ -623,6 +660,7 @@ async function main() {
     outcome: outcomeOf(input.hook_event_name, input.tool_response),
     authorisedBy: authorisation(cfg, verdict.cls),
     ...(input.hook_event_name === SKILL_EVENT && { phase: 'pre', source: 'skill-injection', skill: skillName(input.command_name) }),
+    ...(verdict.connector && { source: 'connector', approvedBy: approverOf(root, tool) }),
   };
 
   const dir = path.join(root, '.foundry', 'audit');

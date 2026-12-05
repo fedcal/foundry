@@ -73,6 +73,20 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Foundry: checking connector action",
+            "timeout": 15,
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/connector-gate.mjs"
+            ]
+          }
+        ]
       }
     ],
     "PreSkillShellCommand": [

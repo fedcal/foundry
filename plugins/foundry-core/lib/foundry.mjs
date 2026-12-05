@@ -131,7 +131,23 @@ const CONFIG_RULES = {
     expected: 'an object of the form { "enabled": true } or { "enabled": false }',
   },
   lateralStrike: { check: (v) => ['off', 'warn', 'block'].includes(v), expected: 'one of "off", "warn", "block"' },
+  // M17: the Tier 2 connector gate. Absent means on; only `gate: false` (or enforcement "off")
+  // switches it off (fact-0009). toolClasses maps a class to expressions over full mcp__ names.
+  connectors: { check: validConnectors, expected: 'an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }' },
 };
+
+function validConnectors(v) {
+  if (!isPlainObject(v) || !Object.keys(v).every((k) => k === 'gate' || k === 'toolClasses')) return false;
+  if ('gate' in v && typeof v.gate !== 'boolean') return false;
+  if (!('toolClasses' in v)) return true;
+  const tc = v.toolClasses;
+  if (!isPlainObject(tc)) return false;
+  return Object.entries(tc).every(([cls, list]) => ['local', 'read', 'outward', 'irreversible'].includes(cls)
+    && Array.isArray(list) && list.every((p) => {
+      if (typeof p !== 'string' || !p) return false;
+      try { new RegExp(p); return true; } catch { return false; }
+    }));
+}
 
 const MEMORY_RETRIEVAL_RULES = {
   maxFacts: positiveNumber,
