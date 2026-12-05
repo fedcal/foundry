@@ -344,6 +344,19 @@ plugin che quella scala elenca in `profiles/scales.json` (`sme` ed `enterprise` 
 già presente viene mantenuta. `scales.json` non è un profilo di contesto: l'elenco lo salta e
 `foundry profile scales` esce con `1`. Vedi [Profili](/foundry/it/start/profiles/#scala-solo-pmi-enterprise).
 
+**Eseguito dentro Claude Code, un profilo non allenta mai un progetto già inizializzato.** Quando
+`.foundry/config.json` esiste già e il comando gira dentro Claude Code (`CLAUDECODE` è impostata,
+come in ogni chiamata dello strumento Bash), `foundry profile` applica solo ciò che stringe o
+aggiunge: plugin, regole `ask` e `deny`, un `enforcement` più severo, altri percorsi protetti.
+Trattiene un `enforcement` più basso, ogni percorso protetto che l'elenco del profilo omette (i due
+elenchi vengono uniti), un'impostazione che passerebbe da attiva a spenta, le voci di `connectors`
+che esentano uno strumento, ogni regola `allow` e qualunque `defaultMode`; le elenca sotto
+`Not applied` e stampa il comando da eseguire tu stesso in un terminale fuori da Claude Code. Da un
+terminale interattivo dentro Claude Code, `--force` le applica; senza terminale `--force` non cambia
+nulla. Un progetto che non ha ancora `config.json` riceve il profilo per intero. Il modello può
+eseguire questa CLI tramite Bash, quindi senza questa regola un solo comando potrebbe abbassare le
+sue stesse guardie.
+
 ### Profili
 
 | Profilo | Plugin | `enforcement` |

@@ -193,6 +193,30 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Terza revisione delle guardie.** Una revisione del secondo giro ha trovato questi problemi,
+  ciascuno ora con un test di regressione (`plugins/foundry-core/test/gate-review-3.test.mjs`).
+  - La regola `foundry-config-write` negava i comandi distribuiti con Foundry stesso (`node -e` che
+    legge `.foundry/blackboard/`, `mkdir -p .foundry/scratch/…`, `mkdir -p .foundry/runbooks`,
+    `node -v` dentro `.foundry/`). Ora sono protetti solo `.foundry/` stessa e i suoi file
+    `config.json`, `overrides.json` e `approvals.json`; un test fa passare dalla guardia ogni blocco
+    di shell degli agenti, delle skill e dei comandi distribuiti che tocca `.foundry/`.
+  - `foundry profile startup-mvp`, eseguito dallo strumento Bash, abbassava `enforcement` da gate a
+    warn e aggiungeva regole allow e `defaultMode: acceptEdits`. Dentro Claude Code, in un progetto
+    che ha già un `config.json`, un profilo ora applica solo ciò che stringe e stampa il comando per
+    il resto; `--force` funziona solo da un terminale interattivo.
+  - Un link simbolico a `.foundry/` (`ln -s .foundry f`, poi `f/overrides.json`) raggiungeva questi
+    file. Ora le destinazioni vengono risolte attraverso i link simbolici sul disco, anche quelli
+    che puntano a un file non ancora esistente, e un `ln` la cui sorgente è uno di questi file è
+    negato.
+  - `>|` veniva letto come una pipe, `$'\x2efoundry'` e `.fou$''ndry` non venivano decodificati, e
+    `sort -o`, `ditto`, `git mv`, `ed`, `ex`, `uniq`, `split`, `cpio -p`, `base64 -o`,
+    `openssl -out`, `wget -O`, `curl -o`, `tar`, `unzip`, `patch` e `git checkout`/`restore`/`apply`
+    non erano trattati come scritture. Ora lo sono.
+  - L'espansione delle graffe era esponenziale, e una `{a,a,…` non chiusa quadratica: più di 8
+    gruppi o 256 alternative contano ora come corrispondenza, ed entrambi i casi richiedono tempo
+    lineare.
+  - `guard-write` risolveva un `file_path` relativo rispetto a ogni progetto che governa, invece che
+    rispetto alla cartella di lavoro della sessione.
 - **Dipendenze del sito di documentazione (Dependabot).** `site/package-lock.json` aggiornato entro i range semver e `astro` portato da 7.2.10 a 7.4.14 (stessa major, pin esatto mantenuto): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` riporta 0 vulnerabilità e la build produce ancora 77 pagine. I plugin non hanno dipendenze runtime e non erano coinvolti.
 
 - **Seconda revisione delle guardie.** Una nuova revisione delle correzioni alle guardie ha

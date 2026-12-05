@@ -355,6 +355,18 @@ and leaves both files untouched. Without `--scale`, an existing `scale` is kept.
 a context profile: the listing skips it and `foundry profile scales` exits `1`. See
 [Profiles](/foundry/en/start/profiles/#scale-solo-sme-enterprise).
 
+**Run from inside Claude Code, a profile never loosens an initialised project.** When
+`.foundry/config.json` already exists and the command runs inside Claude Code (`CLAUDECODE` is
+set, as it is in every Bash tool call), `foundry profile` applies only what tightens or adds:
+plugins, `ask` and `deny` rules, a stricter `enforcement`, more protected paths. It withholds a lower
+`enforcement`, any protected path the profile's list leaves out (the two lists are combined), a
+setting switched from on to off, `connectors` entries that exempt a tool, every `allow` rule and
+any `defaultMode`, lists them under `Not applied`, and prints the command to run yourself in a
+terminal outside Claude Code. From an interactive terminal inside Claude Code, `--force` applies
+them; without a terminal `--force` changes nothing. A project with no `config.json` yet takes the
+profile whole. The model can run this CLI through Bash, so without this rule one command could
+switch its own gates down.
+
 ### Profiles
 
 | Profile | Plugins | `enforcement` |
