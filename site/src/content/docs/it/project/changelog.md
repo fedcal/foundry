@@ -215,6 +215,10 @@ fede il file nel repository.
     hook della persona o un altro server MCP. Ogni voce del registro viene ora confrontata con ciò
     che l'installer scrive (`.claude/<rel>` per un file distribuito in
     `plugins/foundry-*/<rel>`), e vengono rimossi solo plugin, hook e server MCP di Foundry.
+  - Il controllo della home confronta dispositivo e inode sia con `$HOME` sia con la home
+    dell'account letta dal database degli utenti, quindi un `HOME` cambiato, un hard link, un link
+    simbolico o maiuscole diverse non la nascondono. Gli elenchi stampati sono l'unione con ciò che
+    il progetto ha già, quindi incollarli non elimina mai un percorso protetto predefinito.
 - **Quinta revisione delle guardie.** Una nuova revisione del quarto giro ha mostrato che un
   terminale non dimostra nulla: `script -q /dev/null node p.mjs profile startup-mvp --force`, con la
   CLI raggiunta tramite un link simbolico, una variabile, un glob o un carattere di escape così che

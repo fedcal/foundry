@@ -41,6 +41,9 @@ function disarm(cwd, args) {
 }
 const withoutClaudeCode = (env) => { const out = { ...env }; delete out.CLAUDECODE; return out; };
 
+// A temporary HOME for every CLI and installer run: never the real one (re-review of 03a6e37).
+const TEST_HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-cli-home-')));
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..', '..', '..');
 const CLI = path.join(HERE, '..', 'bin', 'foundry.mjs');
@@ -77,7 +80,7 @@ after(() => {
  */
 function runCli(cwd, args, extraEnv = {}) {
   try {
-    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, ...extraEnv };
+    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, HOME: TEST_HOME, USERPROFILE: TEST_HOME, ...extraEnv };
     disarm(cwd, args);
     const stdout = execFileSync('node', [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, stdout, stderr: '' };
@@ -1465,7 +1468,8 @@ describe('fanout.mjs pass-through flags', () => {
  * of the arms below need to read both.
  */
 function runInstall(args) {
-  const r = spawnSync(process.execPath, [INSTALL, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const env = { ...process.env, HOME: TEST_HOME, USERPROFILE: TEST_HOME };
+  const r = spawnSync(process.execPath, [INSTALL, ...args], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
   return { status: typeof r.status === 'number' ? r.status : 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 

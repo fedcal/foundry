@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ensureDirs } from '../lib/foundry.mjs';
 import { sha256, STATE_VERSION } from '../lib/install-record.mjs';
-import { guardPermissions, unsafeProjectRoot } from '../lib/profile-guard.mjs';
+import { guardPermissions, unsafeProjectRoot, homeDirs, withheldEdits } from '../lib/profile-guard.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN = path.join(HERE, '..');
@@ -137,6 +137,39 @@ describe('F1d: the CLI and the installer never widen permissions, and never touc
     assertHomeUntouched(home, before, '.claude symlink');
   });
 
+  test('a hard link to the user settings file is refused (compared by device and inode)', () => {
+    const home = fakeHome();
+    const root = repo();
+    fs.mkdirSync(path.join(root, '.claude'));
+    fs.linkSync(path.join(home, '.claude', 'settings.json'), path.join(root, '.claude', 'settings.json'));
+    const before = snapshot(home);
+    const r = run(CLI, ['profile', 'startup-mvp'], root, home);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, /resolves to your user settings file/);
+    assertHomeUntouched(home, before, 'hard link');
+  });
+
+  test('the home directory spelled in another case is still the home directory', () => {
+    const home = fakeHome();
+    fs.mkdirSync(path.join(home, '.git'));
+    const shouted = home.toUpperCase();
+    if (shouted === home || !fs.existsSync(shouted)) return; // case-sensitive file system: nothing to prove
+    const before = snapshot(home);
+    const r = run(CLI, ['profile', 'startup-mvp'], repo(), home, { FOUNDRY_PROJECT_DIR: shouted });
+    assert.equal(r.status, 1, r.stdout);
+    assertHomeUntouched(home, before, 'case');
+  });
+
+  test('changing HOME does not hide the account home: every home in the list is protected', () => {
+    let account = null;
+    try { account = os.userInfo().homedir; } catch { /* none */ }
+    if (account) assert.ok(homeDirs().includes(account), 'the user-database home is always protected');
+    const home = fakeHome();
+    fs.mkdirSync(path.join(home, '.git'));
+    const other = tmp('foundry-review6-other-');
+    assert.match(unsafeProjectRoot(home, [other, home]), /home directory/);
+  });
+
   test('a directory that is neither a repository nor a project is refused', () => {
     const home = fakeHome();
     const loose = tmp('foundry-review6-loose-');
@@ -175,6 +208,9 @@ describe('F1d: the CLI and the installer never widen permissions, and never touc
       assert.match(r.stdout, /Not applied/);
       assert.match(r.stdout, /"enforcement": "warn"/);
       assert.match(r.stdout, /"defaultMode": "acceptEdits"/);
+      // The paste block never narrows a list: protectedPaths was applied as a union, so it is
+      // not printed, and pasting what is printed keeps the defaults.
+      assert.doesNotMatch(r.stdout, /"protectedPaths"/);
     });
   }
 
@@ -194,6 +230,16 @@ describe('F1d: the CLI and the installer never widen permissions, and never touc
     ensureDirs(onlyFoundry);
     assert.equal(unsafeProjectRoot(onlyFoundry, home), null);
   });
+});
+
+test('withheldEdits prints lists as the union with what the project has', () => {
+  const e = withheldEdits({
+    applied: { connectors: { toolClasses: { read: ['a'] } } },
+    wanted: { connectors: { toolClasses: { read: ['b'] } } },
+    current: { connectors: { toolClasses: { read: ['a'] } } },
+    perms: {},
+  });
+  assert.deepEqual(e.config.connectors.toolClasses.read, ['a', 'b']);
 });
 
 /* ------------------------------------------------------------------ Low */

@@ -187,6 +187,10 @@ repository is authoritative.
     MCP server from the settings. Every record entry is now checked against what the installer
     writes (`.claude/<rel>` for a file shipped at `plugins/foundry-*/<rel>`), and only Foundry
     plugins, hooks and MCP servers are removed.
+  - The home check compares device and inode against both `$HOME` and the account home from the
+    user database, so a changed `HOME`, a hard link, a symlink or another letter case does not
+    hide it. Printed lists are the union with what the project has, so pasting them never drops
+    a default protected path.
 - **Fifth gate review.** A re-review of the fourth round showed that a terminal proves nothing:
   `script -q /dev/null node p.mjs profile startup-mvp --force`, with the CLI reached through a
   symlink, a variable, a glob or an escape so that `guard-bash` never saw `foundry profile`, gave

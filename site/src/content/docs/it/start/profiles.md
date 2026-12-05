@@ -26,12 +26,16 @@ foundry profile oss-library  # applica
 
 ### Permessi impostati da ciascun profilo
 
+La colonna **Pre-approvati** è ciò che ogni profilo suggerisce. `foundry profile` non aggiunge mai da
+solo regole `allow` né un `defaultMode` più permissivo: li stampa perché tu li aggiunga a
+`.claude/settings.json`.
+
 | Profilo | Pre-approvati | Chiedono conferma | Negati |
 |---|---|---|---|
 | `angular-spring-enterprise` | `mvn`, `./mvnw`, `gradle`, `./gradlew`, `npm run`, `npx ng`, git in sola lettura, `Read`/`Glob`/`Grep` | `git push`, `docker push`, `kubectl apply`, `terraform apply` | lettura di `.env*`, `**/secrets/**`, `*.pem`, `*.p12` |
 | `oss-library` | `npm run`, `npm test`, `npx`, `gh issue`, `gh pr`, git in sola lettura, `Read`/`Glob`/`Grep` | `npm publish`, `gh release`, `git push`, `git tag` | lettura di `.env*` |
 | `pa-italia` | `Read`/`Glob`/`Grep`, git in sola lettura | `git push`, `gh release` | lettura di `.env*`, `**/dati-personali/**` |
-| `startup-mvp` | `npm`, `npx`, tutto `git`, `Read`/`Glob`/`Grep`, `Write`, `Edit` — con `defaultMode: acceptEdits` | `git push` | lettura di `.env*` |
+| `startup-mvp` | `npm`, `npx`, tutto `git`, `Read`/`Glob`/`Grep`, `Write`, `Edit` — con `defaultMode: acceptEdits` (stampati perché li aggiunga tu; vedi sotto) | `git push` | lettura di `.env*` |
 | `full` | solo `Read`/`Glob`/`Grep` | `git push` | lettura di `.env*` |
 
 ### Percorsi protetti aggiunti da ciascun profilo

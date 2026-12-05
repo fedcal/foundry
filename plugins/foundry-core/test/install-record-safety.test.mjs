@@ -34,6 +34,9 @@ function tempDir(prefix) {
   return dir;
 }
 
+// A temporary HOME, never the real one (re-review of 03a6e37).
+const TEST_HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-irs-home-')));
+
 function makeProject() {
   const dir = tempDir('foundry-irs-');
   execFileSync('git', ['init', '-q'], { cwd: dir });
@@ -57,7 +60,7 @@ function run(file, args, cwd) {
   const r = spawnSync(process.execPath, [file, ...args], {
     cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     // A person in a terminal: inside Claude Code `uninstall --apply` refuses (profile-guard).
-    env: { ...process.env, FOUNDRY_PROJECT_DIR: cwd, CLAUDECODE: '' },
+    env: { ...process.env, FOUNDRY_PROJECT_DIR: cwd, CLAUDECODE: '', HOME: TEST_HOME, USERPROFILE: TEST_HOME },
   });
   return { status: typeof r.status === 'number' ? r.status : 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }

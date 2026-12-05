@@ -221,7 +221,10 @@ describe('F1c: `foundry profile` never loosens an initialised project, whoever r
     // The person's edit, made by hand, gives the project the profile's values for those keys.
     const pasted = { ...configOf(root), ...cfgEdit };
     assert.equal(pasted.enforcement, 'warn');
-    assert.deepEqual(pasted.protectedPaths, ['.github/workflows/**', '**/*.lock']);
+    // Since the re-review of 03a6e37 a list is printed as the union, and one already applied is
+    // not printed at all: pasting never drops the default protected paths.
+    assert.equal(cfgEdit.protectedPaths, undefined);
+    assert.ok(pasted.protectedPaths.includes('**/.foundry/config.json'));
   });
 
   // F1d (re-review of 03a6e37) replaced "a project with no .foundry/ still takes a profile whole":

@@ -37,23 +37,41 @@ import { PERMISSION_MODE_RANK, canonicalMode } from './foundry.mjs';
  *    value that differs from the current one is withheld, because it cannot be ranked.
  */
 
-const realOrSelf = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+/** Same file or directory on disk (device and inode): immune to symlinks, hard links and case. */
+function sameNode(a, b) {
+  try {
+    const x = fs.statSync(a);
+    const y = fs.statSync(b);
+    return x.dev === y.dev && x.ino === y.ino;
+  } catch { return false; }
+}
+
+/**
+ * The home directories to protect: $HOME as Node reads it, and the account's home from the user
+ * database, which a caller cannot change by setting HOME (re-review of 03a6e37).
+ */
+export function homeDirs() {
+  const out = [os.homedir()];
+  try { out.push(os.userInfo().homedir); } catch { /* no user database entry */ }
+  return [...new Set(out.filter(Boolean))];
+}
 
 /**
  * Why `root` must not receive a profile, or null when it may. Checked before any write.
- *  - the home directory itself (real paths compared): its .claude/settings.json is the user's
- *    settings for every project;
- *  - a root whose .claude/settings.json resolves, through any symlink, to that same file;
+ *  - a home directory itself: its .claude/settings.json is the user's settings for every project;
+ *  - a root whose .claude/settings.json, or .claude directory, is a home's own (by device and
+ *    inode, so a symlink, a hard link or a different case of the same path does not hide it);
  *  - a root with neither `.git` nor `.foundry`: not a project, so not what the person meant.
  */
-export function unsafeProjectRoot(root, home = os.homedir()) {
-  const realRoot = realOrSelf(root);
-  const realHome = realOrSelf(home);
-  if (realRoot === realHome) return `${root} is your home directory: a profile there would change your user settings for every project`;
-  const userSettings = realOrSelf(path.join(home, '.claude', 'settings.json'));
-  const here = path.join(root, '.claude', 'settings.json');
-  const resolved = fs.existsSync(here) ? realOrSelf(here) : path.join(realOrSelf(path.join(root, '.claude')), 'settings.json');
-  if (resolved === userSettings) return `${here} resolves to your user settings file (${userSettings})`;
+export function unsafeProjectRoot(root, homes = homeDirs()) {
+  for (const home of (Array.isArray(homes) ? homes : [homes])) {
+    if (sameNode(root, home)) return `${root} is your home directory: a profile there would change your user settings for every project`;
+    const userClaude = path.join(home, '.claude');
+    const here = path.join(root, '.claude');
+    if (sameNode(path.join(here, 'settings.json'), path.join(userClaude, 'settings.json')) || sameNode(here, userClaude)) {
+      return `${path.join(here, 'settings.json')} resolves to your user settings file (${path.join(userClaude, 'settings.json')})`;
+    }
+  }
   if (!fs.existsSync(path.join(root, '.git')) && !fs.existsSync(path.join(root, '.foundry'))) {
     return `${root} is neither a git repository nor a Foundry project; run this inside a repository`;
   }
@@ -156,8 +174,13 @@ export function guardPermissions(perms, currentPerms = {}) {
   return { permissions: rest, withheld };
 }
 
-/** `next` laid over `cur`, recursing into plain objects; arrays and scalars replace. */
+/**
+ * `next` laid over `cur`, recursing into plain objects. A list is the union, current entries
+ * first: pasting a printed list must never drop what the project already has (protectedPaths
+ * defaults, tool classes). Scalars replace.
+ */
 function deepMerge(cur, next) {
+  if (Array.isArray(cur) && Array.isArray(next)) return [...new Set([...cur, ...next])];
   if (!isObj(cur) || !isObj(next)) return next;
   const out = { ...cur };
   for (const [k, v] of Object.entries(next)) out[k] = deepMerge(cur[k], v);

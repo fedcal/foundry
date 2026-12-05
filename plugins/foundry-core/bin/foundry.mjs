@@ -806,7 +806,7 @@ function profile(args) {
     console.log(`\nJurisdiction packs in scope: ${prof.jurisdictionPacks.join(', ')}`);
   }
   if (prof.notes?.length) {
-    console.log('\nNotes:');
+    console.log('\nNotes (they describe the whole profile, including anything listed under Not applied):');
     for (const n of prof.notes) console.log(`  - ${n}`);
   }
   console.log('\nRestart Claude Code, or run /reload-plugins, for the change to take effect.');
