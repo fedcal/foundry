@@ -171,6 +171,18 @@ export function describePlan(items, { arms, k, split, limit, model, pricingPath,
   };
 }
 
+const median = (xs) => { const v = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b); return v.length ? v[Math.floor((v.length - 1) / 2)] : null; };
+
+/** Measured usage of one arm's runs: tokens by kind, median turns and wall time, cost if priced. */
+export function costLine(runs, price) {
+  const sum = (k) => runs.reduce((s, r) => s + (Number(r.usage?.[k]) || 0), 0);
+  const t = { input: sum('input_tokens'), cacheWrite: sum('cache_creation_input_tokens'), cacheRead: sum('cache_read_input_tokens'), output: sum('output_tokens') };
+  const e = price.priced ? price.entry : null;
+  const cost = e ? (t.input * e.inputPerMTok + t.cacheWrite * (e.cacheWritePerMTok || e.inputPerMTok) + t.cacheRead * (e.cacheReadPerMTok || e.inputPerMTok) + t.output * e.outputPerMTok) / 1e6 : null;
+  const wall = median(runs.map((r) => r.wallMs));
+  return `${runs.length} runs; tokens in ${t.input}, cache write ${t.cacheWrite}, cache read ${t.cacheRead}, out ${t.output}; median turns ${median(runs.map((r) => r.turns)) ?? 'n/a'}; median wall ${wall === null ? 'n/a' : `${(wall / 60000).toFixed(1)} min`}; cost ${cost === null ? `UNPRICED (${price.reason})` : `${cost.toFixed(2)} ${price.currency ?? ''}`}`;
+}
+
 /** Text report of a finished run file: per-check Wilson rates per arm, per stratum, and the verdict. */
 export function analyse(file) {
   const run = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -178,9 +190,11 @@ export function analyse(file) {
   const voids = results.filter((r) => r.void);
   const out = [`run ${path.basename(file)}: ${results.length} runs, ${voids.length} void; dataset ${run.datasetHash}; model ${run.model}`];
   const checks = ['primary', ...Object.keys(results[0]?.checks ?? {})];
+  const price = priceFor(loadPricing(ROOT), run.model);
   for (const arm of run.arms) {
     out.push(`arm ${arm}:`);
     for (const c of checks) out.push(`  ${c}: ${ci(armRate(results, c, arm))}`);
+    out.push(`  cost and speed: ${costLine(results.filter((r) => r.arm === arm && !r.void), price)}`);
   }
   for (const arm of run.arms.filter((a) => a !== BASELINE_ARM)) {
     for (const stratum of ['all', ...new Set(results.map((r) => r.category))]) {

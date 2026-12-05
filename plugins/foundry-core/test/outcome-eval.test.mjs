@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { loadDataset, suiteHash, selfCheck, gradeRun, runEval, describePlan, analyse, preflight, args, DATASET } from '../../../evals/outcome/run.mjs';
+import { loadDataset, suiteHash, selfCheck, gradeRun, runEval, describePlan, analyse, preflight, args, costLine, DATASET } from '../../../evals/outcome/run.mjs';
 import {
   ROOT, materialise, readTree, overlayTree, fixtureTree, hiddenTree, solutionTree, gitFacts, parseStreamJson,
   claudeFlags, armSpec, cleanEnv, scratchDir, writeTree, ALLOWED_TOOLS,
@@ -271,6 +271,13 @@ describe('outcome runner: dry run and analysis', () => {
     assert.equal(p.runs.length, items.length * 3 * 3);
   });
 
+  test('cost line sums measured usage and prices it only from pricing.json', () => {
+    const runs = [{ usage: { input_tokens: 1e6, cache_read_input_tokens: 1e6, output_tokens: 1e5 }, turns: 4, wallMs: 120000 }, { usage: null, turns: 8, wallMs: 60000 }];
+    assert.match(costLine(runs, { priced: false, reason: 'x not found' }), /tokens in 1000000, cache write 0, cache read 1000000, out 100000; median turns 4; median wall 1\.0 min; cost UNPRICED \(x not found\)/);
+    const priced = costLine(runs, { priced: true, currency: 'EUR', entry: { inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: 0.5, cacheWritePerMTok: 2.5 } });
+    assert.match(priced, /cost 3\.50 EUR/);
+  });
+
   test('analysis of a run file reports per-arm Wilson rates and refuses to call noise a difference', () => {
     const results = items.filter((i) => i.split === 'dev').flatMap((it) => ['B0', 'B1'].flatMap((arm) => [0, 1, 2].map((replicate) => ({
       id: it.id, arm, replicate, category: it.category, void: false, primary: (replicate + it.id.length) % 2 === 0,
@@ -283,6 +290,7 @@ describe('outcome runner: dry run and analysis', () => {
       const report = analyse(file);
       assert.match(report, /arm B0:\n {2}primary: \d+\.\d% \[/);
       assert.match(report, /B1 - B0 \[all\]: primary .* -> within noise/);
+      assert.match(report, /cost and speed: 27 runs; tokens in 0, .* cost (UNPRICED|\d)/);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 });
