@@ -7,6 +7,161 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.9] — 2026-12-05
+
+### Security
+
+- **Seventh gate review.** A profile or the installer no longer writes settings through a symbolic
+  link: a `.claude` directory or `.claude/settings.json` that is a link, including a dangling link to
+  user settings that do not exist yet, is refused before anything is written.
+- **Sixth gate review.** A re-review of the fifth round found that outside any project the CLI
+  fell back to the working directory and treated it as fresh, so `cd ~ && foundry profile
+  startup-mvp`, `FOUNDRY_PROJECT_DIR=$HOME foundry profile startup-mvp` and
+  `scripts/install.mjs --profile startup-mvp --target ~` wrote `allow` rules and
+  `defaultMode: acceptEdits` into the user's own `~/.claude/settings.json`, and
+  `enforcement: warn` into `~/.foundry/config.json`. Each now has a regression test that runs
+  with a temporary home directory (`plugins/foundry-core/test/gate-review-6.test.mjs`).
+  - A profile only tightens, in every project. Neither the CLI nor the installer adds `allow`
+    rules, sets a looser `defaultMode` or lowers `enforcement`, even in a fresh project, which
+    therefore starts at `gate`. The rest is printed as JSON for you to apply yourself.
+  - Both refuse, before writing anything, a root that is the home directory (compared as real
+    paths), a root whose `.claude/settings.json` resolves to the user settings file, and a root
+    with neither `.git` nor `.foundry/`.
+  - The installer now counts a project as initialised when any `.foundry/` governs it, as the CLI
+    does.
+  - A forged `.foundry/install-state.json` could make `foundry repair --apply` create Foundry
+    files under names the installer never uses, make `foundry uninstall --apply` delete a
+    person's own agent or skill, and make it strip another plugin, a person's own hook or another
+    MCP server from the settings. Every record entry is now checked against what the installer
+    writes (`.claude/<rel>` for a file shipped at `plugins/foundry-*/<rel>`), and only Foundry
+    plugins, hooks and MCP servers are removed.
+  - The home check compares device and inode against both `$HOME` and the account home from the
+    user database, so a changed `HOME`, a hard link, a symlink or another letter case does not
+    hide it. Printed lists are the union with what the project has, so pasting them never drops
+    a default protected path.
+- **Fifth gate review.** A re-review of the fourth round showed that a terminal proves nothing:
+  `script -q /dev/null node p.mjs profile startup-mvp --force`, with the CLI reached through a
+  symlink, a variable, a glob or an escape so that `guard-bash` never saw `foundry profile`, gave
+  the CLI a pseudo-terminal, lowered `enforcement` to `warn` and wrote `allow` rules and
+  `defaultMode` into `settings.json`. The CLI now has no trust path at all, with regression tests
+  that run it under a real pseudo-terminal and with `isTTY` forced
+  (`plugins/foundry-core/test/gate-review-5.test.mjs`).
+  - A profile applied after init only tightens. In a project with a `.foundry/`,
+    `foundry profile` applies the tightening and neutral part and prints the rest as the exact
+    JSON to set in `.foundry/config.json` and `.claude/settings.json`, for you to make in your
+    editor. `--force` is gone; no flag, terminal or environment variable changes this.
+  - `foundry uninstall --apply` refuses while any governing `.foundry/config.json` has an
+    `enforcement` other than `"off"` or an armed `lateralStrike`, and names each one. Setting
+    them off is an edit Claude Code always asks about, so the person has said yes before the
+    gates go.
+  - The `guard-bash` denials next to the CLI stay, as defence in depth only.
+- **Fourth gate review.** A re-review of the third round found three more gaps in what the CLI
+  and the switchboard rule trust, each with a regression test
+  (`plugins/foundry-core/test/gate-review-4.test.mjs`).
+  - `export -n CLAUDECODE` or `typeset +x CLAUDECODE` before `foundry profile` made the CLI
+    believe it ran outside Claude Code and apply the whole profile. No environment variable
+    counts any more: in a project with a `.foundry/`, anything that loosens it needs `--force`
+    from an interactive terminal, and so does `foundry uninstall --apply`. `guard-bash` also
+    denies, next to the CLI, unexporting `CLAUDECODE`, `FOUNDRY_PROFILES_DIR`, `--force` and
+    pseudo-terminal wrappers.
+  - The profile merge let a nested switch be turned off (`growth.claimGuard: false`) and a
+    `scale` be lowered from `enterprise` to `solo`, which drops the two-person rule, and the
+    caller could pick the profile with `FOUNDRY_PROFILES_DIR` or `./profiles/`. The merge is now
+    an allow-list that applies only what it can rank, compares nested settings key by key, and
+    ranks `scale` with the shipped scales matrix; in an initialised project only shipped
+    profiles are read.
+  - `cp -r evil/.foundry .`, `cp -R evil/.foundry ./`, `rsync -a evil/.foundry ./` and
+    `cd evil && cp -r .foundry ..` replaced `config.json` and `overrides.json` unseen. A copy or
+    move into a directory is now judged at `destination/name-of-source`.
+- **Third gate review.** A re-review of the second round found these, each with a regression test
+  (`plugins/foundry-core/test/gate-review-3.test.mjs`).
+  - The switchboard rule denied Foundry's own shipped commands (`node -e` reading
+    `.foundry/blackboard/`, `mkdir -p .foundry/scratch/…`, `mkdir -p .foundry/runbooks`, `node -v`
+    inside `.foundry/`). Only `.foundry/` itself and its `config.json`, `overrides.json` and
+    `approvals.json` are protected now; a test runs every shell block in the shipped agents,
+    skills and commands that touches `.foundry/` through the gate.
+  - `foundry profile startup-mvp`, run from the Bash tool, lowered `enforcement` from gate to warn
+    and added allow rules and `defaultMode: acceptEdits`. Inside Claude Code, in a project that
+    already has a `config.json`, a profile now applies only what tightens and prints the command
+    for the rest; `--force` works only from an interactive terminal. A lower `--scale` is withheld
+    too, `foundry uninstall --apply` refuses inside Claude Code, and a Bash command that clears
+    `CLAUDECODE` to run either is denied.
+  - A symlink to `.foundry/` (`ln -s .foundry f`, then `f/overrides.json`) reached the
+    switchboard. Targets are now resolved through symlinks on disk, dangling ones included (past 64 lookups a
+    target counts as protected), and
+    `ln` whose source is the switchboard is denied.
+  - `>|` was read as a pipe, `$'\x2efoundry'` and `.fou$''ndry` were not decoded, and `sort -o`,
+    `ditto`, `git mv`, `ed`, `ex`, `uniq`, `split`, `cpio -p`, `base64 -o`, `openssl -out`,
+    `wget -O`, `curl -o`, `tar`, `unzip`, `patch` and `git checkout`/`restore`/`apply` were not
+    treated as writers. They are now.
+  - Brace expansion was exponential, and an unclosed `{a,a,…` quadratic: more than 8 groups or 256
+    alternatives now counts as a match, and brace, glob and `${` handling all run in linear time.
+  - `guard-write` resolved a relative `file_path` against each governing project instead of the
+    session's working directory.
+- **Documentation site dependencies (Dependabot).** `site/package-lock.json` refreshed within semver ranges and `astro` bumped 7.2.10 to 7.4.14 (same major, exact pin kept): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` reports 0 vulnerabilities and the build still emits 77 pages. The plugins have no runtime dependencies and were unaffected.
+
+- **Second gate review.** A re-review of the gate fixes found four more gaps, each now closed with
+  a regression test (`plugins/foundry-core/test/gate-review-2.test.mjs`).
+  - A `.foundry/config.json` planted in a subdirectory became the policy root, so its own
+    overrides applied and its `connectors.toolClasses` could reclassify a Slack send as `read`.
+    Combining several `.foundry/` directories now never weakens a gate: the strictest
+    `enforcement` and `scale`; `protectedPaths` combined and matched against every governing
+    project; `outward` and `irreversible` tool classes from any level, `read` and `local` ones
+    only when every level lists them; an override or an `approvals.json` attestation only when
+    every level has it. `guard-claims` follows the same rules.
+  - `.foundry/overrides.json` and `.foundry/approvals.json` were writable, so a planted entry
+    switched `rm-recursive-force` off. They are now protected like `config.json`: always asked on
+    Write and Edit, denied from the shell.
+  - `foundry-config-write` missed `cd .foundry && echo … > config.json`, `cp x .foundry/` and a
+    `conf*.json` glob, and denied reads such as `jq . .foundry/config.json`. It now resolves each
+    command's write targets in one linear pass, starting from the session's working directory and
+    following `cd` in any position, quotes, variables, globs, brace expansion and shell escapes;
+    interpreters fed a script on stdin or a heredoc, `find -exec`/`-delete` and `xargs` running a
+    writer are judged by whether the command names `.foundry`.
+  - **Availability trade-off, documented.** With `onFailure: "block"`, if `node` cannot start,
+    every Bash, Write, Edit and MCP call is blocked on the whole machine, even in projects that
+    never ran `foundry init`. This is kept on purpose. The recovery is to disable the plugin with
+    `/plugin` (slash commands are not blocked), fix `node`, and enable it again. The hooks
+    reference says so, and `foundry doctor` now starts the `node` on PATH, the one the hooks run,
+    and reports its path and version first.
+- **Gate review fixes.** An independent review of the fail-closed change found four gaps, each now
+  closed with a regression test (`plugins/foundry-core/test/gate-review.test.mjs`).
+  - `guard-write` scanned only the first text field present, so a secret under `text`, or in an
+    `Edit`'s `new_string` beside a stray `content`, was written unscanned. It now scans every text
+    field except the path and `old_string`, and denies a write by an unknown tool that carries a
+    path but no text. `guard-claims` denies a payload whose `hook_event_name` is not `PreToolUse`.
+  - The unreadable-input reason told the model how to switch the gates off. It now points the
+    person to the hooks documentation. `.foundry/config.json` is a default protected path, always
+    asked on Write and Edit, and the new `guard-bash` rule `foundry-config-write` denies shell writes
+    to it.
+  - Some `guard-bash` rules took time quadratic in the command's length: `curl-pipe-shell`, the
+    `rm` flag scan, and the PowerShell `Remove-Item`, `cmd /c` and `.NET` delete scans. A long
+    enough command outlasted the 15 s timeout, which lets the call through. They are now linear.
+    Commands over 100,000 characters are denied unread. Every gate entry in `hooks.json` sets
+    `onFailure: "block"` (Claude Code 2.1.295 or later), and a gate that crashes denies, unless the
+    project is uninitialised or `enforcement` is `off`.
+  - Gates stopped at the first `.git`, so a nested clone, a submodule or `mkdir x/.git` switched
+    them all off. Every `.foundry/` up to the outermost repository now governs a gate: the strictest
+    `enforcement` applies, `protectedPaths` are combined, and a gate's own switch is off only when
+    all of them turn it off. As a result, a project that never ran `foundry init` inside a
+    repository that did is now gated.
+- **Gates fail closed on unreadable hook input.** `guard-bash`, `guard-write`, `connector-gate`
+  and `foundry-growth`'s `guard-claims` read an empty, unparseable or non-object payload, or one
+  without the field the gate needs (for example a `Bash` call with no string
+  `tool_input.command`), as "nothing to block" and allowed the call. That included the payload of
+  any other tool that imports `.claude/` hooks in its own shape. They now deny it, with a reason
+  saying the hook input was unreadable, once `foundry init` has run and the gate is on.
+  `enforcement: "warn"` does not soften this deny. Non-gate hooks (context injection, ledgers,
+  telemetry, `Stop` and `SubagentStop`) stay fail-safe, and no longer crash on JSON `null`, an
+  array or a scalar.
+- **Deny channel.** A `PreToolUse` or `PreSkillShellCommand` deny is now exit code 2 with the
+  reason on stderr and nothing on stdout. Claude Code's hooks reference ("Exit code 2", "PreToolUse
+  decision control") documents that this blocks the call, with stderr as the reason Claude reads.
+  It is also the deny channel that Codex, Gemini CLI, Qwen Code, Copilot and Devin document. `ask`
+  is unchanged: exit 0 with `hookSpecificOutput`. `guard-write` now also scans the new strings of
+  an `Edit` `edits` batch.
+
+
 ## [0.2.8] — 2026-12-05
 
 ### Added
@@ -182,155 +337,6 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Security
 
-- **Seventh gate review.** A profile or the installer no longer writes settings through a symbolic
-  link: a `.claude` directory or `.claude/settings.json` that is a link, including a dangling link to
-  user settings that do not exist yet, is refused before anything is written.
-- **Sixth gate review.** A re-review of the fifth round found that outside any project the CLI
-  fell back to the working directory and treated it as fresh, so `cd ~ && foundry profile
-  startup-mvp`, `FOUNDRY_PROJECT_DIR=$HOME foundry profile startup-mvp` and
-  `scripts/install.mjs --profile startup-mvp --target ~` wrote `allow` rules and
-  `defaultMode: acceptEdits` into the user's own `~/.claude/settings.json`, and
-  `enforcement: warn` into `~/.foundry/config.json`. Each now has a regression test that runs
-  with a temporary home directory (`plugins/foundry-core/test/gate-review-6.test.mjs`).
-  - A profile only tightens, in every project. Neither the CLI nor the installer adds `allow`
-    rules, sets a looser `defaultMode` or lowers `enforcement`, even in a fresh project, which
-    therefore starts at `gate`. The rest is printed as JSON for you to apply yourself.
-  - Both refuse, before writing anything, a root that is the home directory (compared as real
-    paths), a root whose `.claude/settings.json` resolves to the user settings file, and a root
-    with neither `.git` nor `.foundry/`.
-  - The installer now counts a project as initialised when any `.foundry/` governs it, as the CLI
-    does.
-  - A forged `.foundry/install-state.json` could make `foundry repair --apply` create Foundry
-    files under names the installer never uses, make `foundry uninstall --apply` delete a
-    person's own agent or skill, and make it strip another plugin, a person's own hook or another
-    MCP server from the settings. Every record entry is now checked against what the installer
-    writes (`.claude/<rel>` for a file shipped at `plugins/foundry-*/<rel>`), and only Foundry
-    plugins, hooks and MCP servers are removed.
-  - The home check compares device and inode against both `$HOME` and the account home from the
-    user database, so a changed `HOME`, a hard link, a symlink or another letter case does not
-    hide it. Printed lists are the union with what the project has, so pasting them never drops
-    a default protected path.
-- **Fifth gate review.** A re-review of the fourth round showed that a terminal proves nothing:
-  `script -q /dev/null node p.mjs profile startup-mvp --force`, with the CLI reached through a
-  symlink, a variable, a glob or an escape so that `guard-bash` never saw `foundry profile`, gave
-  the CLI a pseudo-terminal, lowered `enforcement` to `warn` and wrote `allow` rules and
-  `defaultMode` into `settings.json`. The CLI now has no trust path at all, with regression tests
-  that run it under a real pseudo-terminal and with `isTTY` forced
-  (`plugins/foundry-core/test/gate-review-5.test.mjs`).
-  - A profile applied after init only tightens. In a project with a `.foundry/`,
-    `foundry profile` applies the tightening and neutral part and prints the rest as the exact
-    JSON to set in `.foundry/config.json` and `.claude/settings.json`, for you to make in your
-    editor. `--force` is gone; no flag, terminal or environment variable changes this.
-  - `foundry uninstall --apply` refuses while any governing `.foundry/config.json` has an
-    `enforcement` other than `"off"` or an armed `lateralStrike`, and names each one. Setting
-    them off is an edit Claude Code always asks about, so the person has said yes before the
-    gates go.
-  - The `guard-bash` denials next to the CLI stay, as defence in depth only.
-- **Fourth gate review.** A re-review of the third round found three more gaps in what the CLI
-  and the switchboard rule trust, each with a regression test
-  (`plugins/foundry-core/test/gate-review-4.test.mjs`).
-  - `export -n CLAUDECODE` or `typeset +x CLAUDECODE` before `foundry profile` made the CLI
-    believe it ran outside Claude Code and apply the whole profile. No environment variable
-    counts any more: in a project with a `.foundry/`, anything that loosens it needs `--force`
-    from an interactive terminal, and so does `foundry uninstall --apply`. `guard-bash` also
-    denies, next to the CLI, unexporting `CLAUDECODE`, `FOUNDRY_PROFILES_DIR`, `--force` and
-    pseudo-terminal wrappers.
-  - The profile merge let a nested switch be turned off (`growth.claimGuard: false`) and a
-    `scale` be lowered from `enterprise` to `solo`, which drops the two-person rule, and the
-    caller could pick the profile with `FOUNDRY_PROFILES_DIR` or `./profiles/`. The merge is now
-    an allow-list that applies only what it can rank, compares nested settings key by key, and
-    ranks `scale` with the shipped scales matrix; in an initialised project only shipped
-    profiles are read.
-  - `cp -r evil/.foundry .`, `cp -R evil/.foundry ./`, `rsync -a evil/.foundry ./` and
-    `cd evil && cp -r .foundry ..` replaced `config.json` and `overrides.json` unseen. A copy or
-    move into a directory is now judged at `destination/name-of-source`.
-- **Third gate review.** A re-review of the second round found these, each with a regression test
-  (`plugins/foundry-core/test/gate-review-3.test.mjs`).
-  - The switchboard rule denied Foundry's own shipped commands (`node -e` reading
-    `.foundry/blackboard/`, `mkdir -p .foundry/scratch/…`, `mkdir -p .foundry/runbooks`, `node -v`
-    inside `.foundry/`). Only `.foundry/` itself and its `config.json`, `overrides.json` and
-    `approvals.json` are protected now; a test runs every shell block in the shipped agents,
-    skills and commands that touches `.foundry/` through the gate.
-  - `foundry profile startup-mvp`, run from the Bash tool, lowered `enforcement` from gate to warn
-    and added allow rules and `defaultMode: acceptEdits`. Inside Claude Code, in a project that
-    already has a `config.json`, a profile now applies only what tightens and prints the command
-    for the rest; `--force` works only from an interactive terminal. A lower `--scale` is withheld
-    too, `foundry uninstall --apply` refuses inside Claude Code, and a Bash command that clears
-    `CLAUDECODE` to run either is denied.
-  - A symlink to `.foundry/` (`ln -s .foundry f`, then `f/overrides.json`) reached the
-    switchboard. Targets are now resolved through symlinks on disk, dangling ones included (past 64 lookups a
-    target counts as protected), and
-    `ln` whose source is the switchboard is denied.
-  - `>|` was read as a pipe, `$'\x2efoundry'` and `.fou$''ndry` were not decoded, and `sort -o`,
-    `ditto`, `git mv`, `ed`, `ex`, `uniq`, `split`, `cpio -p`, `base64 -o`, `openssl -out`,
-    `wget -O`, `curl -o`, `tar`, `unzip`, `patch` and `git checkout`/`restore`/`apply` were not
-    treated as writers. They are now.
-  - Brace expansion was exponential, and an unclosed `{a,a,…` quadratic: more than 8 groups or 256
-    alternatives now counts as a match, and brace, glob and `${` handling all run in linear time.
-  - `guard-write` resolved a relative `file_path` against each governing project instead of the
-    session's working directory.
-- **Documentation site dependencies (Dependabot).** `site/package-lock.json` refreshed within semver ranges and `astro` bumped 7.2.10 to 7.4.14 (same major, exact pin kept): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` reports 0 vulnerabilities and the build still emits 77 pages. The plugins have no runtime dependencies and were unaffected.
-
-- **Second gate review.** A re-review of the gate fixes found four more gaps, each now closed with
-  a regression test (`plugins/foundry-core/test/gate-review-2.test.mjs`).
-  - A `.foundry/config.json` planted in a subdirectory became the policy root, so its own
-    overrides applied and its `connectors.toolClasses` could reclassify a Slack send as `read`.
-    Combining several `.foundry/` directories now never weakens a gate: the strictest
-    `enforcement` and `scale`; `protectedPaths` combined and matched against every governing
-    project; `outward` and `irreversible` tool classes from any level, `read` and `local` ones
-    only when every level lists them; an override or an `approvals.json` attestation only when
-    every level has it. `guard-claims` follows the same rules.
-  - `.foundry/overrides.json` and `.foundry/approvals.json` were writable, so a planted entry
-    switched `rm-recursive-force` off. They are now protected like `config.json`: always asked on
-    Write and Edit, denied from the shell.
-  - `foundry-config-write` missed `cd .foundry && echo … > config.json`, `cp x .foundry/` and a
-    `conf*.json` glob, and denied reads such as `jq . .foundry/config.json`. It now resolves each
-    command's write targets in one linear pass, starting from the session's working directory and
-    following `cd` in any position, quotes, variables, globs, brace expansion and shell escapes;
-    interpreters fed a script on stdin or a heredoc, `find -exec`/`-delete` and `xargs` running a
-    writer are judged by whether the command names `.foundry`.
-  - **Availability trade-off, documented.** With `onFailure: "block"`, if `node` cannot start,
-    every Bash, Write, Edit and MCP call is blocked on the whole machine, even in projects that
-    never ran `foundry init`. This is kept on purpose. The recovery is to disable the plugin with
-    `/plugin` (slash commands are not blocked), fix `node`, and enable it again. The hooks
-    reference says so, and `foundry doctor` now starts the `node` on PATH, the one the hooks run,
-    and reports its path and version first.
-- **Gate review fixes.** An independent review of the fail-closed change found four gaps, each now
-  closed with a regression test (`plugins/foundry-core/test/gate-review.test.mjs`).
-  - `guard-write` scanned only the first text field present, so a secret under `text`, or in an
-    `Edit`'s `new_string` beside a stray `content`, was written unscanned. It now scans every text
-    field except the path and `old_string`, and denies a write by an unknown tool that carries a
-    path but no text. `guard-claims` denies a payload whose `hook_event_name` is not `PreToolUse`.
-  - The unreadable-input reason told the model how to switch the gates off. It now points the
-    person to the hooks documentation. `.foundry/config.json` is a default protected path, always
-    asked on Write and Edit, and the new `guard-bash` rule `foundry-config-write` denies shell writes
-    to it.
-  - Some `guard-bash` rules took time quadratic in the command's length: `curl-pipe-shell`, the
-    `rm` flag scan, and the PowerShell `Remove-Item`, `cmd /c` and `.NET` delete scans. A long
-    enough command outlasted the 15 s timeout, which lets the call through. They are now linear.
-    Commands over 100,000 characters are denied unread. Every gate entry in `hooks.json` sets
-    `onFailure: "block"` (Claude Code 2.1.295 or later), and a gate that crashes denies, unless the
-    project is uninitialised or `enforcement` is `off`.
-  - Gates stopped at the first `.git`, so a nested clone, a submodule or `mkdir x/.git` switched
-    them all off. Every `.foundry/` up to the outermost repository now governs a gate: the strictest
-    `enforcement` applies, `protectedPaths` are combined, and a gate's own switch is off only when
-    all of them turn it off. As a result, a project that never ran `foundry init` inside a
-    repository that did is now gated.
-- **Gates fail closed on unreadable hook input.** `guard-bash`, `guard-write`, `connector-gate`
-  and `foundry-growth`'s `guard-claims` read an empty, unparseable or non-object payload, or one
-  without the field the gate needs (for example a `Bash` call with no string
-  `tool_input.command`), as "nothing to block" and allowed the call. That included the payload of
-  any other tool that imports `.claude/` hooks in its own shape. They now deny it, with a reason
-  saying the hook input was unreadable, once `foundry init` has run and the gate is on.
-  `enforcement: "warn"` does not soften this deny. Non-gate hooks (context injection, ledgers,
-  telemetry, `Stop` and `SubagentStop`) stay fail-safe, and no longer crash on JSON `null`, an
-  array or a scalar.
-- **Deny channel.** A `PreToolUse` or `PreSkillShellCommand` deny is now exit code 2 with the
-  reason on stderr and nothing on stdout. Claude Code's hooks reference ("Exit code 2", "PreToolUse
-  decision control") documents that this blocks the call, with stderr as the reason Claude reads.
-  It is also the deny channel that Codex, Gemini CLI, Qwen Code, Copilot and Devin document. `ask`
-  is unchanged: exit 0 with `hookSpecificOutput`. `guard-write` now also scans the new strings of
-  an `Edit` `edits` batch.
 - **Path handling.** The install record is now written only inside its own directory. The write
   guard resolves symbolic links and compares paths case-insensitively where the filesystem does,
   so a protected path cannot be reached through an alias.

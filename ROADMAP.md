@@ -1,6 +1,6 @@
 # Foundry roadmap
 
-Foundry is at **`0.2.8`**, released and tagged on 2026-12-05. This document says what has to be
+Foundry is at **`0.2.9`**, released and tagged on 2026-12-05. This document says what has to be
 **true** before each version number moves, and in what order the work is done. It does not say
 when. Every criterion below is measured or observed, and none of them is scheduled.
 
@@ -24,7 +24,7 @@ release):
 | Stage | Boxes ticked | Share | Note |
 |---|---|---|---|
 | Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | |
-| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | `0.2.4`–`0.2.8` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
+| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | `0.2.4`–`0.2.9` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
 | **Track V · Market validation** (§5.13) | 0 of 54 | 0% | M82 first; shipping it early is proposed, not decided (§11, 2d); the interview kit may start now |
 | Phase 2 · Business departments → `0.4.0` | 0 of 61 | 0% | waits on the Track V gate (D24) |
 | Phase 3 · Security and infrastructure → `0.5.0` | 0 of 37 | 0% | waits on the Track V gate |

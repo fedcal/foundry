@@ -13,6 +13,174 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+## 0.2.9, 2026-12-05
+
+### Sicurezza
+
+- **Settima revisione delle guardie.** Un profilo o l'installer non scrivono più le impostazioni
+  attraverso un collegamento simbolico: una cartella `.claude` o un `.claude/settings.json` che sono
+  un link, anche un link a impostazioni utente non ancora esistenti, vengono rifiutati prima di
+  scrivere qualsiasi cosa.
+- **Sesta revisione delle guardie.** Una nuova revisione del quinto giro ha trovato che, fuori da
+  qualunque progetto, la CLI ripiegava sulla cartella di lavoro e la trattava come un progetto
+  nuovo: così `cd ~ && foundry profile startup-mvp`, `FOUNDRY_PROJECT_DIR=$HOME foundry profile
+  startup-mvp` e `scripts/install.mjs --profile startup-mvp --target ~` scrivevano regole `allow`
+  e `defaultMode: acceptEdits` nel file `~/.claude/settings.json` dell'utente, ed
+  `enforcement: warn` in `~/.foundry/config.json`. Ogni caso ha ora un test di regressione che
+  usa una cartella home temporanea (`plugins/foundry-core/test/gate-review-6.test.mjs`).
+  - Un profilo rende soltanto più severo il progetto, in ogni progetto. Né la CLI né l'installer
+    aggiungono regole `allow`, impostano un `defaultMode` più permissivo o abbassano
+    `enforcement`, nemmeno in un progetto nuovo, che quindi parte da `gate`. Il resto viene
+    stampato come JSON perché lo applichi tu.
+  - Prima di scrivere qualunque cosa, entrambi rifiutano una radice che è la cartella home
+    (confrontando i percorsi reali), una radice il cui `.claude/settings.json` porta al file di
+    impostazioni dell'utente, e una radice senza `.git` né `.foundry/`.
+  - L'installer considera ora inizializzato un progetto quando una qualunque `.foundry/` lo
+    governa, come fa la CLI.
+  - Un `.foundry/install-state.json` contraffatto poteva far creare a `foundry repair --apply` file
+    di Foundry con nomi che l'installer non usa mai, far cancellare a `foundry uninstall --apply`
+    un agente o una skill della persona, e fargli togliere dalle impostazioni un altro plugin, un
+    hook della persona o un altro server MCP. Ogni voce del registro viene ora confrontata con ciò
+    che l'installer scrive (`.claude/<rel>` per un file distribuito in
+    `plugins/foundry-*/<rel>`), e vengono rimossi solo plugin, hook e server MCP di Foundry.
+  - Il controllo della home confronta dispositivo e inode sia con `$HOME` sia con la home
+    dell'account letta dal database degli utenti, quindi un `HOME` cambiato, un hard link, un link
+    simbolico o maiuscole diverse non la nascondono. Gli elenchi stampati sono l'unione con ciò che
+    il progetto ha già, quindi incollarli non elimina mai un percorso protetto predefinito.
+- **Quinta revisione delle guardie.** Una nuova revisione del quarto giro ha mostrato che un
+  terminale non dimostra nulla: `script -q /dev/null node p.mjs profile startup-mvp --force`, con la
+  CLI raggiunta tramite un link simbolico, una variabile, un glob o un carattere di escape così che
+  `guard-bash` non vedesse mai `foundry profile`, dava alla CLI uno pseudo-terminale, abbassava
+  `enforcement` a `warn` e scriveva regole `allow` e `defaultMode` in `settings.json`. Ora la CLI
+  non ha più alcun percorso di fiducia, con test di regressione che la eseguono sotto un vero
+  pseudo-terminale e con `isTTY` forzato (`plugins/foundry-core/test/gate-review-5.test.mjs`).
+  - Un profilo applicato dopo l'inizializzazione rende soltanto più severo il progetto. In un
+    progetto con una `.foundry/`, `foundry profile` applica la parte più severa o neutra e stampa
+    il resto come il JSON esatto da impostare in `.foundry/config.json` e in
+    `.claude/settings.json`, una modifica che fai tu nel tuo editor. `--force` non esiste più;
+    nessuna opzione, nessun terminale e nessuna variabile d'ambiente cambia questo comportamento.
+  - `foundry uninstall --apply` si rifiuta finché un `.foundry/config.json` che governa il progetto
+    ha un `enforcement` diverso da `"off"` o un `lateralStrike` attivo, e li nomina uno per uno.
+    Spegnerli è una modifica per cui Claude Code chiede sempre conferma, quindi la persona ha già
+    detto sì prima che le guardie si spengano.
+  - I rifiuti di `guard-bash` accanto alla CLI restano, ma solo come difesa in profondità.
+- **Quarta revisione delle guardie.** Una nuova revisione del terzo giro ha trovato altre tre
+  lacune in ciò di cui la CLI e la regola `foundry-config-write` si fidano, ciascuna ora con un test
+  di regressione (`plugins/foundry-core/test/gate-review-4.test.mjs`).
+  - `export -n CLAUDECODE` o `typeset +x CLAUDECODE` prima di `foundry profile` facevano credere
+    alla CLI di girare fuori da Claude Code e le facevano applicare il profilo per intero. Nessuna
+    variabile d'ambiente conta più: in un progetto con una `.foundry/`, tutto ciò che lo allenta
+    richiede `--force` da un terminale interattivo, e lo stesso vale per
+    `foundry uninstall --apply`. `guard-bash` nega inoltre, accanto alla CLI, la rimozione
+    dell'export di `CLAUDECODE`, `FOUNDRY_PROFILES_DIR`, `--force` e gli involucri che creano uno
+    pseudo-terminale.
+  - La fusione del profilo lasciava spegnere un interruttore annidato (`growth.claimGuard: false`)
+    e abbassare la `scale` da `enterprise` a `solo`, cosa che elimina la regola delle due persone, e
+    chi chiamava poteva scegliere il profilo con `FOUNDRY_PROFILES_DIR` o `./profiles/`. Ora la
+    fusione è un elenco di consentiti che applica solo ciò che sa classificare, confronta le
+    impostazioni annidate chiave per chiave e classifica la `scale` con la matrice delle scale
+    distribuita; in un progetto inizializzato vengono letti solo i profili distribuiti.
+  - `cp -r evil/.foundry .`, `cp -R evil/.foundry ./`, `rsync -a evil/.foundry ./` e
+    `cd evil && cp -r .foundry ..` sostituivano `config.json` e `overrides.json` senza essere
+    visti. Una copia o uno spostamento dentro una cartella viene ora giudicato in
+    `destinazione/nome-della-sorgente`.
+- **Terza revisione delle guardie.** Una revisione del secondo giro ha trovato questi problemi,
+  ciascuno ora con un test di regressione (`plugins/foundry-core/test/gate-review-3.test.mjs`).
+  - La regola `foundry-config-write` negava i comandi distribuiti con Foundry stesso (`node -e` che
+    legge `.foundry/blackboard/`, `mkdir -p .foundry/scratch/…`, `mkdir -p .foundry/runbooks`,
+    `node -v` dentro `.foundry/`). Ora sono protetti solo `.foundry/` stessa e i suoi file
+    `config.json`, `overrides.json` e `approvals.json`; un test fa passare dalla guardia ogni blocco
+    di shell degli agenti, delle skill e dei comandi distribuiti che tocca `.foundry/`.
+  - `foundry profile startup-mvp`, eseguito dallo strumento Bash, abbassava `enforcement` da gate a
+    warn e aggiungeva regole allow e `defaultMode: acceptEdits`. Dentro Claude Code, in un progetto
+    che ha già un `config.json`, un profilo ora applica solo ciò che stringe e stampa il comando per
+    il resto; `--force` funziona solo da un terminale interattivo. Anche una `--scale` più bassa viene
+    trattenuta, `foundry uninstall --apply` rifiuta di agire dentro Claude Code, e un comando Bash che
+    svuota `CLAUDECODE` per eseguirli viene negato.
+  - Un link simbolico a `.foundry/` (`ln -s .foundry f`, poi `f/overrides.json`) raggiungeva questi
+    file. Ora le destinazioni vengono risolte attraverso i link simbolici sul disco, anche quelli
+    che puntano a un file non ancora esistente (oltre 64 risoluzioni una destinazione conta come
+    protetta), e un `ln` la cui sorgente è uno di questi file è
+    negato.
+  - `>|` veniva letto come una pipe, `$'\x2efoundry'` e `.fou$''ndry` non venivano decodificati, e
+    `sort -o`, `ditto`, `git mv`, `ed`, `ex`, `uniq`, `split`, `cpio -p`, `base64 -o`,
+    `openssl -out`, `wget -O`, `curl -o`, `tar`, `unzip`, `patch` e `git checkout`/`restore`/`apply`
+    non erano trattati come scritture. Ora lo sono.
+  - L'espansione delle graffe era esponenziale, e una `{a,a,…` non chiusa quadratica: più di 8
+    gruppi o 256 alternative contano ora come corrispondenza, e la gestione di graffe, glob e `${`
+    richiede tempo lineare.
+  - `guard-write` risolveva un `file_path` relativo rispetto a ogni progetto che governa, invece che
+    rispetto alla cartella di lavoro della sessione.
+- **Dipendenze del sito di documentazione (Dependabot).** `site/package-lock.json` aggiornato entro i range semver e `astro` portato da 7.2.10 a 7.4.14 (stessa major, pin esatto mantenuto): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` riporta 0 vulnerabilità e la build produce ancora 77 pagine. I plugin non hanno dipendenze runtime e non erano coinvolti.
+
+- **Seconda revisione delle guardie.** Una nuova revisione delle correzioni alle guardie ha
+  trovato altre quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
+  (`plugins/foundry-core/test/gate-review-2.test.mjs`).
+  - Un `.foundry/config.json` piazzato in una sottocartella diventava la radice della policy, quindi
+    valevano i suoi override e i suoi `connectors.toolClasses` potevano riclassificare come `read`
+    un invio su Slack. Ora combinare più cartelle `.foundry/` non indebolisce mai una guardia: vale
+    l'`enforcement` e la `scale` più restrittivi; i `protectedPaths` si sommano e vengono confrontati
+    con ogni progetto che governa; le classi `outward` e `irreversible` valgono da qualunque
+    livello, quelle `read` e `local` solo se le elencano tutti; un override o un'attestazione in
+    `approvals.json` contano solo se ce l'hanno tutti. `guard-claims` segue le stesse regole.
+  - `.foundry/overrides.json` e `.foundry/approvals.json` erano scrivibili, quindi una voce piazzata
+    disattivava `rm-recursive-force`. Ora sono protetti come `config.json`: conferma sempre richiesta
+    su Write ed Edit, scrittura negata dalla shell.
+  - `foundry-config-write` non vedeva `cd .foundry && echo … > config.json`, `cp x .foundry/` e un
+    glob `conf*.json`, e negava letture come `jq . .foundry/config.json`. Ora risolve le
+    destinazioni di scrittura di ogni comando in un'unica passata lineare, partendo dalla cartella
+    di lavoro della sessione e seguendo `cd` in qualunque posizione, virgolette, variabili, glob,
+    espansione delle graffe ed escape della shell; gli interpreti che ricevono lo script da stdin o
+    da un heredoc, `find -exec`/`-delete` e `xargs` che lancia un comando di scrittura sono giudicati
+    in base al fatto che il comando nomini `.foundry`.
+  - **Compromesso sulla disponibilità, documentato.** Con `onFailure: "block"`, se `node` non parte,
+    ogni chiamata Bash, Write, Edit e MCP è bloccata su tutta la macchina, anche nei progetti che non
+    hanno mai eseguito `foundry init`. È una scelta voluta. Per uscirne si disattiva il plugin con
+    `/plugin` (i comandi slash non vengono bloccati), si sistema `node` e lo si riattiva. Il
+    riferimento degli hook lo spiega, e `foundry doctor` ora avvia il `node` nel PATH, quello che
+    eseguono gli hook, e ne riporta per primi il percorso e la versione.
+- **Correzioni dalla revisione delle guardie.** Una revisione indipendente della chiusura in caso
+  di errore ha trovato quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
+  (`plugins/foundry-core/test/gate-review.test.mjs`).
+  - `guard-write` analizzava solo il primo campo di testo presente: un segreto in `text`, o nel
+    `new_string` di un `Edit` accanto a un `content` estraneo, veniva scritto senza controllo. Ora
+    analizza ogni campo di testo tranne il percorso e `old_string`, e nega la scrittura di uno
+    strumento sconosciuto che porta un percorso ma nessun testo. `guard-claims` nega un payload il
+    cui `hook_event_name` non è `PreToolUse`.
+  - Il motivo dato per un input illeggibile spiegava al modello come spegnere le guardie. Ora
+    rimanda la persona alla documentazione degli hook. `.foundry/config.json` è un percorso
+    protetto predefinito, con conferma sempre richiesta su Write ed Edit, e la nuova regola
+    `foundry-config-write` di `guard-bash` nega le scritture da shell su quel file.
+  - Alcune regole di `guard-bash` richiedevano un tempo quadratico rispetto alla lunghezza del
+    comando: `curl-pipe-shell`, l'analisi dei flag di `rm` e quelle PowerShell di `Remove-Item`,
+    `cmd /c` e delle cancellazioni `.NET`. Un comando abbastanza lungo superava il timeout di 15 s,
+    e allora la chiamata passava. Ora sono lineari. I comandi oltre 100.000 caratteri vengono negati
+    senza essere letti. Ogni voce di guardia in `hooks.json` imposta `onFailure: "block"` (Claude
+    Code 2.1.295 o successivo), e una guardia che va in errore nega, salvo che il progetto non sia
+    inizializzato o che `enforcement` sia `off`.
+  - Le guardie si fermavano al primo `.git`, quindi un clone annidato, un submodule o un
+    `mkdir x/.git` le disattivavano tutte. Ora ogni `.foundry/` fino al repository più esterno
+    governa la guardia: vale l'`enforcement` più restrittivo, i `protectedPaths` si sommano, e
+    l'interruttore di una guardia è spento solo se lo spengono tutti. Di conseguenza, un progetto
+    che non ha mai eseguito `foundry init` dentro un repository che lo ha fatto ora è sorvegliato.
+- **Le guardie falliscono in chiusura su un input illeggibile.** `guard-bash`, `guard-write`,
+  `connector-gate` e `guard-claims` di `foundry-growth` leggevano un payload vuoto, non
+  analizzabile o non oggetto, oppure privo del campo che serve alla guardia (per esempio una
+  chiamata `Bash` senza una stringa in `tool_input.command`), come «niente da bloccare» e lasciavano
+  passare la chiamata. Questo valeva anche per il payload di qualunque altro strumento che importa
+  gli hook di `.claude/` con una forma propria. Ora la negano, con un motivo che dice che l'input
+  dell'hook era illeggibile, dopo `foundry init` e con la guardia attiva. `enforcement: "warn"`
+  non attenua questo diniego. Gli hook che non sono guardie (iniezione di contesto, registri,
+  telemetria, `Stop` e `SubagentStop`) restano sicuri in caso di errore, e non si bloccano più con
+  un errore su JSON `null`, un array o uno scalare.
+- **Canale del diniego.** Un diniego su `PreToolUse` o `PreSkillShellCommand` è ora il codice di
+  uscita 2, con il motivo su stderr e nulla su stdout. Il riferimento degli hook di Claude Code
+  («Exit code 2», «PreToolUse decision control») documenta che così la chiamata è bloccata e che
+  stderr è il motivo letto da Claude. È anche il canale di diniego documentato da Codex, Gemini CLI,
+  Qwen Code, Copilot e Devin. `ask` non cambia: codice 0 con `hookSpecificOutput`. `guard-write`
+  ora analizza anche le nuove stringhe di un `Edit` in forma `edits`.
+
+
 ## 0.2.8, 2026-12-05
 
 ### Aggiunto
@@ -214,168 +382,6 @@ fede il file nel repository.
 
 ### Sicurezza
 
-- **Settima revisione delle guardie.** Un profilo o l'installer non scrivono più le impostazioni
-  attraverso un collegamento simbolico: una cartella `.claude` o un `.claude/settings.json` che sono
-  un link, anche un link a impostazioni utente non ancora esistenti, vengono rifiutati prima di
-  scrivere qualsiasi cosa.
-- **Sesta revisione delle guardie.** Una nuova revisione del quinto giro ha trovato che, fuori da
-  qualunque progetto, la CLI ripiegava sulla cartella di lavoro e la trattava come un progetto
-  nuovo: così `cd ~ && foundry profile startup-mvp`, `FOUNDRY_PROJECT_DIR=$HOME foundry profile
-  startup-mvp` e `scripts/install.mjs --profile startup-mvp --target ~` scrivevano regole `allow`
-  e `defaultMode: acceptEdits` nel file `~/.claude/settings.json` dell'utente, ed
-  `enforcement: warn` in `~/.foundry/config.json`. Ogni caso ha ora un test di regressione che
-  usa una cartella home temporanea (`plugins/foundry-core/test/gate-review-6.test.mjs`).
-  - Un profilo rende soltanto più severo il progetto, in ogni progetto. Né la CLI né l'installer
-    aggiungono regole `allow`, impostano un `defaultMode` più permissivo o abbassano
-    `enforcement`, nemmeno in un progetto nuovo, che quindi parte da `gate`. Il resto viene
-    stampato come JSON perché lo applichi tu.
-  - Prima di scrivere qualunque cosa, entrambi rifiutano una radice che è la cartella home
-    (confrontando i percorsi reali), una radice il cui `.claude/settings.json` porta al file di
-    impostazioni dell'utente, e una radice senza `.git` né `.foundry/`.
-  - L'installer considera ora inizializzato un progetto quando una qualunque `.foundry/` lo
-    governa, come fa la CLI.
-  - Un `.foundry/install-state.json` contraffatto poteva far creare a `foundry repair --apply` file
-    di Foundry con nomi che l'installer non usa mai, far cancellare a `foundry uninstall --apply`
-    un agente o una skill della persona, e fargli togliere dalle impostazioni un altro plugin, un
-    hook della persona o un altro server MCP. Ogni voce del registro viene ora confrontata con ciò
-    che l'installer scrive (`.claude/<rel>` per un file distribuito in
-    `plugins/foundry-*/<rel>`), e vengono rimossi solo plugin, hook e server MCP di Foundry.
-  - Il controllo della home confronta dispositivo e inode sia con `$HOME` sia con la home
-    dell'account letta dal database degli utenti, quindi un `HOME` cambiato, un hard link, un link
-    simbolico o maiuscole diverse non la nascondono. Gli elenchi stampati sono l'unione con ciò che
-    il progetto ha già, quindi incollarli non elimina mai un percorso protetto predefinito.
-- **Quinta revisione delle guardie.** Una nuova revisione del quarto giro ha mostrato che un
-  terminale non dimostra nulla: `script -q /dev/null node p.mjs profile startup-mvp --force`, con la
-  CLI raggiunta tramite un link simbolico, una variabile, un glob o un carattere di escape così che
-  `guard-bash` non vedesse mai `foundry profile`, dava alla CLI uno pseudo-terminale, abbassava
-  `enforcement` a `warn` e scriveva regole `allow` e `defaultMode` in `settings.json`. Ora la CLI
-  non ha più alcun percorso di fiducia, con test di regressione che la eseguono sotto un vero
-  pseudo-terminale e con `isTTY` forzato (`plugins/foundry-core/test/gate-review-5.test.mjs`).
-  - Un profilo applicato dopo l'inizializzazione rende soltanto più severo il progetto. In un
-    progetto con una `.foundry/`, `foundry profile` applica la parte più severa o neutra e stampa
-    il resto come il JSON esatto da impostare in `.foundry/config.json` e in
-    `.claude/settings.json`, una modifica che fai tu nel tuo editor. `--force` non esiste più;
-    nessuna opzione, nessun terminale e nessuna variabile d'ambiente cambia questo comportamento.
-  - `foundry uninstall --apply` si rifiuta finché un `.foundry/config.json` che governa il progetto
-    ha un `enforcement` diverso da `"off"` o un `lateralStrike` attivo, e li nomina uno per uno.
-    Spegnerli è una modifica per cui Claude Code chiede sempre conferma, quindi la persona ha già
-    detto sì prima che le guardie si spengano.
-  - I rifiuti di `guard-bash` accanto alla CLI restano, ma solo come difesa in profondità.
-- **Quarta revisione delle guardie.** Una nuova revisione del terzo giro ha trovato altre tre
-  lacune in ciò di cui la CLI e la regola `foundry-config-write` si fidano, ciascuna ora con un test
-  di regressione (`plugins/foundry-core/test/gate-review-4.test.mjs`).
-  - `export -n CLAUDECODE` o `typeset +x CLAUDECODE` prima di `foundry profile` facevano credere
-    alla CLI di girare fuori da Claude Code e le facevano applicare il profilo per intero. Nessuna
-    variabile d'ambiente conta più: in un progetto con una `.foundry/`, tutto ciò che lo allenta
-    richiede `--force` da un terminale interattivo, e lo stesso vale per
-    `foundry uninstall --apply`. `guard-bash` nega inoltre, accanto alla CLI, la rimozione
-    dell'export di `CLAUDECODE`, `FOUNDRY_PROFILES_DIR`, `--force` e gli involucri che creano uno
-    pseudo-terminale.
-  - La fusione del profilo lasciava spegnere un interruttore annidato (`growth.claimGuard: false`)
-    e abbassare la `scale` da `enterprise` a `solo`, cosa che elimina la regola delle due persone, e
-    chi chiamava poteva scegliere il profilo con `FOUNDRY_PROFILES_DIR` o `./profiles/`. Ora la
-    fusione è un elenco di consentiti che applica solo ciò che sa classificare, confronta le
-    impostazioni annidate chiave per chiave e classifica la `scale` con la matrice delle scale
-    distribuita; in un progetto inizializzato vengono letti solo i profili distribuiti.
-  - `cp -r evil/.foundry .`, `cp -R evil/.foundry ./`, `rsync -a evil/.foundry ./` e
-    `cd evil && cp -r .foundry ..` sostituivano `config.json` e `overrides.json` senza essere
-    visti. Una copia o uno spostamento dentro una cartella viene ora giudicato in
-    `destinazione/nome-della-sorgente`.
-- **Terza revisione delle guardie.** Una revisione del secondo giro ha trovato questi problemi,
-  ciascuno ora con un test di regressione (`plugins/foundry-core/test/gate-review-3.test.mjs`).
-  - La regola `foundry-config-write` negava i comandi distribuiti con Foundry stesso (`node -e` che
-    legge `.foundry/blackboard/`, `mkdir -p .foundry/scratch/…`, `mkdir -p .foundry/runbooks`,
-    `node -v` dentro `.foundry/`). Ora sono protetti solo `.foundry/` stessa e i suoi file
-    `config.json`, `overrides.json` e `approvals.json`; un test fa passare dalla guardia ogni blocco
-    di shell degli agenti, delle skill e dei comandi distribuiti che tocca `.foundry/`.
-  - `foundry profile startup-mvp`, eseguito dallo strumento Bash, abbassava `enforcement` da gate a
-    warn e aggiungeva regole allow e `defaultMode: acceptEdits`. Dentro Claude Code, in un progetto
-    che ha già un `config.json`, un profilo ora applica solo ciò che stringe e stampa il comando per
-    il resto; `--force` funziona solo da un terminale interattivo. Anche una `--scale` più bassa viene
-    trattenuta, `foundry uninstall --apply` rifiuta di agire dentro Claude Code, e un comando Bash che
-    svuota `CLAUDECODE` per eseguirli viene negato.
-  - Un link simbolico a `.foundry/` (`ln -s .foundry f`, poi `f/overrides.json`) raggiungeva questi
-    file. Ora le destinazioni vengono risolte attraverso i link simbolici sul disco, anche quelli
-    che puntano a un file non ancora esistente (oltre 64 risoluzioni una destinazione conta come
-    protetta), e un `ln` la cui sorgente è uno di questi file è
-    negato.
-  - `>|` veniva letto come una pipe, `$'\x2efoundry'` e `.fou$''ndry` non venivano decodificati, e
-    `sort -o`, `ditto`, `git mv`, `ed`, `ex`, `uniq`, `split`, `cpio -p`, `base64 -o`,
-    `openssl -out`, `wget -O`, `curl -o`, `tar`, `unzip`, `patch` e `git checkout`/`restore`/`apply`
-    non erano trattati come scritture. Ora lo sono.
-  - L'espansione delle graffe era esponenziale, e una `{a,a,…` non chiusa quadratica: più di 8
-    gruppi o 256 alternative contano ora come corrispondenza, e la gestione di graffe, glob e `${`
-    richiede tempo lineare.
-  - `guard-write` risolveva un `file_path` relativo rispetto a ogni progetto che governa, invece che
-    rispetto alla cartella di lavoro della sessione.
-- **Dipendenze del sito di documentazione (Dependabot).** `site/package-lock.json` aggiornato entro i range semver e `astro` portato da 7.2.10 a 7.4.14 (stessa major, pin esatto mantenuto): undici 8.14.1, devalue 6.0.4, vite 8.4.1, zod 4.6.7, source-map-js 1.3.0, sharp 0.35.6, smol-toml 1.9.1, postcss-selector-parser 7.2.1. `npm audit` riporta 0 vulnerabilità e la build produce ancora 77 pagine. I plugin non hanno dipendenze runtime e non erano coinvolti.
-
-- **Seconda revisione delle guardie.** Una nuova revisione delle correzioni alle guardie ha
-  trovato altre quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
-  (`plugins/foundry-core/test/gate-review-2.test.mjs`).
-  - Un `.foundry/config.json` piazzato in una sottocartella diventava la radice della policy, quindi
-    valevano i suoi override e i suoi `connectors.toolClasses` potevano riclassificare come `read`
-    un invio su Slack. Ora combinare più cartelle `.foundry/` non indebolisce mai una guardia: vale
-    l'`enforcement` e la `scale` più restrittivi; i `protectedPaths` si sommano e vengono confrontati
-    con ogni progetto che governa; le classi `outward` e `irreversible` valgono da qualunque
-    livello, quelle `read` e `local` solo se le elencano tutti; un override o un'attestazione in
-    `approvals.json` contano solo se ce l'hanno tutti. `guard-claims` segue le stesse regole.
-  - `.foundry/overrides.json` e `.foundry/approvals.json` erano scrivibili, quindi una voce piazzata
-    disattivava `rm-recursive-force`. Ora sono protetti come `config.json`: conferma sempre richiesta
-    su Write ed Edit, scrittura negata dalla shell.
-  - `foundry-config-write` non vedeva `cd .foundry && echo … > config.json`, `cp x .foundry/` e un
-    glob `conf*.json`, e negava letture come `jq . .foundry/config.json`. Ora risolve le
-    destinazioni di scrittura di ogni comando in un'unica passata lineare, partendo dalla cartella
-    di lavoro della sessione e seguendo `cd` in qualunque posizione, virgolette, variabili, glob,
-    espansione delle graffe ed escape della shell; gli interpreti che ricevono lo script da stdin o
-    da un heredoc, `find -exec`/`-delete` e `xargs` che lancia un comando di scrittura sono giudicati
-    in base al fatto che il comando nomini `.foundry`.
-  - **Compromesso sulla disponibilità, documentato.** Con `onFailure: "block"`, se `node` non parte,
-    ogni chiamata Bash, Write, Edit e MCP è bloccata su tutta la macchina, anche nei progetti che non
-    hanno mai eseguito `foundry init`. È una scelta voluta. Per uscirne si disattiva il plugin con
-    `/plugin` (i comandi slash non vengono bloccati), si sistema `node` e lo si riattiva. Il
-    riferimento degli hook lo spiega, e `foundry doctor` ora avvia il `node` nel PATH, quello che
-    eseguono gli hook, e ne riporta per primi il percorso e la versione.
-- **Correzioni dalla revisione delle guardie.** Una revisione indipendente della chiusura in caso
-  di errore ha trovato quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
-  (`plugins/foundry-core/test/gate-review.test.mjs`).
-  - `guard-write` analizzava solo il primo campo di testo presente: un segreto in `text`, o nel
-    `new_string` di un `Edit` accanto a un `content` estraneo, veniva scritto senza controllo. Ora
-    analizza ogni campo di testo tranne il percorso e `old_string`, e nega la scrittura di uno
-    strumento sconosciuto che porta un percorso ma nessun testo. `guard-claims` nega un payload il
-    cui `hook_event_name` non è `PreToolUse`.
-  - Il motivo dato per un input illeggibile spiegava al modello come spegnere le guardie. Ora
-    rimanda la persona alla documentazione degli hook. `.foundry/config.json` è un percorso
-    protetto predefinito, con conferma sempre richiesta su Write ed Edit, e la nuova regola
-    `foundry-config-write` di `guard-bash` nega le scritture da shell su quel file.
-  - Alcune regole di `guard-bash` richiedevano un tempo quadratico rispetto alla lunghezza del
-    comando: `curl-pipe-shell`, l'analisi dei flag di `rm` e quelle PowerShell di `Remove-Item`,
-    `cmd /c` e delle cancellazioni `.NET`. Un comando abbastanza lungo superava il timeout di 15 s,
-    e allora la chiamata passava. Ora sono lineari. I comandi oltre 100.000 caratteri vengono negati
-    senza essere letti. Ogni voce di guardia in `hooks.json` imposta `onFailure: "block"` (Claude
-    Code 2.1.295 o successivo), e una guardia che va in errore nega, salvo che il progetto non sia
-    inizializzato o che `enforcement` sia `off`.
-  - Le guardie si fermavano al primo `.git`, quindi un clone annidato, un submodule o un
-    `mkdir x/.git` le disattivavano tutte. Ora ogni `.foundry/` fino al repository più esterno
-    governa la guardia: vale l'`enforcement` più restrittivo, i `protectedPaths` si sommano, e
-    l'interruttore di una guardia è spento solo se lo spengono tutti. Di conseguenza, un progetto
-    che non ha mai eseguito `foundry init` dentro un repository che lo ha fatto ora è sorvegliato.
-- **Le guardie falliscono in chiusura su un input illeggibile.** `guard-bash`, `guard-write`,
-  `connector-gate` e `guard-claims` di `foundry-growth` leggevano un payload vuoto, non
-  analizzabile o non oggetto, oppure privo del campo che serve alla guardia (per esempio una
-  chiamata `Bash` senza una stringa in `tool_input.command`), come «niente da bloccare» e lasciavano
-  passare la chiamata. Questo valeva anche per il payload di qualunque altro strumento che importa
-  gli hook di `.claude/` con una forma propria. Ora la negano, con un motivo che dice che l'input
-  dell'hook era illeggibile, dopo `foundry init` e con la guardia attiva. `enforcement: "warn"`
-  non attenua questo diniego. Gli hook che non sono guardie (iniezione di contesto, registri,
-  telemetria, `Stop` e `SubagentStop`) restano sicuri in caso di errore, e non si bloccano più con
-  un errore su JSON `null`, un array o uno scalare.
-- **Canale del diniego.** Un diniego su `PreToolUse` o `PreSkillShellCommand` è ora il codice di
-  uscita 2, con il motivo su stderr e nulla su stdout. Il riferimento degli hook di Claude Code
-  («Exit code 2», «PreToolUse decision control») documenta che così la chiamata è bloccata e che
-  stderr è il motivo letto da Claude. È anche il canale di diniego documentato da Codex, Gemini CLI,
-  Qwen Code, Copilot e Devin. `ask` non cambia: codice 0 con `hookSpecificOutput`. `guard-write`
-  ora analizza anche le nuove stringhe di un `Edit` in forma `edits`.
 - **Gestione dei percorsi.** Il record di installazione viene scritto solo dentro la propria
   cartella. La guardia di scrittura risolve i collegamenti simbolici e confronta i percorsi senza
   distinguere maiuscole e minuscole dove il filesystem lo fa, così un percorso protetto non è
