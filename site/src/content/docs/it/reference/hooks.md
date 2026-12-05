@@ -6,11 +6,11 @@ sidebar:
 last_reviewed: "2026-11-30"
 ---
 
-`foundry-core` registra tredici script di hook su dieci eventi in `plugins/foundry-core/hooks/hooks.json`. Tutti usano la
+`foundry-core` registra quattordici script di hook su dieci eventi in `plugins/foundry-core/hooks/hooks.json`. Tutti usano la
 *forma exec* degli hook (`command` + `args`, mai una pipeline di shell), così girano senza modifiche
 su Linux, macOS e Windows.
 
-Quattro di essi possono bloccare. Gli altri iniettano contesto o registrano una metrica.
+Cinque di essi possono bloccare. Gli altri iniettano contesto o registrano una metrica.
 
 ## Tutti gli hook
 
@@ -21,6 +21,7 @@ Quattro di essi possono bloccare. Gli altri iniettano contesto o registrano una 
 | `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | **sì** |
 | `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | **sì** (solo deny) |
 | `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **sì** |
+| `PreToolUse` | `mcp__.*` | `connector-gate.mjs` | 15 s | **sì** (ask; deny sotto `enterprise` senza approvatore) |
 | `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
 | `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | no |
 | `SubagentStart` | — | `lateral-inject.mjs` | 10 s | no; non invia nulla se `lateral.enabled` non è `true` |
@@ -125,6 +126,52 @@ Changes here affect CI, dependency integrity or applied migrations. Confirm this
 ```
 
 Sovrascrivibile con l'id di gate `protected-path`.
+
+## Gate: azioni tramite connettore (Tier 2)
+
+`connector-gate.mjs` gira su `PreToolUse` con il matcher regex `mcp__.*` (ROADMAP M17). Classifica
+il **nome** dello strumento MCP con `plugins/foundry-core/data/outward-tools.json`, mai i suoi
+argomenti:
+
+| Classe | Esempio | Cosa succede |
+|---|---|---|
+| `local` | `mcp__plugin_foundry-core_foundry__memory_write` (il server di Foundry) | niente |
+| `read` | `mcp__acme__list_invoices` (un verbo di lettura in testa) | niente: una lettura Tier 1 |
+| `outward` | `mcp__acme__send_invoice`, e **ogni nome che la tabella non conosce** | `ask` |
+| `irreversible` | `mcp__stripe__create_refund`, una cancellazione, una pubblicazione o un rilascio | `ask` |
+
+Quando una chiamata outward o irreversible viene eseguita, `foundry-business` scrive una riga in
+`.foundry/audit/actions.jsonl` con nome dello strumento, server, classe ed esito. Non registra mai
+input né output dello strumento. Una chiamata negata o rifiutata non viene eseguita e non lascia righe.
+
+**Modalità headless.** Misurato su Claude Code 2.1.337 (2026-12-05): in `claude -p`, sia la modalità
+di permesso `default` sia `dontAsk` trasformano questo `ask` in un diniego. La motivazione arriva al
+modello nel risultato dello strumento e la chiamata compare in `permission_denials`.
+`bypassPermissions` non è stato misurato. Per lasciare girare senza presidio uno strumento che legge
+soltanto, classificalo in `.foundry/config.json`:
+
+```json
+{ "connectors": { "toolClasses": { "read": ["^mcp__analytics__run_report$"] } } }
+```
+
+**`scale: enterprise`.** La chiamata richiede anche un approvatore diverso da chi la prepara. Il
+payload dell'hook non porta alcuna identità utente, quindi l'approvatore è un'attestazione in
+`.foundry/approvals.json`:
+
+```json
+{ "approvals": [{ "tool": "mcp__acme__send_invoice", "preparer": "alice", "approver": "bob",
+                  "expires": "2026-12-31", "ref": "TICKET-42" }] }
+```
+
+Senza una voce attiva (non scaduta, con preparatore e approvatore indicati e diversi) la chiamata è
+**negata**. Con una voce attiva viene comunque chiesta conferma. Un'attestazione è un record
+revisionato in git, non un'autenticazione.
+
+**Interruttori.** Spento solo con `enforcement: "off"` o `connectors.gate: false`.
+`enforcement: "warn"` chiede comunque (fact-0009). `foundry doctor` stampa una riga sui tier dei
+connettori: letture Tier 1 e strumenti Tier 2 per ogni server MCP sano, `FAIL` quando il gate non è
+registrato o è spento mentre sono esposti strumenti Tier 2, `could-not-measure` quando la tabella non
+si legge.
 
 ## Gate: firewall di contesto sui ritorni dei subagent
 

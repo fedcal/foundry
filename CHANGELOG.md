@@ -38,13 +38,28 @@ lockstep: one release number, one tag `vX.Y.Z`.
   (`usage.v1`) was needed: events stay inside `events.jsonl` and no usage record crosses an agent
   boundary. Not yet: the spike facts through `memory_write`, the cache-invalidation question, a run
   against a live collector.
+- **Connector tiers (M17).** `plugins/foundry-core/data/outward-tools.json` classifies MCP tool
+  names as `local`, `read`, `outward` or `irreversible`; a name the table does not know is
+  `outward`, and Foundry's own server is `local`. A new `PreToolUse` hook on `mcp__.*`
+  (`connector-gate.mjs`) answers `ask` for every outward or irreversible call, also under
+  `enforcement: "warn"` (fact-0009); only `enforcement: "off"` or the new `connectors.gate: false`
+  switch it off, and `connectors.toolClasses` reclassifies a tool. Under `scale: enterprise` it
+  denies the call unless `.foundry/approvals.json` holds an unexpired attestation naming an approver
+  other than the preparer, which makes `evaluateTier2Action()` enforced at last. The attestation is
+  a record, not authentication. `foundry-business`'s action ledger gained a `mcp__.*` matcher group
+  and writes one row per outward connector call that runs, with the tool name, server, class,
+  outcome, `source: "connector"` and `approvedBy`, never the call's input or output; it classifies
+  through a byte-identical copy of the table and matcher, kept equal by a test. `foundry doctor`
+  prints a connector-tier line. Spike (Claude Code 2.1.337, 2026-12-05): a regex `PreToolUse`
+  matcher fires, and in `claude -p` both the `default` and `dontAsk` modes turn the hook's `ask`
+  into a denial reported under `permission_denials`; `bypassPermissions` was not measured.
 - **Scale profiles (M16).** `foundry profile <ctx> --scale solo|sme|enterprise` writes the new
   `config.json` `scale` key and nothing else: it never changes `enforcement` or another gate's own
   flag (fact-0009). The §4.9 matrix is data in `profiles/scales.json` (8 dimensions x 3 scales, each
   naming its consumer); `lib/scales.mjs` resolves it. An unset scale is `solo` and reported; an
   unknown one fails closed to `enterprise`. `sme` and `enterprise` enable `foundry-business` for the
   mandatory ledger row, and `doctor` fails if the ledger is off. The two-person rule is resolved and
-  tested on a Tier 2 fixture but enforced by no hook until M17. `doctor` shows the scale, the
+  tested on a Tier 2 fixture; M17 enforces it. `doctor` shows the scale, the
   adversarial class and every `scales.json` model override; `models audit` exits 1 on an override
   that touches the adversarial class. No override ships. Not yet: the session-start override line.
 - **`pack.v2` and the kernel pack loader (M12).** `pack.v2.schema.json` is the fifteenth schema:

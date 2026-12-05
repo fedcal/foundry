@@ -10,7 +10,7 @@ last_reviewed: "2026-11-30"
 hook *exec form* (`command` + `args`, never a shell pipeline), so they run unmodified on Linux,
 macOS and Windows.
 
-Four of them can block. The rest inject context or record a metric.
+Five of them can block. The rest inject context or record a metric.
 
 ## All hooks
 
@@ -21,6 +21,7 @@ Four of them can block. The rest inject context or record a metric.
 | `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | **yes** |
 | `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | **yes** (deny only) |
 | `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **yes** |
+| `PreToolUse` | `mcp__.*` | `connector-gate.mjs` | 15 s | **yes** (ask; deny under `enterprise` without an approver) |
 | `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
 | `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | no |
 | `SubagentStart` | — | `lateral-inject.mjs` | 10 s | no; sends nothing unless `lateral.enabled` is `true` |
@@ -129,6 +130,49 @@ Changes here affect CI, dependency integrity or applied migrations. Confirm this
 ```
 
 Overridable with the gate id `protected-path`.
+
+## Gate: connector actions (Tier 2)
+
+`connector-gate.mjs` runs on `PreToolUse` with the regex matcher `mcp__.*` (ROADMAP M17). It
+classifies the MCP tool **name** with `plugins/foundry-core/data/outward-tools.json`, never its
+arguments:
+
+| Class | Example | What happens |
+|---|---|---|
+| `local` | `mcp__plugin_foundry-core_foundry__memory_write` (Foundry's own server) | nothing |
+| `read` | `mcp__acme__list_invoices` (a leading read verb) | nothing: a Tier 1 read |
+| `outward` | `mcp__acme__send_invoice`, and **every name the table does not know** | `ask` |
+| `irreversible` | `mcp__stripe__create_refund`, a delete, a publish or a release | `ask` |
+
+When an outward or irreversible call runs, `foundry-business` writes one row to
+`.foundry/audit/actions.jsonl` with the tool name, the server, the class and the outcome. It never
+records the tool's input or output. A call that was denied or declined never runs and leaves no row.
+
+**Headless mode.** Measured on Claude Code 2.1.337 (2026-12-05): in `claude -p`, both the
+`default` and the `dontAsk` permission modes turn this `ask` into a denial. The reason reaches the
+model in the tool result, and the call appears under `permission_denials`. `bypassPermissions` was
+not measured. To let a tool that only reads run unattended, classify it in `.foundry/config.json`:
+
+```json
+{ "connectors": { "toolClasses": { "read": ["^mcp__analytics__run_report$"] } } }
+```
+
+**`scale: enterprise`.** The call also needs an approver who is not the preparer. The hook payload
+carries no user identity, so the approver is an attestation in `.foundry/approvals.json`:
+
+```json
+{ "approvals": [{ "tool": "mcp__acme__send_invoice", "preparer": "alice", "approver": "bob",
+                  "expires": "2026-12-31", "ref": "TICKET-42" }] }
+```
+
+Without an active entry (unexpired, preparer and approver named and different) the call is
+**denied**. With one it is still asked. An attestation is a record reviewed in git, not
+authentication.
+
+**Switches.** Off only under `enforcement: "off"` or `connectors.gate: false`. `enforcement: "warn"`
+still asks (fact-0009). `foundry doctor` prints a connector-tier line: Tier 1 reads and Tier 2 tools
+per healthy MCP server, `FAIL` when the gate is unregistered or off while Tier 2 tools are exposed,
+`could-not-measure` when the table cannot be read.
 
 ## Gate: context firewall on subagent returns
 

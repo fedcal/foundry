@@ -297,6 +297,15 @@ the command). `defer` is print-mode and solo-only — in an
 interactive session the runtime logs *"returned permissionDecision=defer in interactive mode;
 ignoring (defer is print-mode only)"* and it is also ignored when other tool calls share the batch
 — so a gate that must hold in an interactive session uses `deny` or `ask`.
+**`ask` in headless mode** (measured on Claude Code 2.1.337, 2026-12-05, fact-0021): in `claude -p`,
+both the `default` and the `dontAsk` permission modes turn a `PreToolUse` hook's `ask` into a
+denial; the model receives `permissionDecisionReason` in the tool result and the call is listed under
+`permission_denials`. `bypassPermissions` was **not measured** — do not document it as working. A
+gate that answers `ask` must therefore write a reason that also reads correctly as a denial and says
+how to proceed (`connector-gate.mjs` does). **Matchers are regular expressions** (same spike,
+fact-0020): a `PreToolUse` entry with matcher `^Rea.*` fired on `Read`, which is what the M17
+`mcp__.*` entry relies on. Only a bare expression was measured, so keep a regex matcher out of an
+`a|b` alternation until that is measured too.
 `permissionDecision` exists on `PreToolUse` alone, plus `PreSkillShellCommand`, which reads the
 `PreToolUse` format but honours only `deny` (`ask` and `defer` there are treated as `deny`; see
 the note above the entry shape). On `Stop`, `SubagentStop`, `PostToolUse`,
