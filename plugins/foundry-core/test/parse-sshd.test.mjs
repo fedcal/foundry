@@ -165,14 +165,18 @@ describe('sshd_config: loading failures are could-not-measure', () => {
     const seen = [];
     const io = { readFile: (p) => { seen.push(p); return Buffer.from(''); }, glob: (p) => [p] };
     loadSshdConfig('/etc/ssh/sshd_config', { io: { ...io, readFile: (p) => { seen.push(p); return Buffer.from(p.endsWith('config') ? 'Include rel.conf\n' : ''); } }, baseDir: '/base' });
-    assert.ok(seen.includes('/base/rel.conf'));
+    assert.ok(seen.includes(path.join('/base', 'rel.conf'))); // the loader joins with the host separator
     assert.deepEqual(nodeIo.glob('/definitely/not/here/*.conf'), []);
     assert.deepEqual(nodeIo.glob('/definitely/not/here.conf'), []);
     assert.throws(() => nodeIo.glob('/a*/b*.conf'));
   });
   test('default filesystem io reads real files', () => {
-    const r = loadSshdConfig(fixturePath('sshd', 'cloud-init', 'etc', 'ssh', 'sshd_config'));
-    assert.equal(r.ok, true); // /etc/ssh/sshd_config.d/*.conf is an absolute include; absent on CI hosts is fine
+    // The fixture's absolute `Include /etc/ssh/sshd_config.d/*.conf` would read the HOST's drop-ins, which differ
+    // per machine (a runner image ships its own files there). Keep every real read, but expand host-absolute
+    // globs to nothing so the result does not depend on the machine running the test.
+    const hostBlind = { ...nodeIo, glob: (p) => (p.startsWith('/etc/') ? [] : nodeIo.glob(p)) };
+    const r = loadSshdConfig(fixturePath('sshd', 'cloud-init', 'etc', 'ssh', 'sshd_config'), { io: hostBlind });
+    assert.equal(r.ok, true);
     assertCnm(loadSshdConfig(fixturePath('sshd', 'cycle', 'nothing')), 'unreadable-file');
   });
 });
