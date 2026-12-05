@@ -531,7 +531,8 @@ function opaqueWrite(seg, state) {
 // (lib/profile-guard.mjs), so CLAUDECODE no longer decides anything; denying the ways around the
 // old check, a pseudo-terminal wrapper, --force or a caller-chosen profiles directory next to the
 // CLI is defence in depth. The Bash tool has no terminal: a person runs these in their own.
-const FOUNDRY_CLI = /foundry(?:\.mjs)?["']?\s+(?:profile|uninstall)\b/i;
+// `foundry.mjs profile`, and the argv-list spelling `'foundry.mjs', 'profile'` of a wrapper.
+const FOUNDRY_CLI = /foundry(?:\.mjs)?["']?[\s,"'\]\[]+(?:profile|uninstall)\b/i;
 const CLEARS_CLAUDECODE = new RegExp([
   String.raw`\bCLAUDECODE=(?:''|""|(?=[\s;&|)]|$))`, // CLAUDECODE= node …
   String.raw`\bunset\b[^;&|\n]*\bCLAUDECODE\b`,
