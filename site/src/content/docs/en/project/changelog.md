@@ -3,7 +3,7 @@ title: Changelog
 description: Release history for the Foundry marketplace and its thirteen plugins.
 sidebar:
   order: 3
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-11-29"
 ---
 
 Plugin versions move in lockstep, as the canonical
@@ -12,6 +12,24 @@ versioned separately, by filename. This page follows that file; if they differ, 
 repository is authoritative.
 
 ## Unreleased
+
+## 0.2.6, 2026-12-05
+
+### Added
+
+- **Model routing policy (M68, part 2).** `foundry models audit --json` now emits a `check-result.v1`
+  (pass, fail or could-not-measure with reason `exit-2`; never `review`); the earlier ad-hoc JSON
+  shape is gone. `foundry models audit --diff <base> [--evals <file>]` lists every `model:` or
+  `effort:` change since `<base>` on an agent in a gated class and exits 1 when none has a recorded
+  run in the new data file `model-change-evals.json` (no eval is run by Foundry; none is recorded
+  yet). The session-start context gains one line when a model override is in effect (a scale
+  profile's declarative override, or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`). `agent-classes.json`
+  carries a blind `independentClass` per agent, never seeded from the declarations; the audit reports
+  how many differ and does not gate on it. A planning-row proposal sits in
+  `docs/proposals/m68-planning-row.md`, pending maintainer decision. No agent's model changed.
+
+
+## 0.2.5, 2026-12-05
 
 ### Added
 
@@ -70,12 +88,6 @@ repository is authoritative.
 - **Pricing template and caching notes.** `pricing.template.json` names the four current model ids
   (prices remain zero placeholders); `ai-cost-controller` and `token-budget` cite minimum cacheable
   lengths, per-model cache-read multipliers and the tokenizer difference, read 2026-11-30.
-- **"Why Foundry" page (M03).** `start/why-foundry` in English and Italian, linked from both home
-  pages. Every figure carries its date and a link to its source; the page states Foundry's
-  weaknesses and non-goals next to the comparison with `superpowers` and ECC.
-- **Quickstart timings (M03).** The quickstart's "ten minutes" is replaced by measured step
-  timings: macOS, 2026-11-30, Claude Code 2.1.332. The interactive `/plugin` steps were not timed.
-  Windows and Linux runs are pending M04.
 - **CI matrix: 3 operating systems x 3 Node lines (M04).** `validate.yml` runs the unit tests on
   Linux, macOS and Windows against the supported Node LTS lines read from `scripts/data/node-lts.json`;
   the documented Node floor is checked against that file by the validator, and Windows portability
@@ -136,18 +148,11 @@ repository is authoritative.
   skill, manifest and hook fields with whether Foundry uses them, and fast mode. Verified: binary
   schemas and `claude plugin validate --strict` on every plugin. Not verified: which events a skill
   `hooks` block accepts.
-- **README claims a mechanism, not a cure (M03).** "Foundry fixes it" becomes a claim about
-  mechanism, linked to the hook tests that show the `guard-bash`, `guard-write`,
-  `subagent-firewall` and `stop-verify` gates fire. README now links the quickstart.
 
 ### Fixed
 
 - **`foundry init` wrote four protected paths (M08).** It now writes the library defaults, so a new
   project is protected the same way as one that has no `config.json`.
-- **`foundry doctor` check count.** The Italian quickstart, installation and CLI reference pages
-  said ten checks; the command runs eleven (ten when `config.json` is missing or unparseable, because
-  the type check is then skipped). The Italian CLI reference now lists the missing `config.json`
-  type check. The English pages were already correct.
 
 ### Security
 
@@ -164,6 +169,31 @@ repository is authoritative.
   its own change. Windows process spawning is hardened in the same pass.
 - **Not verified.** The PowerShell syntax handling has not been run against a real `pwsh`, and
   Windows behaviour is unverified until CI runs the matrix.
+
+
+## 0.2.4, 2026-12-05
+
+### Added
+
+- **"Why Foundry" page (M03).** `start/why-foundry` in English and Italian, linked from both home
+  pages. Every figure carries its date and a link to its source; the page states Foundry's
+  weaknesses and non-goals next to the comparison with `superpowers` and ECC.
+- **Quickstart timings (M03).** The quickstart's "ten minutes" is replaced by measured step
+  timings: macOS, 2026-11-30, Claude Code 2.1.332. The interactive `/plugin` steps were not timed.
+  Windows and Linux runs are pending M04.
+
+### Changed
+
+- **README claims a mechanism, not a cure (M03).** "Foundry fixes it" becomes a claim about
+  mechanism, linked to the hook tests that show the `guard-bash`, `guard-write`,
+  `subagent-firewall` and `stop-verify` gates fire. README now links the quickstart.
+
+### Fixed
+
+- **`foundry doctor` check count.** The Italian quickstart, installation and CLI reference pages
+  said ten checks; the command runs eleven (ten when `config.json` is missing or unparseable, because
+  the type check is then skipped). The Italian CLI reference now lists the missing `config.json`
+  type check. The English pages were already correct.
 
 ### Known gaps
 

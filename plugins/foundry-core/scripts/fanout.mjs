@@ -19,6 +19,8 @@ import fs from 'node:fs';
 import process from 'node:process';
 import { planSpawn } from './win-spawn.mjs';
 
+const CLAUDE_NOT_FOUND = 'the `claude` CLI was not found on PATH';
+
 const args = parseArgs(process.argv.slice(2));
 
 if (args.help || !args.prompt || !args.items) {
@@ -106,7 +108,14 @@ async function worker() {
 
 function run(prompt, flags) {
   return new Promise((resolve, reject) => {
-    const plan = planSpawn('claude', prompt, flags);
+    let plan;
+    try {
+      plan = planSpawn('claude', prompt, flags);
+    } catch (err) {
+      // On Windows planSpawn resolves the binary itself and throws ENOENT before spawn() runs.
+      reject(new Error(err.code === 'ENOENT' ? CLAUDE_NOT_FOUND : err.message));
+      return;
+    }
     const child = spawn(plan.command, plan.args, { stdio: [plan.stdin === null ? 'ignore' : 'pipe', 'pipe', 'pipe'], ...plan.options });
     if (plan.stdin !== null) {
       child.stdin.on('error', () => {}); // a child that exits without reading stdin is not an error here
@@ -116,7 +125,7 @@ function run(prompt, flags) {
     let stderr = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.stderr.on('data', (d) => { stderr += d; });
-    child.on('error', (err) => reject(new Error(err.code === 'ENOENT' ? 'the `claude` CLI was not found on PATH' : err.message)));
+    child.on('error', (err) => reject(new Error(err.code === 'ENOENT' ? CLAUDE_NOT_FOUND : err.message)));
     child.on('close', (code) => resolve({ code, stdout, stderr }));
   });
 }
