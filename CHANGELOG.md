@@ -7,7 +7,7 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
-## [0.2.5] — 2026-12-05
+## [0.2.6] — 2026-12-05
 
 ### Added
 
@@ -21,6 +21,12 @@ lockstep: one release number, one tag `vX.Y.Z`.
   carries a blind `independentClass` per agent, never seeded from the declarations; the audit reports
   how many differ and does not gate on it. A planning-row proposal sits in
   `docs/proposals/m68-planning-row.md`, pending maintainer decision. No agent's model changed.
+
+
+## [0.2.5] — 2026-12-05
+
+### Added
+
 - **Measured token accounting and budgets (M69, partial).** `foundry usage ingest` records counts-only
   `usage` events from OTLP/JSON metrics files (`claude_code.token.usage`) or, as an undocumented
   fallback observed on one machine on 2026-11-30, from session transcripts. `foundry tokens` and

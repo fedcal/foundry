@@ -13,6 +13,23 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+## 0.2.6, 2026-12-05
+
+### Aggiunto
+
+- **Politica di instradamento dei modelli (M68, parte 2).** `foundry models audit --json` ora emette un
+  `check-result.v1` (pass, fail o could-not-measure con motivo `exit-2`; mai `review`); la vecchia forma
+  JSON ad hoc non esiste più. `foundry models audit --diff <base> [--evals <file>]` elenca ogni modifica
+  di `model:` o `effort:` dopo `<base>` su un agente di una classe soggetta a gate ed esce con 1 quando
+  nessuna ha un'esecuzione registrata nel nuovo file di dati `model-change-evals.json` (Foundry non
+  esegue alcuna eval; per ora nessuna è registrata). Il contesto di avvio sessione aggiunge una riga
+  quando è attivo un override del modello (l'override dichiarativo di un profilo di scala, oppure
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`). `agent-classes.json` assegna a ogni agente una `independentClass`
+  cieca, mai derivata dalle dichiarazioni; l'audit riporta quante differiscono e non blocca su questo.
+  Una proposta di riga per la pianificazione è in `docs/proposals/m68-planning-row.md`, in attesa della
+  decisione del maintainer. Nessun modello di agente è cambiato.
+
+
 ## 0.2.5, 2026-12-05
 
 ### Aggiunto
