@@ -169,6 +169,9 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Security
 
+- **Seventh gate review.** A profile or the installer no longer writes settings through a symbolic
+  link: a `.claude` directory or `.claude/settings.json` that is a link, including a dangling link to
+  user settings that do not exist yet, is refused before anything is written.
 - **Sixth gate review.** A re-review of the fifth round found that outside any project the CLI
   fell back to the working directory and treated it as fresh, so `cd ~ && foundry profile
   startup-mvp`, `FOUNDRY_PROJECT_DIR=$HOME foundry profile startup-mvp` and

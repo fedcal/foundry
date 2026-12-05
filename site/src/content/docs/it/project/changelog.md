@@ -193,6 +193,10 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Settima revisione delle guardie.** Un profilo o l'installer non scrivono più le impostazioni
+  attraverso un collegamento simbolico: una cartella `.claude` o un `.claude/settings.json` che sono
+  un link, anche un link a impostazioni utente non ancora esistenti, vengono rifiutati prima di
+  scrivere qualsiasi cosa.
 - **Sesta revisione delle guardie.** Una nuova revisione del quinto giro ha trovato che, fuori da
   qualunque progetto, la CLI ripiegava sulla cartella di lavoro e la trattava come un progetto
   nuovo: così `cd ~ && foundry profile startup-mvp`, `FOUNDRY_PROJECT_DIR=$HOME foundry profile

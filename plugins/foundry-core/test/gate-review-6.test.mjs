@@ -349,3 +349,35 @@ describe('a forged install record cannot steer repair or uninstall outside what 
     assert.match(r.stdout, /refused server "mine"/);
   });
 });
+
+describe('re-review of 28b2672: never write settings through a symbolic link', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-r7-'));
+  after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const home = path.join(tmp, 'home');
+  fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
+
+  test('a dangling settings.json link to the user settings is refused', () => {
+    const repo = path.join(tmp, 'repo1');
+    fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+    fs.mkdirSync(path.join(repo, '.claude'));
+    try { fs.symlinkSync(path.join(home, '.claude', 'settings.json'), path.join(repo, '.claude', 'settings.json')); }
+    catch { return; } // symlinks unavailable (e.g. Windows without privilege): nothing to guard
+    assert.equal(fs.existsSync(path.join(home, '.claude', 'settings.json')), false, 'precondition: the target does not exist');
+    assert.match(unsafeProjectRoot(repo, [home]), /symbolic link/);
+  });
+
+  test('a symlinked .claude directory is refused', () => {
+    const repo = path.join(tmp, 'repo2');
+    fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+    const elsewhere = path.join(tmp, 'elsewhere');
+    fs.mkdirSync(elsewhere);
+    try { fs.symlinkSync(elsewhere, path.join(repo, '.claude'), 'dir'); } catch { return; }
+    assert.match(unsafeProjectRoot(repo, [home]), /symbolic link/);
+  });
+
+  test('a plain repository is still accepted', () => {
+    const repo = path.join(tmp, 'repo3');
+    fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+    assert.equal(unsafeProjectRoot(repo, [home]), null);
+  });
+});

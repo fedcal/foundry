@@ -72,6 +72,13 @@ export function unsafeProjectRoot(root, homes = homeDirs()) {
       return `${path.join(here, 'settings.json')} resolves to your user settings file (${path.join(userClaude, 'settings.json')})`;
     }
   }
+  // A symlinked .claude or settings.json may point at a file that does not exist yet (a dangling
+  // link to the user settings), which sameNode cannot compare: never write through a link.
+  for (const p of [path.join(root, '.claude'), path.join(root, '.claude', 'settings.json')]) {
+    let link = false;
+    try { link = fs.lstatSync(p).isSymbolicLink(); } catch { /* absent: fine */ }
+    if (link) return `${p} is a symbolic link: Foundry does not write settings through a link`;
+  }
   if (!fs.existsSync(path.join(root, '.git')) && !fs.existsSync(path.join(root, '.foundry'))) {
     return `${root} is neither a git repository nor a Foundry project; run this inside a repository`;
   }
