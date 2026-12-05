@@ -166,6 +166,27 @@ repository is authoritative.
 
 ### Security
 
+- **Gate review fixes.** An independent review of the fail-closed change found four gaps, each now
+  closed with a regression test (`plugins/foundry-core/test/gate-review.test.mjs`).
+  - `guard-write` scanned only the first text field present, so a secret under `text`, or in an
+    `Edit`'s `new_string` beside a stray `content`, was written unscanned. It now scans every text
+    field except the path and `old_string`, and denies a write by an unknown tool that carries a
+    path but no text. `guard-claims` denies a payload whose `hook_event_name` is not `PreToolUse`.
+  - The unreadable-input reason told the model how to switch the gates off. It now points the
+    person to the hooks documentation. `.foundry/config.json` is a default protected path, always
+    asked on Write and Edit, and the new `guard-bash` rule `foundry-config-write` denies shell writes
+    to it.
+  - Some `guard-bash` rules took time quadratic in the command's length: `curl-pipe-shell`, the
+    `rm` flag scan, and the PowerShell `Remove-Item`, `cmd /c` and `.NET` delete scans. A long
+    enough command outlasted the 15 s timeout, which lets the call through. They are now linear.
+    Commands over 100,000 characters are denied unread. Every gate entry in `hooks.json` sets
+    `onFailure: "block"` (Claude Code 2.1.295 or later), and a gate that crashes denies, unless the
+    project is uninitialised or `enforcement` is `off`.
+  - Gates stopped at the first `.git`, so a nested clone, a submodule or `mkdir x/.git` switched
+    them all off. Every `.foundry/` up to the outermost repository now governs a gate: the strictest
+    `enforcement` applies, `protectedPaths` are combined, and a gate's own switch is off only when
+    all of them turn it off. As a result, a project that never ran `foundry init` inside a
+    repository that did is now gated.
 - **Gates fail closed on unreadable hook input.** `guard-bash`, `guard-write`, `connector-gate`
   and `foundry-growth`'s `guard-claims` read an empty, unparseable or non-object payload, or one
   without the field the gate needs (for example a `Bash` call with no string

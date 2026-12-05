@@ -223,7 +223,8 @@ Budgets that matter: `SessionEnd` hooks share **1.5 s** across all plugins, and 
 timeout raises it to 60 s, which holds only for settings-file hooks); `UserPromptSubmit` has a 30 s
 timeout and every prompt pays it. On `PostToolUse`, `decision: "block"` tells the model why a result
 is unacceptable but cannot undo the call, which has already run. Foundry ships only `command` hooks
-and does not set `onFailure`. Exit 0 with no stdout means *no opinion*.
+and sets `onFailure: "block"` on every gate entry, so a crash or timeout blocks; each gate catches
+its own crashes and stays silent before `foundry init`. Exit 0 with no stdout means *no opinion*.
 
 A `PreToolUse` or `PreSkillShellCommand` **deny** is exit 2 with the reason on stderr and nothing on
 stdout (since 2026-12-05): the hooks reference says an exit-2 hook "routes the same way as

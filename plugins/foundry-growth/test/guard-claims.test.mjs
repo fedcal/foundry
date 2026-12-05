@@ -72,7 +72,11 @@ after(() => {
  */
 function spawnHook(stdin, cwd) {
   const input = Buffer.isBuffer(stdin) ? stdin : Buffer.from(stdin, 'utf8');
-  return spawnSync('node', [HOOK], { input, encoding: 'buffer', cwd, maxBuffer: 64 * 1024 * 1024 });
+  // Without `cwd` in the payload the hook falls back to CLAUDE_PROJECT_DIR, which inside a Claude
+  // Code session names the real, initialised repository rather than the temp project.
+  const env = { ...process.env };
+  delete env.CLAUDE_PROJECT_DIR;
+  return spawnSync('node', [HOOK], { input, encoding: 'buffer', cwd, env, maxBuffer: 64 * 1024 * 1024 });
 }
 
 /**

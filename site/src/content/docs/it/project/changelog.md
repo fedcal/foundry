@@ -193,6 +193,30 @@ fede il file nel repository.
 
 ### Sicurezza
 
+- **Correzioni dalla revisione delle guardie.** Una revisione indipendente della chiusura in caso
+  di errore ha trovato quattro lacune. Ora sono tutte chiuse, ciascuna con un test di regressione
+  (`plugins/foundry-core/test/gate-review.test.mjs`).
+  - `guard-write` analizzava solo il primo campo di testo presente: un segreto in `text`, o nel
+    `new_string` di un `Edit` accanto a un `content` estraneo, veniva scritto senza controllo. Ora
+    analizza ogni campo di testo tranne il percorso e `old_string`, e nega la scrittura di uno
+    strumento sconosciuto che porta un percorso ma nessun testo. `guard-claims` nega un payload il
+    cui `hook_event_name` non è `PreToolUse`.
+  - Il motivo dato per un input illeggibile spiegava al modello come spegnere le guardie. Ora
+    rimanda la persona alla documentazione degli hook. `.foundry/config.json` è un percorso
+    protetto predefinito, con conferma sempre richiesta su Write ed Edit, e la nuova regola
+    `foundry-config-write` di `guard-bash` nega le scritture da shell su quel file.
+  - Alcune regole di `guard-bash` richiedevano un tempo quadratico rispetto alla lunghezza del
+    comando: `curl-pipe-shell`, l'analisi dei flag di `rm` e quelle PowerShell di `Remove-Item`,
+    `cmd /c` e delle cancellazioni `.NET`. Un comando abbastanza lungo superava il timeout di 15 s,
+    e allora la chiamata passava. Ora sono lineari. I comandi oltre 100.000 caratteri vengono negati
+    senza essere letti. Ogni voce di guardia in `hooks.json` imposta `onFailure: "block"` (Claude
+    Code 2.1.295 o successivo), e una guardia che va in errore nega, salvo che il progetto non sia
+    inizializzato o che `enforcement` sia `off`.
+  - Le guardie si fermavano al primo `.git`, quindi un clone annidato, un submodule o un
+    `mkdir x/.git` le disattivavano tutte. Ora ogni `.foundry/` fino al repository più esterno
+    governa la guardia: vale l'`enforcement` più restrittivo, i `protectedPaths` si sommano, e
+    l'interruttore di una guardia è spento solo se lo spengono tutti. Di conseguenza, un progetto
+    che non ha mai eseguito `foundry init` dentro un repository che lo ha fatto ora è sorvegliato.
 - **Le guardie falliscono in chiusura su un input illeggibile.** `guard-bash`, `guard-write`,
   `connector-gate` e `guard-claims` di `foundry-growth` leggevano un payload vuoto, non
   analizzabile o non oggetto, oppure privo del campo che serve alla guardia (per esempio una
