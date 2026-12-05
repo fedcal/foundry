@@ -13,6 +13,8 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+## 0.2.4, 2026-12-05
+
 ### Aggiunto
 
 - **Pagina «Perché Foundry» (M03).** `start/why-foundry` in inglese e in italiano, collegata da

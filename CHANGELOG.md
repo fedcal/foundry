@@ -7,6 +7,8 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.4] — 2026-12-05
+
 ### Added
 
 - **"Why Foundry" page (M03).** `start/why-foundry` in English and Italian, linked from both home
