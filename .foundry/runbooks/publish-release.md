@@ -209,6 +209,26 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   when the tree starts using something newer. A red `Validate` on `main` blocks tagging.
 - **`git branch -d` skips branches checked out in a worktree** (marked `+` in `git branch`).
   Remove the worktree first (`git worktree remove`) or leave the branch.
+- **A released changelog bullet reappears under the new version** (hit twice: 0.2.5 and 0.2.9).
+  A bullet that was already released (0.2.9: the M16 "Scale profiles" entry) and was edited later
+  on the integration branch looks new after `main` is merged in, so the cut script files it under
+  `[X]`. Symptom: the new section repeats a line that an earlier `[A.B.C]` section already
+  carries. Fix: before tagging, compare the new `[X]` section with every earlier released section
+  and delete each bullet already released, in **all three** files (`CHANGELOG.md`,
+  `site/src/content/docs/en/project/changelog.md`, `site/src/content/docs/it/project/changelog.md`).
+  The release notes are cut from this section, so a missed duplicate is published as news.
+- **A macOS Node 22 leg failed only because Node could not write the coverage report; every test
+  had passed.** Symptom: red leg with `# fail 0` in the log. Fix: `gh run rerun <id> --failed`, not
+  a code change. Coverage is measured on Linux only, so this leg is never the evidence of a real
+  regression. Read the log first; rerun only when it shows `# fail 0`.
+- **Subprocess-spawning tests flaked at a 500 ms wall budget** (runners took 540-660 ms). The
+  budget is 3 s. When adding a test that spawns a process, do not tighten it back.
+- **Windows CLI output prints `.foundry\config.json`.** A test that matches a printed path must
+  accept both separators (`/` and `\`); a test written against the POSIX form fails only on the
+  Windows leg.
+- **Windows checkout converted files to CRLF.** `.gitattributes` forces LF for everything except the
+  fixtures that must stay CRLF. A new fixture that depends on CRLF needs its own exception there,
+  or the Windows leg reads LF and fails.
 
 ## Definition of done
 
@@ -218,6 +238,14 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   most likely to leave unbuilt — check it first, not last.
 - `/plugin marketplace add fedcal/foundry` lists twelve plugins in a real session.
 - The release exists with notes, and `CHANGELOG.md` matches the tag.
+- For a subsequent release: the new `[X]` section holds no bullet that an earlier released section
+  already carries, in `CHANGELOG.md` and both site changelogs; the GitHub release notes contain
+  only that section.
+- `$PAGES_URL/`, `/en/` and `/it/` return 200, and the raw `marketplace.json` on `main` shows
+  version `X`.
+- `main` has been fast-forwarded or merged back into the integration branch and pushed.
+- The release report lists what shipped (see "Authorization" below); a green CI alone is not a
+  report.
 
 ## Subsequent releases (repository already exists)
 
@@ -235,6 +263,37 @@ apply once `fedcal/foundry` exists. Use this section for every release after `v0
   so it is valid for every `0.2.x` and must change only with a minor release.
 - `0.2.0` predates lockstep: at its commit the verticals are still `0.1.1`. That is a fact of the
   history, not something to rewrite.
+
+### Authorization (maintainer decision, 2026-12-06)
+
+The maintainer authorized releases once CI is green, without a per-release confirmation. Any
+confirmation step in this runbook is satisfied by that standing authorization. It does not waive
+the gates: CI must be green on the PR and on `main` before the tag. The release report must still
+list what shipped (version, the `[X]` changelog bullets, tag, release URL).
+
+### Flow used for 0.2.4-0.2.9
+
+Performed for every release in the 2026-12-05 session:
+
+1. `git worktree add .claude/worktrees/rel-X -b release/X <integration-ref>`, then merge `main`
+   into it.
+2. Run the changelog cut script: it moves the "Unreleased" section of `CHANGELOG.md` and of both
+   site changelogs (`site/src/content/docs/en/project/changelog.md`,
+   `site/src/content/docs/it/project/changelog.md`) into `## [X] — DATE`. The script's path is not
+   in the record this section was written from; check `scripts/` and record it here.
+3. Remove duplicates already released (see the Known trap on reappearing bullets).
+4. Bump the version in all 13 `plugins/*/.claude-plugin/plugin.json` and
+   `.claude-plugin/marketplace.json`; update the "Foundry is at" line in both `security.md` pages
+   (EN, IT) and `ROADMAP.md` lines 3 and 27.
+5. Run the three gates (`validate-assets`, `node --test 'plugins/*/test/*.test.mjs'`, site build).
+6. Open a PR and wait for CI: 3 OS x Node 22/24/26.
+7. `git merge --ff-only` the release branch into `main` and push; wait for `Validate` and
+   `Documentation` on `main`.
+8. `git tag -a vX -m "Foundry vX"`, push the tag, `gh release create vX` with notes extracted by
+   the awk command in step 5 below (only the `[X]` section).
+9. Verify `$PAGES_URL/`, `/en/`, `/it/` return 200 and the raw `marketplace.json` on `main` shows
+   the version.
+10. Fast-forward or merge `main` back into the integration branch and push.
 
 ### Lockstep bump checklist
 
@@ -381,3 +440,12 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
     (0.2.8 failed 24 tests on this).
   - Release PRs are the only place the Validate matrix runs before `main`: a push to a non-main branch
     does not trigger it. Open the PR, wait for every leg, then fast-forward.
+- 2026-12-06 - Revised from the record of releases 0.2.4-0.2.9 (executed 2026-12-05;
+  the `lastVerified` frontmatter edit to 2026-12-05 was refused by the permission layer and is
+  still 2026-11-29: update it by hand). Added the release flow as performed, the standing
+  authorization (maintainer, 2026-12-06: release once CI is green, report still lists what shipped),
+  and five traps: already-released changelog bullets reappearing (0.2.5 and 0.2.9), macOS Node 22
+  coverage-write failure fixed by `gh run rerun <id> --failed`, the 3 s budget for subprocess
+  tests, Windows `\` path separators in printed output, and CRLF checkout conversion governed by
+  `.gitattributes`. Definition of done extended. The changelog cut script's path was not in the
+  record and is left to be filled in.
