@@ -13,6 +13,7 @@ Retrieval: ask the `foundry` MCP server (`memory_search`) for the full text of a
 - **fact-0024** · decision · Market validation is run by the maintainer, with thresholds fixed in advance `validation` `launch` `roadmap`
 - **fact-0025** · decision · The Foundry CLI never widens permissions automatically `cli` `security` `permissions`
 - **fact-0026** · decision · Strictest setting wins across governing .foundry/ directories `config` `gates` `governance`
+- **fact-0033** · decision · Positioning: "Rules applied, not suggested"; security is proof, not headline `positioning` `messaging` `roadmap`
 - **fact-0002** · constraint · The kernel has zero runtime dependencies and stays Node standard library only `dependencies` `kernel`
 - **fact-0006** · constraint · Compliance output never asserts compliance from absence of evidence `compliance` `honesty`
 - **fact-0015** · constraint · A contract schema is validated only if it lives in the kernel schemas directory `contracts` `kernel` `mcp`
