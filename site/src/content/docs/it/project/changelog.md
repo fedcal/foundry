@@ -13,6 +13,19 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+### Modificato
+
+- **Documentazione di ingresso riposizionata: «Regole applicate, non suggerite».** Il README e la
+  home ora aprono con l'insieme fisso di gate che Foundry fa rispettare e dicono dove ciascuno si
+  ferma. Una nuova pagina Limiti dice che i gate su segreti e percorsi protetti coprono solo Write
+  ed Edit finché non esce la milestone M82, e che gli hook sono una cintura di sicurezza, non una
+  sandbox. Vetrina: `foundry-core`, `foundry-dev` e `foundry-quality`; gli altri plugin sono dietro
+  una pagina Estensioni, nessuno rimosso. Fatti corretti: la CI gira su tre sistemi operativi, i
+  gate `PreToolUse` falliscono in modo chiuso (pagina sicurezza) e la home italiana non dice più che
+  ogni gate ha un override. «Senior» è sparito dalle descrizioni del marketplace. Le cifre dei
+  concorrenti sono state tolte da Perché Foundry. Nessuna affermazione sui risultati: la
+  valutazione dei risultati non è stata eseguita.
+
 ## 0.2.9, 2026-12-05
 
 ### Sicurezza

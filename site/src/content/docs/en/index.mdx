@@ -1,69 +1,109 @@
 ---
 title: Foundry
-description: Agents, skills, hooks, MCP, governed memory and deployment practice for Claude Code, packaged as an installable plugin marketplace.
+description: Claude Code plugins whose hooks enforce a fixed set of gates, so a completion claim needs a passing test, build or lint run and a handoff between agents needs a valid contract.
 template: splash
 hero:
-  tagline: The senior-engineering stack for Claude Code. Thirteen plugins, one kernel, governed memory and a token budget you can actually measure.
+  title: Rules applied, not suggested.
+  tagline: Foundry is a set of Claude Code plugins. Its hooks deny a completion claim with no passing test, build or lint run, and reject a handoff between agents that fails its schema. Hooks are a seatbelt, not a sandbox.
   actions:
-    - text: Install it
-      link: /foundry/en/start/installation/
+    - text: Quickstart
+      link: /foundry/en/start/quickstart/
       icon: right-arrow
       variant: primary
+    - text: Limits
+      link: /foundry/en/start/limits/
+      variant: secondary
     - text: View on GitHub
       link: https://github.com/fedcal/foundry
       icon: external
       variant: minimal
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-05"
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
 
-## What this is
+<Aside type="caution" title="What applied means, and where it stops">
+Foundry enforces its own fixed gates, listed below. It does not turn the text of your `CLAUDE.md`
+into rules. Until milestone M82 ships, the secret and protected-path gates cover the Write and Edit
+tools only. A file written through Bash (`sed -i`, a heredoc, `tee`) is not yet judged by them, and
+Claude Code's auto and bypassPermissions modes route many edits that way
+([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open).
+Read the [Limits](/foundry/en/start/limits/).
+</Aside>
 
-Foundry is a marketplace of thirteen Claude Code plugins that turn a generic assistant into a set of
-specialists that behave like senior colleagues: they consult recorded decisions before proposing
-new ones, hand work to each other through validated contracts, refuse to claim success without
-evidence, and keep the cost of a session under a budget you can inspect.
+## The problem
+
+Claude Code users report that a mandatory `CLAUDE.md` rule does not reliably stop the behaviour it
+names ([anthropics/claude-code#65961](https://github.com/anthropics/claude-code/issues/65961)). A
+prompt asks. A hook runs on every tool call or turn, whether or not the model remembers the prompt.
+
+## The rules Foundry applies
 
 <CardGrid>
-  <Card title="Governed memory">
-    Four tiers — scratch, facts, runbooks, decisions. Only a 4000-token index is ever loaded by
-    default; everything else is retrieved on demand through an MCP tool.
+  <Card title="Verify before claiming">
+    The `Stop` gate denies a final message that claims completion ("all tests pass", "fixed the
+    bug", "ready to ship" and a fixed list of similar phrases) when no test, build or lint command
+    succeeded in that turn. A bare "Done." does not trigger it, and it cannot tell whether the tests
+    that ran cover the change.
   </Card>
-  <Card title="Contracts between agents">
-    Twelve versioned JSON Schemas. A hook validates every handoff and sends a non-conforming artifact
-    straight back to the agent that wrote it.
+  <Card title="Handoffs match a contract">
+    `blackboard_write` validates an artifact against its versioned JSON Schema before writing it
+    and returns the error to the author. A `PostToolUse` hook reports violations in files written
+    directly.
   </Card>
-  <Card title="Gates that explain themselves">
-    Destructive commands, secret writes and unverified completion claims are blocked, each stating
-    the reason and what to do instead. The Bash rules name the rule and carry a documented,
-    expiring override; secrets and completion claims deliberately have none.
+  <Card title="Bounded subagent returns">
+    The `SubagentStop` gate rejects a subagent reply over the handoff token budget and asks for an
+    artifact path and a short summary instead.
   </Card>
-  <Card title="A measurable token budget">
-    A context firewall caps what a subagent may return, model routing matches cost to task, and
-    `foundry tokens` prints what the configuration actually costs per session.
+  <Card title="Destructive commands and secrets">
+    Named Bash rules match patterns on command text. Ten secret formats are detected on Write and
+    Edit. Bash rules carry a documented, expiring override; secrets and completion claims have
+    none. This is the security proof point, and a seatbelt, not a sandbox.
   </Card>
 </CardGrid>
 
+## What it cannot do
+
+- It does not enforce arbitrary text from `CLAUDE.md`, skills or rules files.
+- It does not judge file writes made through Bash until M82 ships.
+- It matches patterns on command text. A variable, an alias or a heredoc can evade a rule, and
+  prose that looks like a command can trigger one.
+- It targets Claude Code only, and one person maintains it.
+
+The full list, with sources, is on [Limits](/foundry/en/start/limits/).
+
+## What is measured, and what is not
+
+The repository's test suite held 2164 passing tests and 0 failures on 2026-12-05
+(`node --test 'plugins/*/test/*.test.mjs'`, macOS). That shows the gates do what they are coded to
+do. No outcome run compares a Foundry session with a session without it, so this site makes no
+claim that Foundry produces better work. [Why Foundry](/foundry/en/start/why-foundry/) explains
+the reasoning.
+
 ## Install
+
+{/* count-exempt */}
+Three plugins carry the showcase: `foundry-core` (the kernel and the gates), `foundry-dev` and
+`foundry-quality`. Every plugin except `foundry-core` ships disabled, so enable each one after
+installing it.
 
 ```bash
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
+/plugin install foundry-dev@foundry
+/plugin enable  foundry-dev@foundry
+/plugin install foundry-quality@foundry
+/plugin enable  foundry-quality@foundry
 ```
 
-Then pick the plugins for the work at hand, or apply a profile:
+Then run `foundry init` in your project. The [Quickstart](/foundry/en/start/quickstart/) walks
+through it.
 
-```bash
-foundry profile angular-spring-enterprise
-```
+## Extensions
 
-## What it is not
+Foundry has more plugins for research, AI, data, ops, project management, business governance,
+economics, legal, growth and open source governance. They are listed on
+[Extensions](/foundry/en/plugins/extensions/). Nothing was removed.
 
-Foundry is not a replacement for [superpowers](https://github.com/obra/superpowers) — it is an optional
-companion, not a dependency. Foundry delegates test-driven development, debugging discipline and
-completion verification to it when it is installed, rather than reimplementing them. It is not a model, not a hosted service, and not affiliated with
-Anthropic.
-
-For the 90-second version of why it exists, how it differs from superpowers alone and from ECC, and which
-claims are measured, read [Why Foundry](/foundry/en/start/why-foundry/).
+Foundry is an independent open source project. It is not affiliated with, endorsed by, or
+sponsored by Anthropic.
