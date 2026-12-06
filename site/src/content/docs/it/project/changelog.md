@@ -3,7 +3,7 @@ title: Changelog
 description: Storico dei rilasci del marketplace Foundry e dei suoi tredici plugin.
 sidebar:
   order: 3
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-06"
 ---
 
 Le versioni dei plugin avanzano in lockstep, come dichiara il
@@ -167,6 +167,17 @@ fede il file nel repository.
   `foundry-business`.
 
 ### Modificato
+
+- **Documentazione di ingresso riposizionata: «Regole applicate, non suggerite».** Il README e la
+  home ora aprono con l'insieme fisso di gate che Foundry fa rispettare e dicono dove ciascuno si
+  ferma. Una nuova pagina Limiti dice che i gate su segreti e percorsi protetti coprono solo Write
+  ed Edit finché non esce la milestone M82, e che gli hook sono una cintura di sicurezza, non una
+  sandbox. Vetrina: `foundry-core`, `foundry-dev` e `foundry-quality`; gli altri plugin sono dietro
+  una pagina Estensioni, nessuno rimosso. Fatti corretti: la CI gira su tre sistemi operativi, i
+  gate `PreToolUse` falliscono in modo chiuso (pagina sicurezza) e la home italiana non dice più che
+  ogni gate ha un override. «Senior» è sparito dalle descrizioni del marketplace. Le cifre dei
+  concorrenti sono state tolte da Perché Foundry. Nessuna affermazione sui risultati: la
+  valutazione dei risultati non è stata eseguita.
 
 - **`AUTHORING.md` riverificato su Claude Code 2.1.332.** Intestazione, eventi degli hook (elencati
   tutti e 34), blocco su `PostToolUse` (`decision: "block"` e `updatedToolOutput`: lo strumento è già

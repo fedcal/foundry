@@ -3,7 +3,7 @@ title: Sicurezza
 description: Che cosa rientra nel perimetro di una segnalazione di sicurezza per Foundry, che cosa no, e come segnalare.
 sidebar:
   order: 2
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-06"
 ---
 
 [`SECURITY.md`](https://github.com/fedcal/foundry/blob/main/SECURITY.md) nel repository è la
@@ -60,7 +60,9 @@ possa riguardare se il compromesso sia quello giusto, e non se esista.
 
 | Comportamento | Ragione |
 |---|---|
-| Un hook che non riesce a leggere il proprio input non esprime opinione anziché negare | Un payload malformato non deve bloccare una sessione. La modalità di guasto è permissiva per scelta. |
+| I gate `PreToolUse` (`guard-bash`, `guard-write`, `connector-gate` e `guard-claims` in `foundry-growth`) negano una chiamata il cui input dell'hook non è leggibile, dopo che `foundry init` è stato eseguito e il gate è attivo | Falliscono in modo chiuso, perché un gate che fallisce in modo aperto non protegge nulla. Gli altri hook non esprimono opinione su un input illeggibile, così un payload malformato non blocca una sessione. Vedi gli [Hook](/foundry/it/reference/hooks/). |
+| I gate giudicano solo le scritture fatte con gli strumenti Write, Edit e NotebookEdit, finché non esce la milestone M82 | Le scritture fatte tramite Bash (`sed -i`, un heredoc, `tee`) non sono ancora giudicate dai controlli sui segreti e sui percorsi protetti. Vedi i [Limiti](/foundry/it/start/limits/). |
+| I gate sono una cintura di sicurezza, non una sandbox | Cercano pattern nel testo del comando e non vedono i processi figli. Vedi i [Limiti](/foundry/it/start/limits/). |
 | Il gate `Stop` legge solo le ultime 400 righe del trascritto | Una lettura limitata a ogni turno. Una verifica molto più indietro in un turno lunghissimo può sfuggire. |
 | Il rilevamento di credenziali non ha override | Se è reale non dovrebbe stare in un file tracciato; se è un segnaposto, rendilo palesemente finto. |
 | I percorsi protetti generano escalation anziché diniego | Modificare la CI o un lockfile è legittimo; farlo senza che nessuno se ne accorga no. |
@@ -68,7 +70,7 @@ possa riguardare se il compromesso sia quello giusto, e non se esista.
 
 ## Versioni supportate
 
-Foundry è alla **0.2.3**. Le correzioni arrivano sulla release corrente; non esiste un ramo con
+Le correzioni arrivano sulla release corrente; non esiste un ramo con
 supporto a lungo termine.
 
 ## Divulgazione

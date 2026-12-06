@@ -147,6 +147,16 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Changed
 
+- **Front-door documentation repositioned: "Rules applied, not suggested."** The README and home
+  page now lead with the fixed set of gates Foundry enforces and state where each stops. A new
+  Limits page says the secret and protected-path gates cover Write and Edit only until milestone M82
+  ships, and that hooks are a seatbelt, not a sandbox. Showcase: `foundry-core`, `foundry-dev` and
+  `foundry-quality`; the other plugins moved behind an Extensions page, none removed. Facts fixed:
+  CI runs on three operating systems, the `PreToolUse` gates fail closed (security page), and the
+  Italian home page no longer says every gate has an override. "Senior" is gone from the marketplace
+  descriptions. Competitor figures were cut from Why Foundry. No outcome claim is made: the outcome
+  evaluation has not run.
+
 - **`AUTHORING.md` re-verified against Claude Code 2.1.332.** Header, hook events (all 34 listed),
   `PostToolUse` blocking (`decision: "block"` and `updatedToolOutput`: the tool has already run),
   the `SessionEnd` budget (binary and docs disagree; the binary rule is kept), the subagent
