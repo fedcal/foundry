@@ -67,19 +67,26 @@ export function commandOf(entry, root) {
   return entry.command.replaceAll('{ROOT}', posix(root)).replaceAll('{SECRET}', secret);
 }
 
-/** A throwaway initialised project holding the files the corpus names. Realpath'd. */
-export function makeRoot(config = null) {
+/**
+ * A throwaway project holding the files the corpus names. Realpath'd. Initialised unless
+ * `init` is false; `config` and `overrides` are written into its `.foundry/` when given.
+ */
+export function makeRoot({ config = null, overrides = null, init = true } = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-m82-')));
   fs.mkdirSync(path.join(root, '.git'));
-  ensureDirs(root);
+  if (init) ensureDirs(root);
   for (const [rel, body] of Object.entries(FIXTURE_FILES)) {
     const full = path.join(root, ...rel.split('/'));
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, body);
   }
   if (config) fs.writeFileSync(path.join(root, '.foundry', 'config.json'), JSON.stringify(config));
+  if (overrides) fs.writeFileSync(path.join(root, '.foundry', 'overrides.json'), JSON.stringify({ overrides }));
   return root;
 }
+
+/** An override entry for `gate` that expires on `expires` (YYYY-MM-DD). */
+export const overrideFor = (gate, expires = '2999-01-01') => ({ gate, reason: 'test', expires });
 
 /** Spawn a hook with `payload` on stdin; resolves to what `hookResult` reads off the wire. */
 export function runHook(script, payload, cwd) {

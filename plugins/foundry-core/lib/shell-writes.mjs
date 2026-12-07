@@ -82,26 +82,49 @@ function readBody(cmd, from, { delim, strip }) {
 }
 
 /**
- * Lift every heredoc body out of `cmd`, in one pass that tracks quotes as `tokenize` does. The
- * operator is replaced by a marker word naming the body's index, so the tokenizer never reads
- * body text as commands and each body can be handed to the command it feeds.
+ * Step over one character that is inside quotes, or opens or closes a quote or a `$( … )`;
+ * returns how many characters it consumed, or 0 when `ch` is ordinary command text. `stack`
+ * holds the open contexts: `'` and `"` for quotes, `(` for a substitution or a group inside one.
+ */
+function stepQuoting(cmd, i, stack) {
+  const ch = cmd[i];
+  const top = stack[stack.length - 1];
+  if (top === "'") { if (ch === "'") stack.pop(); return 1; }
+  if (top === '"') {
+    if (ch === '\\' && i + 1 < cmd.length) return 2;
+    if (ch === '"') stack.pop();
+    else if (ch === '$' && cmd[i + 1] === '(') { stack.push('('); return 2; }
+    return 1;
+  }
+  if (ch === '\\' && i + 1 < cmd.length) return 2;
+  if (ch === '"' || ch === "'") { stack.push(ch); return 1; }
+  if (ch === '(' && stack.length) { stack.push('('); return 1; }
+  if (ch === ')' && top === '(') { stack.pop(); return 1; }
+  return 0;
+}
+
+/**
+ * Lift every heredoc body out of `cmd` in one pass. The operator is replaced by a marker word
+ * naming the body's index, so the tokenizer never reads body text as commands and each body can
+ * be handed to the command it feeds. A heredoc inside `"$( … )"` is lifted too: that is how a
+ * commit message or a pull-request body is usually passed (`git commit -m "$(cat <<'EOF' …)"`),
+ * and its prose must not be read as redirections.
  */
 function liftHeredocs(cmd) {
   const chunks = [];
   const bodies = [];
+  const stack = [];
   let pending = [];
-  let quote = null;
   let i = 0;
   while (i < cmd.length) {
+    const quoted = stepQuoting(cmd, i, stack);
+    if (quoted) { chunks.push(cmd.slice(i, i + quoted)); i += quoted; continue; }
     const ch = cmd[i];
-    if (quote) { if (ch === quote) quote = null; chunks.push(ch); i += 1; continue; }
-    if (ch === '\\' && i + 1 < cmd.length) { chunks.push(ch, cmd[i + 1]); i += 2; continue; }
-    if (ch === '"' || ch === "'") { quote = ch; chunks.push(ch); i += 1; continue; }
     if (ch === '<' && cmd[i + 1] === '<' && cmd[i + 2] !== '<' && cmd[i - 1] !== '<') {
       const m = HEREDOC_OPEN.exec(cmd.slice(i, i + HEREDOC_LOOKAHEAD));
       if (m) {
-        pending.push({ delim: m[2] ?? m[3] ?? m[4], strip: m[1] === '-', index: bodies.length + pending.length });
-        chunks.push(` <<${MARK}${bodies.length + pending.length - 1} `);
+        chunks.push(` <<${MARK}${bodies.length + pending.length} `);
+        pending.push({ delim: m[2] ?? m[3] ?? m[4], strip: m[1] === '-' });
         i += m[0].length;
         continue;
       }
@@ -176,10 +199,18 @@ function copyTargets({ name, args, operands }, state) {
   return out;
 }
 
+/**
+ * Does a sed or perl invocation edit its operands in place? `writeTargets` reads any option
+ * cluster holding an `i`, which also catches perl's `-Ilib` and `-Mstrict`; those read files.
+ */
+const editsInPlace = ({ name, args }) => IN_PLACE.has(name)
+  && args.some((a) => a.startsWith('--in-place') || (/^-[A-Za-z]*i/.test(a) && !(name === 'perl' && /^-[IMm]/.test(a))));
+
 /** Every (target, cwd) pair a segment writes a file to. */
 function fileTargets(seg, state) {
   const redirections = seg.found.map((t) => [t]);
   if (NOT_FILES.has(seg.name)) return redirections;
+  if (IN_PLACE.has(seg.name) && !editsInPlace(seg)) return redirections;
   if (seg.name === 'git' && !GIT_PATH_WRITERS.has(gitParts(seg.args, state).sub)) return redirections;
   if (DEST_LAST.has(seg.name) || seg.name === 'mv') return [...redirections, ...copyTargets(seg, state)];
   return writeTargets(seg, state);
@@ -190,8 +221,7 @@ function readSegment(ws, seg, { meta, bodies, dialect, state }) {
   const { name, args, operands } = seg;
   const pwsh = dialect === 'powershell';
   const stdin = stdinTexts(ws, bodies);
-  const inPlace = IN_PLACE.has(name) && args.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith('--in-place'));
-  const scriptArgs = inPlace ? inlineScripts(name, args, operands) : [];
+  const scriptArgs = editsInPlace(seg) ? inlineScripts(name, args, operands) : [];
   const contents = scriptArgs.map(clean);
   const scripts = [];
   if (ECHO.has(name) || (pwsh && PWSH_CONTENT.has(name))) contents.push(args.map(clean).join(' '));

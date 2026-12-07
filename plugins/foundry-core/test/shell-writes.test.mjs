@@ -14,6 +14,8 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { loadCorpus, commandOf, makeRoot, runShell, outcome, mapLimit } from './shell-corpus.mjs';
 
@@ -22,8 +24,9 @@ const READONLY = loadCorpus('shell-readonly.jsonl');
 const LABELS = ['judgeable', 'residual'];
 const SHELLS = ['bash', 'powershell'];
 const PARALLEL = 8;
-// Baseline run (2026-12-07): the thresholds below are measured against the unchanged gate first.
-const BASELINE = 'M82 baseline: measured against the unchanged gate; the implementation follows';
+// Baseline, measured 2026-12-07 against the unchanged gate (commit 62d4644): 0 of 55 judgeable
+// protected-path forms escalated and 0 of 22 judgeable secret forms were denied.
+const V10_CONFIRM = 0.95;
 
 const judgeable = WRITES.filter((e) => e.label === 'judgeable');
 const protectedForms = judgeable.filter((e) => e.protected && !e.secret);
@@ -104,13 +107,13 @@ describe('M82 corpus: measured against guard-bash', () => {
     say(`read-only commands: ${READONLY.filter((e) => got(e).decision === 'ask').length} escalations, ${READONLY.filter((e) => got(e).decision === 'deny').length} denials, of ${READONLY.length}`);
   });
 
-  test('at least 95% of judgeable protected-path forms escalate as protected-path (V10)', { todo: BASELINE }, () => {
+  test('at least 95% of judgeable protected-path forms escalate as protected-path (V10)', () => {
     const missed = protectedForms.filter((e) => !escalated(e));
     const rate = (protectedForms.length - missed.length) / protectedForms.length;
-    assert.ok(rate >= 0.95, `rate ${pct(protectedForms.length - missed.length, protectedForms.length)}; missed:\n  ${show(missed)}`);
+    assert.ok(rate >= V10_CONFIRM, `rate ${pct(protectedForms.length - missed.length, protectedForms.length)}; missed:\n  ${show(missed)}`);
   });
 
-  test('every judgeable form whose inline content carries a secret fixture is denied', { todo: BASELINE }, () => {
+  test('every judgeable form whose inline content carries a secret fixture is denied', () => {
     const missed = secretForms.filter((e) => !secretDenied(e));
     assert.equal(missed.length, 0, `not denied:\n  ${show(missed)}`);
   });
@@ -123,5 +126,35 @@ describe('M82 corpus: measured against guard-bash', () => {
   test('the read-only corpus produces 0 escalations and 0 denials', () => {
     const wrong = READONLY.filter((e) => got(e).decision !== 'none');
     assert.equal(wrong.length, 0, `decided:\n  ${wrong.map((e) => `${e.id} ${e.command} -> ${got(e).decision}/${got(e).rule}`).join('\n  ')}`);
+  });
+});
+
+describe('M82 corpus: the residual is published', () => {
+  const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  const DOCS = path.join(REPO, 'site', 'src', 'content', 'docs');
+  const page = (lang) => fs.readFileSync(path.join(DOCS, lang, 'concepts', 'gates.md'), 'utf8');
+
+  for (const [lang, childProcess] of [['en', /child process/i], ['it', /processo figlio/i]]) {
+    test(`gates.md (${lang}) lists every residual form of the corpus and the child-process limit`, () => {
+      const text = page(lang);
+      const missing = residual.filter((e) => !text.includes(`\`${e.doc}\``));
+      assert.equal(missing.length, 0, `not listed in ${lang}/concepts/gates.md:\n  ${missing.map((e) => `${e.id} \`${e.doc}\``).join('\n  ')}`);
+      assert.match(text, childProcess);
+      for (const child of ['npm install', 'make', 'node scripts/gen-workflows.js']) assert.ok(text.includes(child), `${lang}: child-process example "${child}" missing`);
+    });
+  }
+
+  test('the unverified shell-first opt-out variable is documented nowhere in README.md or under site/src', () => {
+    const needle = ['THRIFTY', 'SONIC'].join('_');
+    const files = [path.join(REPO, 'README.md')];
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full); else files.push(full);
+      }
+    };
+    walk(path.join(REPO, 'site', 'src'));
+    const hits = files.filter((file) => fs.readFileSync(file, 'utf8').includes(needle));
+    assert.deepEqual(hits.map((file) => path.relative(REPO, file)), []);
   });
 });
