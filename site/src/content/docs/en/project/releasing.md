@@ -74,7 +74,7 @@ directory creates the same tags; use the script because it does all thirteen and
 It was run locally on 2026-12-07, with Claude Code 2.1.332 (the version `validate.yml` pins) and an
 empty `CLAUDE_CONFIG_DIR`, with no login: `plugin marketplace add`, `plugin install` and
 `plugin list --json` all work unauthenticated. So the job needs no secret. It proves that the tag is
-a valid marketplace, that two plugins install from it, and what version they report. It does **not**
+a valid marketplace, that a kernel and a vertical install from it, and what version they report. It does **not**
 start a session, so it does not prove a hook fires or the MCP server answers; the runbook keeps the
 interactive check as a manual step.
 
@@ -112,7 +112,7 @@ about whether it could be:
   refuses a plugin with files in its bin/ folder, though Claude Code loads it. To publish there, move
   the files to another folder and run them by path."* `foundry-core` ships its CLI there
   (`bin/foundry.mjs`). Claude Code is unaffected; the directory is. Moving it is a decision about the
-  `foundry` command on the path, and has not been taken. The other twelve plugins have no `bin/`.
+  `foundry` command on the path, and has not been taken. No other plugin has a `bin/` directory.
 - Which components load outside Claude Code is a question this project has **not answered**. The
   official [component support table](https://claude.com/docs/plugins/platform-support#compare-component-support-by-app)
   lists it per app; it has not been compared against Foundry's hooks, MCP server and workflows, which

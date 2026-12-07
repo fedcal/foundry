@@ -115,7 +115,7 @@ sulla possibilità di farlo:
   refuses a plugin with files in its bin/ folder, though Claude Code loads it. To publish there, move
   the files to another folder and run them by path.»* `foundry-core` distribuisce lì la sua CLI
   (`bin/foundry.mjs`). Claude Code non ne risente; la directory sì. Spostarla è una decisione sul
-  comando `foundry` nel `PATH` e non è stata presa. Gli altri dodici plugin non hanno `bin/`.
+  comando `foundry` nel `PATH` e non è stata presa. Nessun altro plugin ha una directory `bin/`.
 - Quali componenti si caricano fuori da Claude Code è una domanda a cui questo progetto **non ha
   risposto**. La [tabella ufficiale del supporto dei componenti](https://claude.com/docs/plugins/platform-support#compare-component-support-by-app)
   li elenca per app; non è stata confrontata con gli hook, il server MCP e i workflow di Foundry, che

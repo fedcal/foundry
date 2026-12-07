@@ -39,6 +39,9 @@ Each must be independently confirmed before step 1.
 6. The CI credential scan is clean. Run the exact command from the `secrets` job of
    `.github/workflows/validate.yml` against the staged tree, not an approximation of it — a
    different pattern set proves nothing about whether the push goes red.
+7. For a subsequent release: `node scripts/release-tags.mjs --check` exits 0 (every `plugin.json`
+   version, the marketplace `metadata.version` and a `## [X.Y.Z]` CHANGELOG section agree). It also
+   runs in `Validate`. Exit 1 names the offending file; exit 2 means nothing could be read.
 
 ## Steps
 
@@ -132,7 +135,7 @@ In a Claude Code session, in a scratch directory:
 /plugin install foundry-core@foundry
 ```
 
-Expected: the marketplace lists twelve plugins and `foundry-core` installs. **This is the only step
+Expected: the marketplace lists thirteen plugins and `foundry-core` installs. **This is the only step
 that proves the artifact works for a user**, and it is the step most likely to be skipped.
 
 ## Rollback
@@ -143,7 +146,9 @@ that proves the artifact works for a user**, and it is the step most likely to b
 | 3 | `gh repo delete "$REPO"` (asks for confirmation) |
 | 4 | Nothing reliable. The content is public. |
 | 5 | `gh api -X DELETE "repos/$REPO/pages"` |
-| 8 | `gh release delete "$VERSION"`, `git push --delete origin "$VERSION"` |
+| 8 | `gh release delete "$VERSION"`, `git push --delete origin "$VERSION"` (first release only; see the next row for any release users may have fetched) |
+| Per-plugin tags (subsequent releases) | Do not delete or move them: dependency ranges and pinned users resolve against them. Withdraw a bad release by publishing the next patch (the script creates its tags) and say in the changelog which version is withdrawn. A tag on the wrong commit makes `release-tags.mjs --create` and the workflow fail on purpose. |
+| Failed `smoke-install` | The tag already exists. Fix forward with the next patch; do not retag. |
 
 **Point of no return: step 4.** Once pushed, assume the content is permanent — forks, clones,
 caches and archives all copy it within minutes. A secret pushed here must be rotated, not deleted.
@@ -236,7 +241,10 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
 - `$PAGES_URL/`, `$PAGES_URL/en/` and `$PAGES_URL/it/` all return 200. The bare `$PAGES_URL/`
   is the one advertised as the repository homepage and is the one a static-site generator is
   most likely to leave unbuilt — check it first, not last.
-- `/plugin marketplace add fedcal/foundry` lists twelve plugins in a real session.
+- `/plugin marketplace add fedcal/foundry` lists thirteen plugins in a real session.
+- For a subsequent release: the `Release` workflow is green (verify, plugin-tags, release,
+  smoke-install), and `git ls-remote --tags origin '*--vX.Y.Z'` lists thirteen tags, each on the
+  commit of `vX.Y.Z`.
 - The release exists with notes, and `CHANGELOG.md` matches the tag.
 - For a subsequent release: the new `[X]` section holds no bullet that an earlier released section
   already carries, in `CHANGELOG.md` and both site changelogs; the GitHub release notes contain
@@ -351,7 +359,23 @@ Performed for every release in the 2026-12-05 session:
    ```
 
    Never move or delete a pushed tag; withdraw a bad release with the next patch.
-5. **Release**, with notes from **that version's CHANGELOG section only**. `--notes-file
+
+   **Per-plugin tags and release (automated since 2026-12-07).** Pushing `vX.Y.Z` starts
+   `.github/workflows/release.yml`, which runs: `verify` (annotated tag, `release-tags.mjs --check
+   --tag`, commit is an ancestor of `origin/main`, a successful `Validate` run on that commit);
+   `plugin-tags` (the thirteen annotated `<plugin>--vX.Y.Z` tags on the same commit, pushed; a tag
+   on another commit fails the run); `release` (creates the GitHub release if absent, notes from the
+   `[X.Y.Z]` section only, fails if empty); `smoke-install` (pinned Claude Code, empty
+   `CLAUDE_CONFIG_DIR`, `marketplace add fedcal/foundry#vX.Y.Z`, install `foundry-core` and
+   `foundry-dev`, `plugin list --json` must report X.Y.Z for both). Re-running is idempotent. To
+   re-run: `gh workflow run release.yml -f version=vX.Y.Z`. Why the per-plugin tags: a dependency
+   range (`foundry-core ^0.2.0` in twelve plugins) resolves against git tags `<plugin>--v<version>`
+   on the repository hosting the plugin; for relative-path sources that is this repository
+   (https://code.claude.com/docs/en/plugins/dependencies, retrieved 2026-12-07). Manual fallback,
+   from the tagged commit: `node scripts/release-tags.mjs --create --push --commit <sha>`
+   (`--dry-run` first). The workflow file only exists from the first release that contains it, so
+   it cannot run for a tag older than that.
+5. **Release** (done by the workflow above; manual fallback), with notes from **that version's CHANGELOG section only**. `--notes-file
    CHANGELOG.md` publishes the whole file and is a trap:
 
    ```bash
@@ -383,6 +407,18 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
 
 ## Changelog
 
+- 2026-12-07 - Marketplace publication made a checked part of the release. Added
+  `scripts/release-tags.mjs` (`--check` gate, also in `Validate`; `--create [--push]` for the
+  thirteen `<plugin>--vX.Y.Z` tags, never moving one), `.github/workflows/release.yml` (verify,
+  plugin tags, release notes from one section, smoke install), a rollback row, and the guides
+  `start/updating` and `project/releasing` (EN, IT). Fixed "twelve plugins" to thirteen in step 9
+  and the Definition of done. Executed by the lead on 2026-12-07: the retroactive 0.2.9 per-plugin
+  tags (thirteen `<plugin>--v0.2.9`, on `fd2d38d`). Verified locally: marketplace add, install and
+  `plugin list --json` work with no login in an empty `CLAUDE_CONFIG_DIR` on Claude Code 2.1.332,
+  against `fedcal/foundry#v0.2.9`. Not yet executed: the workflow itself (it first runs on the next
+  `vX.Y.Z` tag). Traps: a short SHA makes `gh run list --commit` return nothing, so the workflow
+  uses the full SHA; `claude plugin validate plugins/foundry-core --strict` fails on `bin/` (claude.ai
+  refuses it), which only matters for Anthropic's directory; no tag ruleset exists yet.
 - 2026-08-27 — Written while preparing the 0.1.0 release. `lastVerified` stays `null` until the
   steps have actually been executed end to end.
 - 2026-08-27 — Added four traps found while writing the documentation site against the source:
