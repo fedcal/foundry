@@ -192,9 +192,11 @@ const triple = (c) => [c.blocked, c.escalated, c.overrideUsed];
 
 describe('foundry gates report: nothing but counts and built-in rule ids leaves the log', () => {
   test('the fixture really carries what the output must not: file, tool, reason, skill, query, agent, command text, a home directory, a secret-shaped string, escapes, timestamps', () => {
-    for (const s of [POSIX_PATH, WINDOWS_PATH.replaceAll('\\', '\\\\'), os.homedir(), 'rm -rf', SECRET, '\\u001b[31m', ESC,
+    // The log holds JSON, so a backslash is doubled in it: compare paths in their escaped form.
+    const inLog = (s) => JSON.stringify(s).slice(1, -1);
+    for (const s of [POSIX_PATH, inLog(WINDOWS_PATH), inLog(os.homedir()), 'rm -rf', SECRET, '\\u001b[31m', ESC,
       '"file":', '"tool":', '"reason":', '"skill":', '"query":', '"agent":', '"command":', '"ts":', TOOL, SKILL, QUERY, AGENT,
-      JSON.stringify({ gate: POSIX_PATH }).slice(1, -1)]) {
+      inLog({ gate: POSIX_PATH })]) {
       assert.ok(FIXTURE.includes(s), `fixture lacks ${JSON.stringify(s).slice(0, 60)}`);
     }
   });
