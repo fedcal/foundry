@@ -4831,6 +4831,12 @@ corpus that reach those rules, moving from a baseline measured at the start of M
 for protected paths and secrets, because `guard-bash` judges only switchboard targets today) to
 **≥ 95%** (V10).
 
+**Baseline, measured 2026-12-07 against the unchanged gate** (corpus labelled in commit `6ebce31`,
+before the run; `node --test plugins/foundry-core/test/shell-writes.test.mjs`): **0 of 55**
+judgeable protected-path forms escalated and **0 of 22** judgeable secret forms were denied; 13 of
+13 negative controls and 55 of 55 read-only commands got no decision. The corpus holds 126 forms:
+90 judgeable (74 Bash, 16 PowerShell) and 36 residual (28 Bash, 8 PowerShell).
+
 **Scope:**
 
 - Reuse the write-target extraction of `lib/switchboard-write.mjs` for **every** target path, not
