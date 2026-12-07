@@ -15,6 +15,12 @@ A tester counts toward V3 and V4 only if all of these are true:
 
 A person who does not qualify may still install and send feedback. Their run does not count toward V3 or V4.
 
+## Before you start
+
+Send this to the tester before the install, as part of the invitation.
+
+> Taking part is voluntary. I am [full name], [email]. I keep your answers and pasted report on the terms of the [interview kit consent text](./interview-kit.md#consent-text). A GitHub issue is public and tied to your handle; edits stay in its history and are emailed to watchers, so I cannot fully erase it. You may answer by private message instead; it counts the same. To withdraw, write to me: I delete what I hold within 14 days and delete your issue if you ask.
+
 ## Install
 
 Follow the **Install** section of the [README](https://github.com/fedcal/foundry#install). This kit does not repeat the commands, because they change between releases. The README is the source; a step that is missing from the README is a finding to report, not a step to guess.
@@ -67,11 +73,11 @@ V4 coding, from the roadmap: a tester is **retained** if D14-1 is yes **and** th
 
 ## What the maintainer records
 
-Record in [`results.md`](./results.md) only the counts defined there. Keep the tester's identity, answers and pasted reports outside the repository. Use the interaction id only. The same consent rules apply as in the [interview kit](./interview-kit.md#consent-text): the tester chooses what to share, can withdraw at any time, and the maintainer deletes the data on request.
+Record in [`results.md`](./results.md) only the counts defined there. Keep the tester's identity, answers and pasted reports outside the repository. Use a random id in your private notes, never in the repository. The consent notice above and the [interview kit consent text](./interview-kit.md#consent-text) apply.
 
 A Track V installer whose run meets the terms of roadmap row E4 also fills an E4 row (decision D25).
 
 ## Open items
 
-- The privacy review of the check-in wording by `privacy-engineer` is not recorded yet (M87 exit criterion).
-- The `foundry gates report` command is delivered in a separate change within M87. Until it ships, V4 cannot be measured as the roadmap defines it.
+- The [privacy review](./privacy-review-2026-12-07.md) approved this kit with changes. Fill `[full name]` and `[email]` before sending the notice.
+- The `foundry gates report` command is delivered in a separate change within M87. The review's requirements for it (allow-listed output) must hold before any V4 paste is requested. Until it ships, V4 cannot be measured as the roadmap defines it.

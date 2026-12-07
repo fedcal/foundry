@@ -5055,8 +5055,8 @@ with a frozen instrument moving from **0 of 4 to 4 of 4**.
       text, and asserts the output contains neither.
 - [ ] One pilot interview, not counted in V1, is run and the changes it caused are recorded in the
       kit's own changelog before the first counted interview.
-- [ ] The consent text and the results format are reviewed by `privacy-engineer`, and the review is
-      recorded.
+- [x] The consent text and the results format are reviewed by `privacy-engineer`, and the review is
+      recorded (`docs/validation/privacy-review-2026-12-07.md`).
 
 **Owner.** Agents build the kits; the maintainer runs the pilot.
 **If not met:** no counted interview starts; an interview run without the frozen sheet does not

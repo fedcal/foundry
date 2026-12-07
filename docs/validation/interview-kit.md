@@ -1,6 +1,6 @@
 # Interview kit
 
-This kit lets the maintainer run the Track V interviews (V1 and V2) the same way with every person. It is one of the two kits delivered by milestone M87 in [`ROADMAP.md`](../../ROADMAP.md); the other is the [tester kit](./tester-kit.md). Results go to [`results.md`](./results.md).
+This kit lets the maintainer run the Track V interviews (V1 and V2) the same way with every person. It is one of the two kits delivered by milestone M87 in [`ROADMAP.md`](../../ROADMAP.md); the other is the [tester kit](./tester-kit.md). Results go to [`results.md`](./results.md). Privacy review: [2026-12-07](./privacy-review-2026-12-07.md).
 
 **Audience:** the maintainer, who runs the interviews (decision D25). **Frozen:** the instrument may change only until the pilot interview is done (see [Kit changelog](#kit-changelog)).
 
@@ -15,7 +15,7 @@ This kit lets the maintainer run the Track V interviews (V1 and V2) the same way
 
 ## Screener
 
-Run the screener before you book the 30 minutes. Ask the questions in this order. Record only pass or fail and the person's interaction id (see [Interaction ids](#interaction-ids)).
+Run the screener before you book the 30 minutes. Ask the questions in this order. Record only pass or fail. Assign no interaction id to a person who fails.
 
 | # | Question | Pass | Fail |
 |---|---|---|---|
@@ -32,29 +32,31 @@ Why S4: V1 to V4 count people who did not write Foundry (roadmap §5.13). Collea
 
 ## Consent text
 
-Read this aloud, or send it before the session. Do not start the recording or the notes until the person says yes.
+Send this with the booking message, and read it aloud at the start of the call. Do not start taking notes until the person says yes. The kit does not use recording.
 
 > Thank you for your time. I am testing whether a problem I think Claude Code users have is real, before I build more.
+>
+> **Who I am.** I am [full name], the maintainer of Foundry, an individual developer in Italy. I alone am responsible for what I collect. Contact: [email]. Taking part is voluntary; saying no changes nothing between us.
 >
 > **What I ask.** About 30 minutes of questions about how you used Claude Code in the last 30 days. I ask about things that happened, not opinions about a product. Near the end I show you one sentence and ask what you understand by it.
 >
 > **What I do not ask.** I do not need your name, employer, repository names, code, file contents or screenshots. Do not share them. If you start to, I will not write them down. You can say "skip" to any question with no reason needed.
 >
-> **What I keep.** I take handwritten or typed notes on my own machine. They are kept outside the public Foundry repository, they are not shared with anyone, and I delete them when the validation track ends or 12 months after today, whichever comes first.
+> **What I keep.** Notes only. I do not record audio or video and use no transcription or AI note-taking tool. The call runs on [tool]; its provider carries the call but gets no notes from me. In an encrypted folder on my own computer, not synced to any cloud, I keep my notes, a one-page coding sheet and a list linking your name and contact to a random id. I show them to no one. I delete all of it, and the messages we exchanged to arrange this call, within 30 days of publishing the study's verdict and at the latest 6 months after today.
 >
-> **What I publish.** Only counts, for example "6 of 10 people described X". Nothing that identifies you, your employer or your project. I do not publish quotes that could identify you. If I want to quote you, I ask first and show you the exact words.
+> **What I publish.** Only totals, such as "6 of 10 people described X", in a public repository. No names; no quotes unless you approve the exact words in writing. With ten participants, someone who knows you took part might guess how your answers were counted; I cannot rule that out.
 >
-> **Withdrawing.** You can stop at any point. You can ask me, during the call or later, to delete your notes and remove you from the counts. Contact me through the channel you used to book this call. I act on the request within 7 days. If the counts have already been published, I correct the published counts.
+> **Withdrawing.** You can stop at any point, or write to [email] later. Within 14 days I delete your notes, coding sheet, id entry and our messages, correct the published totals, and confirm to you. Earlier totals stay in the repository's history; they contain no names.
 >
 > Is it fine to continue? Do you agree that I take notes on these terms?
 
-The 12-month retention period and the 7-day response time in the consent text are the kit's own proposals, not roadmap figures. They are open items for the privacy review (see [Open items](#open-items)).
+The retention period (30 days after the verdict, at most 6 months) and the 14-day withdrawal response come from the [privacy review](./privacy-review-2026-12-07.md), not from the roadmap. Fill every `[bracket]` before the pilot; see [Before the pilot](#before-the-pilot--maintainer-checklist).
 
-Record the answer as `consent: yes` or `consent: no` in your notes. On "no", end the call; nothing from it counts.
+Record the answer as `consent: yes, kit 2026-12-07` or `consent: no` in your notes. On "no", end the call; nothing from it counts.
 
 ## Interaction ids
 
-Give each person an id of the form `I-001`, `I-002`, and so on, in the order you meet them. Keep the table that maps ids to people outside the repository, with the notes. The id is the only link between a person and the counts. Results use ids, never names (roadmap §5.13.1: "the anonymised interaction ids").
+Give each person who passes the screener a **random** id, for example four characters drawn from a random generator, never numbered in the order you meet people. Keep the table that maps ids to people outside the repository, in the encrypted folder named in the consent text. Never publish an id next to a code. Results publish totals only; the roadmap's "anonymised interaction ids" (§5.13.1) are kept in your private notes, not in `results.md`.
 
 ## Script (30 minutes)
 
@@ -90,7 +92,7 @@ This block tests the first V1 route. The question must not say that rules get ig
 
 Ask:
 
-1. "Do you write any instructions for Claude Code that it should follow in your repository? Where do they live?" (If yes: continue. If no: go to block 4.)
+1. "Do you write any instructions for Claude Code that it should follow in your repository? In what kind of file: CLAUDE.md, a rules file, a skill?" (If yes: continue. If no: go to block 4.)
 2. "Tell me about the last time one of those instructions mattered in a session."
 3. "What happened?"
 
@@ -100,7 +102,7 @@ Prompts to keep the person talking, in this order, and only these:
 - "What did you do next?"
 - "When was that?"
 
-Do not ask "did it ever ignore a rule" or "was it followed". If the person describes, in their own words, an instruction the agent did not follow, write down the date they give. If they give no date, ask once: "Roughly when was that, this month or earlier?"
+Do not ask "did it ever ignore a rule" or "was it followed". If the person describes, in their own words, an instruction the agent did not follow, write down whether it was within 30 days. If they give no date, ask once: "Roughly when was that, this month or earlier?"
 
 ### Block 4. Finishing work (7 minutes)
 
@@ -118,7 +120,7 @@ Prompts, in this order, and only these:
 - "Then what happened?"
 - "When was that?"
 
-Do not ask "did it say done without running the tests". If the person reports a finished-claim with no passing test run, or a result they later found to be broken, write down the date.
+Do not ask "did it say done without running the tests". If the person reports a finished-claim with no passing test run, or a result they later found to be broken, write down whether it was within 30 days.
 
 ### Block 5. Workarounds (4 minutes)
 
@@ -148,7 +150,7 @@ After the person has answered all three, and not before, you may answer question
 ### Block 7. Close (2 minutes)
 
 1. Remind the person they can withdraw. Repeat how.
-2. Ask: "Is there anyone else who uses Claude Code every week on a repository with tests that I could ask?" Do not press.
+2. Ask: "If you know someone who fits, would you pass my contact on to them?" Do not press, and do not ask for names.
 3. Ask only if the person has shown interest: "May I send you the install instructions?" This is the route to the [tester kit](./tester-kit.md). Interest is not a V1 or V2 datum.
 4. Thank them.
 
@@ -196,7 +198,7 @@ Apply these rules in order and write down the rule number you used. They exist s
 
 **Last 30 days (V1).**
 
-5. The date the person gives, or the date you can compute from "last week", counts. "A while ago", "sometimes" and "it happens" with no incident do not count.
+5. Record "within 30 days: yes/no", not the date. The date the person gives, or the date you can compute from "last week", decides it. If the person mentions health, an employer or a named colleague, do not write it down. "A while ago", "sometimes" and "it happens" with no incident do not count.
 6. If the person gives no date after the one allowed follow-up, code `V1-NONE` for that incident.
 7. If the incident is more than 30 days before the interview date, it does not count; the code is `V1-NONE` unless another incident qualifies.
 
@@ -241,12 +243,27 @@ Rules from the same section that bind this kit:
 - Closure rule: "Each inconclusive band is used **once** per test; a second non-confirm after the extension is read as a **kill**. So V1 at 15 people confirms at ≥ 9, and anything from 5 to 8 is a kill."
 - Decision rule: V2 does not block the Track V gate once its retest confirms.
 
-## Open items
+## Before the pilot — maintainer checklist
 
-These need a person other than the author before the first counted interview:
+The [privacy review](./privacy-review-2026-12-07.md) approved the kit with changes. It is a technical review, not legal advice. Do not start the pilot until every item below is done.
 
-- The consent text and the results format are reviewed by `privacy-engineer`, and the review is recorded (M87 exit criterion). Until then, treat the retention period (12 months) and the response time (7 days) as proposals.
-- The D22 sentence on the card is the wording in roadmap §7.2. The maintainer confirms it is the sentence to test.
+**Fill the brackets** in the [consent text](#consent-text): `[full name]`, `[email]`, `[tool]` (the call tool).
+
+**Questions for a lawyer or DPO** (from the review; not engineering judgement):
+
+- Does data-protection law apply to this activity, or does a personal-activity exemption?
+- Is consent the right basis?
+- What is the statutory deadline for requests? None was verified; 14 days is kit policy.
+- Is a formal processing record required?
+- Does the call tool or GitHub involve a transfer that needs anything further?
+
+**Open choices, awaiting the maintainer's confirmation:**
+
+- [ ] The exact D22 card sentence in [block 6](#block-6-the-sentence-4-minutes) (wording taken from roadmap §7.2).
+- [ ] The operational definition of "unprompted" in [coding rules 1–4](#decision-rules-for-ambiguous-answers) (written by the kit author, not the roadmap).
+- [ ] Retention: 30 days after the published verdict, at most 6 months (from the review; the roadmap sets only a 90-day verdict time box).
+
+**Practice from the review:** send the consent text with the booking message; keep one private page of what is held, where, the deletion date and each withdrawal; set a calendar reminder for deletion; never paste notes into an AI or cloud tool.
 
 ## Kit changelog
 
@@ -255,3 +272,4 @@ The kit is frozen after the pilot interview. The pilot is one interview, not cou
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-07 | Created. | Milestone M87. |
+| 2026-12-07 | Applied the [privacy review](./privacy-review-2026-12-07.md): consent text names the controller and a contact; notes only, no recording, no AI tools; retention tied to the verdict; "nothing that identifies you" replaced by an honest totals statement; withdrawal covers every store, 14 days with confirmation; random ids never beside a code and none for failed screeners; third-party names no longer collected; the "where do they live" prompt narrowed; "within 30 days: yes/no" replaces recorded dates. Results: OS table dropped. Tester kit: consent notice added. Issue form: redaction wording. | Privacy review, blockers B1–B4 and should-fix S1–S3. |

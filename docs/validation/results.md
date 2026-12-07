@@ -7,7 +7,7 @@ This page records the result of each Track V test that involves people (V1 to V4
 ## What is recorded
 
 - Counts of people, per code, with the date of the last interaction counted.
-- The interaction ids of the people counted (`I-001`, `I-002`, and so on). The mapping from id to person is never committed.
+- Totals only. No interaction ids and no per-person codes: an id beside a code, or a total of 0 or all, would disclose individuals. Publish only what a threshold needs.
 - The threshold that applied, copied from the roadmap, and the verdict.
 - Notes about method: number of ambiguous codes, deviations from the kit, and any extension band used.
 
@@ -24,7 +24,7 @@ Never commit any of the following, to this file or anywhere else in the reposito
 - the pasted output of a tester's `foundry gates report` beyond the counts defined below;
 - secrets, code or file contents from a person's machine.
 
-Those items stay outside the repository, on the maintainer's own machine, under the retention terms in the consent text of the [interview kit](./interview-kit.md#consent-text). A person who withdraws is removed from the counts, and the counts are corrected here with a dated note.
+Those items stay outside the repository, on the maintainer's own machine, under the retention terms in the consent text of the [interview kit](./interview-kit.md#consent-text). A person who withdraws is removed from the counts, and the counts are corrected here with a dated note that says only "count corrected", with no id and no reason.
 
 ## Table format
 
@@ -33,6 +33,7 @@ Conventions for every table:
 - `n` is the number of distinct people with a completed, counted interaction.
 - A cell reads `not run` until a datum exists. Do not write `0` for a test that has not started.
 - The verdict cell takes one of: `not run`, `confirm`, `kill`, `inconclusive` (with the action taken and its date).
+- No cross-tabulation and no quotes in this file.
 - A pilot interview (not counted, see the interview kit changelog) is never included in `n`.
 
 ## V1. Problem
@@ -44,8 +45,6 @@ Threshold (roadmap §5.13.1): confirm at ≥ 6 of 10; kill at ≤ 2 of 10; 3–5
 | First 10 | not run | not run | not run | not run | not run | not run | confirm ≥ 6 of 10, kill ≤ 2 of 10 | not run | not run |
 | Extension to 15 | not run | not run | not run | not run | not run | not run | confirm ≥ 9 of 15, kill ≤ 4 of 15 | not run | not run |
 
-Ids counted: not run.
-
 ## V2. Message
 
 Threshold (roadmap §5.13.1): confirm at ≥ 7 of 10 who restate "it enforces my rules" or "it blocks done-without-test"; kill at ≤ 4 of 10; 5–6: rewrite the sentence and test it on 5 new people, confirm at ≥ 4 of 5.
@@ -54,8 +53,6 @@ Threshold (roadmap §5.13.1): confirm at ≥ 7 of 10 who restate "it enforces my
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | First 10 | not run | not run | not run | not run | not run | not run | not run | not run | confirm ≥ 7 of 10, kill ≤ 4 of 10 | not run | not run |
 | Retest on 5 new people | not run | not run | not run | not run | not run | not run | not run | not run | confirm ≥ 4 of 5 | not run | not run |
-
-Ids counted: not run.
 
 ## V3. First success
 
@@ -66,16 +63,6 @@ Threshold (roadmap §5.13.1): confirm at ≥ 4 of 5 who see a gate fire, or `fou
 | First 5 | not run | not run | not run | not run | not run | confirm ≥ 4 of 5, kill ≤ 2 of 5 or any Windows or macOS install failure | not run |
 | Re-run with 2 more | not run | not run | not run | not run | not run | confirm ≥ 5 of 7 overall | not run |
 
-Count by operating system (counts only):
-
-| OS | Installers | Succeeded in ≤ 30 min |
-|---|---|---|
-| Windows | not run | not run |
-| macOS | not run | not run |
-| Linux | not run | not run |
-
-Ids counted: not run.
-
 ## V4. Retention
 
 Threshold (roadmap §5.13.1): confirm at ≥ 3 of 5 still enabled **and** pasting a `foundry gates report` with ≥ 1 gate fire in real use; kill at ≤ 1 of 5; 2 of 5: interview both leavers, re-run V4 with 3 new installers (confirm at ≥ 2 of the 3 new installers).
@@ -85,17 +72,15 @@ Threshold (roadmap §5.13.1): confirm at ≥ 3 of 5 still enabled **and** pastin
 | First 5 | not run | not run | not run | not run | confirm ≥ 3 of 5, kill ≤ 1 of 5 | not run |
 | Re-run with 3 new | not run | not run | not run | not run | confirm ≥ 2 of 3 | not run |
 
-Gate counts from pasted reports are aggregated across testers and reported as counts per rule id only, never per person:
+Gate counts from pasted reports are published per rule id only when at least 3 testers contributed; otherwise publish one total. Never per person:
 
 | Rule id | Total fires across counted testers |
 |---|---|
 | not run | not run |
 
-Ids counted: not run.
-
 ## Deviations and corrections
 
-Record here, with dates, any deviation from the kit, any correction after a withdrawal, and any revision entry in the roadmap §11 that changed a threshold.
+Record here, with dates, any deviation from the kit (without identifying anyone), any "count corrected" after a withdrawal, and any revision entry in the roadmap §11 that changed a threshold.
 
 | Date | Entry |
 |---|---|
