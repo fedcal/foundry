@@ -64,7 +64,7 @@ The maintainer sends these questions 14 days after the tester's install, once. T
 |---|---|---|
 | D14-1 | Is Foundry still enabled on your repository today? (yes / no) | V4 |
 | D14-2 | If no: when did you disable it, and why? | V4 diagnosis |
-| D14-3 | Run `foundry gates report` and paste the output. It shows counts and rule ids only. If the command is not in your installed version, say so. | V4 |
+| D14-3 | In a Claude Code session, have the Bash tool run `foundry.mjs gates report` (the CLI answers to its file name; see the CLI reference) and paste the output. It shows counts and rule ids only. If the command is not in your installed version, say so. | V4 |
 | D14-4 | In the last 14 days, did a gate fire on your real work, as opposed to a test you set up to see it fire? Which gate, in your own words, without code or paths. | V4 |
 | D14-5 | Did any gate stop you from doing something you wanted to do? What did you do about it? | V4 diagnosis |
 | D14-6 | What would you remove? | V4 diagnosis |
@@ -80,4 +80,4 @@ A Track V installer whose run meets the terms of roadmap row E4 also fills an E4
 ## Open items
 
 - The [privacy review](./privacy-review-2026-12-07.md) approved this kit with changes. Fill `[full name]` and `[email]` before sending the notice.
-- The `foundry gates report` command is delivered in a separate change within M87. The review's requirements for it (allow-listed output) must hold before any V4 paste is requested. Until it ships, V4 cannot be measured as the roadmap defines it.
+- The `foundry gates report` command ships in the same release as this kit (`plugins/foundry-core/lib/gates-report.mjs`). The review's requirements for it (allow-listed output) must hold before any V4 paste is requested. Until it ships, V4 cannot be measured as the roadmap defines it.

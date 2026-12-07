@@ -48,7 +48,7 @@ body:
     attributes:
       label: Output of `foundry gates report`
       description: |
-        Paste the output of `foundry gates report`. It prints counts per gate and rule ids only, with no file path and no command text. Read it before you paste. If your installed version does not have the command, write "not available". Do not paste `.foundry/metrics/events.jsonl`.
+        Paste the output of `foundry.mjs gates report`, run through the Bash tool of a Claude Code session. It prints counts per gate and rule ids only, with no file path and no command text. Read it before you paste. If your installed version does not have the command, write "not available". Do not paste `.foundry/metrics/events.jsonl`.
       render: text
   - type: textarea
     id: blocked
