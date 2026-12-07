@@ -1,0 +1,122 @@
+---
+title: Release process
+description: How a Foundry release reaches users end to end - lockstep bump, gates, main, the release tag, per-plugin tags, the GitHub release and the smoke install - and where Anthropic's directory fits in.
+sidebar:
+  order: 5
+last_reviewed: "2026-12-07"
+---
+
+This page is for maintainers. The authoritative, step-by-step procedure is the `publish-release`
+runbook (`.foundry/runbooks/publish-release.md`); this page explains the shape of it and why each
+step exists. For what a user does with a release, see [Update Foundry](/foundry/en/start/updating/).
+
+## What "published" means here
+
+`fedcal/foundry` is itself the marketplace: `.claude-plugin/marketplace.json` lists thirteen plugins
+under `plugins/`, all at one version. Users read `marketplace.json` from the default branch, so
+**pushing it to `main` publishes it**; there is no separate upload. Two further things make a
+release usable and checkable, and both are now automated:
+
+- A user's `claude plugin update` installs a new copy only when `version` in `plugin.json` changed,
+  so every release bumps all thirteen.
+- A dependency range such as `foundry-core ^0.2.0` resolves against git tags named
+  `<plugin-name>--v<version>` on this repository, so every release also carries thirteen of those.
+
+Sources: [publish](https://code.claude.com/docs/en/plugins/publish) and
+[plugin dependencies](https://code.claude.com/docs/en/plugins/dependencies), retrieved 2026-12-07.
+
+## The flow
+
+1. **Lockstep bump** on a `release/X.Y.Z` branch: `version` in every
+   `plugins/*/.claude-plugin/plugin.json`, `metadata.version` in the marketplace, and the changelog
+   cut (`## [Unreleased]` becomes `## [X.Y.Z] — DATE` in `CHANGELOG.md` and both site changelogs).
+2. **Gates**, locally and in CI: `validate-assets`, the unit tests, the site build, and
+   `node scripts/release-tags.mjs --check`. The last one fails, naming the file, when a
+   `plugin.json`, the marketplace version, an entry name or the changelog heading disagree. It runs
+   in the `Validate` workflow on every pull request, so a half-bumped release cannot reach `main`.
+3. **Merge to `main`** by fast-forward or merge commit (never a squash: the tag must sit on the
+   commit CI built), and wait for `Validate` to pass on `main`.
+4. **Tag** that commit, annotated, and push the tag:
+
+   ```bash
+   git tag -a "vX.Y.Z" -m "Foundry vX.Y.Z"
+   git push origin "vX.Y.Z"
+   ```
+
+5. **The `Release` workflow** (`.github/workflows/release.yml`) starts on that tag push and runs four
+   jobs. It can also be started by hand with a version input, to re-run any of it.
+
+   | Job | What it does | Fails when |
+   |---|---|---|
+   | `verify` | Runs `release-tags.mjs --check --tag vX.Y.Z` on the tagged commit. | The tag is lightweight, malformed or off `main`; the manifests, marketplace and changelog disagree; no `Validate` run succeeded on that commit. |
+   | `plugin-tags` | Creates and pushes the thirteen `<plugin>--vX.Y.Z` annotated tags on the same commit (`contents: write`, this job and `release` only). | A tag of that name exists on a different commit. |
+   | `release` | Creates the GitHub release if it does not exist, with notes cut from `[X.Y.Z]` only. | That section is empty. |
+   | `smoke-install` | In an empty configuration directory: adds `fedcal/foundry#vX.Y.Z`, installs `foundry-core` and `foundry-dev`, and checks that `claude plugin list --json` reports X.Y.Z for both. | An install fails or reports another version. |
+
+   Re-running skips tags that already sit on the same commit and leaves an existing release alone.
+   Nothing in it moves or deletes a tag.
+6. **Read the run.** A red `smoke-install` means a user installing that tag gets something other than
+   the release. It cannot be fixed by moving the tag: publish the next patch.
+
+The script can be used alone:
+
+```bash
+node scripts/release-tags.mjs                      # list the tags it would create
+node scripts/release-tags.mjs --create --dry-run   # what would be created, skipped or refused
+node scripts/release-tags.mjs --create --push      # create and push; skips same-commit tags, exit 1 on a tag elsewhere
+```
+
+It uses plain `git`, so it needs no `claude` binary. `claude plugin tag --push` from each plugin
+directory creates the same tags; use the script because it does all thirteen and refuses to move one.
+
+## What the smoke install does and does not prove
+
+It was run locally on 2026-12-07, with Claude Code 2.1.332 (the version `validate.yml` pins) and an
+empty `CLAUDE_CONFIG_DIR`, with no login: `plugin marketplace add`, `plugin install` and
+`plugin list --json` all work unauthenticated. So the job needs no secret. It proves that the tag is
+a valid marketplace, that two plugins install from it, and what version they report. It does **not**
+start a session, so it does not prove a hook fires or the MCP server answers; the runbook keeps the
+interactive check as a manual step.
+
+## Rolling back
+
+Never delete or move a published tag: consumers pin tags and digests, and the history is the audit
+trail. Withdraw a bad release by publishing the next patch, and say in its changelog entry which
+version is withdrawn and why. Users who already updated receive the patch the way they received the
+release.
+
+## Tag protection
+
+The repository has two branch rulesets (`main-integrity`, `main-required-checks`) and **no tag
+ruleset** as of 2026-12-07. A ruleset that blocks updates and deletions of `v*` and `*--v*` tags
+would turn the "tags never move" rule from a convention into an enforced one. It is a maintainer
+decision and has not been made.
+
+## Anthropic's directory
+
+Anthropic's directory is a **separate channel** from this marketplace. It is the catalog people
+browse on claude.ai and in Cowork; a plugin added there reaches Claude Code through account sync.
+What the official documentation says (retrieved 2026-12-07):
+
+- You submit at [claude.ai/directory/manage](https://claude.ai/directory/manage), and submitting
+  requires a paid claude.ai plan.
+- `claude-plugins-official` does not take submissions through that portal, and the repository's
+  README says pull requests there are not monitored. There is no pull request route to it.
+- The portal applies directory rules that `claude plugin validate` does not check, and also runs a
+  safety scan and policy review, so a clean local run does not guarantee acceptance.
+
+**Foundry is not listed in Anthropic's directory today.** Nothing has been submitted. What is known
+about whether it could be:
+
+- `claude plugin validate plugins/foundry-core --strict` fails on one warning: *"bin: claude.ai
+  refuses a plugin with files in its bin/ folder, though Claude Code loads it. To publish there, move
+  the files to another folder and run them by path."* `foundry-core` ships its CLI there
+  (`bin/foundry.mjs`). Claude Code is unaffected; the directory is. Moving it is a decision about the
+  `foundry` command on the path, and has not been taken. The other twelve plugins have no `bin/`.
+- Which components load outside Claude Code is a question this project has **not answered**. The
+  official [component support table](https://claude.com/docs/plugins/platform-support#compare-component-support-by-app)
+  lists it per app; it has not been compared against Foundry's hooks, MCP server and workflows, which
+  carry the gates. A plugin whose gates only run in Claude Code would reach claude.ai users without
+  them.
+
+Until both are answered, this marketplace is the only supported way to install Foundry.

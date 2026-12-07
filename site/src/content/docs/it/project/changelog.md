@@ -13,6 +13,19 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+### Aggiunto
+
+- **Pubblicare sul marketplace di Foundry è ora una parte controllata di ogni release.**
+  `scripts/release-tags.mjs --check` fallisce, indicando il file, quando un `plugin.json`, la
+  `metadata.version` del marketplace, il nome di una voce o l'intestazione di `CHANGELOG.md` non
+  concordano, e gira in `Validate`. Il nuovo workflow `Release`, avviato da un tag `vX.Y.Z`, verifica
+  che il tag sia annotato, su `main` e verde, crea i tredici tag `<plugin>--vX.Y.Z` su cui si
+  risolvono gli intervalli di dipendenza (senza mai spostarne uno), crea la release GitHub dalla sola
+  sezione di changelog di quella versione e installa il tag con un Claude Code fissato, in una
+  directory di configurazione vuota. Nuove guide: Aggiornare Foundry (utenti) e Processo di release
+  (maintainer), che dichiara anche che Foundry non è nella directory di Anthropic e perché (`bin/` in
+  `foundry-core` non supera la validazione stretta per claude.ai).
+
 ### Modificato
 
 - **Documentazione di ingresso riposizionata: «Regole applicate, non suggerite».** Il README e la

@@ -83,6 +83,10 @@ sue skill viene caricato. Poi esegui `foundry.mjs init` nel tuo progetto; la
 che scatta. Claude Code mette la cartella `bin/` di ogni plugin nel `PATH`, quindi la CLI risponde
 a `foundry.mjs`; crea un alias `foundry` se preferisci.
 
+Per aggiornare, esegui `claude plugin update foundry-core@foundry` (una volta per ogni plugin
+installato); l'aggiornamento automatico è disattivato per i marketplace di terze parti finché non lo
+attivi tu. Vedi [Aggiornare Foundry](https://fedcal.github.io/foundry/it/start/updating/).
+
 ## Che cosa contiene
 
 <!-- count-exempt -->

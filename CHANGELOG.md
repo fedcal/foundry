@@ -7,6 +7,18 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- **Publishing to Foundry's own marketplace is now a checked part of every release.**
+  `scripts/release-tags.mjs --check` fails, naming the file, when a `plugin.json`, the marketplace
+  `metadata.version`, an entry name or the `CHANGELOG.md` heading disagree, and runs in `Validate`.
+  The new `Release` workflow, started by a `vX.Y.Z` tag, verifies the tag is annotated, on `main` and
+  green, creates the thirteen `<plugin>--vX.Y.Z` tags that dependency ranges resolve against (never
+  moving one), creates the GitHub release from that version's changelog section only, and smoke-installs
+  the tag with a pinned Claude Code in an empty configuration directory. New guides: Update Foundry
+  (users) and Release process (maintainers), which also states that Foundry is not in Anthropic's
+  directory and why (`bin/` in `foundry-core` fails strict validation for claude.ai).
+
 ### Changed
 
 - **Front-door documentation repositioned: "Rules applied, not suggested."** The README and home
