@@ -29,6 +29,7 @@ foundry memory search <q>     search stored facts
 foundry memory prune          list expired, superseded and malformed facts
 foundry tokens                report what this project's memory costs per session, labelled estimated or measured
 foundry usage ingest <file>   record measured token counts from OTLP metrics or a transcript
+foundry gates report          count blocked, escalated and overridden gate events per built-in gate id (counts and ids only)
 foundry runbooks              list available runbooks
 foundry validate <id> <file>  validate a JSON artifact against a contract
 foundry profile [name]        list or apply a project profile
@@ -214,6 +215,89 @@ Senza runbook:
 ```
 No runbooks. Create one with the `runbook` skill after any task worth repeating.
 ```
+
+## `foundry gates report`
+
+```
+foundry gates report [--json]
+```
+
+Conta quante volte ciascun gate ha bloccato una chiamata, l'ha rimandata a te, oppure è stato
+superato con un override registrato. Legge il log locale delle metriche
+(`.foundry/metrics/events.jsonl` e l'unica generazione ruotata accanto, `events.1.jsonl`) e stampa
+sul terminale. **Non viene trasmesso nulla**: il comando non apre connessioni di rete e non scrive
+file. Esiste perché un tester possa incollare il risultato in una issue di feedback, ed è per questo
+che stampa così poco.
+
+```
+Foundry gates report
+Counts and rule ids only. Nothing is transmitted: this reads the local metrics log and prints here.
+
+rule                   blocked  escalated  override-used
+protected-path               0          1              0
+rm-recursive-force           2          0              1
+secret:aws-access-key        1          0              0
+other                        1          1              0
+total                        4          2              1
+
+gate events: 7
+malformed lines: 1
+other: gate events whose id is not a built-in Foundry gate id. The id is never printed.
+```
+
+**Che cosa stampa, e nient'altro.** Le etichette fisse qui sopra, gli id dei gate integrati e numeri
+interi. L'output è costruito da una lista di ciò che è ammesso; non è il log con alcuni campi tolti.
+
+| Parte dell'output | Da dove viene |
+|---|---|
+| una riga per gate | il campo `gate` dell'evento, solo quando è uno degli id di gate integrati in Foundry: gli id delle regole di `guard-bash` e `command-too-long`, `secret:<id>` per ogni forma di credenziale del gate di scrittura, `foundry-config`, `protected-path`, `read-before-write`, `connector`, `connector-approver`, `verify-before-claiming`, `unreadable-input` e `growth-claim-substantiation`. Un gate che non è mai scattato non ha riga |
+| `blocked`, `escalated`, `override-used` | il campo `kind` dell'evento: `gate_blocked`, `gate_escalated`, `gate_override_used`. Nessun altro tipo viene letto |
+| `other` | gli eventi di gate il cui `gate` è qualsiasi altra cosa: il nome di una regola che Foundry non distribuisce, un valore che non è affatto un id. Vengono contati; il valore non viene mai stampato |
+| `total`, `gate events` | somme delle righe |
+| `malformed lines` | le righe che non sono un oggetto JSON. Vengono contate e mai stampate |
+
+**Che cosa non stampa mai.** Quei due campi sono gli unici che il comando legge da un evento, quindi
+nient'altro di ciò che un evento contiene può arrivare all'output: né il percorso del file (`file`),
+né il nome dello strumento o del server MCP (`tool`), né il motivo dell'override (`reason`), né la
+skill, l'agente o la query di ricerca (`skill`, `agent`, `query`), né il testo del comando, né la
+marca temporale (`ts`). Il report non contiene date né orari, e nessun nome di progetto, di
+directory, di host o di utente, tanto nel report quanto nelle sue righe di errore. Gli eventi che
+non sono decisioni di un gate (ricerche in memoria, uso di token, scritture sulla blackboard) non
+vengono contati né menzionati. Il log è trattato come input non fidato: le sequenze di escape del
+terminale che contiene non possono raggiungere il tuo terminale, perché nessun testo del log viene
+mai riprodotto.
+
+`--json` stampa le stesse cifre e rispetta la stessa lista:
+
+```json
+{
+  "report": "foundry-gates-report",
+  "version": 1,
+  "status": "measured",
+  "rules": [
+    { "id": "rm-recursive-force", "blocked": 2, "escalated": 0, "overrideUsed": 1 }
+  ],
+  "other": { "blocked": 0, "escalated": 0, "overrideUsed": 0 },
+  "totals": { "blocked": 2, "escalated": 0, "overrideUsed": 1 },
+  "gateEvents": 3,
+  "malformedLines": 0
+}
+```
+
+I codici di uscita seguono la convenzione dei controlli. «Non ho potuto guardare» non viene mai
+riportato come «nessun gate è scattato»:
+
+| Uscita | Significato |
+|---|---|
+| `0` | misurato. Un log che esiste ed è vuoto è uno zero reale: ogni conteggio è `0` |
+| `1` | errore d'uso: qualsiasi cosa diversa da `gates report [--json]`. Stampa `usage: foundry gates report [--json]` su stderr e non riproduce alcun argomento |
+| `2` | impossibile misurare: il log delle metriche non c'è, oppure una sua generazione non è un file regolare, non si può leggere o supera i 64 MB. Stampa una sola riga, `could-not-measure: <motivo>`, e nessuna cifra. Con `--json`, `status` è `could-not-measure` e `reason` è `no-log`, `unreadable-log`, `log-too-large` o `internal-error` |
+
+Limiti. I conteggi sono ciò che il log contiene: il comando non verifica che un evento sia stato
+scritto da un hook, quindi un log modificato a mano restituisce quello che contiene. Un conteggio
+dice quante volte un gate è scattato, non su che cosa. Il log è locale a un progetto e a una
+macchina, e `.foundry/metrics/` è messo in `.gitignore` da `foundry init`. Leggi l'output prima di
+incollarlo: è abbastanza breve da controllarlo a occhio.
 
 ## `foundry packs`
 

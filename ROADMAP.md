@@ -5051,7 +5051,7 @@ with a frozen instrument moving from **0 of 4 to 4 of 4**.
 **Exit criteria:**
 
 - [ ] The kit files exist and `node scripts/validate-assets.mjs` exits 0.
-- [ ] A test feeds `foundry gates report` a fixture log whose events carry file paths and command
+- [x] A test feeds `foundry gates report` a fixture log whose events carry file paths and command
       text, and asserts the output contains neither.
 - [ ] One pilot interview, not counted in V1, is run and the changes it caused are recorded in the
       kit's own changelog before the first counted interview.

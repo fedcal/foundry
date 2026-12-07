@@ -32,6 +32,15 @@ fede il file nel repository.
   `tester-feedback` contengono i check-in al giorno 0 e al giorno 14 per V3 e V4. Nessuna intervista è
   stata fatta: ogni risultato è «non eseguito». Il comando `foundry gates report` richiesto da V4 è una
   modifica separata.
+- **`foundry gates report`** (M87). Conta, per ogni id di gate integrato, quante volte un gate ha
+  bloccato una chiamata, l'ha rimandata all'utente o è stato superato con un override, a partire dal
+  log locale delle metriche. Stampa solo conteggi e id di regola, così un tester può incollarlo in
+  una issue: il comando legge due campi di ogni evento (`kind`, `gate`) e nient'altro, un id di gate
+  che Foundry non distribuisce viene contato sotto `other` e mai stampato, una riga malformata viene
+  contata e mai stampata, e in nessun output compaiono date, percorsi o nomi di progetto, host o
+  utente. Un log mancante o illeggibile è «impossibile misurare» (uscita `2`), mai «nessun gate è
+  scattato»; un log vuoto è uno zero reale. `--json` rispetta la stessa lista. Non viene trasmesso
+  nulla.
 
 ### Modificato
 

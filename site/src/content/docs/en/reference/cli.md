@@ -43,6 +43,7 @@ foundry memory search <q>     search stored facts
 foundry memory prune          list expired, superseded and malformed facts
 foundry tokens                report what this project's memory costs per session, labelled estimated or measured
 foundry usage ingest <file>   record measured token counts from OTLP metrics or a transcript
+foundry gates report          count blocked, escalated and overridden gate events per built-in gate id (counts and ids only)
 foundry runbooks              list available runbooks
 foundry validate <id> <file>  validate a JSON artifact against a contract
 foundry profile [name]        list or apply a project profile
@@ -228,6 +229,85 @@ With no runbooks:
 ```
 No runbooks. Create one with the `runbook` skill after any task worth repeating.
 ```
+
+## `foundry gates report`
+
+```
+foundry gates report [--json]
+```
+
+Counts how many times each gate blocked a call, escalated it to you, or was passed under a recorded
+override. It reads the local metrics log (`.foundry/metrics/events.jsonl` and the one rolled
+generation beside it, `events.1.jsonl`) and prints to your terminal. **Nothing is transmitted**: the
+command opens no network connection and writes no file. It exists so that a tester can paste the
+result into a feedback issue, which is why it prints so little.
+
+```
+Foundry gates report
+Counts and rule ids only. Nothing is transmitted: this reads the local metrics log and prints here.
+
+rule                   blocked  escalated  override-used
+protected-path               0          1              0
+rm-recursive-force           2          0              1
+secret:aws-access-key        1          0              0
+other                        1          1              0
+total                        4          2              1
+
+gate events: 7
+malformed lines: 1
+other: gate events whose id is not a built-in Foundry gate id. The id is never printed.
+```
+
+**What it prints, and nothing else.** The fixed labels above, built-in gate ids, and whole numbers.
+The output is built from an allow-list; it is not the log with fields removed.
+
+| Part of the output | Where it comes from |
+|---|---|
+| a row per gate | the event's `gate`, only when it is one of Foundry's built-in gate ids: the `guard-bash` rule ids and `command-too-long`, `secret:<id>` for each credential shape of the write gate, `foundry-config`, `protected-path`, `read-before-write`, `connector`, `connector-approver`, `verify-before-claiming`, `unreadable-input` and `growth-claim-substantiation`. A gate that never fired has no row |
+| `blocked`, `escalated`, `override-used` | the event's `kind`: `gate_blocked`, `gate_escalated`, `gate_override_used`. No other kind is read |
+| `other` | gate events whose `gate` is anything else: a rule name Foundry does not ship, a value that is not an id at all. They are counted; the value is never printed |
+| `total`, `gate events` | sums of the rows |
+| `malformed lines` | lines that are not a JSON object. They are counted and never printed |
+
+**What it never prints.** Those two fields are the only ones the command reads from an event, so
+nothing else an event carries can reach the output: not the file path (`file`), the tool or MCP
+server name (`tool`), the override reason (`reason`), the skill, agent or search query (`skill`,
+`agent`, `query`), the command text, or the timestamp (`ts`). The report has no date and no time,
+and no project, directory, host or user name, in the report itself and in its error lines alike.
+Events that are not gate decisions (memory searches, token usage, blackboard writes) are not counted
+and not mentioned. The log is treated as untrusted input: terminal escape sequences in it cannot
+reach your terminal, because no text from the log is ever echoed.
+
+`--json` prints the same figures and holds to the same allow-list:
+
+```json
+{
+  "report": "foundry-gates-report",
+  "version": 1,
+  "status": "measured",
+  "rules": [
+    { "id": "rm-recursive-force", "blocked": 2, "escalated": 0, "overrideUsed": 1 }
+  ],
+  "other": { "blocked": 0, "escalated": 0, "overrideUsed": 0 },
+  "totals": { "blocked": 2, "escalated": 0, "overrideUsed": 1 },
+  "gateEvents": 3,
+  "malformedLines": 0
+}
+```
+
+Exit codes follow the check convention. "I could not look" is never reported as "no gate fired":
+
+| Exit | Meaning |
+|---|---|
+| `0` | measured. A log that exists and is empty is a real zero: every count is `0` |
+| `1` | usage error: anything other than `gates report [--json]`. Prints `usage: foundry gates report [--json]` on stderr and echoes no argument |
+| `2` | could not measure: there is no metrics log, or a generation of it is not a regular file, cannot be read, or is larger than 64 MB. Prints one line, `could-not-measure: <reason>`, and no figure. With `--json`, `status` is `could-not-measure` and `reason` is `no-log`, `unreadable-log`, `log-too-large` or `internal-error` |
+
+Limits. The counts are what the log holds: the command does not verify that an event was written
+by a hook, so a log edited by hand yields whatever it contains. A count says how often a gate
+fired, not what it fired on. The log is local to one project and one machine, and
+`.foundry/metrics/` is gitignored by `foundry init`. Read the output before you paste it; it is
+short enough to check by eye.
 
 ## `foundry packs`
 
