@@ -41,14 +41,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const CD = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl', 'push-location']);
+export const CD = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl', 'push-location']);
 const PREFIX = new Set(['sudo', 'command', 'builtin', 'exec', 'nohup', 'time', 'env', 'doas',
   '{', '}', '!', 'then', 'do', 'else', 'elif', 'if', 'while', 'until']);
-const DEST_LAST = new Set(['cp', 'install', 'ln', 'rsync', 'scp', 'ditto', 'copy-item', 'cpi', 'copy', 'cpp']);
+export const DEST_LAST = new Set(['cp', 'install', 'ln', 'rsync', 'scp', 'ditto', 'copy-item', 'cpi', 'copy', 'cpp']);
 const ALL_OPERANDS = new Set(['mv', 'tee', 'touch', 'truncate', 'rm', 'unlink', 'shred', 'rmdir', 'mkdir', 'ed', 'red', 'ex',
   'move-item', 'mi', 'move', 'set-content', 'sc', 'add-content', 'ac', 'out-file', 'new-item', 'ni',
   'remove-item', 'ri', 'del', 'erase', 'clear-content', 'clc', 'rename-item', 'rni', 'ren', 'tee-object']);
-const IN_PLACE = new Set(['sed', 'gsed', 'perl']);
+export const IN_PLACE = new Set(['sed', 'gsed', 'perl']);
 // Options whose value is an output file.
 const OUTPUT_OPTION = {
   sort: ['-o', '--output'], gsort: ['-o', '--output'], base64: ['-o', '--output'], gbase64: ['-o', '--output'],
@@ -67,10 +67,10 @@ const MAX_BRACE_EXPANSIONS = 256;
 // Expanding 256 copies of a 99,000-character word is 25 MB of work for nothing: past this, judge
 // the word as a match.
 const MAX_EXPANDED_CHARS = 1_000_000;
-const QUOTED_GT = '￿';
+export const QUOTED_GT = '￿';
 // Stands for a substitution the parser cannot evaluate; matches any run of characters,
 // a leading dot included.
-const SUBST = '￾';
+export const SUBST = '￾';
 
 /* ------------------------------------------------------------------ tokenizer */
 
@@ -104,16 +104,29 @@ function decodeAnsiC(body) {
  * judged as commands of their own. `>|` is a redirection, not a pipe. A `>` inside quotes is
  * text (a sentinel keeps it out of the redirection parser). `$'…'` is decoded, `$''` and `$""`
  * are nothing. A `$(` or backtick inside double quotes is recorded: its command is not parsed.
+ * `meta` runs parallel to `segments` (ROADMAP M82): the separator that ended each one (`|` for
+ * a pipe), the `(` and `)` met since the segment before it, and whether it opens with a quoted
+ * string. writesSwitchboard() does not read it.
  */
-function tokenize(cmd) {
+export function tokenize(cmd) {
   const out = [];
   let ws = [];
   let cur = '';
   let quote = null;
   let started = false;
   let dqSubst = false;
+  const meta = [];
+  let pre = '';
+  let literal = false;
   const endWord = () => { if (started || cur) ws.push(cur); cur = ''; started = false; };
-  const endSegment = () => { endWord(); if (ws.length) out.push(ws); ws = []; };
+  const endSegment = (sep = '') => {
+    endWord();
+    if (ws.length) { out.push(ws); meta.push({ end: sep, pre, literal }); pre = ''; }
+    if (sep === '(' || sep === ')') pre += sep;
+    ws = [];
+    literal = false;
+  };
+  const openLiteral = () => { if (!ws.length && (cur === '' || cur === '@')) literal = true; };
   for (let i = 0; i < cmd.length; i += 1) {
     const ch = cmd[i];
     if (quote) {
@@ -126,25 +139,26 @@ function tokenize(cmd) {
       // ANSI-C quoting: `\'` does not close it; an unterminated one runs to the end.
       let j = i + 2;
       while (j < cmd.length && cmd[j] !== "'") j += cmd[j] === '\\' ? 2 : 1;
+      openLiteral();
       cur += decodeAnsiC(cmd.slice(i + 2, Math.min(j, cmd.length))).replace(/>/g, QUOTED_GT);
       started = true;
       i = j;
     } else if (ch === '$' && cmd[i + 1] === '"') {
-      quote = '"'; started = true; i += 1;
+      openLiteral(); quote = '"'; started = true; i += 1;
     } else if (ch === '"' || ch === "'") {
-      quote = ch; started = true;
+      openLiteral(); quote = ch; started = true;
     } else if (ch === '\\' && i + 1 < cmd.length) {
       cur += ch + cmd[i + 1]; started = true; i += 1; // kept: spellings() reads it both ways
     } else if (ch === ';' || ch === '\n' || ch === '(' || ch === ')' || ch === '`') {
       if (ch === '(' && cur.endsWith('$')) cur += SUBST; // `> $(…)/x` keeps a target word
-      endSegment();
+      endSegment(ch);
     } else if (ch === '|') {
       if (cmd[i - 1] === '>') cur += ch;
-      else if (cmd[i + 1] === '|') { endSegment(); i += 1; } else endSegment();
+      else if (cmd[i + 1] === '|') { endSegment('||'); i += 1; } else endSegment('|');
     } else if (ch === '&') {
-      if (cmd[i + 1] === '&') { endSegment(); i += 1; }
+      if (cmd[i + 1] === '&') { endSegment('&&'); i += 1; }
       else if (cmd[i - 1] === '>' || cmd[i - 1] === '<' || cmd[i + 1] === '>') cur += ch;
-      else endSegment();
+      else endSegment('&');
     } else if (/\s/.test(ch)) {
       endWord();
     } else {
@@ -152,7 +166,7 @@ function tokenize(cmd) {
     }
   }
   endSegment();
-  return { segments: out, dqSubst };
+  return { segments: out, dqSubst, meta };
 }
 
 /* ------------------------------------------------------------------ matching */
@@ -170,7 +184,7 @@ function firstBraceGroup(s) {
 }
 
 /** Expand brace groups, or null when there are too many to judge (counts as a match). */
-function expandBraces(component) {
+export function expandBraces(component) {
   if ((component.match(/\{/g) || []).length > MAX_BRACE_GROUPS) return null;
   let list = [component];
   for (let round = 0; round <= MAX_BRACE_GROUPS; round += 1) {
@@ -197,7 +211,7 @@ function expandBraces(component) {
  * leading dot must be literal, as in bash); SUBST matches anything; letters fold case (macOS and
  * Windows file systems do). A DP over pattern x name: linear in the pattern, `name` is short.
  */
-function globCouldBe(pattern, name) {
+export function globCouldBe(pattern, name) {
   const tokens = [];
   let fixed = 0;
   for (let i = 0; i < pattern.length; i += 1) {
@@ -256,12 +270,12 @@ function isSwitchboardPath(p) {
 }
 
 /** Substitutions (`$X`, `${X}`, `$(`, backticks) become SUBST, so a path made of them is judged. */
-function withSubst(t) {
+export function withSubst(t) {
   return t.replace(/\$\{[^{}$]*\}?|\$[A-Za-z_]\w*|\$[0-9@*#?$!-]|\$(?=￾)|`[^`]*`?/g, SUBST);
 }
 
-const toPosix = (p) => String(p).replace(/\\/g, '/');
-const isAbsolute = (t) => path.posix.isAbsolute(t) || /^[A-Za-z]:\//.test(t);
+export const toPosix = (p) => String(p).replace(/\\/g, '/');
+export const isAbsolute = (t) => path.posix.isAbsolute(t) || /^[A-Za-z]:\//.test(t);
 
 /** The spellings a word can have: escapes removed (bash), or backslashes as separators (Windows). */
 function spellings(word) {
@@ -328,7 +342,7 @@ function realIsSwitchboard(abs, state) {
   return real === null || isSwitchboardPath(real);
 }
 
-function resolveAgainst(cwd, t) {
+export function resolveAgainst(cwd, t) {
   if (isAbsolute(t)) return path.posix.normalize(t);
   return path.posix.normalize(path.posix.join(cwd || '.', t));
 }
@@ -352,7 +366,7 @@ function isProtected(target, state, cwd = state.cwd) {
   });
 }
 
-function changeDirectory(arg, state) {
+export function changeDirectory(arg, state) {
   if (arg && /\.f/i.test(arg)) state.cdMentionedFoundry = true;
   if (!arg || arg === '-' || arg.startsWith('~') || /[$`￾]/.test(arg)) { state.cwd = null; return; }
   const a = toPosix(arg.replace(/\\(?=[^\\/])/g, ''));
@@ -372,11 +386,11 @@ function cwdPlace(state) {
 
 /* ------------------------------------------------------------------ commands */
 
-const commandName = (w) => path.posix.basename(toPosix(w)).toLowerCase().replace(/\.exe$/, '');
-const isOption = (w) => /^-{1,2}[A-Za-z]/.test(w) || /^\/[A-Za-z]$/.test(w);
+export const commandName = (w) => path.posix.basename(toPosix(w)).toLowerCase().replace(/\.exe$/, '');
+export const isOption = (w) => /^-{1,2}[A-Za-z]/.test(w) || /^\/[A-Za-z]$/.test(w);
 
 /** A segment's words split into redirection targets and the command proper. */
-function parse(ws) {
+export function parse(ws) {
   const found = [];
   const rest = [];
   for (let i = 0; i < ws.length; i += 1) {
@@ -407,7 +421,7 @@ function parse(ws) {
 }
 
 /** Values of `opts` in args: `-o x`, `-ox`, `--output x`, `--output=x`. */
-function optionValues(args, opts) {
+export function optionValues(args, opts) {
   const out = [];
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
@@ -421,7 +435,7 @@ function optionValues(args, opts) {
 }
 
 /** git: global -C, then the subcommand and its arguments. */
-function gitParts(args, state) {
+export function gitParts(args, state) {
   let cwd = state.cwd;
   let i = 0;
   while (i < args.length && args[i].startsWith('-')) {
@@ -438,7 +452,7 @@ function gitParts(args, state) {
 }
 
 /** Every (target, cwd) pair a segment names as written. */
-function writeTargets(seg, state) {
+export function writeTargets(seg, state) {
   const { name, args, operands, found } = seg;
   const list = found.map((t) => [t]);
   const add = (t, cwd) => list.push(cwd === undefined ? [t] : [t, cwd]);
