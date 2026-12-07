@@ -27,6 +27,11 @@ jobs:
           node-version: 22
       - name: Validate plugin manifests, agents, skills, hooks and workflows
         run: node scripts/validate-assets.mjs
+      - name: Plugin versions, marketplace version and CHANGELOG agree (release gate)
+        # Exit 1 when a plugin.json, the marketplace metadata.version, an entry name or the CHANGELOG
+        # heading disagree, naming each file; 2 when nothing could be read. The per-plugin tags that
+        # dependency ranges resolve against are created from these same numbers by release.yml.
+        run: node scripts/release-tags.mjs --check
       - name: No agent carries a static lateral-protocol block (ROADMAP M14)
         # Exit 1 on a static block in an agent file or an oversized Card or reference. The Card
         # reaches agents only through hooks/lateral-inject.mjs, and only when lateral.enabled is true.

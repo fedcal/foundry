@@ -79,6 +79,10 @@ Then run `foundry.mjs init` in your project; the [quickstart](https://fedcal.git
 walks through it and shows a gate firing. Claude Code puts each plugin's `bin/` directory on the
 `PATH`, so the CLI answers to `foundry.mjs`; alias it to `foundry` if you prefer.
 
+To update, run `claude plugin update foundry-core@foundry` (once per installed plugin); auto-update is
+off for third-party marketplaces until you turn it on. See
+[Update Foundry](https://fedcal.github.io/foundry/en/start/updating/).
+
 ## What you get
 
 <!-- count-exempt -->
