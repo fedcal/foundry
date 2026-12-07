@@ -13,6 +13,16 @@ fede il file nel repository.
 
 ## Non rilasciato
 
+### Aggiunto
+
+- **Kit per le interviste e kit per i tester (milestone M87, solo documenti).**
+  `docs/validation/interview-kit.md` contiene il questionario di selezione, il testo del consenso, il
+  copione di 30 minuti e la scheda di codifica per le interviste V1 e V2. `docs/validation/results.md`
+  è il formato dei risultati, solo conteggi anonimizzati. `docs/validation/tester-kit.md` e il modulo
+  `tester-feedback` contengono i check-in al giorno 0 e al giorno 14 per V3 e V4. Nessuna intervista è
+  stata fatta: ogni risultato è «non eseguito». Il comando `foundry gates report` richiesto da V4 è una
+  modifica separata.
+
 ### Modificato
 
 - **Documentazione di ingresso riposizionata: «Regole applicate, non suggerite».** Il README e la
