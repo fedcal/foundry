@@ -18,6 +18,11 @@ lockstep: one release number, one tag `vX.Y.Z`.
   the tag with a pinned Claude Code in an empty configuration directory. New guides: Update Foundry
   (users) and Release process (maintainers), which also states that Foundry is not in Anthropic's
   directory and why (`bin/` in `foundry-core` fails strict validation for claude.ai).
+- **Interview kit and tester kit (milestone M87, documents only).** `docs/validation/interview-kit.md`
+  holds the screener, consent text, 30-minute script and coding sheet for the V1 and V2 interviews.
+  `docs/validation/results.md` is the anonymised-counts format. `docs/validation/tester-kit.md` and the
+  `tester-feedback` issue form carry the day-0 and day-14 check-ins for V3 and V4. No interview has
+  been run; every result is "not run". The `foundry gates report` command that V4 needs is a separate change.
 
 ### Changed
 
