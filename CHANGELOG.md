@@ -7,6 +7,17 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- **`foundry gates report`** (M87). Counts, per built-in gate id, how many times a gate blocked a
+  call, escalated it, or was passed under an override, from the local metrics log. It prints counts
+  and rule ids only, so a tester can paste it into an issue: the command reads two fields of each
+  event (`kind`, `gate`) and nothing else, a gate id that is not one Foundry ships is counted under
+  `other` and never printed, a malformed line is counted and never printed, and no date, path,
+  project, host or user name appears in any output. A missing or unreadable log is
+  could-not-measure (exit `2`), never "no gate fired"; an empty log is a real zero. `--json` is
+  held to the same allow-list. Nothing is transmitted.
+
 ### Changed
 
 - **Front-door documentation repositioned: "Rules applied, not suggested."** The README and home
