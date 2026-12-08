@@ -3,21 +3,38 @@ title: Compatibility
 description: Which Claude Code version Foundry targets, which plugin schema fields it depends on, and how to check your setup.
 sidebar:
   order: 6
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 ## Requirements
 
-| Requirement | Version | Notes |
+| Requirement | Version | What happens below it |
 |---|---|---|
-| Claude Code | **2.1.332** | The runtime Foundry is verified against. No minimum version was tested; see below |
-| Node.js | **22 or later** | For the kernel: CLI, MCP server, hooks. CI tests every supported Node LTS line |
-| `superpowers` | optional | Foundry delegates to it and degrades gracefully when absent |
+| Claude Code, verified | **2.1.332** | Every hook, manifest and agent field Foundry uses was checked against this binary. CI pins it |
+| Claude Code, `onFailure: "block"` | **2.1.295** | Every gate entry in `hooks.json` sets it so that a crash or timeout denies the call. Behaviour below 2.1.295 is unverified: if the runtime ignores the key, a gate that crashes or outlasts its timeout lets the call through |
+| Claude Code, `PreSkillShellCommand` | **2.1.332** | Below it the entry is ignored with a warning, the other hooks still load, and a shell command that a skill injects while loading runs with no hook (traced on 2.1.330; older versions were not traced) |
+| Claude Code, headless `ask` | measured on **2.1.337** | In `claude -p` with `default` or `dontAsk` permission mode, every `ask` from a hook (protected path, read-before-write, connector gate) is turned into a denial. `bypassPermissions` was not measured |
+| Node.js | **22 or later**, on the `node` that PATH resolves | Every hook entry runs `node` from PATH. If it cannot start, every gated call (Bash, PowerShell, Write, Edit, NotebookEdit, `mcp__*`) is blocked in every project, initialised or not; recover by disabling the plugin with `/plugin`. `foundry doctor` checks the runtime first |
+| `superpowers` | optional | Today Foundry delegates some skills to it when it is installed and degrades when it is absent. This dependency is being removed |
 
-There are no other runtime dependencies. `npm install` is never required to use Foundry — every
+There are no other runtime dependencies. `npm install` is never required to use Foundry: every
 executable file uses only the Node.js standard library.
 
-Only four Claude Code versions were ever checked, so Foundry claims no minimum version:
+### Supported Node.js lines
+
+<!-- gen:node -->
+| Node line | Codename | Status on the retrieval date | End of life |
+|---|---|---|---|
+| `22` | Jod | maintenance LTS | 2027-04-30 |
+| `24` | Krypton | maintenance LTS | 2028-04-30 |
+| `26` | Lithium | active LTS | 2029-04-30 |
+
+Foundry's floor is Node 22, the oldest line listed. Source: `scripts/data/node-lts.json`, retrieved 2026-11-30 from the Node.js release schedule (commit `6065a83`). The file expires 2027-04-22: Node 27 enters Current on 2027-04-22 and Node 22 reaches end of life on 2027-04-30; re-read the schedule before either date. CI runs every line in the table. Lines up to and including 26 follow the older schedule. From Node 27, From Node 27 onwards a new release line is branched from main once a year, in October, and receives Alpha releases for six months.
+<!-- /gen:node -->
+
+### Versions that were checked
+
+These Claude Code versions were checked. The floors above come from the documentation or from one measurement, not from a range test:
 
 | Version | What was checked | When |
 |---|---|---|
@@ -85,7 +102,7 @@ not tested on your version and may fail. Nothing else in Foundry depends on Node
 ### Foundry itself
 
 ```bash
-foundry doctor
+node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" doctor
 ```
 
 `foundry` is not itself a command on PATH: Claude Code adds the plugin's `bin/` directory without
@@ -144,8 +161,7 @@ silently take its default branch.
 
 - Foundry's hook contract was re-verified against the 2.1.332 binary on 2026-11-30 (first verified
   against 2.1.250 on 2026-08-28). A newer Claude Code that changes hook payload field names — `last_assistant_message`, `transcript_path`, `worktree_path`,
-  `reason`, `agent_type` — would silently degrade the gates that read them, since a hook that
-  cannot read its input returns *no opinion* rather than blocking.
+  `reason`, `agent_type` — would degrade the gates that read them. A gate whose input is unreadable now denies the call (fail closed) in an initialised project and says the input was unreadable; the context and ledger hooks return no opinion.
 - The `Stop` gate parses the transcript file as JSON lines. A change to that format disables the
   gate rather than breaking the session.
 - Foundry registers no `WorktreeCreate` hook, so nothing links Foundry state into a worktree.
