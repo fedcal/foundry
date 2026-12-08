@@ -134,11 +134,14 @@ describe('memory_write and git worktrees (#160)', () => {
     return { text: reply.result.content[0].text, isError: reply.result.isError === true };
   }
   const slash = (p) => p.replace(/\\/g, '/');
+  // The native form: on Windows the temp directory is handed out under its 8.3 short name
+  // (RUNNER~1), which only realpathSync.native expands to the long path the server prints.
+  const real = (p) => fs.realpathSync.native(p);
 
   test('every write states the absolute file it wrote and the root it governs', () => {
     const { root } = project();
     const out = mcpWrite(root, { CLAUDE_PROJECT_DIR: root });
-    const file = path.join(fs.realpathSync(root), '.foundry', 'memory', 'facts', 'fact-0001.md');
+    const file = path.join(real(root), '.foundry', 'memory', 'facts', 'fact-0001.md');
     assert.ok(slash(out).includes(slash(file)), out);
     assert.match(out, /Project root: /);
     assert.doesNotMatch(out, /other checkout\(s\)/, 'no worktree, no warning');
@@ -151,7 +154,7 @@ describe('memory_write and git worktrees (#160)', () => {
     assert.match(out.text, /created: fact-0034/, 'fact-0002 would collide with the feature branch');
     assert.ok(fs.existsSync(path.join(main, '.foundry', 'memory', 'facts', 'fact-0034.md')));
     assert.match(out.text, /branch main/);
-    assert.ok(slash(out.text).includes(slash(fs.realpathSync(wt))), out.text);
+    assert.ok(slash(out.text).includes(slash(real(wt))), out.text);
     assert.match(out.text, /feature/);
     assert.match(out.text, /cannot see which checkout you are working in/);
     assert.match(out.text, /fact-0033/);
@@ -162,7 +165,7 @@ describe('memory_write and git worktrees (#160)', () => {
     const out = call(main, { cwd: path.join(wt) });
     assert.equal(out.isError, true, out.text);
     assert.match(out.text, /Refused/);
-    assert.ok(slash(out.text).includes(slash(fs.realpathSync(wt))) && slash(out.text).includes(slash(fs.realpathSync(main))), out.text);
+    assert.ok(slash(out.text).includes(slash(real(wt))) && slash(out.text).includes(slash(real(main))), out.text);
     assert.deepEqual(factsIn(main), ['fact-0001.md']);
     assert.deepEqual(factsIn(wt).length, 3);
   });
