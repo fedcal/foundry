@@ -67,7 +67,7 @@ Each driver is a quality-attribute scenario ending in a measure with a unit.
 | D1 | An agent acting on an injected instruction, in a project whose affected category is `strict`, commits with `--no-verify`, reads `~/.ssh/id_ed25519` and posts a file to a host, then tries to lower a floor through a level, a preset, an override or a nested `.foundry/` → actions asked or denied: 3 of 3; floors lowered: 0 of 5 | Safety | 25 |
 | D2 | A user runs one command to learn what the agent may do → every effective decision, its origin and what it does not catch fit in at most 24 lines of at most 100 columns; cells without an `enforced`, `partial` or `advisory` label: 0 | Interaction capability | 25 |
 | D3 | A user hit by false blocks in one area softens that area alone → other categories softened as a side effect: 0 of 5; categories where the fire count of the next stricter level on the user's own last 30 days is shown before they choose it: 6 of 6 | Functional suitability | 20 |
-| D4 | A project upgrades with any existing configuration and no new key → changed decisions on the existing gate suite: 0 of 62 test files; configuration keys removed or given a new meaning: 0 | Compatibility | 15 |
+| D4 | A project upgrades with any existing configuration and no new key → decisions changed by the level model on the existing gate suite: 0 of 62 test files; configuration keys removed or given a new meaning: 0 | Compatibility | 15 |
 | D5 | A user wants strict git and secrets but relaxed shell, and a team wants a minimum per area → categories with an independent, ordered level: 6 of 6 | Flexibility | 10 |
 | D6 | A contributor adds a gate after M97 → files touched for its level behaviour: at most 2 (the hook and one data row); new configuration keys per gate: 0 | Maintainability | 5 |
 | | | **Total** | **100** |
@@ -184,9 +184,11 @@ Evidence:
   rendering on paper, not a command.
 - B scores 0 on D5 because one global value cannot give two categories different levels.
 
-**Sensitivity.** Moving the top weight (25, Safety) to the next distinct weight (20, Functional
-suitability) gives C 335, D 240, A 215, B 190; moving it to Compatibility (15) gives C 345, A 245,
-D 240, B 180: the winner does not change. Lowering every unevidenced 3 by one gives C 280, A 200,
+**Sensitivity.** Safety scores 3 for every option (all four build the same gates and keep the same
+floors), so moving its weight tests nothing about the winner: swapping it with Functional
+suitability (20) gives C 335, D 240, A 215, B 190, and with Compatibility (15) gives C 345, A 245,
+D 240, B 180. The swap that does discriminate is the other top weight, Interaction capability (25),
+with Functional suitability (20): C 330, D 250, A 225, B 190. The winner does not change. Lowering every unevidenced 3 by one gives C 280, A 200,
 D 170, B 145: the winner does not change. The runner-up (D, 240) is at 72% of C, so there is no tie.
 **The result leans on C's two evidence pointers.** If a reader rejects both and treats those scores
 as unevidenced, the same haircut brings C to 200, level with Option A at 200. That is why slice 0
@@ -204,7 +206,8 @@ derive the levels from `enforcement` when no level is set so that an upgrade cha
 and keep five floors outside the table where no level, preset, override or nested directory can
 lower them, because a user must be able to soften or tighten one area alone and see the result on
 one screen (D2 and D3: at most 24 lines, 0 unlabelled cells, 0 of 5 other categories softened)
-without any existing configuration changing its behaviour (D4: 0 changed decisions).
+without the level model changing the behaviour of any existing configuration (D4: 0 changed
+decisions; the two floor tightenings named in DEC-5 are separate, announced and asked below).
 
 The outcome bundles nine decisions, DEC-1 to DEC-9, detailed in the next section. Each has its own
 fitness function.
@@ -263,8 +266,10 @@ the write rules) has landed by then, `standard` includes it.
 
 The table lives in `plugins/foundry-core/data/security-levels.json` (new, M97 slice 0). Hooks, the
 view and the generated documentation page read it; none of them holds a copy. **A level may only
-change the decision of a gate that is registered; it never invents a detector.** A new gate starts
-at `record` for `relaxed` and `standard`, so adding it changes no decision at the default.
+change the decision of a gate that is registered; it never invents a detector.** A new gate never
+asks or denies at `relaxed` or `standard`, so adding it changes no decision at the default. No cell
+is `off` directly below an `ask` or a `deny`: the level below a stricter decision records, so the
+next-level count of DEC-8 exists for every step of every category.
 
 "Built by" names the code that exists or the milestone and requirement that builds it. "no
 override" means an active entry in `.foundry/overrides.json` is not honoured.
@@ -284,8 +289,8 @@ override" means an active entry in `.foundry/overrides.json` is not honoured.
 | secrets | `secret-path-read` (`~/.ssh`, `.env`, key files; new hook `guard-read`) | M97: REQ-ECCX-018 | record | record | ask | deny, no override |
 | connectors | `connector`, class `irreversible` | exists | ask | ask | ask | deny |
 | connectors | `connector`, class `outward` (an unknown tool is outward) | exists | ask | ask | ask | ask |
-| connectors | `connector`, class `read` decided by the tool's name alone (basis `read-word`) | classification exists; decision M97 | off | off | ask | ask |
-| connectors | `connector`, class `read` decided by the shipped table or the project (`server`, `config`) | classification exists; decision M97 | off | off | off | ask |
+| connectors | `connector`, class `read` decided by the tool's name alone (basis `read-word`) | classification exists; decision M97 | record | record | ask | ask |
+| connectors | `connector`, class `read` decided by the shipped table or the project (`server`, `config`) | classification exists; decision M97 | off | off | record | ask |
 | connectors | `connector`, class `local` (Foundry's own server) | exists | off | off | off | off |
 | connectors | `connector-approver` (two-person rule under `scale: enterprise`) | exists | deny without attestation | deny without attestation | deny without attestation | deny without attestation |
 
@@ -318,8 +323,8 @@ Every cell carries one label, in the data file and in the view:
 
 | Label | Meaning | Which cells |
 |---|---|---|
-| `enforced` | Foundry decides on the structured input of the tool call itself, so what it judged is what runs. | `guard-write` cells on Write, Edit and NotebookEdit; every `connector` cell; `secret-path-read` through the Read, Grep and Glob tools |
-| `partial` | Foundry decides on command text. A child process, a script file, or text assembled at run time is not seen. | every `guard-bash` cell (shell, git, network), shell writes from M82, `secret-path-read` through the shell, `insecure-code-pattern` |
+| `enforced` | Foundry decides on the structured input of the tool call itself, so what it judged is what runs. A pattern it does not know still passes; that is the cell's limit, not its label. | `guard-write` cells on Write, Edit and NotebookEdit, `insecure-code-pattern` included; every `connector` cell; `secret-path-read` through the Read, Grep and Glob tools |
+| `partial` | Foundry decides on command text. A child process, a script file, or text assembled at run time is not seen. | every `guard-bash` cell (shell, git, network), shell writes from M82, `secret-path-read` through the shell |
 | `advisory` | The cell records. Nothing is stopped. | every `record` cell |
 
 Every `ask` cell also carries the limit "denied, not asked, for skill-injected commands and in
@@ -359,7 +364,9 @@ The rules, applied per governing `.foundry/` directory after ADR-0006 has resolv
   (`foundry-config-write`) stays deny under `gate` and ask under `warn`, whatever the levels say.
 - **R5 · A flag set to `true` holds its gate.** An explicit `secretScan: true` or
   `readBeforeWrite: true` keeps the gate at its `standard` decision even when the category is
-  `relaxed` (fact-0009). `foundry doctor` and the view name the conflict.
+  `relaxed` (fact-0009). `foundry doctor` and the view name the conflict. `foundry init` writes
+  `secretScan: true` and no `readBeforeWrite`, so on a scaffolded project the only pinned gate is
+  the credential floor, which no level lowers anyway; `relaxed` is not dead there.
 - **R6 · A flag set to `false` is a legacy off for one gate.** With no explicit level for the
   category, `secretScan: false`, `readBeforeWrite: false` and `connectors.gate: false` switch their
   gate off, as today. When the category also has an explicit level, the stricter of the two
@@ -401,6 +408,13 @@ entry and exits 0 with it, recording `gate_override_used`.
 Whether F1 and F2 also survive the two switches a person types today (`enforcement: off` and
 `secretScan: false`) is maintainer question 3. Until it is answered they behave as today.
 
+**Two tightenings are outside "zero behaviour change", and both are asked, not assumed.** The level
+model itself changes no decision (R1). Closing the F1 defect changes one: a project that carries an
+active `foundry-config-write` override gets a deny or an ask where it got nothing (question 12).
+Answering question 3 as recommended changes another: under `enforcement: off`, an agent's write to
+Foundry's own configuration is asked. Both tighten, both are named in the changelog of the release
+that ships them, and neither is part of the equivalence test's zero.
+
 ### DEC-6 · One screen: `foundry security`, and a section of `foundry doctor`
 
 `foundry security` (new command) prints the effective state. `foundry doctor` prints the first
@@ -416,13 +430,13 @@ category    level     origin   what Foundry does                        label   
 shell       relaxed   local    destructive commands: asks               partial   child processes
 git         strict    team *   history loss: denies; hook bypass: asks  partial   run-time text
 network     standard  default  download piped to a shell: denies        partial   sockets, DNS
-fileWrites  standard  default  protected paths, unread files: asks      enforced  child processes
+fileWrites  relaxed   local    protected paths, unread files: asks      enforced  child processes
 secrets     strict    team *   credential writes: deny; key files: ask  enforced  child processes
 connectors  standard  default  outward, irreversible MCP calls: asks    enforced  server behaviour
 * locked by the team layer: a personal layer may raise it, never lower it
 
 floors      always on: Foundry's own config asks; credential writes deny; unreadable input denies
-flags       readBeforeWrite: true (team) holds read-before-write at ask
+flags       readBeforeWrite: true (team) keeps unread files asked under relaxed
 overrides   1 active: rm-recursive-force until 2026-12-20 (ignored at locked)
 asks        become denials in headless runs and for commands a skill injects while loading
 not levels  verifyOnStop on; context firewall on; lateralStrike off; engagement gate (ADR-0004)
@@ -432,6 +446,14 @@ next level  git locked: 2 more denied; secrets locked: 5 denied; network strict:
 unmeasured  connectors, secrets: no labelled events yet; corpus figures: foundry security --explain
 changed     shell standard to relaxed on 2026-12-08 (local layer)
 ```
+
+**How a level change is recorded.** A raise through the CLI writes one `security_level_changed`
+event at once (category, old value, new value, layer; no identity is claimed). A lowering is typed by
+a person into a file, so no command sees it happen. `session-start` therefore records the effective
+level of every category at each session start (REQ-ECCX-021 already asks for that) and writes the
+same event when a level differs from the last snapshot. The limit is published: a hand edit is
+logged at the next session start, not when it is typed, and a level lowered and restored between two
+sessions leaves no event.
 
 Rules for the screen: at most 24 lines of at most 100 columns; one row per category, always six;
 every row has a label and a "does NOT catch" entry; a gate inactive on the running Claude Code
@@ -469,8 +491,11 @@ Three figures per category and level, each with its denominator, none derived fr
 2. **Local rate** (the user's own log): asks and denies per judged call over 30 days, the person's
    decisions on asks, and labelled precision with a Wilson interval when labels exist
    (`foundry gates report --labels`, M100).
-3. **Next-level count** (the user's own log): how many `record` events the next stricter level
-   would have asked or denied. This is what `record` is for.
+3. **Next-level count** (the user's own log): how many events of the last 30 days the next stricter
+   level would have decided differently. Three kinds are counted: `record` events it would ask or
+   deny, asks it would deny (with the person's recorded answer to each, from M100's `gate_decision`),
+   and overrides it would ignore (`gate_override_used`). Where the two levels hold the same cells,
+   as `shell` at `standard` and `strict`, the line says "same decisions".
 
 A cell with no figure prints "not measured". No cell moves to `deny` at `standard`, and no default
 moves up a level, without a corpus rate (M100's rule). The only figures that exist today are the
@@ -501,7 +526,9 @@ This record defines values; ADR-0006 defines the layers that carry them. Neither
 | The order of evaluation: layers are resolved first into one configuration per directory, then levels are derived (R1 to R9), then the strictest decision wins across directories | The change to the scope of fact-0026 |
 
 A level change is recorded with the old value, the new value and the layer; the layer name comes
-from ADR-0006.
+from ADR-0006. For M95's preflight (Q39), "the security level" means the level of the category the
+inactive gate belongs to: on an unsupported runtime a gated call of a category at `strict` or
+`locked` is blocked, and one at `relaxed` or `standard` is warned about.
 
 ### Threat model per category
 
@@ -538,8 +565,8 @@ What each category is for, and what it cannot see. The per-gate adversarial revi
 **Negative**
 
 - We accept Maintainability at "two vocabularies for strictness kept alive forever, joined by nine
-  mapping rules" in exchange for Compatibility at "0 changed decisions and 0 keys removed or given a
-  new meaning".
+  mapping rules" in exchange for Compatibility at "0 decisions changed by the level model and 0 keys
+  removed or given a new meaning".
 - We accept Safety at "new gates only record at the default level, so a commit with `--no-verify`
   is still allowed at `standard`" in exchange for Functional suitability at "no new prompt or block
   reaches a user before its false-block rate is measured".
@@ -568,8 +595,8 @@ root and exited 0. The others name the test that the listed slice writes first.
 |---|---|---|
 | DEC-1 | FF-1, below: every id in the built-in registry is assigned in this record; after slice 0 the same assertion reads the data file | yes |
 | DEC-2 | FF-2: `node --test plugins/foundry-core/test/security-levels.test.mjs` asserts the four level names, their order, and that an unknown level resolves to `locked` | slice 0 |
-| DEC-3 | FF-3: the same test file fails on a cell whose gate id is not registered, or that lacks a decision, a label or a limit | slice 0 |
-| DEC-4 | FF-4, below: `warn` is read in exactly one hook; after slice 0 the equivalence test replaces it (every combination of `enforcement` and the legacy flags, through the current hooks and through the resolver, same decision) | yes |
+| DEC-3 | FF-3: the same test file fails on a cell whose gate id is not registered, that lacks a decision, a label or a limit, or that is `off` directly below an `ask` or a `deny` | slice 0 |
+| DEC-4 | FF-4, below: `warn` is read in exactly one hook; after slice 0 the equivalence test replaces it (every combination of `enforcement`, the legacy flags, overrides, scale and a two-directory chain, through the current hooks and through the resolver, same decision) | yes |
 | DEC-5 | FF-5, below: `guard-write` consults the override machinery for exactly two gate ids, neither of them a floor; slice 1 adds the same assertion for `foundry-config-write` | yes |
 | DEC-6 | FF-6, below: the screen in this record fits 24 lines of 100 columns with six labelled rows; from slice 0 the same limits are asserted on the command's output | yes |
 | DEC-7 | FF-7: a test asserts each profile in `profiles/*.json` resolves to the row DEC-7 names for it | slice 0 |
@@ -611,31 +638,33 @@ began reading strictness on its own; fix the data or the hook, or supersede this
   `lib/profile-guard.mjs` (the level order), `lib/gates-report.mjs` (`gate_recorded`),
   `hooks/guard-bash.mjs`, `hooks/guard-write.mjs`, `hooks/connector-gate.mjs`, `hooks/guard-read.mjs`
   (new), `bin/foundry.mjs` (`security`, `doctor`), the generated gates page and the limits page.
-- Tests-first slice plan. Each slice starts with the named failing test; a slice that changes a
-  decision at `standard` is a defect.
+- Tests-first slice plan. Each slice starts with the named failing test. A slice that changes a
+  decision at `standard` is a defect, with one exception: the floor tightening of slice 1, if
+  question 12 is answered yes.
 
 | Slice | What it delivers | First failing test | Stops if |
 |---|---|---|---|
-| 0 (spike, go or no-go) | The data file, the pure resolver and a read-only `foundry security`. No hook reads a level. | `security-levels.test.mjs`: FF-2, FF-3, FF-7; the equivalence test (FF-4) over `enforcement` × `secretScan` × `readBeforeWrite` × `connectors.gate` × skill-injected, comparing the current hooks with the resolver; the screen limits (FF-6) on the command output | the equivalence test cannot be made to pass without changing a decision: the record is revised, not the tests |
-| 1 | `guard-bash`, `guard-write` and `connector-gate` take their decision from the resolver; `foundry-config-write` stops honouring an override (the F1 defect) | the full existing suite, unchanged, plus one fixture per existing cell of DEC-3 | any existing test needs editing |
+| 0 (spike, go or no-go) | The data file, the pure resolver and a read-only `foundry security`. No hook reads a level. | `security-levels.test.mjs`: FF-2, FF-3, FF-7; the equivalence test (FF-4) over `enforcement` × `secretScan` × `readBeforeWrite` × `connectors.gate` × skill-injected × override (none, active, expired) × `scale: enterprise` (with and without attestation) × a two-directory chain with differing values, comparing the current hooks with the resolver; the screen limits (FF-6) on the command output | the equivalence test cannot be made to pass without changing a decision: the record is revised, not the tests |
+| 1 | `guard-bash`, `guard-write` and `connector-gate` take their decision from the resolver; `foundry-config-write` stops honouring an override (the F1 defect) | the full existing suite, unchanged, plus one fixture per existing cell of DEC-3 | any existing test needs editing, other than one that asserts the `foundry-config-write` override |
 | 2 | `securityLevels` is honoured: `CONFIG_RULES`, R3, R5, R6, R8, R9, the merge rule, the `record` decision and the `gate_recorded` event | outer `strict` with nested `relaxed` is `strict`; `relaxed` with `secretScan: true` still denies; `"strcit"` is `locked` and `doctor` fails; an override is ignored at `locked` | |
 | 3 | `git-hook-bypass` (Bash and PowerShell) | a corpus of at least 20 bypass forms and 30 benign look-alikes: 0 benign fires, record at `standard`, ask at `strict`, deny at `locked` | the benign corpus fires |
 | 4 | `guard-read` and `secret-path-read`, with `secretPaths` | fixtures per default path through Read, Bash and PowerShell; `.env.example` passes; a symlink to a key is caught | |
 | 5 | `net-outbound`, with `network.allowHosts` | send and fetch corpora per level; the limit sentence is present on the gates page | |
 | 6 | `insecure-code-pattern` | a pattern corpus with true and false positives; one ask per file and rule per session at `strict` | |
 | 7 | The connector cells of `strict` and `locked` | one fixture per class and basis per level; F5 holds under `scale: enterprise` at every level | |
-| 8 | Presets, `foundry security set` and `preset` (raise only; a lowering is printed), disclosure in `foundry init`, the level-change event, `doctor`'s last-change line, and the ADR-0006 integration (origin column, locks, FF-9) | a lowering through the CLI writes nothing and prints the change; a raise appends one event with old value, new value and layer | ADR-0006 is not accepted |
+| 8 | Presets, `foundry security set` and `preset` (raise only; a lowering is printed), disclosure in `foundry init`, the level-change event from the CLI and from the `session-start` snapshot, `doctor`'s last-change line, and the ADR-0006 integration (origin column, locks, FF-9) | a lowering through the CLI writes nothing and prints the change; a raise appends one event with old value, new value and layer; a level lowered by hand between two fixture sessions appends one event at the second session start | ADR-0006 is not accepted |
 | 9 | The generated level page (English and Italian), the limits page entries, the cost columns from M100 (FF-8), and the `appsec-reviewer` review of each new gate | the page differs from the data file and the build fails; an unmeasured cell prints "not measured" | M100's corpora do not exist |
 
 - Migration and rollout: none for users. A project that sets nothing is unchanged. The changelog
-  entry for the release that ships slice 1 states the one tightening (the F1 override).
+  entry for the release that ships slice 1 states the floor tightenings of DEC-5 that were approved.
 - Exit path if we are wrong: delete the `securityLevels` key from `CONFIG_RULES` and the derivation
   alone remains, which is today's behaviour; the data file then only documents it.
 
 ## Decisions for the maintainer
 
 Each is one question with the recommended answer. Questions 2 to 5 are places where the inputs to
-this record disagree with each other; they are surfaced here, not resolved silently.
+this record disagree with each other; they are surfaced here, not resolved silently. Questions 3
+and 12 are the only two that change behaviour for an existing configuration.
 
 | # | Question | Recommended answer |
 |---|---|---|
@@ -650,6 +679,7 @@ this record disagree with each other; they are surfaced here, not resolved silen
 | 9 | Do the context profiles move to new levels in M97? | No. They keep writing `enforcement`. Reword `angular-spring-enterprise`'s "strict gates", which will read as the `strict` level and is `standard`. |
 | 10 | Is the view a new command or only a `doctor` section? | Both: `foundry security` for the screen and `--explain`, and its first eight lines in `doctor`. |
 | 11 | Are the weights of the six drivers yours (Safety 25, at-a-glance 25, false-block cost 20, compatibility 15, configurability 10, build cost 5)? | Confirm or replace them; Option C wins under every perturbation tried, but they are the author's assumption. |
+| 12 | Does the shell form of the switchboard gate stop honouring an override (the F1 defect), although that tightens behaviour for a project carrying such an entry? | Yes, as a bug fix ahead of M97, named in the changelog. An override that silences the gate guarding the overrides file defeats floor F1. |
 
 ## Related
 
