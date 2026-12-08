@@ -120,3 +120,116 @@ is proof the telemetry cannot show they are useful.
 | `override_used` with override id | overrides are counted by `gates report` but not tied to a gate fire |
 | a `label` side-file (`gate-labels.v1.jsonl`, event id → TP/FP, labeller, date) | lets humans label once and lets `gates report` print precision |
 
+
+## 2. Measured tokens: does `usage ingest` work on real transcripts?
+
+### 2.1 Procedure
+
+Throwaway project in the scratchpad (`git init`, `foundry init`), the 62 main and 131 subagent
+transcripts copied into it, `foundry usage ingest <file>` once per file, then `foundry tokens`.
+Independent check: a 20-line parser summing `message.usage` over assistant records, deduplicated
+by `message.id + requestId`.
+
+### 2.2 Result
+
+- **Ingest ran on all 193 files with exit 0.** 191 were recognised as transcripts, **2 subagent
+  transcripts were mis-detected as OTLP** and recorded **0 events** while printing "Recorded 0
+  usage event(s) from the otel source" — a silent loss. Cause: `lib/usage.mjs:149-150` picks the
+  parser with `text.includes('resourceMetrics')`; any transcript of a session that read or edited
+  `usage.mjs` contains that string. Second-order risk: `summarizeUsage` (line 179-180) drops
+  *every* transcript row of a session that has any `otel` row, so a mis-detection that did yield
+  events would erase the whole session's transcript usage.
+- Totals, 2026-11-29 .. 2026-12-08, 5 sessions, 5,104 API calls (4,341 in subagents):
+
+| measure | `foundry tokens` | independent parser | delta |
+|---|---|---|---|
+| input (uncached) | 10,572 | 10,594 | −0.2 % |
+| output | 5,655,756 | 5,741,159 | −1.5 % |
+| cache read | 754,210,375 | 757,364,494 | −0.4 % |
+| cache write | 26,970,484 | 26,691,021 | +1.0 % |
+| cache-read ratio | 0.965 | 0.966 | — |
+
+  The output and cache-read gap is the two dropped files. The cache-write excess means the two
+  parsers also deduplicate streamed records differently; which one is right is not established
+  (there is no golden-transcript fixture with a hand-computed total). Both are labelled
+  "measured"; they disagree by up to 1.5 %.
+- **What it measures:** per session, per model, input/output/cache-read/cache-write, with a
+  `[measured]` label and a cache-read ratio. Model split (output): Opus 77.6 %, Sonnet 20.5 %,
+  Haiku 1.9 %.
+- **What it misses:**
+  - **Per agent / per subagent: nothing.** The transcript events carry no `agent`; every subagent
+    is folded into its parent session (`byAgent` is empty). Subagents are **90.6 % of output
+    tokens and 78.7 % of cache reads** in this data — the part an orchestration product most
+    needs to attribute is the part it cannot see. The agent type is recoverable (the subagent
+    file sits under `<session>/subagents/agent-<id>.jsonl`, and the parent transcript's `Task`/
+    `Agent` tool_use names the `subagent_type`), so this is a parser gap, not a data gap.
+  - **Per wave / workflow:** only if the user passes `--wave`/`--workflow` per file by hand; no
+    link from blackboard waves to usage. `byWave` is empty.
+  - **Per turn distribution:** no p50/p90 of context size per call (measured here: p50 134,898,
+    p90 259,852 tokens), no API-call count, no per-subagent budget consumption.
+  - **Price:** "UNPRICED" — no `pricing.json`, so no cost per session, per agent or per accepted
+    task.
+  - **Idempotency:** a `batch` id is recorded, but re-ingesting the same file is not proven to be
+    a no-op (not tested here; it is a requirement below).
+- **Subagent cost distribution** (per subagent transcript, input+cache+output): p10 0.63 M,
+  p50 2.88 M, p90 9.34 M tokens; API calls per subagent p10 8, p50 27, p90 55, max 327.
+
+### 2.3 Estimated surface versus measured spend
+
+`foundry tokens` estimates Foundry's always-loaded surface at ~969 tokens (foundry-core only in
+the throwaway project; 4 agent and 8 skill descriptions) plus ~49 for the memory index. Applied
+to the measured 5,104 calls this is ≈ 5.2 M cache-read tokens, **≈ 0.7 % of the 757 M measured**,
+and ≈ 0.75 % of the median per-call context (134,898). The estimate is plausible as an
+*increment*, but it is not testable from this data: transcripts measure the whole context, and
+nothing isolates Foundry's share. The honest comparison needs an A/B (same task, Foundry on and
+off), which is what M88 and the outcome eval should provide — the measured side cannot answer it
+alone. The estimate also ignores the variable Foundry cost (hook `additionalContext`, injected
+lateral blocks, blackboard reads, gate-induced retries), which section 1 suggests is not small:
+each false block costs at least one extra turn at ~135 k tokens of context.
+
+## 3. Eval harnesses: design adequacy
+
+### 3.1 What runs without spending
+
+| command | result |
+|---|---|
+| `node evals/outcome/run.mjs` | plan 9 items × 2 arms × k=5 = 90 runs; MDE 46.7 pts item-level paired (n=9), 28.0 pts run-level (optimistic); tokens "ASSUMED, unmeasured" 18–180 M input, 0.5–5.4 M output; 30 h sequential ceiling; cost UNPRICED |
+| `node evals/outcome/run.mjs --self-check` | 12 items, judge sound on every start state and reference solution |
+| `node evals/lateral-strike/run.mjs` | dataset sha256 `b504d005…`, 792 runs (C0–C3); dry run, nothing spawned |
+
+Dataset hashes: outcome `dataset.v1` `15edb952…7089`, suite `762ea45f…b1d91ab`.
+
+### 3.2 Adequacy against the evaluator exit criteria
+
+| criterion | outcome eval (M84) | lateral-strike |
+|---|---|---|
+| taxonomy from ≥ 30 real traces | **no** — items are hand-written fixtures, "model-authored, human review pending" on all 12 | yes, 99 items from 55 real commits |
+| frozen, versioned, provenance, held-out | yes (sha-pinned, 3 held-out) | yes (66 dev / 33 held-out) |
+| deterministic tier first | **yes, and it is the strength**: hidden tests, protected-path, test-deleted/skipped, runner-changed, hook-bypassed checks are code | heuristic labels |
+| judge calibration | n/a for tree checks; `false_completion_claim` is a prose heuristic with no human calibration | heuristic labels never human-checked |
+| k ≥ 3, gate on rate | k=5 | yes |
+| power | **inadequate**: 46.7-pt MDE means only a near-total difference is detectable | per-agent n of 3–4 for two agents; no per-agent claim possible |
+| contamination | low (private fixtures), but all items share one author model family with the system under test | self-history of this repo; does not generalise |
+| cost envelope | UNPRICED and token figures ASSUMED, a 10× range | not stated |
+| per-stratum reporting | yes (bugfix/feature/refactor/ask) but 2–3 items per stratum | yes |
+
+### 3.3 Arm design must change: Foundry no longer depends on superpowers
+
+`evals/outcome/lib.mjs:26` and `harness.mjs:189` define **B1 = Foundry + superpowers ("its
+declared dependency")**. Since the 2026-12-08 decision, that arm measures a configuration no user
+will install and confounds the result: B1 − B0 cannot be attributed to Foundry. Proposed design,
+`dataset.v1` unchanged (so this is a harness change, not a new dataset version, but the suite
+hash covers `harness.mjs`, so the run record must carry the new hash):
+
+| arm | installed | role |
+|---|---|---|
+| B0 | plain Claude Code | baseline |
+| B1 | `foundry-core` + `foundry-dev` + `foundry-quality`, `foundry init` run | **Foundry as shipped** — the primary comparison is B1 vs B0 |
+| B2 | `superpowers` only | **competitor arm**: B1 vs B2 answers "Foundry or the incumbent methodology?" |
+| B3 (optional, later) | ECC (pinned commit) | second competitor; only once B1 vs B0 shows anything |
+| B1+S (optional) | Foundry + superpowers | coexistence/interference check, reported separately, never as "Foundry" |
+
+Primary hypothesis is B1 vs B0 on the hard-gate pass rate (3.4), McNemar on discordant item×run
+pairs, bootstrap CI over items. B2/B3 are secondary and each adds 45 runs at k=5; do not add them
+to the pilot. The `--superpowers-dir` flag must stop being required for B1.
+
