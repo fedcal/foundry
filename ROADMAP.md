@@ -5596,7 +5596,7 @@ every weakness found, with the milestone that removes it or the limit that is pu
   integrated; every reference is removed; there is no optional interop and no coexistence testing.
 - **D29, Foundry must work for teams**: three user-facing configuration layers (M95).
 - **Not decided:** where the middle set (M96–M99, M102, M103) sits relative to the Track V gate;
-  every placeholder threshold the sources left open (§7.2, Q30–Q72); and the three places where
+  every placeholder threshold the sources left open (§7.2, Q30–Q102); and the three places where
   this work touches a pre-registered Track V test (§5.14.2).
 
 #### 5.14.1 The three sets, and the recommended sequence
@@ -6725,6 +6725,16 @@ bands are re-scored at every phase gate.
 | R25 | "Foundry" is a crowded name: `foundry-rs/foundry` (10,798 stars, Ethereum), `mosaicml/llm-foundry`, a VFX vendor; npm `foundry` is taken (positioning.md §10, read 2026-12-05); web, trademark and domain checks were **not run** | users searching the name find other projects, or a trademark holder objects | lost discovery at launch; a forced rename after publication | Likely 0.60 for discovery; trademark band unknown (`[UNVERIFIED]`) | accepted as a distribution tax for Track V; trademark question handed to `foundry-legal`; a rename is a separate decision | V11 interactions that mention confusion; a trademark notice |
 | R26 | Claude Code's harness decides which hooks fire: a shell-first instruction in `auto` and `bypassPermissions` modes routes writes around `Write|Edit` hooks (#89251, open, reproduced up to 2.1.295; 535 of 912 local transcripts on 2.1.337) | a release changes the instruction, the tool routing or the rule-loading paths again | a gate that enforced a rule stops seeing the writes, silently, and the D22 claim becomes false between two releases | Likely 0.60 over the horizon | M82; the R1-auto arm of M83 re-run on every Claude Code bump that changes the validator pin (T3); the limit published (M89) | T14; the M83 deterministic replay failing in CI |
 | R27 | the maintainer recruits the 10 interviewees and 5 installers, at first from their own network (D25, D6) | the sample is friendlier and more Claude-Code-heavy than the market | a false confirm of V1–V4, and breadth reopened on biased evidence | Possible 0.35 | screener and unprompted-pain rule (§5.13.1); friends' approval does not count; at least half of the counted people recruited outside the maintainer's direct contacts, recorded per row | the recruitment source column in `docs/validation/results.md` |
+| R28 | D26 starts five P0 milestones (six with M101) beside Track V's ten and Phase 1's open boxes, all reviewed by one person (R1) | review becomes the bottleneck, or is done thinly to keep pace | Track V slips, or a gate change ships under-reviewed and blocks a tester | Likely 0.60 | the order of §5.14.1 (small, dependency-free pieces first); adversarial review by `appsec-reviewer` on every gate change; T16 | boxes ticked in §5.13 against boxes ticked in §5.14, per release |
+| R29 | V12 budgets the showcase set at ≤ 1,000 eager tokens, `foundry-core` alone is estimated near that figure, and M93 adds skills and a routing injection to that set | the measured figure exceeds the budget at the launch commit | no launch (V12's kill rule), or the budget is revised after the figures are read, which voids the test | Likely 0.60 | a `foundry tokens --budget` box on M93 and M103; routing instead of eager loading; Q31 decided before the first V12 datum | T15; `foundry tokens --budget` in CI |
+| R30 | M93 and M94 add four gate classes (design, test order, failed fix, review open) and replace the completion gate, and dogfood data showed 5 of 11 blocks on text never executed | a new gate blocks legitimate work on a tester's machine during V3 or V4 | a false kill of V3 or V4: the product is abandoned for a defect, not for the idea | Possible 0.35 | every new gate ships at `warn`; a benign corpus and a printed false-block rate before any default is raised (M100); T18 | the `foundry gates report` installers paste (M87); V3 and V4 leaver interviews |
+| R31 | D28 removes every superpowers reference, and 144 plugin files name it today | a reference is removed before its owned replacement exists, or is replaced by an id that does not resolve | agents lose guidance they had, silently | Possible 0.35 | the shrinking allowed-sites list (M92); the validator check that every named discipline skill id exists; the M93 → M92 edge | `validate-assets` dangling-handoff errors; the list length printed per run |
+| R32 | the outcome eval has never run, its arms change, and B1 now carries newly written disciplines | the pilot or the full run shows B1 no better than B0, or worse on a harm metric | the headline stays mechanism-only, or M91 stops (V6) | Possible 0.35 | the pilot's early-harm rule (measurement benchmark §5 rule 4); no outcome claim from the pilot; R24's conditional wording | the pilot summary; the M84 report |
+| R33 | D29 lets a personal layer override the team's configuration for unlocked keys | a local or global value loosens a protection and nobody on the team notices | a team believes a policy is applied that one machine does not apply | Possible 0.35 | team locks; agent writes to every layer gated; `foundry doctor` prints each loosened key; ADR-0006 before code | `foundry config show --origin` exit 1; doctor lines |
+| R34 | "absorb every capability" of three catalogues has no natural end (262 requirements, 15 new milestones in one day), as "every standard" had none (R22) | requirements keep arriving faster than boxes are ticked | §5.14 never closes, and the surface `1.0.0` must freeze grows (R2) | Likely 0.60 | the register, with explicit declines; catalogue quality gates before breadth (M103); T2 and T17 | register rows added per revision against boxes ticked per release |
+| R35 | the analysed sources and the platform move: the sources release often, and the platform already ships a user-rule plugin and a plugin eval command | a first-party feature covers a §5.14 milestone, or a source changes what "parity" meant | a milestone is built that users already have, or the headline is signable by a first-party plugin (V5) | Almost certain 0.85 over the horizon | the requirements are Foundry's own, not a parity tracker; the comparator arm (M83); the quarterly watch (M91) | T19; the watch script's diff |
+| R36 | receipts and usage ingest read the Claude Code transcript, whose format is observed, not documented | a release changes the transcript shape | the receipt gate blocks every completion, or passes every one, until fixed | Likely 0.60 over the horizon | fixture transcripts per supported version; a clear reason on failure; the preflight's runtime-support data (M95); T14 and T20 | the M83 deterministic replay in CI; the validator pin bump |
+| R37 | the analyses carry legal values, third-party counts and prices stated by their sources | one is copied into a pack, a page or a threshold unverified | wrong guidance with a confident tone (R4) | Unlikely 0.15 while the rule holds | this file asserts none; `evidence-verifier` at S1 before any becomes data (Q76) | a `checkedOn`-less value in a pack; a review finding |
 
 ### 7.2 Maintainer decisions and remaining open questions
 
@@ -6748,6 +6758,10 @@ revision.
 | D23 | Showcase (revision 2d) | **Only `foundry-core`, `foundry-dev` and `foundry-quality`** on the README and home page. The other ten plugins move to an "Extensions" page; nothing is removed. | §1, M90 |
 | D24 | Ordering (revision 2d) | **Validation first, then breadth.** Every standards milestone (M71–M81, except M73, which stays in Phase 1), every multi-harness wave beyond 1–2 pilot harnesses, and the Phase 2 department expansion stay in the roadmap but start only after the Track V gate passes. This **modifies the earlier "in parallel" decisions**, which are kept below as superseded. | How to read, §1, §5.1, §5.2, §5.4–§5.7, §5.11, §5.13, §9 |
 | D25 | Who validates (revision 2d) | **The maintainer**: 10 interviews with Claude Code users, 5 external installs followed for 14 days, and a public launch from the maintainer's own accounts. | §5.9, §5.13, M87, M91 |
+| D26 | Ordering of the parity work (revision 2e, 2026-12-08) | **P0 parity work starts now, alongside Track V**: superpowers independence, verification receipts, the Claude Code version preflight, and gate fixes including false-block fixes and telemetry. **Catalogue breadth (stacks, business, more skills and agents) waits for the Track V gate.** This supersedes D24 in part. | §5.1, §5.11, §5.14, M92–M95, M100 |
+| D27 | Paid outcome-eval pilot (revision 2e) | **Approved**: B0 plain Claude Code against B1 Foundry only, 9 dev items × k = 3 = 54 runs, on `claude-sonnet-5-5`. It sits in Track V beside M84 as a scheduled step, after the harness arm redesign. | M84, §5.14.2 |
+| D28 | superpowers (revision 2e) | **Total removal, not optional interop.** Foundry absorbs every superpowers capability in detail, improved and integrated into the framework, and removes all references. The dependency-removal and discipline-pipeline milestones are P0 and cover every superpowers skill one by one. **No coexistence testing.** This reverses `fact-0004` and the §1 pillar. | §1, §5.14.3, M92, M93, M84, §9 |
+| D29 | Configuration for teams (revision 2e) | **Three user-facing layers** over the framework defaults: global (per machine), team (per project, tracked) and local (per user, untracked). Precedence defaults < global < team < local, **but the team layer can lock keys** that neither global nor local may loosen. Loosening is a human action only. An inspection command, `foundry init` scaffolding, alignment with Claude Code's own settings layers, an ADR and a migration from today's single file. P0, in the set that starts now. | M95, REQ-EXT-CFG-001 |
 
 **Superseded, not deleted (revision 2d).** These earlier decisions stay readable where they were
 written; this table says what replaced them.
@@ -6761,6 +6775,12 @@ written; this table says what replaced them.
 | "Build a new priority outcome eval" (maintainer, 2026-12-05, fifth round) | `evals/outcome/` and its `MILESTONE-PROPOSAL.md`, never adopted in this file | not superseded: **adopted as M84** | all of it |
 | D6, tester sources (2026-11-29) | §5.9 | narrowed by D25 for Track V | D6 for Track E |
 | D18, standards covered count as progress (2026-12-05) | §5.7, §10 | narrowed by the §10 amendment of revision 2d | the definition of "covered"; the count is kept, but secondary |
+| D24, "none of Phases 2–5 … and no multi-harness wave … starts before the Track V gate" (2026-12-05) | §7.2, §5.13 | **D26, in part** | everything D24 says about breadth: Phases 2–5, M71, M72, M74–M81, M104–M106 and M66 still wait for the gate. What changed: kernel work that makes the validated claim true (M92–M95, M100) no longer waits |
+| "depend on `superpowers`, never reimplement it" (pillar, revision 1 onward) and `fact-0004` | §1; `AUTHORING.md` rule 3 and §7; memory | **D28** | "zero runtime dependencies in the kernel" and "no vendored third-party text": Foundry writes its own disciplines and copies none |
+| M84 arms "B0, B1 and B2 as `evals/outcome/README.md` defines them" (B1 = Foundry plus superpowers) | M84 scope; V6 | **D27 and D28**, before any datum | B0, the dataset, the judge and V6's confirm and kill rules |
+| `fact-0026`, "strictest wins" across governing `.foundry/` directories | memory (as cited by the coordinator; not re-read here) | **D29, in scope only, and only once ADR-0006 is accepted** | "strictest wins" for every key the team layer locks; `fact-0025` (the CLI never widens permissions automatically) in full |
+| Revision 2d open item 2, "no pilot-harness milestone exists" | §11, revision 2d | **M105** (after the gate; the harness choice is still Q68) | D24's limit of 1–2 pilot harnesses |
+| REQ-SP-005 (coexistence detected and configurable) and REQ-MKT-015 (optional interop), proposed by two analyses on 2026-12-08 | `docs/research/parity/` | **D28** | third-party name collisions in general are still reported (REQ-ECCS-001, M103) |
 
 **Still open:**
 
@@ -6776,6 +6796,107 @@ written; this table says what replaced them.
 | Q14 | How strong is the enforcement of token budgets and of the model policy? (revision 2b, provisional) | **Applied provisionally:** budgets `warn` by default; `stop` only if the M69 spike proves it is enforceable, and otherwise rejected by configuration validation. The model audit gates in CI (exit 1 or 2 fails the build). The adversarial-class invariant cannot be relaxed by any profile or setting. |
 | Q15 | Which proposed connectors (§4.13) join the catalogue's measure? | Accept the three already named by research-03 (HubSpot, Zendesk, QuickBooks) when their milestones start; hold Google Ads, Merchant Center, Stripe and Bing Webmaster Tools as `proposed` until a consumer check needs a live read. |
 | Q16 | Does `models.json` belong in `foundry-core` or in `foundry-economics`? | `foundry-core`: the validator and the audit read it, and the kernel cannot depend on a vertical. Prices stay in `foundry-economics`. |
+
+**Open after revision 2e (2026-12-08).** D and Q share one number space, so these start at Q30.
+They are collected from §7 of every analysis, from both benchmarks, from the external review and
+from this revision, and deduplicated: where several sources ask the same thing the question
+appears once, with its sources. A recommendation is the planner's, never the maintainer's answer.
+Sources: SP = superpowers analysis; ECCA, ECCS, ECCP, ECCX = the four ECC analyses; K410E, K410B =
+the two claude-skills analyses; MKT = competitors; BE, BP = the measurement and performance
+benchmarks; EXT = the external review.
+
+*Order, scope and Track V.*
+
+| # | Question | Blocks | Recommendation |
+|---|---|---|---|
+| Q30 | V7 was frozen against the phrase-matching gate; M94 replaces it. Run V7 before M94, after, or both? (ECCS Q10) | V7, M83, M94 | Both, each rate labelled with the gate it measured; decide before the first V7 datum |
+| Q31 | V12's budget (≤ 1,000 eager tokens for three plugins) against the skills M93 adds: keep or revise before the first datum? | V12, M88, M93 | Keep; route instead of loading eagerly; revise only by a §11 entry with the measured figure |
+| Q32 | D28 says every capability. Confirm that five supporting files are not capabilities (persuasion principles, vendored vendor guidance, graphviz flowcharts, shell lint, logo rendering); that the visual companion may wait for M66; and whether D28 extends to the sister plugins (SP Q6) | M93, M66 | Confirm all three; sister plugins are out of D28 except what M102 already covers |
+| Q33 | Keep one attribution line in `NOTICE` ("informed by analysis of MIT-licensed superpowers; no code or text copied"), or no mention at all, given "remove all references"? (SP Q10) | M92 | Ask `licence-analyst` whether attribution is owed when nothing is copied; otherwise remove |
+| Q82 | Where does the middle set (M96, M97, M98, M99, M102, M103) sit relative to the Track V gate? D26 names neither | §5.14.1 | After the "now" set; before the gate only M99 (before M91), the M103 activation register and M98's audit |
+| Q83 | Is M101 in the set that starts now? | M101 | Yes: it carries REQ-SP-021 and -022 (D28) and it protects the P0 work itself |
+| Q84 | Do the discipline skills live in `foundry-dev` and `foundry-quality` with gates in `foundry-core`, or in a dedicated development-workflow plugin? (SP Q1) | M93, §3 | The first: the coherence rule (§3.1) gives both to the application engineer |
+| Q73 | If M83's comparator arm shows the first-party example rule denies the same cases, does the headline move from the gate to the set (schemas, memory, runbooks, honest limits)? (MKT Q2) | M83, D22, V5 | Decide the fallback sentence now, before the arm runs |
+| Q74 | Under D28, may a superpowers-only **competitor** arm exist under `evals/` (outside `plugins/`)? (SP Q4; BE §3.3) | M84 | Not in the pilot; decide before the full run; it costs 45 runs at k = 5 |
+| Q101 | The pilot runs on a cheaper model than most measured output used. Is the full M84 run on the same model, or is the under-pricing accepted and stated? (BE §5) | M84 | State it in the pilot summary; price the full run from the pilot per model |
+| Q102 | Revision 2d's open items 1 and 3 to 8 are still open (printed Phase 2 targets; the unwritten "in parallel" decisions; the base branch; `CLAUDE_CODE_THRIFTY_SONIC`; M82 and T7; the closure rule and the V9 lower bound; sources a public reader cannot open) | §11 | Unchanged from revision 2d |
+
+*Strictness, thresholds and defaults (no number below was supplied by the maintainer).*
+
+| # | Question | Blocks | Recommendation |
+|---|---|---|---|
+| Q34 | Ship `tdd`, `design`, `debug` at `warn` until each has a measured false-block rate, then `gate` in the `team` profile? What false-block rate is acceptable? (SP Q2; ECCS Q3) | M93, M94, T18 | Yes to `warn` first; the rate needs the maintainer's number |
+| Q35 | The small-change threshold for the design gate and the plan artifact: which measure and value, and may `solo` skip the plan or disable both human gates? (SP Q3; ECCA Q8; ECCS Q4) | M93 | Changed files and contract signals; no value proposed |
+| Q36 | Values carried from the source unless changed: 3 failed fixes, 5 fix rounds, escalation after round 3, repair attempt and iteration bounds; and the proposed ones: routing corpus size, routing precision and recall, routing context cap, scenarios per asset, diagnosis output cap (SP Q11; ECCA Q11) | M93 | Keep the carried ones as defaults, labelled as carried; decide the proposed ones before the corpus is frozen |
+| Q37 | Size of the TDD replay corpus (SP Q11) | M94 | The maintainer's number; the source proposes at least 50 sessions |
+| Q39 | On an unsupported Claude Code version: `warn` for the looser levels and `block` for the stricter ones? Is blocking acceptable when it can stop a session after a harness upgrade? (ECCX Q5) | M95 | As proposed, with the block message naming the version and the way out |
+| Q40 | Per-hook stdin idle deadline and payload cap, and may users lower but never raise them? (ECCP Q-2) | M95 | The source proposes 3000 ms and 1 MiB; confirm on the three operating systems first |
+| Q46 | Per-regex time limit for user rules, and is a timeout on a `warn` rule silent or reported? (ECCP Q-1) | M98 | Reported; value after measuring on Windows |
+| Q51 | The hook latency budget per operating system and per tool call, and does M66's threshold become the budget for **all** hooks? (BP REQ-003; ECCP Q-3) | M100, M66 | The performance benchmark's proposal, recorded as a `decision` fact before the first gated run; confirm on a Windows leg, since only macOS was measured |
+| Q52 | Who is the second labeller of gate events? One labeller gives no kappa (BE §1) | M100, M84 | A second human, as M84 already requires for its own labels |
+| Q53 | Checkpoint threshold as a share of the turn budget (the benchmark proposes 70%) | M101 | 70% as a starting value, tuned on the first measured waves |
+| Q54 | Default overlap policy for parallel fan-out: `warn` or `refuse`? (SP Q11) | M101 | `warn` until measured |
+| Q55 | Context-pressure tiers, and should a required checkpoint ever be the default? (ECCP Q-12) | M101 | Signal by default, never require by default |
+| Q56 | Default `maxIterations` and token budget for loops per scale profile; runs per variant and the noise rule for a measured improvement (ECCS Q5, Q6) | M101 | No value proposed |
+| Q58 | Session recap: token cap, maximum age for injection, retention (ECCP Q-7) | M102 | No value proposed; the cap counts against M88 |
+| Q59 | How many distinct sessions make a pattern a candidate, and does a correction become a rule on count, on the maintainer's word, or both? (ECCP Q-5; K410E Q6) | M102, M98 | The maintainer's word always; the count only proposes |
+| Q60 | Fact-usage window and the sessions-without-recall threshold for a retirement proposal (ECCP Q-6) | M102 | No value proposed |
+| Q61 | Maximum import bundle size (ECCP Q-8) | M102 | No value proposed |
+| Q62 | How many shared trigger phrases are a collision, at what document frequency is a phrase generic, top-1 or top-3 routing, and scope `foundry` or `installed`? (ECCS Q1) | M103 | Measure Foundry's own catalogue first, then set the value that yields zero false collisions on it |
+| Q63 | Maximum age of `lastVerified` for skills, runbooks and data, and fail or warn on expiry? (ECCS Q2) | M103 | Warn first, fail after one release |
+| Q64 | Activation gate: minimum rate and maximum drop, on interval bounds or point estimates; a tier label at all; staleness of a measurement (K410E Q1, Q2) | M103 | Interval bounds; no tier label below a set lower bound |
+| Q65 | Routing: suggestions per prompt, the precision and recall bar before hints are on by default, and which skills form the eager core (ECCP Q-13; K410B Q1) | M103, M93 | One hint per prompt; the bar needs the maintainer's number |
+| Q75 | `memoryRetrieval.minScore`: the hook uses 3, the configuration default is 1. Which becomes the default when the hook honours the setting? | M88 | 3 as the new configuration default, so behaviour does not change; then measure |
+| Q98 | Monthly ceiling for scheduled activation runs, and API key or subscription token? (K410E Q7) | M103 | No value proposed; every run prints its envelope first |
+| Q99 | Remaining placeholders, each needing a value before its feature has a default: consecutive MCP failures before calls are held (ECCP Q-4); related facts per evolution proposal (ECCP Q-9); asset-health windows and the "declining" threshold (ECCP Q-10); how long an agent waits before the office notifies (ECCP Q-11); script time limit for an asset self-test (K410E Q3); sign-off round cap and which actions need a sign-off by default (K410E Q4); conventions sampling tiers (ECCS Q8); post-deploy percentile and window (ECCS Q7); a default cooling-off length (K410B Q4) | M95, M102, M103, M66, M93, M98, M32 | None is invented here |
+| Q91 | Is Conventional Commits a default for user projects, or opt-in? (ECCA Q4) | M98 | Opt-in: it is this repository's convention, which is not a reason to impose it |
+
+*Security, configuration and trust.*
+
+| # | Question | Blocks | Recommendation |
+|---|---|---|---|
+| Q38 | Does Foundry also need a managed layer installed by an administrator, as Claude Code has, or are team locks enough? | M95, ADR-0006 | Team locks first; a managed layer only if a team asks |
+| Q41 | Scan third-party plugin content by default (findings against other vendors' assets), or only with a flag? (ECCX Q8) | M96 | By default, reported under their own source kind |
+| Q42 | `finding.v2` now, with M63 pulled forward for that contract only, or a report wrapper first? Dispositions inside `review.v2` or in `finding.v2`? (ECCX Q3; SP Q12) | M96, M93, M63 | One `finding.v2` serving both needs, decided once |
+| Q43 | Level names: `relaxed`, `standard`, `strict`, `locked`, or the scale vocabulary? (ECCX Q2) | M97 | Separate names: scales and security levels are orthogonal |
+| Q44 | Are "credential writes denied" and "switchboard always asked" absolute floors whenever Foundry is initialised, or can the master switch still turn everything off? (ECCX Q10) | M97, M95 | Absolute floors |
+| Q45 | Is a fixed gate set a principle or a stage? A user-authored rule format changes what "applied" means (MKT Q4) | M98, D22 | A stage: rules as data keep determinism and answer the nearest alternatives |
+| Q47 | Are rules committed to a repository trusted on first open? They can only restrict, but their messages reach the model (ECCP Q-15) | M98 | Not trusted until the user accepts them once per repository |
+| Q48 | May rule packs be installed at user scope, which affects every project? (ECCA Q3) | M98 | Project scope by default; user scope only by an explicit flag |
+| Q49 | Is ledger signing with a key outside the repository in scope for 1.0, or only the hash chain? (K410B Q7) | M99 | The hash chain first |
+| Q50 | Release provenance: an attestation in CI, a detached signature with an offline key, or both; who holds the key; and does M91 wait for it? (ECCX Q7) | M99, M91 | Attestation in CI first (no key to hold); M91 waits |
+| Q93 | Keep exit codes 0, 1, 2 with detail in the report, or reserve more codes? (K410E Q8) | M96, M100 | Keep 0, 1, 2 (fact-0012) |
+| Q94 | `foundry scan`, or `doctor --security`? (ECCX Q1) | M96 | `foundry scan`, with one summary line in `doctor` |
+| Q95 | Accept "command text only, not a firewall" as permanent, or also document (not ship) an isolation recipe? (ECCX Q6) | M97, M89 | Permanent limit, plus a documented recipe |
+| Q57 | §9 rejects "automatic skills learned from logged prompts". Are event-derived candidates reviewed by the curator outside that rejection? (ECCP Q-14) | M102 | Yes: no prompts are read and nothing is installed automatically |
+| Q97 | Does Foundry's recall stay limited to its own records, given that a third-party recall plugin may be installed beside it? (ECCP Q-16; SP Q7) | M102, §9 | Its own records only; raw transcripts stay declined |
+
+*Breadth, ownership and stance.*
+
+| # | Question | Blocks | Recommendation |
+|---|---|---|---|
+| Q66 | Are community stack packs acceptable for stacks outside the mission's eleven, or do those stay published limits? (ECCS Q11) | M104 | Published limits until M104 ships the format; then packs |
+| Q67 | Default Unicode normalisation form for locale checks (ECCS Q9) | M104 | No value proposed |
+| Q68 | Is Claude Code only a permanent stance, and if not, which one or two pilot harnesses? (MKT Q1; ECCP Q-17; K410E Q5; EXT item 7) | M105 | Decide by the ADR of M105, after the gate |
+| Q69 | Validity period of organisation-profile fields, by field (K410B Q2) | M106 | No value proposed |
+| Q70 | Which plugin owns the metric registry? (K410B Q3) | M106 | `foundry-business` |
+| Q71 | Is a Markdown subset acceptable for offline rendering, and which constructs are required? (K410B Q12) | M106 | Yes; the constructs the shipped templates use |
+| Q72 | graphify: what is wanted, and does it fit the zero-runtime-dependency kernel? | M107 | A parity analysis first; no milestone content until then |
+| Q76 | The legal values the business analysis lists (its §6.3), including the Art. 50 date that differs in scope from M60's: who verifies them, and when? | M39, M60, M62 | `evidence-verifier` at S1 before any becomes data; neither Art. 50 date is asserted until then |
+| Q77 | Who owns the quarterly competitor watch: an agent, or the maintainer? (MKT Q6) | M91 | An agent runs the script; the maintainer reads the diff |
+| Q78 | Do the statusline and notifications live in `foundry-office` or in the kernel CLI? (ECCP Q-19) | M66 | `foundry-office`, opt-in and outside gates |
+| Q79 | Does the competitor register belong to `foundry-marketing` or `foundry-growth`? (K410B Q11) | M25 | `foundry-growth` already reads it; decide with M25 |
+| Q80 | Default significance and power for experiments, and excerpts and participants per research insight, or must each study state its own? (K410B Q5, Q6) | M31 | Each study states its own |
+| Q81 | May M71 gain domains, changing its "25 of 25" measure? (K410B Q8) | M71 | Rows in existing domains |
+| Q85 | First-wave languages for review packs: the proposed order, or the order Track V interviews give? (ECCA Q1) | M104 | Track V's data |
+| Q86 | Confirm the items the analyses themselves declined (their appendices): cross-provider commands, payment-authority and scraping skills, personas and self-grading, composite scores, instinct export and promotion, and the others listed per analysis (ECCA Q7; ECCX Q9) | §9 | Confirm; each is in the limits page input |
+| Q87 | Accept the name risk (R25), or a legal read first; an own domain before M91? (MKT Q3, Q5) | M91, R25 | A legal read before M91 |
+| Q88 | Are unattended runs inside the mission, and should Track V test the need? (K410B Q9) | §9 | Ask in the M87 interviews |
+| Q89 | HIPAA: a published limit, or a research task for the US pack? (ECCS Q12) | §9, M89 | A published limit until US healthcare research exists |
+| Q90 | Reconcile the PLANNED verdicts on M35 in the skills analysis with the security analysis before either is decided (ECCS Q13) | M35 | At the Phase 3 opening |
+| Q92 | Does a data engineer pass the owner test for `foundry-data`, or is it a new plugin? (K410E Q10) | §9 | Decide with the plugin map at the Phase 2 gate |
+| Q96 | Do over-the-air update rules join M54 or `foundry-mobile` scope? (ECCA Q10) | M54 | M54 |
+| Q100 | Should the F12 to F14 limits of the business analysis (no personas, no legal advice, no personal productivity) be on the first screen or on the limits page? (K410B Q10) | M89, M90 | The limits page |
 
 ### 7.3 Research unknowns carried forward
 
@@ -6824,6 +6945,133 @@ milestone that depends on it.
     exists for this reason.
   - The "+30%" pre-mortem figure is unconfirmed.
 
+### 7.4 Weakness register (revision 2e, 2026-12-08)
+
+The maintainer asked for software "with no limits and no weak points". **This file does not claim
+that, and no page may.** What it can do is name every weakness found, say how bad it is, and bind
+each one to the milestone that removes it or to the limit that is published because it cannot be
+removed. This register consolidates §6 of each of the eight analyses, the defects and gaps of both
+benchmarks, and the external review. It is a first assessment: nothing was re-scored, because
+there is no earlier register to compare with.
+
+**Severity rubric** (stated so that a reader can disagree with a row):
+
+- **S1**: a public claim is false, or a protection is silently absent.
+- **S2**: a user can be misled or can lose work, and a workaround exists.
+- **S3**: a capability gap or a cost, already statable honestly.
+- **S4**: latent or informational.
+
+**"Removed by" is a plan, not a state.** Every row is open on 2026-12-08 except W-27, which this
+revision fixed. A row whose answer is a published limit stays a weakness; the limit makes it known,
+not gone. Source keys: SP, ECCA, ECCS, ECCP, ECCX, K410E, K410B = the §6.2 tables of the analyses
+(`F` and `W-F` ids are theirs); MKT = competitors analysis §8; BE, BP = the measurement and
+performance benchmarks; EXT = the external review; DOC, ORCH = the docs audit and the
+orchestration finding.
+
+#### 7.4.1 Foundry's own weaknesses
+
+| # | Weakness | Sev. | Sources | Removed by | Or published as a limit |
+|---|---|---|---|---|---|
+| W-01 | Engineering discipline is delegated to a plugin Foundry does not control, with fallbacks nobody tested | S1 | SP F1; ECCA F1; ECCS F-09 | M92, M93 | until then: the count of remaining references, printed by the validator |
+| W-02 | The completion gate is a phrase match: a lint can back "all tests pass", a test run before the last edit counts, wording outside an English list never triggers it, and runners outside a fixed list are never recognised | S1 | SP F3; ECCA F2; ECCS F-01; K410E W-F4; EXT item 2; BE §6.1 | M94 | M89 limit 4, until M94 |
+| W-03 | A playbook gate (`tests_written_before_implementation`) is declared and evaluated by no code | S2 | SP F2 | M94 | — |
+| W-04 | No design gate: code can start before intent is settled | S3 | SP F4 | M93 | limit 11 |
+| W-05 | No general code reviewer and no recorded disposition per finding; review exists only for security | S3 | SP F5; K410E W-F3 | M93 | — |
+| W-06 | No execution ledger: compaction loses the plan position | S3 | SP F6 | M93 | — |
+| W-07 | The outcome eval's "Foundry" arm installs superpowers, and the suite hash does not cover the harness, so two arm definitions would be indistinguishable in the records | S1 | SP F7; BE §3.3 | M84 (2e boxes) | — |
+| W-08 | No outcome evidence: the outcome eval has never run, is underpowered (item-level MDE 46.7 points on 9 items), is unpriced, and every item is model-authored with human review pending; the lateral eval's labels are heuristic and its data is this repository's own history | S1 | EXT item 5; BE §3.2; MKT 11 | the M84 pilot (D27), then M84 | M89 limit 7; "better work" wording stays cut |
+| W-09 | Claude Code only: every gate is a harness hook | S3 | SP F8; ECCP F13; K410E W-F13; MKT 8; EXT item 7 | M105, after the gate, if the ADR decides so | M89 limit 8 |
+| W-10 | Gates match command text. An alias, a variable or an encoding evades them, and prose that looks like a command triggers them. A guardrail is not a sandbox | S2 | SP F9; ECCP F18; ECCX F11; EXT item 1 | **cannot be removed** | M89 limit 1, permanent; M100 measures and narrows it |
+| W-11 | False blocks: 5 of 11 dogfood blocks fired on text never executed; `read-before-write` averted no harm in 10 fires and missed reads it is designed to credit (single labeller, wide intervals) | S2 | BE §1.4; SP F10; ECCP F14 | M100 | limit 16, until M100 |
+| W-12 | The telemetry cannot answer "did the gate help": nine fields and events are missing, recall is unmeasurable | S2 | BE §1.5; EXT "track over time" | M100 | limit 16 |
+| W-13 | Routing by keywords will miss paraphrases, and a hint may be ignored | S3 | SP F11; K410E W-F16 | measured in M93 and M103, never removed | limit 11, with the measured rates |
+| W-14 | Rules that are judgement (style, verbosity, test quality, review depth) cannot be enforced by any hook | S3 | SP F12; ECCA F7 | **cannot be removed** | M89 limits 6 and 11, with their share of the M83 corpus |
+| W-15 | One maintainer owns every requirement and reviews every gate | S1 (existential, R1) | SP F13; MKT 8; R28 | not by a milestone: Track E reviewers, runbooks | M89 limit 9 |
+| W-16 | Shell writes bypass the write gates until M82; writes by a child process are never seen | S1 | ECCA F6; ECCP F17; ECCX F6 | M82 for judgeable forms | M89 limit 2, permanent for child processes |
+| W-17 | No runtime check of the Claude Code version: on older versions some checks do not run, silently | S1 | ECCX F5; EXT item 6 | M95 | limit 18, until M95 |
+| W-18 | The integrity manifest is not a root of trust: whoever can write the plugin directory can update both the code and the manifest | S2 | ECCX F4; EXT item 3 | M99 | limit 17, until M99 |
+| W-19 | The agent-surface audit has no code behind it: its findings depend on the model reading files | S2 | ECCX F1; MKT matrix | M96 | stated on the limits page until M96 |
+| W-20 | `finding.v1` cannot carry a rule id, a fingerprint, a layer or a suppression state; there is no SARIF, baseline or suppression file | S3 | ECCX F2, F3 | M96 (with M63 or a wrapper) | — |
+| W-21 | No gate on reading secret-bearing paths, on git hook bypass (`--no-verify`, `core.hooksPath`), or on outbound network commands beyond download-into-shell | S2 | ECCX F7, F8, F9; ECCP F5 | M97 | limit 13: the network category is **never** an egress firewall |
+| W-22 | One global `enforcement` switch; no decision per category; ADR-0005 is empty | S3 | ECCX F10 | M97 | — |
+| W-23 | No validator rejects invisible or bidirectional Unicode or personal absolute paths in shipped assets | S3 | ECCX F12; ECCP F15 | M103; M96 for instruction surfaces | — |
+| W-24 | Third-party hooks have no trust anchor; `doctor` covers Foundry's plugins only | S3 | ECCX F13 | M96 | — |
+| W-25 | No stop path for an unattended run, and no governed way to run without a human present | S3 | ECCX F14; K410B F16 | declined (§9) | published: Foundry does not supervise unattended runs |
+| W-26 | `ask` silently means deny for headless and skill-injected calls | S3 | ECCX F15 | labelled per cell in M97 | limit 13 |
+| W-27 | The roadmap's own M89 draft said hooks fail open on unreadable input, contradicting the code and the security page | S2 | ECCP F1; ECCX F16 | **fixed by revision 2e** (M89 limit 5) | — |
+| W-28 | Permission-bit checks are impossible on Windows | S4 | ECCX F17 | **cannot be removed** | limit 13: reported as could-not-measure, never as clean |
+| W-29 | A scanner that reads configuration and never runs it cannot see runtime-only behaviour | S4 | ECCX F18 | **cannot be removed** (a design choice: no execution) | limit 13 |
+| W-30 | No stdin idle deadline or size limit: a caller that never closes stdin leaves a gate waiting for the harness timeout | S2 | ECCP F2 | M95 | — |
+| W-31 | No single place lists every hook with its effective state and the key that changes it; `gates.md` is hand-written | S3 | ECCP F3 | M95 | — |
+| W-32 | The user's own rules are not first-class: the gate set is fixed, a convention can only be prose, there is no rules layer, and a remembered correction is not an enforced rule | S2 | ECCP F4; ECCS F-04; ECCA F4; K410E W-F5; MKT 2, 3 | M98 | README: "Foundry does not turn your CLAUDE.md into rules", until M98 |
+| W-33 | No hook records its duration; there is no benchmark command, no latency budget outside M66, no performance regression gate, and the only measurements are from one macOS machine | S3 | ECCP F6; BP G1, G2, G3, G6, G7 | M100 (cold start on Windows: M85) | figures quoted with their machine until the matrix runs |
+| W-34 | Memory: retrieval is not recorded per fact, a new session knows nothing of the last beyond facts and git, and there is no episodic recall | S3 | ECCP F7, F8, F9 | M102 | — |
+| W-35 | `memory_write` and recall scale linearly with the number of facts (56.6 ms p50 per write at 2,000 facts; the prompt hook 53.4 ms p50), and a no-match search scans twice | S3 (low today, medium near 1,000 to 2,000 facts) | BP D1, D2, D3 | M102 | limit 20, until M102 |
+| W-36 | No install dry-run: the installer writes on first run | S3 | ECCP F10 | M95 | — |
+| W-37 | `doctor` checks the Foundry layer, not the user's whole instruction surface | S3 | ECCP F11 | M95 | — |
+| W-38 | Context cost is unpublished and larger than the headline figure suggests: about 20.6k estimated tokens per call with twelve plugins enabled; listing cost is not budgeted per plugin; absorbing hundreds of skills would break the eager budget | S2 | ECCP F12; K410E W-F8; BE §2.3; MKT 7 | M88 (2e boxes), M103 | the README states which set a figure is for |
+| W-39 | Token measurement is blind to subagents, which spent 91% of output tokens in the transcripts read; format detection by substring mis-parses some transcripts | S2 | BE §2 | M88 (2e boxes) | figures labelled `estimated` until then |
+| W-40 | The surface estimator reads only the first line of a description | S4 | BP D4 | M88 (2e box) | — |
+| W-41 | No visual layer exists; M66 would show work but not gate outcomes or cost; the category has a clear leader | S3 | ECCP F16; MKT 9 | M66 (2e boxes), with a stop condition | M66 may not be built: the stop condition says when |
+| W-42 | Catalogue quality is unmeasured: no collision or freshness gate, activation never measured, descriptions unprotected against regressions, bundled scripts not smoke-tested, no per-asset proof that a skill changes behaviour, third-party plugins audited only after installation | S2 | ECCS F-02, F-05; K410E W-F1, W-F2, W-F6, W-F7; ECCA F10 | M103; pre-install audit in M96 | limit 15, until M103 |
+| W-43 | Stack breadth: checks without idioms or verify profiles, no review for many languages, stack detection by model judgement, several stacks absent from the roadmap | S3 | ECCS F-03; ECCA F3, F5, F8; K410E W-F14 | M94 (detection); M104 and Phase 4, after the gate | limit 12: the list of stacks with no pack |
+| W-44 | One delivery flow for every change type, and no bounded autonomous loop | S3 | ECCS F-06; ECCA F9 | M93, M101 | — |
+| W-45 | Defect regression evidence is not linked to the test that failed first | S3 | ECCS F-07 | M94 | — |
+| W-46 | Nothing checks a deployed target after a deploy | S3 | ECCS F-08 | declined (§9, REQ-ECCS-017) | published on the "not covered" page |
+| W-47 | Declined breadth is not published: M89's ten limits name mechanisms, not uncovered domains | S2 | ECCS F-10 | M89 (2e boxes) | that is the fix |
+| W-48 | Orchestration loses work: 6 of 8 specialists stopped at their turn cap, some before writing; agents ignored their assigned worktree; a network error killed whole batches; nothing records a stop reason or forces a checkpoint | S2 | BE §4; ORCH-001 to -003 | M101 (stopgap `f32385c`) | limit 19, until M101 |
+| W-49 | Configuration is not truthful in three places: the recall hook ignores `memoryRetrieval.minScore`; `doctor` calls `business.*` keys unknown while a plugin reads them; CI has no link check and no docs-versus-keys check | S2 | DOC-001 to -003 (verified in code) | M88 (first), M95 (the other two) | — |
+| W-50 | One configuration file per project: no personal layer, no team lock, so a team cannot share policy while individuals keep preferences | S2 | D29 | M95 | team use described as unsupported until M95 |
+| W-51 | Business departments: no marketing, sales, support, HR or procurement asset ships; no shared organisation profile; metrics defined per check; decisions recorded but not deliberated; no evidence binding for questionnaire answers; no experiment pre-registration; no company copy gate; clocks for three regimes only; artefacts are Markdown only; figures depend on exports the user saves | S3 | K410B F1 to F9, F15, F17 | after the gate: M106, M24 to M33, M39 | §9 row "Phase 2 department expansion"; Tier 0 states its read time |
+| W-52 | The action ledger can be edited after the fact without detection; Foundry has no signed audit log | S2 | K410B F10; MKT 6 | M99 | limit 17 |
+| W-53 | Sector schemes, executive personas, legal advice and personal-productivity assets are not covered | S4 | K410B F11 to F14 | **not planned** | limit 12, permanent; §9 |
+| W-54 | Engineering gaps with no owner: live cloud-tenant posture, data pipelines, feature flags, chaos experiments, technical-debt register, a Helm linter, ATLAS mapping of AI-security findings, mobile over-the-air update policy | S3 | K410E W-F9 to W-F12, W-F17; ECCA F11 | i18n in M104; the rest declined (§9) or open (Q92, Q96) | limit 12 |
+| W-55 | Activation measurement costs money and depends on the vendor CLI's behaviour | S3 | K410E W-F15 | **cannot be removed** | each result carries its CLI version and its priced envelope |
+| W-56 | Presence: no observed users, no demo, no number on the first screen, no distribution advantage, and a crowded name | S2 | MKT 1, 10; R25 | Track V (M86, M90, M91) | R25 accepted; Q87 |
+| W-57 | Foundry is not different where it is most visible: a first-party plugin has the "no stop without tests" idea as an example rule and an open rule format; a first-party security reviewer ships enabled; destructive-command guards are a crowded niche with larger, multi-harness projects | S2 | MKT 2, 3, 4, 5 | the M83 comparator arm; M98 | stated on the "Compared with" page (M90) |
+| W-58 | Contracts were never stressed by a Foundry run, and the compatibility promise is undocumented | S2 | EXT item 5 (issues #12, #13); E2 | E2; M64 | Track E is open |
+| W-59 | `guard-bash` cost grows with command length; `stop-verify` reads the whole transcript to keep its tail | S4 | BP D5, D6 | M94 (D6); D5 tracked by M100's bench | — |
+| W-60 | The MCP server reports no timing | S4 | BP G5 | M100 | — |
+| W-61 | The evidence behind this revision is thin in known ways: desk research, one labeller, one machine and operating system, third-party numbers unverified, the growth channels of the largest projects not found | S3 | MKT 12; BE and BP caveats | a second labeller (Q52); the M04 matrix for performance; Track V for users | every figure is quoted with its caveat |
+| W-62 | The 262 requirements are not contract-validated, none has a test, and the traceability grep of `write-requirements` does not match the new id formats | S3 | ECCP §7.2; K410B §7.1 | first step of each milestone: validate its requirements and tag its tests | the register says "proposed" |
+| W-63 | A schema-valid artifact is not a correct artifact | S3 | EXT item 1 | **cannot be removed** | limit 14, permanent |
+| W-64 | The transcript format that receipts and usage ingest read is observed, not documented by the vendor | S3 | EXT strengths note; R36 | **cannot be removed** | fixtures per supported version; T14, T20 |
+
+Counted by command on 2026-12-08 (`grep -c '^| W-[0-9]' ROADMAP.md`): 64 rows; severity S1 7,
+S2 21, S3 30, S4 6; 8 rows cannot be removed or are not planned, and are published as permanent
+limits; 1 row is fixed.
+
+#### 7.4.2 Weaknesses of the sources: what Foundry must not copy
+
+"Improving their requirements" starts by not importing their defects. Each row groups the
+weaknesses the analyses recorded about the catalogues themselves (93 ids across seven §6.1
+tables), with the Foundry requirement that guards against repeating it. Ids are each analysis's
+own.
+
+| Theme | Source ids | Guard in Foundry |
+|---|---|---|
+| Advice with nothing enforcing it: disciplines as prose, rules wired to no check, "Required" standards nobody checks, scripts that block only if the model chooses to run them | SP W1; ECCA S1; ECCS W-16; ECCX W6; K410E W-S7, W-S9; K410B S1 | gates in M93, M94, M97, M98; a rule is a gate with a test or is listed as not enforced (M83) |
+| Always-loaded context whose cost is unmeasured or estimated | SP W2; ECCA S3; ECCS W-14; ECCP E13; K410B S7 | routing and budgets (REQ-SP-010, REQ-ECCP-028); M88 |
+| Rules lost after compaction; size caps that only warn | SP W3; ECCS W-02 | the ledger (REQ-SP-013); byte ceiling in the validator (REQ-SP-024, REQ-ECCS-006) |
+| "Verified" resting on two prompts; gates run with hooks off; evidence kept outside the repository; quality machinery that warns instead of failing | SP W4; K410E W-S1, W-S2, W-S3, W-S4, W-S12; ECCS W-15 | intervals and in-repository run files (REQ-K410E-001, -003; REQ-SP-024) |
+| Approvals and state in chat, Markdown headings or the home directory, with no schema | SP W5, W8; K410B S3 | `design.v1`, `plan.v2`; facts in the project (REQ-K410B-002) |
+| Shell helpers and operating-system fragility | SP W6 | Node standard library only; M04, M05 |
+| No per-project configuration; switches as environment variables outside any protected file | SP W7; ECCX W5 | `disciplines` (REQ-SP-027); levels and layers as switchboard files (M95, M97) |
+| Persuasion-first design, personas and self-grading as method | SP W9; ECCS W-18; K410E W-S11; K410B S4 | declined; independence required (REQ-ECCS-015, REQ-K410B-003) |
+| Several memory systems, model-written confidence that nothing updates, unsigned imports, self-installing generated assets, native modules and model calls for recall | SP W10; ECCP E1, E2, E3, E4 | one memory model with candidates and the curator (M102); transcript recall declined (§9) |
+| Recording tool input and output with regex redaction; summaries sent to a model; metrics on under the minimal profile | ECCP E5, E6, E8 | allowlisted events with ids and counts only; a mechanical recap (REQ-ECCP-009) |
+| Failing open | ECCP E7; ECCX W3, W4, W14 | declared failure policy per hook (REQ-ECCP-004); user rules fail closed (REQ-ECCX-026) |
+| Unsafe local surfaces: a control pane with actions and no token, a script from a public CDN, silent edits of user settings, unsigned auto-update | ECCP E9, E10, E11, E12 | M66's rules; the install preview (REQ-ECCP-016); M99 |
+| Composite scores and grades; scoring by file presence | ECCP E14; ECCX W7, W8; K410B S5 | checks and counts with could-not-measure, never a composite (REQ-ECCP-019, REQ-ECCX-005) |
+| Documentation that disagrees with code; stale or contradictory numbers; undated version-bound claims | ECCP E15; ECCA S8, S9; ECCX W12; K410E W-S8; ECCS W-06 | documentation generated from data (REQ-ECCP-001, REQ-ECCX-003); freshness (REQ-ECCS-002); the M02 gates |
+| Breadth before depth: many targets with few capabilities, duplicate publication, deprecated assets still loaded, stores without retention | ECCP E16, E17; K410E W-S6, W-S10; ECCS W-11 | D24 and D26; generated exports only (REQ-K410E-018); lifecycle states (REQ-ECCS-003) |
+| Trigger collisions, generic triggers, namespace clashes, no negative triggers, routing pressure in descriptions | ECCA S2, S5; ECCS W-01, W-04, W-05, W-09, W-10, W-12 | REQ-ECCS-001, REQ-ECCS-006, REQ-ECCA-006, REQ-ECCA-009 (M103, M98) |
+| "Read-only" agents that can write through the shell; undeclared tool, MCP and network dependencies; dangling references | ECCA S4, S6, S7; ECCS W-07, W-13 | the declaration audit and dependency declaration (REQ-ECCA-009, REQ-ECCS-007); M82 |
+| Sending code or company documents to third parties; payment authority, one-time-code reading and scraping in shipped skills | ECCA S10; ECCS W-17; ECCX W11; K410B S8 | declined; the scanner never calls a model (REQ-ECCX-001) |
+| A coverage percentage as a universal target; the best workflow left as an unshipped pilot; provenance without review state; mixed languages in assets | ECCA S11, S12; ECCS W-03, W-08 | coverage as a diagnostic (REQ-ECCA-004); the review workflow as default (REQ-ECCA-003); lifecycle and lint (REQ-ECCS-003, -006) |
+| Scanner defects: fetched unpinned at scan time, exit codes that conflate failure and finding, no suppression with owner and expiry, no writability check, an action referenced by a moving tag, one required status check with an override label | ECCX W1, W2, W9, W10, W13; K410E W-S5 | REQ-ECCX-001, -007, -008, -013, -016; REQ-K410E-002 |
+| Legal durations as constants in scripts; benchmarks with no source or date; scripts with no tests; reliance on unpublished platform limits | K410B S2, S6, S9, S10 | pack data with `checkedOn` (REQ-K410B-025); the metric registry (REQ-K410B-006); fixtures for exit 0, 1 and 2; REQ-K410B-020 |
+
 ---
 
 ## 8. Re-planning triggers and rollback
@@ -6845,6 +7093,11 @@ milestone that depends on it.
 | T13 | Validation (revision 2d) | a Track V kill rule fires (§5.13.1), or no Track V verdict exists 90 days after M87 is released | `docs/validation/results.md`; the M87 release date | apply the pivot rule of §5.13.1; breadth stays closed; a new revision states the verdict and what changes |
 | T14 | Harness behaviour (revision 2d) | a Claude Code release changes the shell-first instruction, which tool a write is routed through, or when path-scoped rules and nested CLAUDE.md files load | the M83 deterministic replay in CI; the R1-auto arm re-run on every validator-pin bump; #89251 and its successors | re-run M82's corpus and M83's R1-auto arm; withdraw any public claim the new figures do not support before the next release |
 | T15 | Token overhead (revision 2d) | a release raises a budgeted M88 figure above budget | `foundry tokens --budget` in CI | the release waits; trim first, or raise the budget only by a revision entry |
+| T16 | Parallel load (revision 2e) | two consecutive releases in which a §5.14 box is ticked and no Track V box is, while Track V still has an unticked box that needs no other person | the checkbox recount at each release, §5.13 against §5.14 | pause every §5.14 milestone except M92's normative boxes, M94 and M95's preflight until a Track V box is ticked; the maintainer decides whether D26 stands |
+| T17 | Parity scope (revision 2e) | the parity register grows by more than 10% of its rows (27 of 262) without a §11 entry, or a §5.14 milestone trips T2 | `grep -c '^\| REQ-' docs/requirements/parity-register.md` against 262; the T2 diff | a new revision before any new row is worked on; the lowest value-density cluster moves to §9 with a reason |
+| T18 | False blocks (revision 2e) | a gate's false-block rate on its benign corpus, or in a tester's pasted `foundry gates report`, exceeds the rate the maintainer sets (Q34); or any tester reports a block on text that was never executed | M100's corpora in CI; V3 and V4 records | that gate returns to `warn` in the next patch; no other gate default is raised until it is fixed |
+| T19 | First-party overlap (revision 2e) | the platform ships a first-party equivalent of a §5.14 milestone, or M83's comparator arm shows the first-party example rule denying the same cases Foundry denies | the quarterly watch (M91); the M83 run file | re-run V5's substitution test; revise the milestone or the headline as Q73 decides, before more is built on it |
+| T20 | Receipt derivation (revision 2e) | a Claude Code release changes the transcript shape that receipts or usage ingest read, so that a fixture transcript of that version fails to parse | the M83 replay and the M88 golden fixture in CI, on every validator-pin bump | fix-forward first (as T3); until fixed, the receipt gate reports "cannot derive" and falls back to the level its configuration names, never silently to allow |
 
 **Rollback when a trigger fires:**
 
@@ -6855,6 +7108,10 @@ milestone that depends on it.
   Incubating plugins stay `defaultEnabled: false`.
 - **What users see.** The last released tag. A pushed tag is never moved or deleted: a bad release
   is withdrawn by the next patch (the `publish-release` runbook).
+- **Revision 2e work in flight.** A §5.14 milestone that is paused by T16 keeps its branch
+  parked. Gates it has already shipped stay at `warn` (they ship there by default), and the
+  shrinking allowed-sites list of M92 is frozen at its current length: no reference is put back.
+  The M84 pilot, once started, is finished or voided as a whole; a partial pilot yields no figure.
 - **Who decides.** **The maintainer (fedcal).** Every trigger that fires is recorded as a `decision`
   fact through `memory_write`, with `supersedes` pointing at the previous roadmap decision. This
   file then gets a dated revision section in §11.
@@ -6874,22 +7131,34 @@ milestone that depends on it.
 | Runnable checks for ISO 14001, 45001 and 50001 | **insufficient evidence of value**: not repository-observable (research-04 §3.5) | `site.*` facts show a real user needs them and an evidence source exists |
 | ISO/IEC 330xx beyond 33001/33002 | **insufficient evidence of value**: not researched | an E1 user asks for process assessment |
 | Kotlin Multiplatform, .NET MAUI, Xamarin | **beyond planning horizon** | M49 and M53 are stable |
-| Automatic skills learned from logged prompts (ECC "instincts") | **deliberately deferred trade**: a privacy and injection risk. M09 keeps corrections as reviewed candidates only. | never automatically. Only through `memory-curator`. |
+| Automatic skills learned from logged prompts (ECC "instincts") | **deliberately deferred trade**: a privacy and injection risk. M09 keeps corrections as reviewed candidates only. | never automatically. Only through `memory-curator`. **Note (revision 2e):** M102 derives learning *candidates* from Foundry's own counted events, reads no prompts and installs nothing; whether that is outside this row is Q57. |
 | Foundry-authored MCP servers for platforms with no server | **deliberately deferred trade**: each one is a credential-holding network component the kernel would have to maintain | a catalogue entry is `none`, a consumer check needs a live read, and a Tier 0 export has proved insufficient on a real project (E1) |
 | Reconciling measured token usage against the vendor's invoice | **insufficient evidence of value**: `foundry-economics` already prices usage from `pricing.json` | a real project reports a gap between `ai-spend-report` and its bill |
-| A web dashboard or hosted service for Foundry data | **deliberately deferred trade**: the network surface and data custody. M66 stays local-only: 127.0.0.1 and an in-process mod pane. | after 1.0, with a threat model |
+| A web dashboard or hosted service for Foundry data | **deliberately deferred trade**: the network surface and data custody. M66 stays local-only: 127.0.0.1 and an in-process mod pane. | after 1.0, with a threat model **Note (revision 2e):** the M66 extensions of revision 2e stay inside this row: loopback only, read-only, nothing hosted. |
 | A pack or runnable checks for every catalogued standard | **insufficient evidence of value**: most of the long tail is `repoObservable: none`, and a pack with no evidence source can only report `undetermined` (§4.14.1) | a real user (E1) adopts the standard and an evidence source exists for at least one control |
 | Sector-specific standards: medical-device software, automotive functional safety, industrial control security, food safety, aerospace and medical-device quality systems | **beyond planning horizon**: none was researched, and each needs a sector practitioner | an E1 project in that sector asks for it |
 | National adoptions of international standards (UNI, BSI, DIN, AFNOR and others) and national accounting standards beyond IT, EU, UK and US | **beyond planning horizon** | the first-wave catalogue rows are researched and an E1 project needs one |
 | Certification-scheme rules (accreditation mandatory documents, audit-day calculation, transition rules set by accreditation bodies) | **blocked by unresolved dependency**: none was read; research-04's IAF source returned 404 | a scheme document is read at S1 and a readiness user needs it |
 | Acting as, or replacing, the auditor or certification body: sampling, opinions, certificates | **deliberately deferred trade**, permanently: Foundry prepares evidence and never certifies (§10, `fact-0006`) | never |
 | Shipping or reproducing the text of a standard, or a licensed copy | **deliberately deferred trade**, permanently: copyright (§2.6 rule 2, R19) | never; users point checks at their own licensed copy |
-| Multi-harness waves beyond 1–2 pilot harnesses (revision 2d) | **deliberately deferred trade** (D24): every harness multiplies the surface and the support load before anyone has confirmed the pain | the Track V gate passes; a pilot-harness milestone is then added with its own research (none exists today) |
+| Multi-harness waves beyond 1–2 pilot harnesses (revision 2d) | **deliberately deferred trade** (D24): every harness multiplies the surface and the support load before anyone has confirmed the pain | the Track V gate passes; a pilot-harness milestone is then added with its own research (none exists today) **Updated by revision 2e:** that milestone now exists as M105, still after the gate; the harness choice is Q68. |
 | Phase 2 department expansion (M66, M18–M33) and Phases 3–5 (revision 2d) | **deliberately deferred trade** (D24): breadth for a segment not yet shown to exist | the Track V gate passes (§5.13) |
 | Standards milestones M71, M72 and M74–M81 (revision 2d) | **deliberately deferred trade** (D24); M73 stays in Phase 1 | the Track V gate passes |
 | The ten extension plugins on the README or home first screen (revision 2d) | **deliberately deferred trade** (D23): breadth hides the headline mechanism | an extension plugin is promoted to stable and Track V-style evidence (a confirmed V1 for its own segment) exists |
 | Any "better work", "more secure" or "the only" wording (revision 2d) | **blocked by unresolved dependency**: M84 has no run file, and M82 and M83 have not passed | M84's verdict says so, and only in its words |
 | Renaming Foundry (revision 2d) | **insufficient evidence of value**: the crowding (R25) is measured only on GitHub and npm; web, trademark and domain checks were not run | V11 interactions show name confusion, or `foundry-legal` reports a trademark conflict |
+| Coexistence with an installed superpowers, detected and configurable (REQ-SP-005), and reading superpowers artefacts as an optional interop input (REQ-MKT-015) (revision 2e) | **deliberately deferred trade**, permanently (D28): superpowers is removed totally, with no coexistence testing and no optional interop | never for superpowers. Name collisions with any third-party asset are still reported (REQ-ECCS-001, M103); reading another method's artefacts may be proposed again only as a new requirement after the Track V gate |
+| Recall over raw local transcripts (REQ-SP-030, REQ-ECCP-011) and a user-scope fact root in the home directory (REQ-ECCP-013) (revision 2e) | **deliberately deferred trade**: both widen the privacy surface, and trust and privacy is pain cluster #1 of Track V | after `1.0.0`, with a threat model, and the maintainer's answer to Q97 |
+| Unattended runs: governed scheduling (REQ-K410B-029), a stop path and a heartbeat (REQ-ECCX-020) (revision 2e) | **insufficient evidence of value**: whether they are in the mission is open (Q88) | a Track V interview or an E1 project shows a user running Foundry with no human present |
+| Epic coordination across agents and people (REQ-ECCA-013); specialist reviewers for regulated, network-device and text-processing domains (REQ-ECCA-014) (revision 2e) | **insufficient evidence of value**: no user or interview has asked for either | a Track V interview or an E1 project names the need |
+| Code-level impact analysis with a downstream regression ledger (REQ-ECCS-012); post-deploy verification of a live target (REQ-ECCS-017) (revision 2e) | **no capacity in horizon** | M15 is released and a user asks for code-level impact; M94 has shipped and an E1 project deploys with Foundry |
+| General cited research with a reproducible search log (REQ-ECCS-020); a systematic literature review mode (REQ-K410B-031); visual UI review with screenshot evidence (REQ-ECCS-029) (revision 2e) | **insufficient evidence of value**: `research-domain` and `ux-review` ship today | a user asks for the search log or the screenshots as evidence |
+| Feature-flag lifecycle checks (REQ-K410E-020); a technical-debt register from code signals (REQ-K410E-023) (revision 2e) | **beyond planning horizon** (flags) and **insufficient evidence of value** (debt register) | M54 (kill switch) is released; an E1 project asks for a debt register |
+| Resilience experiments with abort criteria (REQ-K410E-021) (revision 2e) | **deliberately deferred trade**: an experiment that affects production needs the authorization model of M34 | M34 is released |
+| Data-pipeline engineering (REQ-K410E-024) (revision 2e) | **blocked by unresolved dependency**: no owner passes the plugin test yet (Q92) | the maintainer names the owner |
+| The items the analyses themselves declined: cross-provider commands that send code to other vendors; skills with payment authority, one-time-code reading or people scraping; executive personas and self-grading; composite readiness scores; instinct export, import and promotion; persuasion principles as a design method; and the others listed row by row in each analysis's appendix (revision 2e) | **deliberately deferred trade**: each conflicts with a pillar (evidence over claims, mechanisms over prompts, no data leaving the machine) | the maintainer names one to reopen (Q86); each is input to the limits page (M89) |
+| Stack packs, the pilot harness and the business shared context (M104, M105, M106), and the revision 2e boxes on M66, M24–M33, M39 and M71 (revision 2e) | **deliberately deferred trade** (D24, kept by D26): catalogue breadth | the Track V gate passes |
+| Knowledge-graph input (graphify), slot M107 (revision 2e) | **blocked by unresolved dependency**: no analysis and no requirement exists | a parity analysis is written and the maintainer answers Q72 |
 
 ---
 
