@@ -1,12 +1,12 @@
 ---
 title: secrets
-description: "Nega una Write, Edit o NotebookEdit il cui testo contiene una credenziale in uno di dieci formati, e un comando di shell che scrive in linea una tale credenziale in un file."
+description: "Nega una Write, Edit o NotebookEdit con una credenziale in uno di dieci formati, e un comando di shell che ne scrive una in linea in un file."
 sidebar:
   order: 14
 last_reviewed: "2026-12-08"
 ---
 
-Nega una Write, Edit o NotebookEdit il cui testo contiene una credenziale in uno di dieci formati, e un comando di shell che scrive in linea una tale credenziale in un file.
+Nega una Write, Edit o NotebookEdit con una credenziale in uno di dieci formati, e un comando di shell che ne scrive una in linea in un file.
 
 ## In breve
 
