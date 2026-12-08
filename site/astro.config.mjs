@@ -18,7 +18,7 @@ export default defineConfig({
       title: 'Foundry',
       tagline: 'Rules applied, not suggested',
       description:
-        'Claude Code plugins whose hooks enforce a fixed set of gates: a completion claim needs a passing test, build or lint run, and a handoff between agents needs a valid contract.',
+        'Foundry is a framework built on Claude that reproduces the departments of a large IT consulting company and makes them work together on your project.',
       logo: { src: './src/assets/mark.svg', replacesTitle: false },
       favicon: '/favicon.svg',
       social: [
@@ -31,11 +31,14 @@ export default defineConfig({
       pagination: true,
       customCss: ['./src/styles/foundry.css'],
       components: {
+        Header: './src/components/Header.astro',
+        Sidebar: './src/components/Sidebar.astro',
         Footer: './src/components/Footer.astro',
         // Hides the language switcher on the 404 page, where it would link to pages that do not exist.
         LanguageSelect: './src/components/LanguageSelect.astro',
       },
       head: [
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/foundry/apple-touch-icon.png' } },
         { tag: 'meta', attrs: { property: 'og:image', content: 'https://fedcal.github.io/foundry/og.png' } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
