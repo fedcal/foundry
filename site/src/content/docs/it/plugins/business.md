@@ -3,7 +3,7 @@ title: foundry-business
 description: Governo di un'attività gestita come flotta di agenti. Progettazione dei ruoli con dormienza falsificabile, registro delle azioni scritto da una macchina, decisioni verificate rispetto al risultato misurato, ed evidenze valutate per grado.
 sidebar:
   order: 10
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-business` è lo strato di governo per un'attività gestita come flotta di agenti. Fornisce
@@ -191,6 +191,11 @@ L'hook legge `.foundry/config.json`, lo stesso file che legge il kernel. Usa tre
 }
 ```
 
+**`foundry doctor` segnala queste chiavi come sconosciute.** `business` non è nell'elenco delle impostazioni del
+kernel, quindi `foundry doctor` stampa `FAIL  every setting in config.json has the right type` con
+`config.json: unknown setting "business" — Foundry reads none of it`, anche se questo hook la legge. Il messaggio
+è sbagliato per questo plugin, la chiave funziona, e il FAIL fa uscire `foundry doctor` con codice 1.
+
 ### Quando è silenzioso
 
 L'hook non fa nulla finché il progetto non lo attiva. Resta silenzioso, e non crea nulla, in tre
@@ -278,6 +283,31 @@ elencati come senza data. Non sono scaduti, e cambiano il codice di uscita solo 
 `--fail-undated`, perché far fallire ogni progetto con un vecchio artefatto bloccato significherebbe
 far disattivare lo script.
 
+## Il file delle affermazioni
+
+`/foundry-business:grade-evidence <claims.json>` legge un oggetto JSON con un array `claims` non vuoto. Ogni affermazione ha
+`id`, `claim` e un array `evidence`; ogni elemento di prova ha `kind`, `ref`, `date` e `excerpt`.
+
+```json
+{
+  "claims": [
+    {
+      "id": "C-01",
+      "claim": "Median checkout abandonment is 38%",
+      "evidence": [
+        { "kind": "observed", "ref": "sqlite3 analytics.db \"select ...\"", "date": "2026-10-20", "excerpt": "0.38 (n=4310)" }
+      ]
+    }
+  ]
+}
+```
+
+`kind` è uno tra `observed`, `account`, `intent`, `opinion`, `supposition` o `synthetic`; ogni altro valore è
+`unclassified` e un elemento senza `date` è `undated`. Nessuno dei due viene valutato. Gli elementi `synthetic` sono esclusi.
+La skill è di sola lettura (`disallowed-tools: Write Edit`) e restituisce la tabella dei voti nella conversazione.
+Il suo controllo dell'input esce con `0` se ogni elemento è classificato e datato, `1` se alcuni non lo sono, e `2` se il
+file non è leggibile o non ha `claims`.
+
 ## Non è un livello di memoria
 
 `.foundry/audit/actions.jsonl` è una traccia di audit. Non è un quinto livello di memoria e non
@@ -294,8 +324,9 @@ contare.
 - L'hook legge il testo del comando, non il suo effetto. `./deploy.sh` è di routine finché non lo
   aggiungi a `business.actionClasses`. L'assenza di una riga non è prova che nulla di verso
   l'esterno sia avvenuto.
-- Vede le chiamate fatte tramite `Bash`, `Write`, `Edit` e `WebFetch`. Uno strumento MCP che
-  pubblica su Slack o apre una issue non compare nel registro.
+- Vede le chiamate fatte tramite `Bash`, `Write`, `Edit` e `WebFetch`, e gli strumenti MCP (`mcp__.*`), questi ultimi
+  classificati solo dal nome dello strumento. Un connettore che la tabella di classificazione non conosce è trattato come
+  outward; una chiamata a un connettore `local` o `read` non viene registrata.
 - `foundry init` aggiunge `.foundry/scratch/`, `.foundry/metrics/` e `.foundry/blackboard/` a
   `.gitignore`, ma non `.foundry/audit/`. Il registro quindi viene versionato, a meno che tu non lo
   escluda. La redazione è best-effort. Tieni i segreti fuori dalle righe di comando, e decidi del

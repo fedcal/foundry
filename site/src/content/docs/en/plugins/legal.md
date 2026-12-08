@@ -3,7 +3,7 @@ title: foundry-legal
 description: A compliance engine driven by pluggable jurisdiction packs, plus privacy, AI governance, accessibility conformance and licensing analysis.
 sidebar:
   order: 8
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 :::caution[Automated technical assessment. Not legal advice.]
@@ -102,41 +102,21 @@ Claude Code reads `agent` together with `context: fork`. Where the Forks column 
 This plugin registers no hooks.
 <!-- gen:hooks:end -->
 
-@@LEGAL-SKILLS-KEPT@@
-## Skills
+## Skill flags worth knowing
 
-| Skill | When it fires |
-|---|---|
-| `compliance-scan` | Running a compliance assessment against pluggable jurisdiction packs. Determines which packs apply from the project profile — data processed, users, sector, deployment geography. |
-| `privacy-review` | A code-level data protection review: where personal data enters, how it flows, where it is stored and replicated, where it is logged, and whether it is actually deleted. Runs through `privacy-engineer`. |
-| `licence-audit` | Building the dependency licence inventory from the resolved transitive tree and the shipped artefact, and determining which obligations are actually triggered by how the software is conveyed. Runs through `licence-analyst`. |
-| `accessibility-statement` | Producing a conformance claim and an accessibility statement from real audit evidence, refusing to claim more than the evidence supports. Runs through `accessibility-compliance-analyst`. |
-
-`compliance-scan` runs through the `compliance-engine` agent in a forked context
-(`context: fork`, `agent: compliance-engine`, `model: opus`, `effort: high`) and accepts:
-
-```
-/foundry-legal:compliance-scan [--packs eu,it,global-baseline] [--profile path]
-                               [--theme privacy|ai|accessibility|licensing] [--dry-run]
-```
-
-`--dry-run` validates the packs themselves: `controlId` uniqueness, `theme` and `severity` enums,
-and any profile fact a pack references that is not in the published vocabulary.
-
-The three themed skills all take a narrowing argument so a review has a bounded scope:
-`privacy-review [--flow entry|storage|logs|deletion|rights|transfers]`,
-`licence-audit [--conveyance saas|binary|container|onprem|library] [--fail-on copyleft|unknown]`,
-`accessibility-statement [--instrument en301549|section508|wcag] [--scope <path-or-url-pattern>]`.
+`compliance-scan` forks into the `compliance-engine` agent (`context: fork`). `--dry-run` validates
+the packs themselves: `controlId` uniqueness, the `theme` and `severity` enums, and any profile fact a
+pack references that is not in the published vocabulary. `--packs` takes pack ids (`eu,it,global-baseline`),
+`--profile` a project profile file. `accessibility-statement --audit-existing` assesses a statement that
+already exists instead of drafting one; `licence-audit --notice-only` produces only the attribution and
+NOTICE output. The exact argument hints are in the Skills table above.
 
 ## Jurisdiction packs
 
-| Pack id | Name | Controls |
-|---|---|---|
-| `global-baseline` | Global baseline (standards and frameworks, not law) | 40 |
-| `eu` | European Union | 39 |
-| `it` | Italy (national layer over `eu.json`) | 16 |
-| `north-america` | United States and Canada | 26 |
-| `uk-apac-latam` | United Kingdom, Asia-Pacific and Latin America | 26 |
+Five packs ship, 147 controls in total. The list, each pack's scope, its control count and every
+control with its theme, severity and applicability predicate are in the generated
+[compliance packs reference](/foundry/en/reference/packs/). To list what the kernel loader actually
+read, run `node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" packs list`.
 
 The Italian pack is a national layer on top of the EU pack, covering instruments such as the
 Codice Privacy (D.Lgs. 196/2003), Garante measures, Legge 4/2004 (Stanca) and the AgID
@@ -146,7 +126,8 @@ contratti pubblici (D.Lgs. 36/2023) and the Italian NIS2 transposition supervise
 ### Pack format
 
 Packs are read by the kernel loader in `foundry-core` (`foundry packs`), so any enabled plugin can
-ship them. Two formats load side by side (ADR-0003): `pack.v1`, frozen, and `pack.v2`
+ship them. Two formats load side by side (ADR-0003): `pack.v1`, the format of a pack file with no `schema` marker (there is no
+`pack.v1` JSON Schema file; the loader and `packs/PACK-FORMAT.md` define it), and `pack.v2`
 (`packs/PACK-FORMAT.v2.md`), which adds `kind` (`jurisdiction`, `tax`, `standard`), a `parent` chain,
 `subdivisions`, editions, normative force (`guidance` never yields `non-compliant`), owners,
 crosswalks with sources, runnable `checks[]`, evidence scope, validator `data`, dated `changes` and a
@@ -189,6 +170,12 @@ possible values: `true`, `false` and `"unknown"`. Anything absent from the profi
 
 "Unknown" is never collapsed into "false". That collapse is the single most common way an
 automated compliance tool produces a confident wrong answer.
+
+## Secondary outputs
+
+`compliance-engine` also writes one `risk.v1` (`category: "compliance"`) for each control it assesses `non-compliant` at
+severity `critical` or `high`, and a `handoff.v1`. `accessibility-statement` raises a `risk.v1` when a statement overstates
+conformance. The primary contract of every legal agent is `compliance-check.v1`, listed in the Agents table.
 
 ## Adding a jurisdiction
 

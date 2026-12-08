@@ -3,7 +3,7 @@ title: foundry-data
 description: Data science and classical machine learning — exploratory analysis that reaches a verdict, baselines before models, evaluation beyond accuracy, and notebooks turned into production systems.
 sidebar:
   order: 2.2
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-data` covers the work that happens before and after a model is trained: profiling a

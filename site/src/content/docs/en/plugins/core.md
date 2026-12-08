@@ -98,6 +98,8 @@ deliberately rather than installing `full`.
 Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
 <!-- gen:skills:end -->
 
+`audit-agent-surface` is read-only by default: `--fix` prints the exact edits it proposes and applies none without your approval. `foundry-init` is user-invocable only.
+
 ## Hooks
 
 <!-- gen:hooks:start -->

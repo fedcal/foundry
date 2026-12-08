@@ -3,7 +3,7 @@ title: foundry-research
 description: Ricerca di dominio, valutazione tecnologica, verifica delle affermazioni e ingegneria della documentazione.
 sidebar:
   order: 2
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-research` copre il lavoro che precede e circonda il codice: capire un dominio di business

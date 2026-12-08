@@ -3,7 +3,7 @@ title: foundry-core
 description: Il kernel — memoria governata, contratti di I/O, hook di guardia, il server MCP di Foundry e la CLI foundry.
 sidebar:
   order: 1
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-core` è l'unico plugin obbligatorio. Ogni altro plugin Foundry dichiara
@@ -98,6 +98,8 @@ deliberato e non installando `full`.
 Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
 <!-- gen:skills:end -->
 
+`audit-agent-surface` è di sola lettura per impostazione predefinita: `--fix` stampa le modifiche esatte che propone e non ne applica nessuna senza la tua approvazione. `foundry-init` è invocabile solo da te.
+
 ## Hook
 
 <!-- gen:hooks:start -->
@@ -126,16 +128,12 @@ Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice n
 
 ### Contratti
 
-Quattordici file JSON Schema 2020-12 in `plugins/foundry-core/schemas/`: `fact.v1`, `finding.v1`,
-`adr.v1`, `plan.v1`, `requirement.v1`, `risk.v1`, `estimate.v1`, `compliance-check.v1`,
-`review.v1`, `handoff.v1`, `handoff.v2`, `tracker-item.v1`, `check-result.v1`, `pack.v2`, `strike.v1`. L'elenco completo dei campi è in
+Quindici file JSON Schema 2020-12 in `plugins/foundry-core/schemas/`: `adr.v1`, `check-result.v1`,
+`compliance-check.v1`, `estimate.v1`, `fact.v1`, `finding.v1`, `handoff.v1`, `handoff.v2`, `pack.v2`,
+`plan.v1`, `requirement.v1`, `review.v1`, `risk.v1`, `strike.v1` e `tracker-item.v1`. Gli agenti
+`context-broker` e `foundry-orchestrator` restituiscono `handoff.v2`; gli altri due agenti del core
+scrivono voci `fact.v1` o un file di runbook. L'elenco dei campi è in
 [Contratti](/foundry/it/reference/contracts/).
-
-### Hook
-
-Quattordici script di hook collegati tramite `hooks/hooks.json` su dieci eventi: `SessionStart`, `UserPromptSubmit`,
-`PreToolUse` (Bash e Write/Edit/NotebookEdit), `PostToolUse`, `SubagentStart`, `SubagentStop`, `Stop`,
-`PreCompact`, `SessionEnd` e `PostModelSwitch`. Vedi [Hook](/foundry/it/reference/hooks/).
 
 ### Server MCP
 
@@ -145,8 +143,9 @@ protocollo `2025-06-18`, zero dipendenze. Nove strumenti e un elenco di risorse.
 
 ### CLI
 
-`bin/foundry.mjs`, disponibile su PATH come `foundry` una volta installato il plugin. Vedi
-[CLI](/foundry/it/reference/cli/).
+`bin/foundry.mjs`. Claude Code mette la directory `bin/` del plugin su PATH ma non crea alcuno shim,
+quindi il comando è `foundry.mjs`, non `foundry`: chiamalo come
+`node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs"`. Vedi [CLI](/foundry/it/reference/cli/).
 
 ### Workflow
 
@@ -185,18 +184,29 @@ Il playbook di audit esegue `evidence-verifier` per ogni risultato con `opus`/`x
 
 ## Configurazione
 
-`foundry init` scrive `.foundry/config.json`. I valori predefiniti, come implementati in
-`plugins/foundry-core/lib/foundry.mjs`:
+`foundry init` scrive `.foundry/config.json`. Il kernel legge le chiavi qui sotto; un valore del tipo
+sbagliato viene ignorato a favore del default e segnalato da `foundry doctor`, e una chiave sconosciuta
+viene conservata ma segnalata come `unknown setting`. La tabella è generata da `readConfig()` in
+`plugins/foundry-core/lib/foundry.mjs`. Messaggi e override sono nel
+[riferimento della configurazione](/foundry/it/reference/configuration/).
 
-| Chiave | Predefinito | Effetto |
-|---|---|---|
-| `enforcement` | `gate` | `gate` blocca, `warn` degrada i dinieghi a una richiesta all'utente, `off` disattiva del tutto le guardie. |
-| `indexTokenBudget` | `4000` | Tetto rigido su `.foundry/memory/INDEX.md`; i fatti oltre budget vengono omessi dall'indice, non cancellati. |
-| `handoffSummaryTokenBudget` | `300` | Obiettivo per il riassunto restituito da un subagent. Il gate `SubagentStop` nega al triplo di questo valore. |
-| `secretScan` | `true` | Attiva i pattern di credenziali nella guardia in scrittura. |
-| `verifyOnStop` | `true` | Attiva il gate `verify-before-claiming`. |
-| `protectedPaths` | `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**` | Le scritture qui vengono escalate all'utente. |
-| `memoryRetrieval` | `{ maxFacts: 8, minScore: 1 }` | Predefiniti per `memory_search`. |
+<!-- gen:config:start -->
+| Chiave | Tipo | Default | Effetto |
+|---|---|---|---|
+| `indexTokenBudget` | positive number | `4000` | Tetto di `.foundry/memory/INDEX.md`. I fatti oltre il budget restano fuori dall'indice, non vengono cancellati. |
+| `handoffSummaryTokenBudget` | positive number | `300` | Dimensione obiettivo del riepilogo restituito da un subagent, letta dal firewall di contesto. |
+| `enforcement` | "gate" \| "warn" \| "off" | `"gate"` | `gate` blocca; `warn` trasforma i blocchi in una richiesta all'utente; `off` disattiva ogni hook di guardia, il firewall dei subagent e il connector gate. |
+| `protectedPaths` | array of glob strings | 41 glob | Le scritture su un percorso corrispondente chiedono conferma all'utente. L'elenco predefinito contiene workflow CI, lockfile, migrazioni applicate, i file di configurazione di Foundry e le configurazioni di lint, formatter e soglie di coverage. |
+| `readBeforeWrite` | boolean | `true` | Chiede conferma alla prima scrittura su un file esistente che la sessione non ha mai letto. |
+| `secretScan` | boolean | `true` | Nega le scritture che mettono un pattern di credenziale in un file tracciato. |
+| `verifyOnStop` | boolean | `true` | Abilita il gate `verify-before-claiming` su `Stop`. |
+| `memoryRetrieval` | object { maxFacts, minScore } | `{"maxFacts":8,"minScore":1}` | Valori predefiniti di `memory_search`: `maxFacts` (numero positivo) e `minScore` (numero >= 0). |
+| `tokenBudgets` | object | `{}` | Budget di token per workflow. Una voce con `mode: "stop"` viene rifiutata con un messaggio. |
+| `lateral` | { "enabled": boolean } | `{"enabled":false}` | Attiva la card "Scan wide, strike narrow" iniettata nei subagent pilota. |
+| `lateralStrike` | "off" \| "warn" \| "block" | `"off"` | Cosa fa `strike-check` quando la risposta di un agente pilota non ha la riga `STRIKE:`. |
+| `scale` | scale id | — | L'asse di scala (`solo`, `sme`, `enterprise`; vedi `profiles/scales.json`). Nessun default: una scala non impostata viene segnalata da `foundry doctor`, mai inventata. |
+| `connectors` | { gate, toolClasses } | `{}` | `gate: false` disattiva il connector gate; `toolClasses` associa `local`, `read`, `outward` e `irreversible` a espressioni regolari sui nomi completi `mcp__` degli strumenti. |
+<!-- gen:config:end -->
 
 ## Limiti
 

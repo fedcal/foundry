@@ -3,7 +3,7 @@ title: Estensioni
 description: I plugin oltre foundry-core, foundry-dev e foundry-quality, con la pagina di ciascuno. Sono facoltativi e indipendenti dai gate.
 sidebar:
   order: 20
-last_reviewed: "2026-12-05"
+last_reviewed: "2026-12-08"
 ---
 
 Le estensioni sono i plugin Foundry fuori dalla vetrina di [`foundry-core`](/foundry/it/plugins/core/),

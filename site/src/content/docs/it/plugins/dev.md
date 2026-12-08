@@ -3,7 +3,7 @@ title: foundry-dev
 description: Architettura, modellazione del dominio, protocolli, dati, sicurezza, identità, UX e accessibilità, Angular e Spring Boot.
 sidebar:
   order: 3
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-dev` è la verticale più ampia: diciannove agenti e diciassette skill che coprono le decisioni

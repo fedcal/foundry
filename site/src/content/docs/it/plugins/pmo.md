@@ -3,7 +3,7 @@ title: foundry-pmo
 description: Governo di roadmap e milestone, salute del backlog, requisiti, registro dei rischi, eventi Scrum, metriche di flusso e forecasting, operazioni sui tracker fra GitHub, Jira, Linear e GitLab, e reportistica di stato.
 sidebar:
   order: 6
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-pmo` è lo strato di project office: trasformare le intenzioni in requisiti verificabili,

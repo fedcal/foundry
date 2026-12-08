@@ -3,7 +3,7 @@ title: foundry-quality
 description: Test strategy, contract and end-to-end testing, performance engineering, observability and SRE practice.
 sidebar:
   order: 4
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-quality` decides what to test and what to deliberately leave untested, keeps suites green

@@ -3,7 +3,7 @@ title: Extensions
 description: The plugins beyond foundry-core, foundry-dev and foundry-quality, with the page for each. They are optional and independent of the gates.
 sidebar:
   order: 20
-last_reviewed: "2026-12-05"
+last_reviewed: "2026-12-08"
 ---
 
 Extensions are the Foundry plugins outside the showcase of [`foundry-core`](/foundry/en/plugins/core/),

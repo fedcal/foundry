@@ -3,7 +3,7 @@ title: foundry-growth
 description: Everything around the project rather than inside it — positioning, launch, audience, fundraising narrative, personal reputation, and finding collaborators in your own field.
 sidebar:
   order: 7.5
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 Building the thing is the part Foundry already covered. `foundry-growth` covers the rest: deciding
@@ -122,26 +122,53 @@ Claude Code reads `agent` together with `context: fork`. Where the Forks column 
 
 ## The claim gate
 
-This vertical ships a hook of its own, as `foundry-business` does. `guard-claims.mjs` runs on `PreToolUse` for
-`Write` and `Edit`, and asks for confirmation — never blocks — when outbound copy contains a
-substantiation risk: a percentage, a multiple, a money figure or a user count with no source beside
-it; an unqualified superlative; borrowed credibility (`trusted by`, `as seen in`, a testimonial
-block); manufactured urgency; or a prediction written in the grammar of a fact. The reason quotes
-the exact fragments and says what would make each one publishable.
+`hooks/guard-claims.mjs` (gate id `growth-claim-substantiation`) runs on `PreToolUse` for `Write` and
+`Edit`. A hit about the *content* of the copy is always an `ask`, never a deny: a percentage, a
+multiple, a money figure or a user count with no source beside it; an unqualified superlative;
+borrowed credibility (`trusted by`, `as seen in`, a testimonial block); manufactured urgency; or a
+prediction written in the grammar of a fact. The prompt quotes the exact fragments and says what
+would make each one publishable.
 
-It only reads prose under an outbound path — `growth/`, `marketing/`, `launch/`, `pitch/`,
-`press/`, `fundraising/` and similar — so source, tests and documentation never trigger it. It is
-silent until `foundry init` has run, respects `enforcement: "off"` and
-`{"growth": {"claimGuard": false}}`, and can be suspended by an override in
-`.foundry/overrides.json` that carries an expiry. An override with no expiry is ignored, by the
-same kernel rule that governs every Foundry gate.
+**It denies in one case**: when it cannot read its own input (empty or unparseable stdin, a payload
+without `tool_name`, `tool_input` or `file_path`, or a write whose new text is missing) or when it
+crashes. It then exits `2` with the reason on stderr, so a harness that sends an unexpected payload
+is not let through ungated.
 
-It is a lexical tripwire, not a fact-checker: it cannot tell a true "40% faster" from a false one,
-only that nothing beside it says where the number came from. A silent run means "nothing obvious",
-never "substantiated".
+**Scope.** Only prose files (`.md`, `.mdx`, `.markdown`, `.txt`, `.html`, `.htm`, `.rst`, `.adoc`,
+`.tex`) that are outbound, meaning one of:
+
+- a path segment in the `OUTBOUND_DIR` constant: `growth`, `marketing`, `launch`, `pitch`, `press`, `deck`,
+  `decks`, `campaign`, `campaigns`, `outreach`, `landing`, `fundraising`, `brand`;
+- a file name matching `OUTBOUND_FILE`: `landing-page`, `launch-post`, `press-release`, `pitch`,
+  `one-pager`, `announcement`, `testimonial`, `prospectus`, `sales-copy`, `ad-copy`, `positioning`,
+  `personal-brand`, `investor-update`.
+
+`EXCLUDED_PATH` removes `node_modules`, `.git`, `.foundry`, `plugins`, `scripts`, `site`, `dist`, `build`,
+`coverage`, `vendor`, `test`, `tests`, `__tests__`, `spec`, `fixtures`, `snapshots` and `examples`. README,
+documentation, CONTRIBUTING and ADRs never match.
+
+**Switch it off** (any one of these):
+
+- `enforcement: "off"` in `.foundry/config.json`;
+- `{"growth": {"claimGuard": false}}` in `.foundry/config.json`;
+- a time-boxed override in `.foundry/overrides.json`. An entry with no `expires` is ignored.
+
+```json
+{"overrides":[{"gate":"growth-claim-substantiation","reason":"quoted as a counter-example","expires":"2026-12-31"}]}
+```
+
+The gate is silent until `foundry init` has created `.foundry/`.
+
+**What it does not catch.** It is a lexical tripwire on five surface patterns, not a fact-checker:
+it cannot tell a true "40% faster" from a false one, only that nothing beside it says where the
+number came from. It does not check arithmetic (that is `foundry-economics`), gives no legal opinion
+(that is `foundry-legal`), cannot audit an outreach list for consent, and does not tell a claim
+from a quotation of one. A silent run means "nothing obvious", never "substantiated".
 
 ## Limits
 
+- `foundry doctor` reports `growth` in `config.json` as `unknown setting "growth" — Foundry reads none of it`, although
+  `guard-claims.mjs` reads `growth.claimGuard`. The key works; the doctor message is wrong for it.
 - Search results are personalised and time-varying. A recorded crowding count is a dated
   observation, not a measurement a second run reproduces.
 - Estimating how quickly a competitor could copy a feature is work inside someone else's codebase.

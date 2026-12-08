@@ -3,7 +3,7 @@ title: foundry-oss
 description: Governance open source — diritti di decisione, processo RFC, triage delle issue, versionamento semantico, comunicazione dei rilasci e disclosure coordinata.
 sidebar:
   order: 9
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-oss` copre la parte di un progetto open source che non è codice: chi decide, come una

@@ -3,7 +3,7 @@ title: foundry-growth
 description: Tutto ciò che sta attorno al progetto invece che dentro — posizionamento, lancio, pubblico, narrativa per i finanziatori, reputazione personale e ricerca di collaboratori nel proprio settore.
 sidebar:
   order: 7.5
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 Costruire la cosa è la parte che Foundry copriva già. `foundry-growth` copre il resto: decidere per
@@ -125,27 +125,54 @@ Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice n
 
 ## Il gate sulle affermazioni
 
-Questo verticale porta un hook proprio, come fa `foundry-business`. `guard-claims.mjs` gira su `PreToolUse` per `Write`
-ed `Edit`, e chiede conferma — non blocca mai — quando la copy destinata all'esterno contiene un
-rischio di insostenibilità: una percentuale, un moltiplicatore, una cifra in denaro o un conteggio
-di utenti senza una fonte accanto; un superlativo non qualificato; credibilità presa in prestito
-(`trusted by`, `as seen in`, un blocco di testimonianze); urgenza fabbricata; o una previsione
-scritta con la grammatica di un fatto. Il motivo cita i frammenti esatti e dice che cosa renderebbe
-pubblicabile ciascuno.
+`hooks/guard-claims.mjs` (id del gate `growth-claim-substantiation`) gira su `PreToolUse` per `Write` e
+`Edit`. Un riscontro sul *contenuto* del testo è sempre un `ask`, mai un diniego: una percentuale, un
+multiplo, una cifra in denaro o un numero di utenti senza fonte accanto; un superlativo non
+qualificato; credibilità presa in prestito (`trusted by`, `as seen in`, un blocco di testimonianze);
+urgenza fabbricata; o una previsione scritta con la grammatica di un fatto. Il prompt cita i
+frammenti esatti e dice cosa li renderebbe pubblicabili.
 
-Legge solo prosa sotto un percorso destinato all'esterno — `growth/`, `marketing/`, `launch/`,
-`pitch/`, `press/`, `fundraising/` e simili — quindi codice, test e documentazione non lo attivano
-mai. Resta silenzioso finché `foundry init` non è stato eseguito, rispetta `enforcement: "off"` e
-`{"growth": {"claimGuard": false}}`, e può essere sospeso da un override in
-`.foundry/overrides.json` che porti una scadenza. Un override senza scadenza viene ignorato, per la
-stessa regola del kernel che governa ogni gate di Foundry.
+**Nega in un solo caso**: quando non riesce a leggere il proprio input (stdin vuoto o non
+interpretabile, un payload senza `tool_name`, `tool_input` o `file_path`, o una scrittura il cui nuovo
+testo manca) oppure quando va in errore. Esce allora con `2` e il motivo su stderr, così un harness
+che invia un payload inatteso non passa senza controllo.
 
-È un filo teso lessicale, non un verificatore di fatti: non sa distinguere un «40% più veloce» vero
-da uno falso, solo che accanto non c'è nulla che dica da dove venga il numero. Un'esecuzione
-silenziosa significa «niente di evidente», mai «sostanziato».
+**Ambito.** Solo file di prosa (`.md`, `.mdx`, `.markdown`, `.txt`, `.html`, `.htm`, `.rst`, `.adoc`,
+`.tex`) in uscita, cioè uno tra:
+
+- un segmento di percorso nella costante `OUTBOUND_DIR`: `growth`, `marketing`, `launch`, `pitch`, `press`,
+  `deck`, `decks`, `campaign`, `campaigns`, `outreach`, `landing`, `fundraising`, `brand`;
+- un nome di file che corrisponde a `OUTBOUND_FILE`: `landing-page`, `launch-post`, `press-release`,
+  `pitch`, `one-pager`, `announcement`, `testimonial`, `prospectus`, `sales-copy`, `ad-copy`,
+  `positioning`, `personal-brand`, `investor-update`.
+
+`EXCLUDED_PATH` esclude `node_modules`, `.git`, `.foundry`, `plugins`, `scripts`, `site`, `dist`, `build`,
+`coverage`, `vendor`, `test`, `tests`, `__tests__`, `spec`, `fixtures`, `snapshots` e `examples`. README,
+documentazione, CONTRIBUTING e ADR non corrispondono mai.
+
+**Per spegnerlo** (basta uno di questi):
+
+- `enforcement: "off"` in `.foundry/config.json`;
+- `{"growth": {"claimGuard": false}}` in `.foundry/config.json`;
+- un override a tempo in `.foundry/overrides.json`. Una voce senza `expires` viene ignorata.
+
+```json
+{"overrides":[{"gate":"growth-claim-substantiation","reason":"citato come controesempio","expires":"2026-12-31"}]}
+```
+
+Il gate tace finché `foundry init` non ha creato `.foundry/`.
+
+**Cosa non intercetta.** È un tripwire lessicale su cinque pattern di superficie, non un
+fact-checker: non distingue un "40% più veloce" vero da uno falso, solo che accanto non c'è la fonte
+del numero. Non controlla l'aritmetica (è `foundry-economics`), non dà pareri legali (è
+`foundry-legal`), non può verificare il consenso di un elenco di contatti e non distingue
+un'affermazione dalla sua citazione. Un'esecuzione silenziosa significa "niente di evidente", mai
+"documentato".
 
 ## Limiti
 
+- `foundry doctor` segnala `growth` in `config.json` come `unknown setting "growth" — Foundry reads none of it`, anche se
+  `guard-claims.mjs` legge `growth.claimGuard`. La chiave funziona; il messaggio di doctor è sbagliato per essa.
 - I risultati di ricerca sono personalizzati e variabili nel tempo. Un conteggio di affollamento
   registrato è un'osservazione datata, non una misura che una seconda esecuzione riproduce.
 - Stimare quanto in fretta un concorrente potrebbe copiare una funzionalità è lavoro dentro il

@@ -3,7 +3,7 @@ title: foundry-quality
 description: Strategia di test, contract testing ed end-to-end, ingegneria delle prestazioni, osservabilità e pratica SRE.
 sidebar:
   order: 4
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-quality` decide che cosa testare e che cosa lasciare deliberatamente non testato, tiene le

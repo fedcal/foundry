@@ -3,7 +3,7 @@ title: foundry-ai
 description: Sistemi LLM e generazione augmentata da retrieval — progettazione di agenti, costruzione di pipeline RAG, misurazione della qualità con suite di valutazione, e hardening dei prompt per la produzione.
 sidebar:
   order: 2.1
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-ai` porta disciplina nei sistemi LLM: pipeline di retrieval misurate su un set di query

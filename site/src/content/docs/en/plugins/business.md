@@ -3,7 +3,7 @@ title: foundry-business
 description: Governance for a business run as an agent fleet. Role design with falsifiable dormancy, a machine-written action ledger, decisions checked against their measured outcome, and graded evidence.
 sidebar:
   order: 10
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-business` is the governance layer for a business run as an agent fleet. It ships
@@ -187,6 +187,11 @@ The hook reads `.foundry/config.json`, the same file the kernel reads. It uses t
 }
 ```
 
+**`foundry doctor` reports these keys as unknown.** `business` is not in the kernel's list of settings, so
+`foundry doctor` prints `FAIL  every setting in config.json has the right type` with
+`config.json: unknown setting "business" — Foundry reads none of it`, although this hook does read it. The
+message is wrong for this plugin, the key does work, and the FAIL will make `foundry doctor` exit 1.
+
 ### When it is silent
 
 The hook does nothing until the project opts in. It is silent, and creates nothing, in three
@@ -271,6 +276,31 @@ Parked items with no usable date are listed as undated. They are not overdue, an
 exit code only with `--fail-undated`. Failing every project that has an old blocked artifact would
 get the script switched off.
 
+## The claims file
+
+`/foundry-business:grade-evidence <claims.json>` reads a JSON object with a non-empty `claims` array. Each claim has
+`id`, `claim` and an `evidence` array; each evidence item has `kind`, `ref`, `date` and `excerpt`.
+
+```json
+{
+  "claims": [
+    {
+      "id": "C-01",
+      "claim": "Median checkout abandonment is 38%",
+      "evidence": [
+        { "kind": "observed", "ref": "sqlite3 analytics.db \"select ...\"", "date": "2026-10-20", "excerpt": "0.38 (n=4310)" }
+      ]
+    }
+  ]
+}
+```
+
+`kind` is one of `observed`, `account`, `intent`, `opinion`, `supposition` or `synthetic`; any other value is
+`unclassified` and an item without `date` is `undated`. Neither is graded. `synthetic` items are excluded.
+The skill is read-only (`disallowed-tools: Write Edit`) and returns the grade table in the conversation.
+Its input check exits `0` when every item is classified and dated, `1` when some are not, and `2` when the
+file is unreadable or has no `claims`.
+
 ## Not a memory tier
 
 `.foundry/audit/actions.jsonl` is an audit trail. It is not a fifth memory tier, and it does not
@@ -285,8 +315,9 @@ as a memory an agent can rely on.
 
 - The hook reads the command text, not its effect. `./deploy.sh` is routine until you add it to
   `business.actionClasses`. The absence of a row is not evidence that nothing outward happened.
-- It sees calls made through `Bash`, `Write`, `Edit` and `WebFetch`. An MCP tool that posts to
-  Slack or opens an issue is not in the ledger.
+- It sees calls made through `Bash`, `Write`, `Edit` and `WebFetch`, and MCP tools (`mcp__.*`), the last
+  classified by tool name alone. A connector the classification table does not know is treated as outward; a
+  `local` or `read` connector call is not recorded.
 - `foundry init` adds `.foundry/scratch/`, `.foundry/metrics/` and `.foundry/blackboard/` to
   `.gitignore`, but not `.foundry/audit/`. The ledger is therefore committed unless you ignore
   it. Redaction is best-effort. Keep secrets off command lines, and decide about the ledger before

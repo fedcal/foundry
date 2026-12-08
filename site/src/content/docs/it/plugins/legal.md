@@ -3,7 +3,7 @@ title: foundry-legal
 description: Un motore di conformità guidato da pacchetti di giurisdizione, più analisi di privacy, governance dell'AI, conformità di accessibilità e licenze.
 sidebar:
   order: 8
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 :::caution[Valutazione tecnica automatica. Non è consulenza legale.]
@@ -104,53 +104,31 @@ Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice n
 Questo plugin non registra hook.
 <!-- gen:hooks:end -->
 
-@@LEGAL-SKILLS-KEPT@@
-## Skill
+## Flag delle skill da conoscere
 
-| Skill | Quando si attiva |
-|---|---|
-| `compliance-scan` | Si esegue una valutazione di conformità sui pacchetti di giurisdizione. Determina quali pacchetti si applicano dal profilo di progetto — dati trattati, utenti, settore, geografia di deployment. |
-| `privacy-review` | Una revisione di protezione dei dati a livello di codice: dove entrano i dati personali, come fluiscono, dove sono conservati e replicati, dove finiscono nei log, e se vengano davvero cancellati. Gira attraverso `privacy-engineer`. |
-| `licence-audit` | Costruzione dell'inventario delle licenze delle dipendenze dall'albero transitivo risolto e dall'artefatto distribuito, e determinazione di quali obblighi siano davvero attivati dal modo in cui il software viene distribuito. Gira attraverso `licence-analyst`. |
-| `accessibility-statement` | Produzione di una dichiarazione di conformità e di accessibilità a partire da evidenze reali di audit, rifiutando di dichiarare più di quanto le evidenze sostengano. Gira attraverso `accessibility-compliance-analyst`. |
-
-`compliance-scan` gira attraverso l'agente `compliance-engine` in un contesto separato
-(`context: fork`, `agent: compliance-engine`, `model: opus`, `effort: high`) e accetta:
-
-```
-/foundry-legal:compliance-scan [--packs eu,it,global-baseline] [--profile path]
-                               [--theme privacy|ai|accessibility|licensing] [--dry-run]
-```
-
-`--dry-run` valida i pacchetti stessi: unicità di `controlId`, enum di `theme` e `severity`, e
-qualsiasi fatto di profilo referenziato da un pacchetto ma assente dal vocabolario pubblicato.
-
-Le tre skill tematiche accettano tutte un argomento di restrizione, così una revisione ha un <!-- count-exempt -->
-perimetro delimitato:
-`privacy-review [--flow entry|storage|logs|deletion|rights|transfers]`,
-`licence-audit [--conveyance saas|binary|container|onprem|library] [--fail-on copyleft|unknown]`,
-`accessibility-statement [--instrument en301549|section508|wcag] [--scope <percorso-o-pattern-url>]`.
+`compliance-scan` fa fork nell'agente `compliance-engine` (`context: fork`). `--dry-run` valida i pack stessi:
+unicità di `controlId`, enum di `theme` e `severity`, ed ogni fatto di profilo citato da un pack che non è nel vocabolario
+pubblicato. `--packs` prende id di pack (`eu,it,global-baseline`), `--profile` un file di profilo del progetto.
+`accessibility-statement --audit-existing` valuta una dichiarazione già esistente invece di redigerne una;
+`licence-audit --notice-only` produce solo l'output di attribuzione e NOTICE. Gli argument hint esatti sono nella tabella Skill qui sopra.
 
 ## Pacchetti di giurisdizione
 
-| Id pacchetto | Nome | Controlli |
-|---|---|---|
-| `global-baseline` | Base globale (standard e framework, non legge) | 40 |
-| `eu` | Unione europea | 39 |
-| `it` | Italia (strato nazionale sopra `eu.json`) | 16 |
-| `north-america` | Stati Uniti e Canada | 26 |
-| `uk-apac-latam` | Regno Unito, Asia-Pacifico e America Latina | 26 |
+Sono distribuiti cinque pack, 147 controlli in tutto. L'elenco, l'ambito di ciascun pack, il numero di controlli e ogni
+controllo con tema, severità e predicato di applicabilità sono nel
+[riferimento generato dei pack di conformità](/foundry/it/reference/packs/). Per elencare ciò che il loader del kernel
+ha davvero letto, esegui `node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" packs list`.
 
-Il pacchetto italiano è uno strato nazionale sopra quello europeo e copre strumenti come il Codice
-Privacy (D.Lgs. 196/2003), i provvedimenti del Garante, la Legge 4/2004 (Stanca) e le linee guida
-AgID sull'accessibilità, il Codice dell'Amministrazione Digitale (D.Lgs. 82/2005), il Codice dei
-contratti pubblici (D.Lgs. 36/2023) e il recepimento italiano della direttiva NIS2 vigilato da ACN.
+Il pack italiano è uno strato nazionale sopra il pack UE e copre strumenti come il Codice Privacy (D.Lgs. 196/2003), i
+provvedimenti del Garante, la Legge 4/2004 (Stanca) e le linee guida AgID sull'accessibilità, il Codice
+dell'Amministrazione Digitale (D.Lgs. 82/2005), il Codice dei contratti pubblici (D.Lgs. 36/2023) e il recepimento
+italiano della NIS2 vigilato dall'ACN.
 
 ### Formato del pacchetto
 
 I pacchetti sono letti dal loader del kernel in `foundry-core` (`foundry packs`), quindi qualunque
 plugin abilitato può distribuirne. Due formati si caricano fianco a fianco (ADR-0003): `pack.v1`,
-congelato, e `pack.v2` (`packs/PACK-FORMAT.v2.md`), che aggiunge `kind` (`jurisdiction`, `tax`,
+il formato di un file di pack senza marcatore `schema` (non esiste un file JSON Schema `pack.v1`; lo definiscono il loader e `packs/PACK-FORMAT.md`), e `pack.v2` (`packs/PACK-FORMAT.v2.md`), che aggiunge `kind` (`jurisdiction`, `tax`,
 `standard`), una catena `parent`, `subdivisions`, edizioni, forza normativa (`guidance` non produce mai
 `non-compliant`), responsabili, corrispondenze con fonte, `checks[]` eseguibili, ambito
 dell'evidenza, `data` per i validatori, `changes` datati e un puntatore `rateTableSource`. Nessun
@@ -193,6 +171,12 @@ tre valori possibili: `true`, `false` e `"unknown"`. Ciò che manca dal profilo 
 
 "Unknown" non viene mai ridotto a "false". Quella riduzione è il modo più comune in cui uno
 strumento di conformità automatico produce una risposta sbagliata con sicurezza.
+
+## Output secondari
+
+`compliance-engine` scrive anche un `risk.v1` (`category: "compliance"`) per ogni controllo valutato `non-compliant` con severità
+`critical` o `high`, e un `handoff.v1`. `accessibility-statement` genera un `risk.v1` quando una dichiarazione sovrastima la
+conformità. Il contratto primario di ogni agente legal è `compliance-check.v1`, elencato nella tabella Agenti.
 
 ## Aggiungere una giurisdizione
 
