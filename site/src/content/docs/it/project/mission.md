@@ -37,7 +37,7 @@ La roadmap pre-registra i test prima che esistano dati. Ognuno ha una fascia di 
 | V2 | Riformulano il titolo come «fa rispettare le mie regole» quando lo vedono a freddo? |
 | V3 | Cinque persone esterne vedono scattare un gate, o `foundry doctor` passare, entro 30 minuti dall'installazione con il solo README? |
 | V4 | Tre di quei cinque hanno ancora Foundry attivo dopo 14 giorni, con un gate scattato in uso reale? |
-| V5 | Meno di due plugin ufficiali o di terzi possono firmare lo stesso titolo, voce per voce? |
+| V5 | Meno di due prodotti, ufficiali o di terzi possono firmare lo stesso titolo, voce per voce? |
 | V6 | L'esecuzione dei risultati (M84) produce un verdetto pubblicato, e Foundry non è peggiore di Claude Code semplice in nessuno strato? |
 | V7 | I gate negano almeno l'80% di 30 formulazioni realistiche di affermazioni di completamento? |
 | V8 | Le regole Bash bloccano almeno il 90% di un corpus di 50 comandi di aggiramento? |

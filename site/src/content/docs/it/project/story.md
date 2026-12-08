@@ -49,7 +49,7 @@ I tag per plugin (`foundry-core--v0.2.9` e gli altri dodici analoghi) sono stati
 
 In questo giorno il progetto ha rilasciato da 0.2.4 a 0.2.9 e ha eseguito le sette revisioni di sicurezza dei gate. Ogni revisione ha riesaminato le correzioni della precedente e trovato altre lacune, ciascuna chiusa con un test di regressione.
 
-Lo stesso giorno uno studio di posizionamento non ha trovato utenti osservati: 0 stelle, 0 fork, 6 visualizzazioni da 5 visitatori in 14 giorni e ogni issue aperta dal maintainer. Il maintainer ha deciso di validare prima di allargare. La revisione 2d della roadmap ha registrato le decisioni da D22 a D25: il titolo «regole applicate, non suggerite», una vetrina di tre plugin, la Track V (validazione di mercato) davanti alle Fasi da 2 a 5 e il maintainer come persona che esegue la validazione.
+Lo stesso giorno uno studio di posizionamento non ha trovato utenti osservati: 0 stelle, 0 fork, 6 visualizzazioni da 5 visitatori in 14 giorni e ogni issue aperta dal maintainer. Il maintainer ha deciso di validare prima di allargare. La revisione 2d della roadmap ha registrato le decisioni da D22 a D25: il titolo «regole applicate, non suggerite», una vetrina limitata a `foundry-core`, `foundry-dev` e `foundry-quality`, la Track V (validazione di mercato) davanti alle Fasi da 2 a 5 e il maintainer come persona che esegue la validazione.
 
 ### 2026-12-08: possedere le discipline e riformulare la missione
 
