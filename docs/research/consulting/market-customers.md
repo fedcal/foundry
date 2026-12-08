@@ -424,3 +424,266 @@ innovation strategy (frog FROG-2) belong to the strategy slice.
 - **Search engine optimisation and paid search are not named as offerings on any page read
   first-hand.** They exist in the slice definition and in Foundry's roadmap (M25), so they are
   inventoried with "none" or a listing-only source and that fact is stated.
+
+---
+
+## 6. Department design
+
+### 6.1 The thirteen departments and their hosts
+
+One department per service line of the slice. A department is a named owner, a task catalogue,
+checks, gates, skills, role agents and the contracts it exchanges. A plugin can host more than
+one department when the same person would open it for both (`ROADMAP.md` §3.1).
+
+| Line | Department | Host plugin | Host status | Owner the host already names | Owner-test result |
+|---|---|---|---|---|---|
+| A | Brand and marketing strategy | `foundry-marketing` | planned, M25 | marketing manager / CMO | passes: the marketing manager owns the plan, the segments and the brand kit. `foundry-growth` keeps the founder's own positioning (§3.4 of the roadmap rejects a merge) |
+| B | Creative and content production | `foundry-marketing` | planned, M25 | marketing manager / CMO | passes: briefs and copy are written for the campaigns the same owner runs |
+| C | Social media | `foundry-marketing` | planned, M26 | marketing manager / CMO | decided by the roadmap: "the same department owns the calendar" |
+| D | Performance marketing and media | `foundry-marketing` | planned, M25 | marketing manager / CMO | passes: the budget and the channel report have one owner |
+| E | Search | `foundry-marketing` | planned, M25 | marketing manager / CMO | passes; M25 already requires one SEO implementation shared with `foundry-growth` |
+| F | Marketing technology and data | `foundry-marketing` | planned, M25 and M70 | marketing manager / CMO | passes for the tracking plan and message register; the CRM connector stays in `foundry-sales` (M24) |
+| G | Sales and commerce | `foundry-sales` | planned, M24 | head of sales / RevOps | passes for pipeline, pricing and promotions; weak for a storefront catalogue, whose owner in a larger company is an e-commerce manager (Q-MKT-05) |
+| H | Customer experience and service design | `foundry-pmo` | shipped | PMO / product manager | passes: the roadmap gives `foundry-pmo` "the product ↔ department links", and a journey map is the artefact that names, stage by stage, which department owns each touchpoint. It fails for `foundry-dev`, whose owner does not own billing or support touchpoints (Q-MKT-04) |
+| I | Product and UX/UI design | `foundry-dev` | shipped | application engineer | passes: `ux-architect`, `accessibility-engineer`, `design-tokens` already serve the person who builds the interface |
+| J | Customer service operations | `foundry-support` | planned, M27 | head of support / customer success | decided by the roadmap (D4) |
+| K | Communications and public relations | `foundry-marketing` | planned, M25 | marketing manager / CMO | passes at solo and SME scale, where one person issues the announcement and runs the campaign. It fails at enterprise scale, where corporate communications is a separate owner (Q-MKT-06) |
+| L | Loyalty and retention | `foundry-support` | planned, M27 | head of support / customer success | passes: M27 already holds customer health and retention signals (REQ-K410B-012); programme terms hand off to marketing, legal and accounting |
+| M | Market research and insight | `foundry-research` | shipped | research / discovery | passes: `domain-researcher` and `evidence-verifier` already own source discipline; `foundry-business:evidence-grader` grades the output |
+
+**New plugins needed by this slice: none beyond the three the roadmap already plans**
+(`foundry-marketing`, `foundry-sales`, `foundry-support`). Each is scaffolded through
+`.foundry/runbooks/author-new-plugin.md`: manifest and marketplace entry first, a kernel
+dependency pinned to the kernel's current minor, disjoint write perimeters per lot, tracked files
+only, counts and both documentation languages updated last, the seven-command gate list at the end.
+
+**Alternatives considered.**
+
+| Alternative | Rejected because |
+|---|---|
+| A `foundry-experience` plugin for department H | no owner exists at personal or SME scale who is not already the product owner; two artefacts (journey map, service blueprint) do not earn a plugin. Reopened by Q-MKT-04 if an enterprise user appears |
+| A `foundry-communications` plugin for department K | same reasoning; crisis communication is bound to the incident record that `foundry-quality` already owns (§9, scenario 3) |
+| A `foundry-design` plugin splitting UX out of `foundry-dev` | the roadmap already rejected splitting `foundry-dev` (§3.4, risk R13); this slice adds one check to it |
+| Folding company marketing into `foundry-growth` | rejected by the roadmap (§3.4); kept |
+| One department file per firm structure (media, creative, production, PR as at Omnicom or WPP) | production, media buying and public affairs are out of reach (§5), so those departments would hold no check |
+
+**Size risk.** `foundry-marketing` hosts seven of the thirteen departments. That is the same risk
+the roadmap records for `foundry-dev` (R13). REQ-CONS-MKT-001 makes the department boundary
+explicit inside the plugin so a later split is a move of files, not a redesign.
+
+### 6.2 Role agents
+
+Foundry's Phase 2 rule applies: the task catalogue, checks and fixtures come first; "the agent
+comes last, and only if a catalogue task needs judgement that a check cannot give". Each agent
+below names that task. Model and effort follow `AUTHORING.md` §2. No agent sets `permissionMode`,
+`mcpServers` or `hooks`. An agent that writes to the blackboard omits `tools:` so the `foundry`
+MCP tools stay reachable; a read-only agent declares `disallowedTools: Write, Edit`.
+
+**New agents (11).**
+
+| Agent | Line | Host | Model / effort | Tools | Use when | The task it is the only good fit for | Usage signal (REQ-CONS-MKT-002) |
+|---|---|---|---|---|---|---|---|
+| `marketing-planner` | A | `foundry-marketing` | `sonnet` / `medium` | inherits | a period marketing plan must be built from positioning, segments and a budget | reconciling objectives, segments, channels and budget into one plan in which each objective has a registered metric. `audience-builder` sizes one person's publishing cadence and `launch-strategist` plans one launch; neither allocates a budget across channels | `plan.v1` at `.foundry/blackboard/<wave>/marketing-planner.json`; catalogue task `plan-marketing-period` |
+| `content-editor` | B | `foundry-marketing` | `sonnet` / `medium` | inherits | outbound copy must be drafted or revised against a brief | writing the copy itself. `positioning-strategist` and `launch-strategist` both state they do not write copy | `review.v1` of copy against its `brief.v1`; task `draft-copy-from-brief` |
+| `social-manager` | C | `foundry-marketing` | `sonnet` / `medium` | inherits | a calendar must be filled, or public replies drafted | drafting a public reply that cites the source it relies on, inside a channel's dated limits, for a human to confirm | `plan.v1`; tasks `plan-social-calendar`, `draft-public-replies` |
+| `media-analyst` | D | `foundry-marketing` | `sonnet` / `medium` | inherits | a spend or performance export has arrived, or a media plan is being drafted | reading pacing and performance against the plan and proposing a reallocation with its arithmetic shown. It never changes a budget (REQ-CONS-MKT-016) | `review.v1`; tasks `review-media-pacing`, `plan-media-period` |
+| `search-analyst` | E | `foundry-marketing` | `haiku` / `low` | `disallowedTools: Write, Edit` | the SEO lint or a search export has findings to sort | lint triage: grouping findings by page template and ranking by affected URLs. The class is "lint triage" in `AUTHORING.md` §2 | `review.v1`; task `triage-search-findings` |
+| `tracking-architect` | F | `foundry-marketing` | `sonnet` / `medium` | inherits | a tool that holds customer data is added, or a conversion is redefined | deciding the system of record per customer field and the definition of each conversion, across tools no single engineer owns | `review.v1`; tasks `map-customer-data`, `define-conversions` |
+| `revenue-analyst` | G | `foundry-sales` | `sonnet` / `medium` | inherits | a pipeline, catalogue or promotion export needs reading, or a price is about to change | explaining a pipeline or promotion finding in commercial terms and listing which departments a price or promotion change touches. Money models stay with `foundry-economics:business-case-analyst` | `review.v1`; tasks `review-pipeline-export`, `assess-price-change` |
+| `journey-designer` | H | `foundry-pmo` | `sonnet` / `medium` | inherits | a journey map or service blueprint is created or revised | turning graded evidence into journey stages, each with an owning department and a metric, and into backstage steps with a failure path. `ux-architect` owns the flow inside the interface, not the service around it | `review.v1`; tasks `map-journey`, `blueprint-service` |
+| `support-analyst` | J | `foundry-support` | `sonnet` / `medium` | inherits | a support-ticket export needs triage, or replies need drafting | drafting a support reply bound to a policy file and version, and naming the article that is missing. `foundry-oss:issue-triager` covers repository issues, not customers | `review.v1`; tasks `triage-support-queue`, `draft-support-replies` |
+| `communications-officer` | K | `foundry-marketing` | `sonnet` / `medium` | inherits | an announcement, a statement or a holding statement must be prepared | assembling an announcement pack in which each factual sentence has a ledger row, and a holding statement that separates what is known from what is not. `foundry-oss:release-communicator` covers release notes only | `plan.v1`; tasks `prepare-announcement`, `draft-holding-statement` |
+| `survey-methodologist` | M | `foundry-research` | `sonnet` / `medium` | `disallowedTools: Write, Edit` | a questionnaire or an analysis plan is about to be used | reviewing question wording, population, sampling method and the analysis plan before any response exists. `data-analyst` works after the data exists; `evidence-grader` grades a finished claim | `review.v1`; tasks `review-questionnaire`, `review-analysis-plan` |
+
+**Existing agents the departments reuse (21).** `positioning-strategist`, `launch-strategist`,
+`audience-builder` (growth; A, B, C, K); `evidence-grader`, `decision-steward` (business; A, M);
+`ux-architect`, `accessibility-engineer`, `frontend-performance-engineer`, `integration-architect`
+(dev; H, I, F); `data-analyst` (data; D, F, L, M); `business-case-analyst` (economics; G, L);
+`privacy-engineer` (legal; C, F, K, M); `requirements-analyst` (pmo; H); `domain-researcher`,
+`evidence-verifier` (research; M); `agent-architect`, `prompt-engineer`, `rag-engineer`,
+`llm-evaluator` (ai; J); `release-communicator` (oss; K); `sre-planner` (quality; K).
+
+**Departments with no new agent.** I (product and UX/UI) and L (loyalty and retention). Their
+catalogue tasks are covered by checks and by the existing agents above; adding a role would add a
+file with no task of its own, which is the failure the 2026-10-29 fleet audit measured (§10).
+
+### 6.3 Skills
+
+Twenty-eight new skills. Each returns the named artefact; blackboard artefacts go to
+`.foundry/blackboard/<wave>/<agent>.json`. File locations are defaults of the configuration keys
+in §6.7.
+
+| Line | Invocation | Returns |
+|---|---|---|
+| A | `/foundry-marketing:plan-marketing [--horizon <N>w] [--budget <amount> <currency>]` | `docs/marketing/plan.json` + `plan.v1` |
+| A | `/foundry-marketing:define-segments [--from <export>]` | `docs/marketing/segments.json` + `review.v1` |
+| A | `/foundry-marketing:brand-kit [--check]` | `docs/marketing/brand-kit.json` + `check-result.v1` |
+| B | `/foundry-marketing:write-brief [--for copy\|media\|research\|announcement]` | `brief.v1` |
+| B | `/foundry-marketing:draft-copy <brief-file>` | the copy file, its claim ledger, `review.v1` |
+| B | `/foundry-marketing:check-assets [<dir>]` | `check-result.v1` (rights and provenance) |
+| C | `/foundry-marketing:plan-social [--weeks <N>]` | `content-calendar.csv` + `plan.v1` |
+| C | `/foundry-marketing:draft-replies --export <file>` | reply drafts with source references + `review.v1` |
+| C | `/foundry-marketing:listen-social --export <file>` | `review.v1` holding counts only |
+| D | `/foundry-marketing:plan-media [--period <YYYY-MM>]` | `docs/marketing/media-plan.csv` + `plan.v1` |
+| D | `/foundry-marketing:review-media --export <file>` | `check-result.v1` (pacing) + `review.v1` |
+| E | `/foundry-marketing:audit-search [--site <dir>] [--paid-export <file>]` | `check-result.v1` + `review.v1` |
+| F | `/foundry-marketing:map-customer-data` | `docs/marketing/customer-data-map.json` + `review.v1` |
+| F | `/foundry-marketing:register-lifecycle` | `docs/marketing/lifecycle-messages.json` + `check-result.v1` |
+| G | `/foundry-sales:check-catalogue --export <file>` | `check-result.v1` |
+| G | `/foundry-sales:plan-promotion` | `docs/sales/promotions.json` + `change-impact.v1` |
+| H | `/foundry-pmo:map-journey [--segment <segment-id>]` | `docs/experience/journey.json` + `review.v1` |
+| H | `/foundry-pmo:blueprint-service <stage-id>` | `docs/experience/blueprint.json` + `requirement.v1` |
+| I | `/foundry-dev:check-ui-states [--flow <file>]` | `check-result.v1` |
+| J | `/foundry-support:triage-queue --export <file>` | `review.v1` |
+| J | `/foundry-support:audit-knowledge-base` | `check-result.v1` + `review.v1` |
+| J | `/foundry-support:design-assistant` | `docs/support/assistant.json` + `plan.v1` |
+| K | `/foundry-marketing:prepare-announcement <brief-file>` | `docs/comms/<slug>/` + `plan.v1` |
+| K | `/foundry-marketing:draft-holding-statement --incident <id>` | the statement file + `review.v1` |
+| K | `/foundry-marketing:check-contacts <file>` | `check-result.v1` |
+| L | `/foundry-support:check-loyalty-terms` | `check-result.v1` + `change-impact.v1` |
+| M | `/foundry-research:design-survey` | `brief.v1` + `docs/research/surveys/<slug>/questionnaire.json` + `review.v1` |
+| M | `/foundry-research:report-survey --responses <file>` | the report file + `review.v1` |
+
+**Shipped skills the departments reuse.** `/foundry-growth:position-project`,
+`/foundry-growth:plan-launch`, `/foundry-growth:build-audience` (A, B, C, K);
+`/foundry-business:grade-evidence`, `/foundry-business:review-decisions` (A, M);
+`/foundry-dev:ux-review`, `/foundry-dev:design-tokens`, `/foundry-dev:audit-accessibility` (I);
+`/foundry-legal:privacy-review`, `/foundry-legal:accessibility-statement` (F, I, M);
+`/foundry-data:explore-dataset` (D, L, M); `/foundry-research:research-domain` (M);
+`/foundry-ai:build-eval-suite`, `/foundry-ai:harden-prompt`, `/foundry-ai:build-rag-pipeline` (J);
+`/foundry-economics:business-plan`, `/foundry-economics:budget-tracking` (D, G, L);
+`/foundry-quality:postmortem` (K); `/foundry-pmo:write-requirements` (H).
+
+**Planned skills and checks this slice relies on and does not re-raise.** M24: pipeline export
+checks, quote to invoice intent, REQ-K410B-008 to -011. M25: UTM checks, SEO lint, consent basis
+per segment, REQ-K410B-015 to -019 and -021. M26: calendar checks, REQ-K410B-020. M27: SLA
+calculator, policy-statement provenance, CSAT from raw responses, REQ-K410B-012 and -013. M31:
+REQ-K410B-014 and -022. M106: organisation profile and metric registry.
+
+### 6.4 Hooks, gates and checks that enforce the quality bar
+
+Foundry's order is check first, then contract or gate, then agent. A **hook** is registered on a
+Claude Code event. A **check** is a script that exits 0 (pass), 1 (finding) or 2 (could not
+measure) through the kernel check runner (`plugins/foundry-core/lib/checks.mjs`).
+
+| Id | Kind | What is verified mechanically | Status |
+|---|---|---|---|
+| H-1 | hook, `PreToolUse` on `mcp__.*` | a connector call in an outward or irreversible class asks for confirmation and leaves a ledger row | shipped: `plugins/foundry-core/hooks/connector-gate.mjs`, `plugins/foundry-business/hooks/action-ledger.mjs`; classes extended by REQ-CONS-MKT-004 and -016 |
+| H-2 | hook, `PreToolUse` on `Write\|Edit` | outbound copy carrying an unsupported claim pattern raises `ask` | shipped for growth paths: `plugins/foundry-growth/hooks/guard-claims.mjs`; company paths planned in M25 (REQ-K410B-018); claim classes added by REQ-CONS-MKT-005 |
+| H-3 | hook, `PreToolUse` on `Write\|Edit` | a new copy file under a configured copy path names an existing `brief.v1` | new: REQ-CONS-MKT-009 |
+| C-1 | check | each department has a catalogue; each agent cites a catalogue task | new: REQ-CONS-MKT-001 |
+| C-2 | check | each agent has a usage signal and a counted usage record | new: REQ-CONS-MKT-002 |
+| C-3 | check | marketing plan: each objective has a metric id, baseline, target and date; channel budgets sum to the plan budget | new: REQ-CONS-MKT-006 |
+| C-4 | check | each segment has a rule, a size source and an evidence grade | new: REQ-CONS-MKT-007 |
+| C-5 | check | brand kit files exist and each has a rights row | new: REQ-CONS-MKT-008, -011 |
+| C-6 | check | content inventory rows carry provenance and a review date | new: REQ-CONS-MKT-010 |
+| C-7 | check | calendar rows complete, no collision, sponsored rows flagged, limits from dated data | planned: M26 |
+| C-8 | check | a sponsored or partner row resolves to a partnership record | new: REQ-CONS-MKT-014 |
+| C-9 | check | spend against plan per channel and period | new: REQ-CONS-MKT-015 |
+| C-10 | check | campaign links tagged; consent basis per segment | planned: M25 |
+| C-11 | check | paid-search export rows: destination resolves, tags present, spend inside plan | new: REQ-CONS-MKT-017 |
+| C-12 | check | a reported conversion is defined in the register with model and window | new: REQ-CONS-MKT-018 |
+| C-13 | check | each customer field has a system of record and a deletion path | new: REQ-CONS-MKT-019 |
+| C-14 | check | each automated message has a segment, a consent basis, a stop mechanism and an owner | new: REQ-CONS-MKT-020 |
+| C-15 | check | pipeline export rules; price book version; deal within policy | planned: M24 |
+| C-16 | check | catalogue export price equals the price-book price | new: REQ-CONS-MKT-021 |
+| C-17 | check | promotions: dated, with terms, no stacking below the floor | new: REQ-CONS-MKT-022 |
+| C-18 | check | journey stages: owner department, metric, graded evidence | new: REQ-CONS-MKT-023 |
+| C-19 | check | blueprint steps: backstage owner, failure path, support reference | new: REQ-CONS-MKT-024 |
+| C-20 | check | experience metrics report n, window and response rate | new: REQ-CONS-MKT-025; CSAT base planned in M27 |
+| C-21 | check | each screen of a declared flow has its states implemented | new: REQ-CONS-MKT-026 |
+| C-22 | check | SLA clock; macro policy provenance | planned: M27 |
+| C-23 | check | knowledge-base articles: owner, review date, policy reference; uncovered ticket categories listed | new: REQ-CONS-MKT-027 |
+| C-24 | check | assistant: policy-bound answer classes, escalation path, eval run before `live` | new: REQ-CONS-MKT-028 |
+| C-25 | check | announcement: ledger row per factual sentence, named approver, embargo respected | new: REQ-CONS-MKT-029 |
+| C-26 | check | holding statement cites an incident record and asserts no cause without a postmortem | new: REQ-CONS-MKT-030 |
+| C-27 | check | each contact has a source and a recorded basis | new: REQ-CONS-MKT-031 |
+| C-28 | check | loyalty rule changes carry a change-impact manifest | new: REQ-CONS-MKT-032 |
+| C-29 | check | questionnaire and research brief complete | new: REQ-CONS-MKT-033 |
+| C-30 | check | survey report: n and base per percentage, small bases suppressed, synthetic rows excluded | new: REQ-CONS-MKT-034 |
+| C-31 | check | respondent data location, consent and deletion date | new: REQ-CONS-MKT-035 |
+
+Totals by command are in §12: 3 hooks (2 shipped or planned, 1 new) and 31 checks (4 planned
+rows, 27 new).
+
+### 6.5 Contracts
+
+| Contract | Status | Emitted by | Consumed by |
+|---|---|---|---|
+| `plan.v1` | shipped | `marketing-planner`, `social-manager`, `communications-officer`, skills `plan-media`, `design-assistant` | `foundry-pmo:backlog-manager`, `foundry-business:decision-steward` |
+| `review.v1`, `finding.v1` | shipped | every analyst and reviewer agent of §6.2 | the requesting department; `foundry-pmo:risk-manager` for findings marked as risks |
+| `requirement.v1` | shipped | `journey-designer` through `blueprint-service` | `foundry-pmo:requirements-analyst`, the engineers of `foundry-dev` |
+| `adr.v1` | shipped | `positioning-strategist` (existing) | departments A, B and K read the positioning decision |
+| `check-result.v1` | shipped | every check of §6.4 | `foundry doctor`, the orchestrator, the publish and price paths |
+| `handoff.v2` | shipped | any department | the addressed department |
+| `fact.v1` | shipped | constraints and glossary terms found by any department | the memory index |
+| `estimate.v1` | shipped | `foundry-economics` | departments D and G read it for budgets and price changes |
+| `signal.v1`, `change-impact.v1` | planned, M15 | `revenue-analyst`, skills `plan-promotion`, `check-loyalty-terms` | every department a price, promotion or policy change touches |
+| `brief.v1` | **new**, REQ-CONS-MKT-003 | `marketing-planner`, `survey-methodologist`, skill `write-brief` | `content-editor`, `media-analyst`, `communications-officer`, `survey-methodologist` |
+
+One new contract is proposed. The other new artefacts (plan, segments, brand kit, calendar, media
+plan, data map, message register, promotions, journey, blueprint, assistant, loyalty terms,
+questionnaire) are plugin-local data files checked by tests, the pattern the roadmap uses for
+`connectors.json` and for the M66 event format: a file becomes a kernel contract only when a
+second plugin consumes it through the blackboard. `journey.json` is the first candidate, because
+four plugins read it (Q-MKT-07).
+
+### 6.6 How the departments communicate
+
+**Mechanisms.** A department hands work over with `handoff.v2` on the blackboard, naming the
+addressee. A change that others must act on travels as `change-impact.v1` (planned, M15), whose
+"touches" list names departments. A department that notices something outside its remit raises
+`signal.v1` (planned, M15) instead of acting. Nothing is passed by pasting text between agents:
+the context firewall of `AUTHORING.md` §2 applies (artifact path plus a summary of at most 300
+tokens).
+
+| From | To | What crosses | Contract |
+|---|---|---|---|
+| growth (positioning) | A, B, K | who it is for, the claim, the non-goals | `adr.v1` |
+| M Research | A Strategy | graded findings, segment evidence | `review.v1` + grades from `grade-evidence` |
+| A Strategy | B, C, D, K | objective, audience, single message, mandatory inclusions, claims with evidence | `brief.v1` |
+| A Strategy | economics | budget request | `plan.v1` → `estimate.v1` back |
+| B Content | C, D, K | approved copy with its claim ledger; asset rights rows | files + `check-result.v1` |
+| C Social | J Support | a public reply that is a support case | `handoff.v2` |
+| D Media | F Martech | which conversions a report needs | `review.v1` |
+| F Martech | legal (`privacy-engineer`) | customer data map; consent basis per message | `handoff.v2`, answered by `finding.v1` |
+| G Sales | A, B, J, L, accounting, legal | price or promotion change | `change-impact.v1` |
+| G Sales | accounting | won deal | `invoice-intent` row (M18, M24) |
+| H Experience | every line | journey stage owners and metrics | `journey.json`; `requirement.v1` for gaps |
+| H Experience | I Product | a stage that needs interface work | `requirement.v1` |
+| I Product | J Support | error states and their messages | `review.v1` from `ux-review` |
+| J Support | H, M | ticket categories with counts; CSAT | `review.v1` holding counts |
+| J Support | legal | a complaint or a withdrawal request | `signal.v1` |
+| K Communications | quality | request for incident facts | `handoff.v2` (`awaiting-reply`) |
+| L Loyalty | accounting, legal, J | a rule change that alters what customers are owed | `change-impact.v1` |
+| every line | business (`decision-steward`) | a decision with an expected result and a review date | the decision record `review-decisions` already sweeps |
+
+### 6.7 Configuration surface
+
+Keys live in `.foundry/config.json` under each plugin's namespace and are declared in the plugin's
+`data/config-keys.json`, which `foundry doctor` type-checks
+(`plugins/foundry-core/lib/plugin-config.mjs`). No key below has a numeric default: a default
+that would have to be invented is a question in §11.
+
+| Key | Type | Read by | Purpose |
+|---|---|---|---|
+| `marketing.paths.plan`, `.segments`, `.brandKit`, `.calendar`, `.mediaPlan`, `.dataMap`, `.lifecycle`, `.copy[]`, `.comms` | string, string[] | the skills and checks of lines A to F and K | where each data file lives |
+| `marketing.claimGuard` | boolean | H-2 | switch for the company copy gate (the growth key is `growth.claimGuard`) |
+| `marketing.claimClasses` | object | C checks of REQ-CONS-MKT-005 | which claim classes are enforced and which evidence kind each needs |
+| `marketing.briefRequired` | boolean | H-3 | whether a copy file needs a brief |
+| `marketing.spend.ceilings` | object keyed by channel, amount plus currency | H-1 extension, C-9 | the approved ceiling per channel and period (Q-MKT-08) |
+| `marketing.spend.tolerance` | number, percent | C-9 | overspend tolerance before exit 1 (Q-MKT-08) |
+| `marketing.channels` | object with `limitsFile` | C-7 | dated, sourced channel limits (REQ-K410B-020) |
+| `marketing.disclosure.rulesFile` | string | C-8 | dated, sourced disclosure wording per channel and market |
+| `marketing.embargo.enforce` | boolean | C-25 | whether a publish before the embargo is refused |
+| `sales.paths.catalogue`, `.promotions`, `.priceBook` | string | C-16, C-17 | data file locations |
+| `sales.promotions.priceFloor` | object keyed by product or `rule` | C-17 | the floor a stacked promotion may not cross (Q-MKT-09) |
+| `support.paths.assistant`, `.knowledgeBase`, `.loyaltyTerms` | string | C-23, C-24, C-28 | data file locations |
+| `support.assistant.maxTurnsBeforeHuman` | integer | C-24 | escalation bound (Q-MKT-10) |
+| `support.assistant.policyBoundClasses` | string[] | C-24 | answer classes that must be retrieved from a policy file |
+| `support.experience.minResponses` | integer | C-20 | minimum n below which a metric is "could not measure" (Q-MKT-11) |
+| `research.survey.minBase` | integer | C-30 | subgroup base below which a percentage is suppressed (Q-MKT-11) |
+| `research.survey.responsesOutsideRepo` | boolean | C-31 | whether raw responses must live outside the repository |
+| `pmo.paths.journey`, `.blueprint` | string | C-18, C-19 | data file locations |
+| `dev.ui.flowsFile` | string | C-21 | the flow inventory the state check reads |
+| `fleet.usageWindowDays`, `fleet.dormantAfterDays` | integer | C-2 | the window for the usage count and the age at which a role is reported dormant (Q-MKT-03) |
