@@ -46,9 +46,14 @@ gates and contracts.
    unless it was on a page read today, and then it is quoted as the firm's own claim. Analyst
    rankings shown on the firms' pages were ignored.
 5. **Normalisation.** One inventory row per distinct offering. The "firms" column lists source
-   identifiers, so each cell can be re-checked against the saved page.
-6. **Verdicts.** `EXISTS` cites a path under `plugins/`. `PLANNED` cites a roadmap milestone
-   (`ROADMAP.md` §3 and §5 were read before deciding). `GAP` produces or joins a requirement in §6.
+   identifiers, so each cell can be re-checked by fetching the page again and comparing it
+   with the status, size and hash in §2.2. The saved bodies are in the session scratchpad and are not
+   part of the repository.
+6. **Verdicts.** `EXISTS` cites a path under `plugins/`. `PLANNED` cites a roadmap milestone or a flow of the
+   flow register. What was read of `ROADMAP.md` before deciding: §3 (plugin map), §4.11 (contracts),
+   §4.14.4 (the 41 flows F01–F41), §5.5 in full (Phase 3, M34–M43), M73 and M75 in full, §9, and the
+   heading of each milestone. The bodies of the other Phase 2, 4 and 5 milestones were not read; for
+   those, a keyword search of the whole file stood in (the terms and their counts are in §6.14). `GAP` produces or joins a requirement in §6.
    `OUT-OF-REACH` says why a coding agent cannot do the work at all.
 7. **What the firms' pages do not say.** Service pages name offerings and outcomes. They rarely
    state deliverable lists, staffing or internal quality controls. Where a column would need such a
@@ -107,6 +112,8 @@ The totals these commands printed when the document was last committed are in §
 | 28 | Nomura Research Institute (NRI) | Japan | P (landing page) | NRI-01 |
 | 29 | Sopra Steria | France | P (landing page, consulting links only) | SOP-01 |
 
+Twenty-seven of the twenty-nine firms are cited in at least one inventory row; NRI and Sopra Steria
+are not, because their landing pages yielded no offering in this slice by the extraction used.
 Home regions are given for orientation only and were not verified today; no conclusion depends on
 them. Twenty-nine firms are named; twenty-three have at least one page at grade P and six are at
 grade S only (Infosys, TCS, HCLTech, Fujitsu, PwC, Globant). Samsung SDS, Hitachi Digital Services
@@ -443,7 +450,7 @@ other part is.
 | TEC-020 | Cloud strategy and advisory | "Cloud Strategy and Design"; "Cloud Strategy and Transformation"; "Cloud strategy"; "Cloud Consulting"; "Hybrid cloud strategy"; "Cloud and Digital Advisory Services"; "Define and implement your multicloud strategy" | ACN-02, NTT-03, KPMG-03, WIP-12, IBM-03, DXC-18, ATO-02, TEM-01, REP-04 | EXISTS | `plugins/foundry-ops/agents/cloud-architect.md` (chooses the target and states cost shape and exit cost) |
 | TEC-021 | Cloud migration | "Cloud Migration Services"; "Migration and modernization"; "Cloud Architecture and Modernization"; "Cloud Modernization and Migration Center"; "Data center transformation"; "Journey to Cloud" | DXC-18, WIP-03, NTT-03, ATO-02, CAP-02, REP-04, CTS-03 | GAP | No migration-wave plan, cut-over rehearsal or rollback record exists. REQ-CONS-TECH-020 |
 | TEC-022 | Cloud platform and landing-zone architecture | "Cloud platform architecture"; "Cloud Platforms"; "Configure: environment setup, infrastructure as code, platform configuration" | KPMG-03, NTT-03, DXC-18 | EXISTS | `plugins/foundry-ops/skills/provision-environment`, `plugins/foundry-ops/agents/iac-engineer.md` |
-| TEC-023 | Managed cloud operations | "Managed Public Cloud Operations" (seven pillars: configure, monitor, govern, protect, secure, optimize, respond); "Cloud Operations Center: 24/7 monitoring and incident remediation, technical service management"; "Cloud Operations" | DXC-18, ATO-13, WIP-09, NTT-03, KYN-01 | GAP | A 24x7 watch is out of reach (see TEC-057); the *operating record* of a run service — who is on the hook, which hours, which objectives, what happened this month — is in reach and absent. REQ-CONS-TECH-040 … -043 |
+| TEC-023 | Managed cloud operations | "Managed Public Cloud Operations" (seven pillars: configure, monitor, govern, protect, secure, optimize, respond); "Cloud Operations Center: 24/7 monitoring and incident remediation, technical service management"; "Cloud Operations" | DXC-18, ATO-13, WIP-09, NTT-03, KYN-01 | GAP | A 24x7 watch is out of reach (see TEC-057). Parts of the operating record are PLANNED as flows: F06 change to production (M73), F14 incident and problem, F15 service-level report (M75). No milestone or flow plans a service definition or a readiness review before go-live. REQ-CONS-TECH-040, -041 (new); -042, -043 (extend the flows) |
 | TEC-024 | FinOps and cloud financial management | "FinOps and Cloud Financial Management"; "Cloud Financial Management"; "Cloud Economics"; "Cloud Optimization"; "Built-in cost intelligence" | DXC-18, WIP-09, WIP-12, NTT-14, CAP-02, ATO-13 | EXISTS | `plugins/foundry-economics/agents/finops-analyst.md`, `plugins/foundry-economics/skills/tco-model` |
 | TEC-025 | Private, hybrid and sovereign hosting | "Private Cloud+"; "Traditional Hosting"; "Hybrid Cloud and Multicloud Services"; "Hybrid Data Center Solutions"; "Data center services"; "Global Data Centers" | DXC-03, NTT-08, NTT-01, TEM-03, LTI-01 | OUT-OF-REACH | Owning and running data-centre capacity is a physical business. The single-host case a person can run is PLANNED in M40–M42 (`foundry-infra`) |
 | TEC-026 | Cloud governance and policy | "Cloud Governance"; "Govern: policy management, cost governance, compliance tracking" | WIP-09, DXC-18 | EXISTS | `plugins/foundry-ops/agents/iac-engineer.md` (policy-as-code, plan review, drift detection) |
@@ -455,7 +462,7 @@ other part is.
 | Id | Offering | As published | Firms (source ids) | Verdict | Foundry citation or reason |
 |---|---|---|---|---|---|
 | TEC-030 | Data strategy | "Data Strategy and Program"; "Data"; "Data and AI foundations in strategy"; data strategy and governance | NTT-05, KPMG-06, CAP-04, PWC-W1 | GAP | REQ-CONS-TECH-030 (the data product register is the personal-scale form of a data strategy) |
-| TEC-031 | Data governance and management | "Data Governance and Management"; "Data Governance and Privacy"; "Data governance and protection"; "Data & AI management" | NTT-05, DXC-16, ATO-14, CTS-05 | GAP | Personal-data flows are covered (`plugins/foundry-legal/agents/privacy-engineer.md`); ownership, quality rules and lineage of non-personal data are not. REQ-CONS-TECH-030, -031 |
+| TEC-031 | Data governance and management | "Data Governance and Management"; "Data Governance and Privacy"; "Data governance and protection"; "Data & AI management" | NTT-05, DXC-16, ATO-14, CTS-05 | PLANNED | Flow F10 in M74 (dataset or schema change → quality checks, lineage note, retention job); personal-data flows exist (`plugins/foundry-legal/agents/privacy-engineer.md`). The ownership register is added by REQ-CONS-TECH-030 and the rule runner by -031 |
 | TEC-032 | Data platform engineering and modernisation | "Data Engineering and Platforms"; "Data modernization"; "Enterprise Data Platforms"; "Data Services"; "Data services" | NTT-05, TW-06, KPMG-06, CTS-05, ACN-04, ATO-06, IBM-06 | GAP | `ROADMAP.md` §9: "Data-pipeline engineering (REQ-K410E-024) — blocked: no owner passes the plugin test yet (Q92)". REQ-CONS-TECH-031, -032 |
 | TEC-033 | Analytics and decision support | "Data Visualization and Business Decision"; "Advanced analytics"; "Business analytics"; "Data analytics" | NTT-05, KPMG-06, WIP-07, CGI-01 | EXISTS | `plugins/foundry-data/agents/data-analyst.md`, `plugins/foundry-data/skills/explore-dataset` |
 | TEC-034 | Machine-learning engineering | "Engineering & Artificial Intelligence / Machine Learning"; "AI Solutions"; "AI services"; "AI strategy and implementation" | DEL-05, NTT-09, ATO-06, KPMG-06, CTS-05 | EXISTS | `plugins/foundry-data/agents/ml-engineer.md`, `mlops-engineer.md`, `plugins/foundry-data/skills/train-model`, `productionise-notebook` |
@@ -499,7 +506,7 @@ other part is.
 
 | Id | Offering | As published | Firms (source ids) | Verdict | Foundry citation or reason |
 |---|---|---|---|---|---|
-| TEC-080 | Application management services | "Application Managed Services"; "Managed Applications"; "Application Management"; "Agentic ADM"; "Enterprise application managed services"; "Application Management Services"; "Managed services" | ACN-05, DXC-10, NTT-13, CAP-08, IBM-07, LTI-01, TW-04, CGI-01 | GAP | Issue triage exists for a public repository (`plugins/foundry-oss/agents/issue-triager.md`) and postmortems exist (`plugins/foundry-quality/skills/postmortem`); the run contract around them does not. REQ-CONS-TECH-040 … -044 |
+| TEC-080 | Application management services | "Application Managed Services"; "Managed Applications"; "Application Management"; "Agentic ADM"; "Enterprise application managed services"; "Application Management Services"; "Managed services" | ACN-05, DXC-10, NTT-13, CAP-08, IBM-07, LTI-01, TW-04, CGI-01 | GAP | Issue triage exists for a public repository (`plugins/foundry-oss/agents/issue-triager.md`) and postmortems exist (`plugins/foundry-quality/skills/postmortem`); flows F07 (M73) and F14 (M75) plan the incident and problem records. The run contract around them — service definition, readiness review, periodic service review — is not planned. REQ-CONS-TECH-040, -041, -044 (new); -042, -045 (extend the flows) |
 | TEC-081 | Infrastructure managed services | "Infrastructure Managed Services"; "Managed IT services"; "Infrastructure services"; "Hybrid Infrastructure"; "Cognitive Infrastructure Services" | ACN-05, CGI-01, KYN-01, NTT-08, STE-01, LTI-01, HCL-W1, TCS-W1 | PLANNED | M40 Linux host hardening, M41 Windows Server and AD, M42 VPS first boot, M43 backup evidence (`foundry-infra`); flows F16–F18 (M75) |
 | TEC-082 | IT operations, observability and site reliability | "IBM AIOps services"; "Full Stack Observability"; "Operations Transformation with Agile & SRE Approach"; "Resilient IT Operations"; "unified observability across applications, data, and infrastructure" | IBM-02, WIP-09, CTS-13, CAP-08, ATO-13 | EXISTS | `plugins/foundry-quality/agents/observability-engineer.md`, `sre-planner.md`; `plugins/foundry-quality/skills/define-slo`, `postmortem` |
 | TEC-083 | Service integration and enterprise service management | "Digital SIAM (Service Integration and Management)"; "Enterprise Service Management (ESM)"; "IT Service Management … IT Operations Management" | CAP-09, DXC-13, ATO-15 | PLANNED | Flow F14 (service request, incident, problem → SLA clock, problem record) in M75. Integrating several *suppliers* is not personal-scale |
@@ -675,7 +682,7 @@ Walking skeleton (thinnest slice through every activity):
   Move     : a migration plan whose waves each have a rollback step          REQ-CONS-TECH-020
   Protect  : a security programme plan; an alert queue with dispositions     REQ-CONS-TECH-050, -052
   Run      : a service definition; a readiness review before go-live         REQ-CONS-TECH-040, -041
-  Improve  : a service-level report computed from tracker timestamps         REQ-CONS-TECH-042
+  Improve  : a service-level report (roadmap flows F14–F15, M75)             extended by REQ-CONS-TECH-042
 
 Below the line (later): technology roadmap, debt register, residency register, cut-over rehearsal,
   paved path, data products and quality rules, change gate, live verification, problem records,
@@ -707,7 +714,9 @@ decision of 2026-12-08 Foundry no longer depends on the `superpowers` brainstorm
    `handoff.v2`, `check-result.v1`, `tracker-item.v1`, `fact.v1`, and the roadmap's planned
    `engagement.v1` (M34), `signal.v1` and `change-impact.v1` (M15). Registers are **data files
    checked by a script**, the pattern `ROADMAP.md` §4.11 already uses for the standards catalogue.
-   One new contract is proposed, in §6.5 (`change-record.v1`), and it is an open question (Q4).
+   One new contract is considered, in §6.5 (`change-record.v1`); the planned `change-impact.v1`
+   of M15, which roadmap flow F06 already uses for a change to production, may carry the same
+   record. Which one is Q4.
 4. **Gates live in `foundry-core`.** A gate must not disappear when a department plugin is
    disabled (`ROADMAP.md` §3.4). The one new gate proposed here follows that rule.
 5. **Agent frontmatter** follows `AUTHORING.md` §1.3 and §2: `model:` and `effort:` on each agent;
@@ -756,7 +765,7 @@ a technology roadmap as part of the same job.
 **Emits:** `plan.v1`, `review.v1`, `risk.v1`. **Hands to:** D2 (dispositions `refactor`,
 `rearchitect`, `replace`), D3 (dispositions `rehost`, `replatform`),
 `foundry-economics:cost-engineer` (roadmap items needing an estimate), `foundry-legal`
-(residency). **Receives from:** D6 (problem records that name a system), D5 (risks that name a
+(residency). **Receives from:** D5 (problem records that name a system), D6 (risks that name a
 system). **Configuration:** `architecture.landscape.path`, `architecture.roadmap.horizonMonths`,
 `architecture.residency.allowedRegions`.
 
@@ -778,7 +787,7 @@ system). **Configuration:** `architecture.landscape.path`, `architecture.roadmap
 
 #### REQ-CONS-TECH-003 — Landscape register with one row per system and a disposition
 
-- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-005, TEC-006; KPMG-02, NTT-12, DXC-17
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-005, TEC-006; KPMG-02, NTT-12, DXC-17
 - **Story:** As a maintainer with more than one system, I want a single list of systems, their interfaces, owners and lifecycle state, so that a change in one is checked against the others before it ships.
 - **Given** `landscape.json` in which each system has `id`, `owner`, `lifecycle` (`plan`, `build`, `run`, `retire`), `disposition` (`keep`, `rehost`, `replatform`, `refactor`, `rearchitect`, `replace`, `retire`) and `interfaces[]`, **when** `landscape-check.mjs` runs, **then** it exits 0.
 - **Given** an interface that names a system id absent from the file, **when** the check runs, **then** it exits 1 and names both ends.
@@ -844,7 +853,7 @@ department spans two plugins and does not move the analyst.
 | `cutover-check.mjs`, `paved-path-check.mjs` | checks | `check-result.v1` |
 
 **Consumes:** `adr.v1` (target choice), `landscape.json`, `estimate.v1`. **Emits:** `plan.v1`,
-`review.v1`. **Hands to:** D6 (transition to run after the last wave), D5 (posture check of the new
+`review.v1`. **Hands to:** D5 (transition to run after the last wave), D6 (posture check of the new
 target), `finops-analyst` (the cost baseline after the move). **Receives from:** D1, D2.
 **Configuration:** `migration.rehearsal.maxAgeDays`, `migration.targets` (named environments).
 
@@ -897,7 +906,7 @@ builds the job that fills it. The maintainer decides (Q2).
 
 **Consumes:** `requirement.v1` (freshness target), schema files. **Emits:** `review.v1`,
 `check-result.v1`, `finding.v1`. **Hands to:** `foundry-legal:privacy-engineer` when a product
-holds personal data; `foundry-data:ml-engineer` (training input); D6 (a pipeline is a service and
+holds personal data; `foundry-data:ml-engineer` (training input); D5 (a pipeline is a service and
 gets a service definition). **Receives from:** D1 (landscape), D7 (platform exports as sources).
 **Configuration:** `data.products.path`, `data.quality.rulesPath`.
 
@@ -911,7 +920,7 @@ gets a service definition). **Receives from:** D1 (landscape), D7 (platform expo
 
 #### REQ-CONS-TECH-031 — Data quality rules executed against a dataset snapshot
 
-- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-031, TEC-032; NTT-05 ("uphold quality"), CTS-14 ("consistent, accurate and unbiased data")
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Extends:** roadmap flow F10 (M74: dataset or schema change → quality checks, lineage note, retention job); this requirement specifies the rule runner that flow needs · **Traces to:** TEC-031, TEC-032; NTT-05 ("uphold quality"), CTS-14 ("consistent, accurate and unbiased data")
 - **Given** a rules file declaring, per column, `notNull`, `unique`, `range` or `enum`, and a CSV or JSON snapshot, **when** `data-quality-check.mjs` runs and no row violates a rule, **then** it exits 0 and prints the row count.
 - **Given** a snapshot in which at least one row violates a rule, **when** the check runs, **then** it exits 1 and prints, per rule, the count of violating rows and the first violating row number.
 - **Given** a snapshot whose header does not contain a column a rule names, **when** the check runs, **then** it exits 2 with reason `column-missing`; an empty snapshot exits 2 with reason `no-rows`, never 0.
@@ -990,7 +999,7 @@ if the maintainer prefers no new contract, a data file checked by script (Q4).
 
 #### REQ-CONS-TECH-042 — Service-level report computed from tracker timestamps
 
-- **Kind:** non-functional (reliability reporting) · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-080, TEC-083; CAP-08 ("from SLA-centric delivery to experience- and outcome-driven operations"), DXC-11 (operational metrics visible to the client)
+- **Kind:** non-functional (reliability reporting) · **Priority:** should · **Owner:** Federico Calò · **Extends:** roadmap flows F14 and F15 (M75), which already plan an SLA clock and a service-level report; this requirement adds the timing percentiles and the change-to-incident count · **Traces to:** TEC-080, TEC-083; CAP-08 ("from SLA-centric delivery to experience- and outcome-driven operations"), DXC-11 (operational metrics visible to the client)
 - **Measure:** for each service and each period of `service.review.periodDays`, the report states: count of incidents by severity; time from open to first response and from open to restore, as median and 85th percentile in minutes within `service.hours`; count of changes and of changes followed by an incident inside 24 hours; each objective as met or missed with its measured value. Source: `tracker-item.v1` records and change records. Method: `service-level-report.mjs`.
 - **Given** a period with at least one incident carrying open, first-response and restore timestamps, **when** the report runs, **then** it exits 0 and each figure is followed by its sample size.
 - **Given** an incident with no restore timestamp, **when** the report runs, **then** the incident is listed as `open-or-unrecorded` and excluded from the restore percentile, and the exclusion count is printed.
@@ -998,7 +1007,7 @@ if the maintainer prefers no new contract, a data file checked by script (Q4).
 
 #### REQ-CONS-TECH-043 — Change record required before a production-category command
 
-- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-023, TEC-083; DXC-18 pillar 3 (Govern), CAP-09
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Extends:** roadmap flow F06 (M73: change to production → `change-impact.v1`, ledger row, rollback plan); this requirement adds the approval window and the gate before the command · **Traces to:** TEC-023, TEC-083; DXC-18 pillar 3 (Govern), CAP-09
 - **Story:** As the owner of a service others rely on, I want a deploy to production to need a written change with a back-out, so that an unplanned change cannot happen by reflex.
 - **Given** `service.changeGate.enabled` true and a change record with `target`, `window`, `backOut`, `approvedBy` and status `approved`, **when** a command in a configured deploy category names that target inside the window, **then** the gate allows it and writes one ledger row carrying the change id.
 - **Given** the same command with no record, an expired window, or a record for another target, **when** it is attempted, **then** the gate denies it and prints which of the three conditions failed.
@@ -1013,7 +1022,7 @@ if the maintainer prefers no new contract, a data file checked by script (Q4).
 
 #### REQ-CONS-TECH-045 — Problem record linking recurring incidents to one permanent fix
 
-- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-080, TEC-083; ATO-13 ("anomaly and trend reporting"), roadmap flow F14
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Extends:** roadmap flows F07 (M73: incident → postmortem, corrective actions) and F14 (M75: problem record); this requirement adds the link across incidents and the `fix-did-not-hold` check · **Traces to:** TEC-080, TEC-083; ATO-13 ("anomaly and trend reporting")
 - **Given** two incident records whose postmortems name the same component, **when** `/foundry-service:manage-problem` runs, **then** a problem record is written with both incident ids, a known-error note, a workaround and a task id for the permanent fix.
 - **Given** a problem record whose fix task is closed while a new incident names the same cause, **when** `problem-check.mjs` runs, **then** it exits 1 with reason `fix-did-not-hold` and both ids.
 - **Given** a problem record older than its `reviewBy` date with an open fix task, **when** the check runs, **then** it exits 1; **given** no incident records, it exits 2.
@@ -1108,7 +1117,7 @@ declares as theirs), `security.alertQueue.path`, `security.alertQueue.maxOpenAge
 
 #### REQ-CONS-TECH-056 — Purple loop: each offensive finding joined to a detection result
 
-- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-064; ATO-08 ("Red and purple teaming"), CAP-07 ("Red/Purple Teaming"); depends on M35, M38
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Extends:** roadmap flows F19 (detection rule) and F20 (authorised offensive test), which are planned separately and not joined · **Traces to:** TEC-064; ATO-08 ("Red and purple teaming"), CAP-07 ("Red/Purple Teaming"); depends on M35, M38
 - **Given** a closed engagement with `finding.v1` items that cite a command, a time and a target (M35 exit criterion), **when** `/foundry-security:purple-loop` runs, **then** each finding carries one of `detected` (rule id and alert id), `logged-not-detected` (log line), `not-logged`.
 - **Given** a finding marked `detected` whose cited alert time is outside the finding's command time by more than the tolerance the owner configured, **when** `purple-join-check.mjs` runs, **then** it exits 1 with reason `alert-does-not-match`.
 - **Given** a finding marked `logged-not-detected` or `not-logged` with no linked detection task or accepted risk, **when** the check runs, **then** it exits 1; **given** an engagement record with no `engagementId` on its findings, it exits 1 (as roadmap flow F20); **given** no engagement, it exits 2.
@@ -1125,7 +1134,7 @@ declares as theirs), `security.alertQueue.path`, `security.alertQueue.maxOpenAge
 **Reproduces:** TEC-100 … TEC-110, TEC-123, TEC-071, TEC-016. **Host: a new plugin,
 `foundry-platforms`**, incubating, `defaultEnabled: false`.
 
-**Why a new plugin.** Nine of eleven offerings are `GAP`, and the roadmap is silent: SAP,
+**Why a new plugin.** Eight of eleven offerings are `GAP`, and the roadmap is silent: SAP,
 Salesforce and ServiceNow are named in no milestone. The owner is the person who administers or
 customises a packaged platform — a different job from writing an application: the product owns
 the data model and the release calendar, work is configuration before code, and each customisation
@@ -1304,6 +1313,30 @@ strongest argument against itself.
 | D10 | Workplace | `foundry-infra` (planned, M40) | 0 | 0 | 1 | 0 |
 | — | Cross-cutting | `foundry-business` (existing) | 0 | 0 | 1 (`role-usage.mjs`) | 0 |
 | | **Total** | 3 new plugins, 2 planned, 7 existing | **16** | **30** | **30** | **1** |
+
+### 6.14 Relation to the roadmap's flow register and to keyword search
+
+The flow register (`ROADMAP.md` §4.14.4, F01–F41) plans *records* for flows a team already runs.
+Several requirements above extend a planned flow; the rest have no counterpart. The split:
+
+| Requirement | Planned flow it extends | What the flow already plans | What the requirement adds |
+|---|---|---|---|
+| 031 | F10 (M74) | quality checks on a dataset or schema change, lineage note, retention job | the rule file format and the runner with its three exits |
+| 042 | F14, F15 (M75) | SLA clock; service level → SLO, error budget, report | timing percentiles within the owner's hours; changes followed by an incident |
+| 043 | F06 (M73) | change to production → `change-impact.v1`, ledger row, rollback plan | approval, window, and a gate before the command |
+| 045 | F07 (M73), F14 (M75) | postmortem with corrective actions; problem record | the link across incidents; the check that a fix held |
+| 056 | F19, F20 (M75) | detection rule lint and coverage; offensive test with report and remediation tracking | the join between the two |
+| 062 | F21 (M75) | joiner, mover, leaver → access revoked by the leave date | the same check on a packaged platform's exported user list |
+| 001–004, 010, 011, 020–023, 030, 032, 040, 041, 044, 050–055, 057, 060, 061, 063, 064, 070, 080, 081, 090–092 | none found | — | new |
+
+Keyword search of the whole of `ROADMAP.md` (case-insensitive line counts, run 2026-12-08), used
+where a milestone body was not read: `hunt` 0 · `purple` 0 · `cut-over` or `cutover` 0 ·
+`residen` or `sovereign` 0 · `post-quantum` or `crypto inventory` 0 · `data quality` 0 ·
+`landscape` or `portfolio` 0 · `customisation` (either spelling) 0 · `alert queue` or `alert
+triage` 0 · `tabletop` 0 · `mainframe` 0 · `enterprise architecture` or `TOGAF` 0 ·
+`low-code` 0 · `SAP` 0 · `Salesforce` 0 · `ServiceNow` 0 · `service desk` 1 · `FinOps` 2.
+A count of zero supports a `GAP` verdict; it does not prove that no milestone covers the idea in
+other words.
 
 ---
 
@@ -1536,8 +1569,8 @@ the 60 % cap is applied to the count and stated as such: **11 of 38 requirements
 
 | Priority | Count | Requirements |
 |---|---|---|
-| must | 11 | 010, 011, 020, 040, 041, 042, 050, 052, 060, 061, 090 |
-| should | 15 | 001, 002, 003, 021, 030, 031, 043, 044, 045, 051, 053, 055, 056, 091, 092 |
+| must | 11 | 003, 010, 011, 020, 040, 041, 050, 052, 060, 061, 090 |
+| should | 15 | 001, 002, 021, 030, 031, 042, 043, 044, 045, 051, 053, 055, 056, 091, 092 |
 | could | 10 | 004, 022, 023, 032, 054, 057, 062, 063, 064, 070 |
 | wont (this horizon) | 2 | 080, 081 |
 
@@ -1586,8 +1619,7 @@ rendered: the brief asks for one research document on a research branch, with id
 | R-10 | REQ-CONS-TECH-091 | the `awaiting-reply` age has no value | After how long is an unanswered hand-over reported? | Federico Calò |
 | R-11 | REQ-CONS-TECH-062, -070 | export age, administrator inactivity period, workstation policy values have no value | Which values does the owner require? | Federico Calò |
 | R-12 | REQ-CONS-TECH-010, -045 | "fewer than two alternatives" and "two incidents" were proposed by the analyst | Are two alternatives and two incidents the thresholds the owner wants? | Federico Calò |
-| R-13 | REQ-CONS-TECH-044 | response-time limits per probe are the owner's to set; none is proposed | For which operations, at which percentile, in milliseconds? | Federico Calò |
-
+m => m
 Numbers marked "proposed by the analyst" are in the requirement text so that the criterion is
 falsifiable as written; they are the analyst's, not the owner's, and the requirement is not
 accepted until the owner confirms or replaces them.
@@ -1608,18 +1640,18 @@ The three second-pass lines, and the verdict on each: two contain the skill name
 (a name, not a requirement verb); one contains "open to all addresses" inside an example of a
 firewall condition the owner may forbid (REQ-CONS-TECH-051), where "all addresses" is the literal
 network range and is bounded. None blocks acceptance. What does block acceptance is the list above:
-thirteen unanswered values.
+fourteen rows of unanswered values.
 
 ### 10.4 Totals, as printed by the commands of §1.1 at the last commit
 
 | Measure | Value |
 |---|---|
-| Firms named | 29 (23 with at least one page read; 6 through a search index only) |
+| Firms named | 29 (23 with at least one page read; 6 through a search index only); 27 cited in at least one inventory row |
 | Retrieval-log rows (§2.2) | 207, of which 174 returned HTTP 200 and 33 did not |
 | Search-index and tool-fetched evidence rows (§2.3) | 8 |
 | Neutral references (§2.4) | 23 requested, 18 retrieved, 5 not retrieved |
 | Inventory rows | 106 |
-| Verdicts | EXISTS 36 · PLANNED 13 · GAP 39 · OUT-OF-REACH 18 |
+| Verdicts | EXISTS 36 · PLANNED 14 · GAP 38 · OUT-OF-REACH 18 |
 | Requirements | 38 |
 | Departments designed | 10 (3 on new plugins, 2 on planned plugins, 5 on existing plugins) |
 | New agents / skills / checks / gates proposed | 16 / 30 / 30 / 1 |
@@ -1639,9 +1671,11 @@ shell and an error page) and are treated as not retrieved, as §2.1 says.
 3. **Q3 — Which decision governs timing?** The brief of 2026-12-08 says construction starts now
    for all service lines; `ROADMAP.md` D24 says Phases 2–5 start only after the Track V gate. Do
    the departments of this document start now, or are they Phase 3-and-later work behind that gate?
-4. **Q4 — Change record: new contract or data file?** A `change-record.v1` would be the first
-   contract added outside the roadmap's §4.11 list. The alternative is a data file checked by
-   script, at the cost that the kernel gate then parses a non-contract file.
+4. **Q4 — Change record: which carrier?** Roadmap flow F06 (M73) records a change to production as
+   `change-impact.v1` with a ledger row and a rollback plan. Can that contract (M15; its schema is
+   not yet in the tree and was not read) carry a target, a window, an approver and a linked incident,
+   or is a separate `change-record.v1` needed? A data file checked by script is the third option, at
+   the cost that the kernel gate then parses a non-contract file.
 5. **Q5 — Platform packs.** Does `pack.v2` accept a new `kind` for vendor platforms, or do platform
    packs follow the M104 "stack packs as data" format? The schema's `kind` enumeration was not
    read for this document.
