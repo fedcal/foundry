@@ -1,6 +1,6 @@
 # Competitors and how they communicate their presence (market-presence analysis)
 
-Status: DRAFT 1 (inventory and raw evidence). Sections 4-7 follow in later commits.
+Status: DRAFT 2 (evidence, communication anatomy, differences). Matrix, requirements and weaknesses follow in the next commits.
 
 ## 1. Header
 
@@ -129,4 +129,67 @@ HN: "Pixel Agents - A pixel-art mission control for your Claude Code agents" (a 
 
 Reading: the two largest projects (superpowers, ECC) did not grow through HN; their growth channel was not retrieved (not X, not newsletters: I did not query those). Concrete numbers in the title and a falsifiable claim are what the high-scoring items share.
 
-(Section 3.7 communication anatomy, sections 4-7: next commits.)
+
+### 3.7 Anatomy of how each project communicates presence
+
+Release cadence from `gh api repos/<r>/releases?per_page=100` on 2026-12-08 (the API page cap is 100, so "100" means "at least 100"). "none" means no GitHub Releases object; it does not mean no versions (tags or package versions may exist, not checked).
+
+| Project | Releases (count, latest, date) | Site or docs | Community link | Install, as the README gives it | First-screen devices |
+|---|---|---|---|---|---|
+| Foundry (fedcal/foundry) | 11, v0.2.9, 2026-12-05 (first 2026-09-03) | GitHub Pages site, EN and IT; Limits page linked in the nav line | GitHub Discussions enabled; no chat server found | `/plugin marketplace add fedcal/foundry` then three `/plugin install` lines (core, dev, quality); 4 commands | Hero "Rules applied, not suggested.", one-paragraph definition, a boxed "what applied means and where it stops" caveat, 2 badges (validate CI, licence), no demo, no numbers |
+| abide | none | none beyond README and vendor site | none | `npx @coldtea/abide login`, `npx @coldtea/abide init`; 2 commands plus a paid or gateway API key | tagline, a bold line with four numbers, measurement footnote, demo video, SVG screenshots, badge for 4 agents and MIT |
+| destructive_command_guard | 81, v0.18.1, 2026-12-06 (first 2026-01-12) | docs folder | none found | scripted installer with pinned SHA256 and Minisign verification; PowerShell variant | one-paragraph claim with a long list of agents, coverage and licence badges, illustration, TL;DR "problem / solution" |
+| claude-code-safety-net | 100 or more, v2.9.2, 2026-12-08 | own domain ccsafetynet.com with docs and per-agent install pages | sponsors block | per-agent install pages (many agents listed with logos) | demo video at the top, CI, coverage, version, three OS badges, languages, sponsor strip |
+| Tracekit | 22, v1.8.2, 2026-12-03 | README-centred; PyPI | "Pilot it with us" and Contribute | `pip` package, 5-second try | banner, bold one-paragraph claim, four evidence-coded numbers in a table, CI, licence, "43 agents and frameworks" badge, section nav |
+| karanb192/claude-code-hooks | none | live site and catalogue | none | 2 commands for Claude Code (`/plugin marketplace add`, `/plugin install guard-pack@...`), 2 for Codex | stars, licence, CI and "4253 tests passing" badges, demo table |
+| apexyard | 41, v5.10.1, 2026-10-24 | apexyard.ai | none found | fork the ops repo | logo, bold hero line, release, licence, site and stars badges |
+| context-mode | 100 or more, v2.2.9, 2026-12-08 | contextmode.ai with a stats page | Discord | package install, 11 agents | bold claim, star and npm download counts "read 2026-12-08" with a stats.json, HN points quoted with a link, benchmark table, hosted paid tier disclosed |
+| github/spec-kit | 100 or more, v1.4.8, 2026-12-04 | github.github.io/spec-kit | Discussions | `specify` CLI | logo, process table "choose your process", translations |
+| BMAD-METHOD | 49, v7.2.1, 2026-12-07 | docs.bmad-method.org | Discord | `npx bmad-method` | banner, "Why" bullets including an explicit "truly open, not a funnel" line |
+| wshobson/agents | none | docs folder | Discussions | `/plugin marketplace add wshobson/agents` then `/plugin install ...`; also make targets per harness | counts (93 plugins, 199 agents, 185 skills, 103 commands), harness matrix, a dated "Verified" scorecard with intervals, disclosure of the commercial layer |
+| obra/superpowers | 17, v7.0.2, 2026-11-03 | none found in the metadata (homepage field not retrieved in the table) | none found | per-harness install notes | not re-read here (see other analyses) |
+| affaan-m/ECC | 19, v2.2.3, 2026-10-01 | not retrieved | not retrieved | not re-read here | 118 KB README |
+| pixel-agents | 9, v1.6.0, 2026-11-10 | pixel-agents.com | Discord, Discussions | `npx pixel-agents` or the VS Code extension; Open VSX; npm | version, installs, npm downloads, stars, licence, Discord badges; screenshot of the office |
+| Claude-Office | 2, v1.3.0, 2026-11-16 | README only | none | npm scripts | "what's new" section, GIFs per feature, QR code for phone |
+| Anthropic official | repo has no Releases; plugins carry versions | claude.ai/plugins directory, `/plugin > Discover`, docs pages | n/a | `/plugin install <name>@claude-plugins-official` (marketplace enabled by default per the security-guidance README) | the directory shows last-updated and a context-cost estimate per plugin |
+
+Patterns, each observed in at least two rows:
+
+1. **A number on the first screen with a method footnote** (abide, Tracekit, context-mode, wshobson). The numbers are specific (counts of sessions, trials, bytes, p99), not adjectives. Foundry has no number on its first screen.
+2. **A demo asset in the first scroll** (abide video, safety-net video, karanb192 demo table, Claude-Office GIFs, pixel-agents screenshot). Foundry has none; M86 plans one at 30 seconds.
+3. **One-sentence scope that names the harm**: "blocks destructive git and filesystem commands" (safety-net), "proof of what your agents did" (Tracekit). Narrow claims won the highest-scoring Show HN among the guardrail projects (61 points) while broad toolkits got 2 to 5.
+4. **Two-command install or fewer** (abide, karanb192, pixel-agents `npx`). Foundry needs four; steward-kit needs a manual merge and has 0 stars.
+5. **Adoption evidence quoted on the README itself with date and source** (context-mode: "read 2026-12-08", HN points with link). A reader can check it.
+6. **Disclosure of a commercial layer next to the free one** (wshobson/agents, context-mode, rulebricks). Absent from the others; Foundry has none and says nothing either way.
+7. **Own domain or a docs site** for the leaders in the narrow guardrail niche (ccsafetynet.com, apexyard.ai, contextmode.ai, pixel-agents.com). Foundry has a GitHub Pages site, EN and IT, which is a strength (bilingual) and a limit (no own domain).
+8. **A dataset or benchmark that is itself content** (steward-kit "state of CLAUDE.md", 492 files; wshobson scorecards; context-mode benchmark table; the third-party caveman benchmark post, 89 points). Evidence artefacts are the most shareable assets in the set.
+9. **Directory and list presence**: awesome-claude-code lists 281 entries; claude-code-safety-net appears there (2 matches in the README), superpowers appears (2); no match for abide, steward-kit, dcg, Tracekit, apexyard, context-mode, pixel-agents, Claude-Office, wshobson, spec-kit, BMAD, ECC, or Foundry in the README text fetched (string search on 2026-12-08; names in different spellings could be missed). So the largest projects reached 30k to 300k stars without that list.
+10. **Presence is not HN.** The two largest projects (superpowers, ECC) have 2 to 5 point HN items. Their growth channel was not found by this research and must not be guessed. The honest conclusion: Foundry cannot copy a channel that was not observed.
+
+#### Directory mechanics read at runtime (2026-12-08)
+
+- Anthropic: `anthropics/claude-plugins-official` README says the repo now hosts only Anthropic's own plugins, third-party plugins are submitted at `claude.ai/directory/manage`, `marketplace.json` is being phased out for third parties, and pull requests there are not monitored. So the route for Foundry is the submission form; the terms of that form were not read (it needs a sign-in; not retrieved).
+- awesome-claude-code `CONTRIBUTING.md`: a resource qualifies if at least 14 days old with continued commits, or has 100 stars; one recommendation at a time; must use the web issue form; no formal review process; the maintainer says users usually come before listing. Foundry (created 2026-09-03, active) meets the age rule; whether it was ever submitted was not retrieved.
+- Official docs: plugin detail panes show a context-cost estimate only for plugins in Anthropic's official marketplace (docs page `discover-plugins`).
+
+#### Name collision signal (for the maintainer; trademark and registry clearance are foundry-legal's)
+
+`gh search repos foundry --sort stars` on 2026-12-08: `foundry-rs/foundry` (Ethereum toolkit) 10,799 stars is the top software hit after a course repository; `npm view` equivalent (`curl registry.npmjs.org/foundry`) returned HTTP 200 (a package of that name exists). Anthropic's own security-guidance README names "Foundry" five times as a cloud provider for Claude (Microsoft's), so within Claude Code documentation "Foundry" already means something else. `gh search repos "foundry claude code"` returned small repositories only (0 to 1 stars). This is a search-crowding cost for the life of the project (positioning.md recorded the name as settled on 2026-12-05; this adds a finding, it does not reopen the decision).
+
+## 4. How Foundry differs, stated from the evidence
+
+### 4.1 Where Foundry is different in a way a competitor reading this would have to give something up to follow
+
+- **Schema-checked handoffs between agents** and **governed memory with contracts** are not features of any direct competitor read in 3.1 (their READMEs do not mention them; this is absence in the text fetched, not a proof of absence). Rung of the durability ladder: structural (a contract system the competitor would have to adopt across its own components). The cost is that it matters only to users running multi-agent work; no evidence yet says that is the larger share.
+- **Published, pre-registered evaluation with the option of a null or negative result** (M83, M84). wshobson publishes intervals but only on its own paid workflows; abide publishes a replay of 93 sessions in its own repositories; Tracekit publishes attack trials. None of those is a pre-registered A/B with a no-tool arm that may conclude "within noise". Foundry has not run any of it: 0 run files in `evals/` today (`ls evals/runs` fails, 2026-12-08).
+- **Honest limits as a first-class page** (M89, README caveat). Competitors state limits less prominently; this is a real trust device but it is also a promise of work not done.
+- **Zero runtime dependencies in the kernel** (repo convention in CLAUDE.md) against Python plus pip (security-guidance), npm (abide, BMAD), Rust binary (dcg), hosted service (abide, rulebricks, context-mode Gateway).
+
+### 4.2 Where Foundry is not different, or is behind
+
+- **The completion-gate idea** appears first-party as a hookify example rule (disabled by default, text match on the transcript). Foundry's stricter check (command succeeded in the turn) is an implementation difference, not a category difference, and it is bounded by M89 limit 4.
+- **Rule enforcement from CLAUDE.md text** is done by abide (model judge, published numbers, 636 stars in 80 days), steward-kit (twelve hooks plus analyzer plus a dataset), claudemd-prove-it (audit mapping). Foundry explicitly does not compile CLAUDE.md into rules (README). Whether that is a feature (determinism, no model call) or a gap is open, see REQ-MKT-005.
+- **Destructive command and secret guards** are the most crowded niche: dcg (6.4k), safety-net (2.2k), karanb192 guard-pack, Tracekit, Gryph, parry-guard, agent-guard (3 of those from awesome-claude-code entries; stars not retrieved). Foundry's bash guard is one of several hundred such hooks, and a Show HN there scored 61 points once and 2 to 3 points repeatedly.
+- **Reach**: dcg, abide, safety-net, wshobson, Tracekit (43 agents and frameworks per its badge) run on many harnesses; Foundry is Claude Code only by declared limit.
+- **Presence**: 0 stars, 0 forks against 28 to 334,648 stars for every project listed. Presence, not capability, is the gap in this section.
+- **Scale of assets**: Foundry's own count (13 plugins, 81 agents, 84 skills per the repo description) is below ECC and wshobson in breadth and above every guardrail project; breadth is not Foundry's argument and the research does not suggest it should become one.
