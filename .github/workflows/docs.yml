@@ -9,6 +9,8 @@ on:
       - 'site/**'
       # Generated pages read these; a change here can change a published page.
       - 'CHANGELOG.md'
+      - 'ROADMAP.md'
+      - 'docs/adr/**'
       - 'profiles/**'
       - 'plugins/**'
       - 'scripts/**'
@@ -17,6 +19,8 @@ on:
     paths:
       - 'site/**'
       - 'CHANGELOG.md'
+      - 'ROADMAP.md'
+      - 'docs/adr/**'
       - 'profiles/**'
       - 'plugins/**'
       - 'scripts/**'
