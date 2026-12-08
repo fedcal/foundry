@@ -156,7 +156,7 @@ Choose from the actual latency and freshness requirement, stated as a number, no
 
 - **System health**: request latency, error rate, throughput, resource usage. Standard service
   monitoring — wire it through the existing observability stack rather than inventing a parallel
-  one; `foundry-ops:observability-engineer` owns the mechanics of that stack.
+  one; `foundry-quality:observability-engineer` owns the mechanics of that stack.
 - **Model quality**: this is the part unique to ML and the part most often skipped.
   - **Input/feature drift**: compare live feature distributions to the training distribution on
     a rolling window (the same technique `model-evaluator` used pre-launch, run continuously).

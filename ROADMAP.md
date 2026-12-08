@@ -6328,17 +6328,17 @@ not edit `AUTHORING.md`, `NOTICE` or `fact-0004`: changing them is this mileston
 
 **Exit criteria:**
 
-- [ ] `grep -n -i 'soft dependency\|never duplicate .superpowers\|never reimplement' AUTHORING.md NOTICE CONTRIBUTING.md README.md README.it.md`
+- [x] `grep -n -i 'soft dependency\|never duplicate .superpowers\|never reimplement' AUTHORING.md NOTICE CONTRIBUTING.md README.md README.it.md`
       prints nothing, and a test in `plugins/foundry-core/test/` asserts it.
-- [ ] `memory_search` for "superpowers" returns `fact-0004` with status `superseded` and the new
+- [x] `memory_search` for "superpowers" returns `fact-0004` with status `superseded` and the new
       decision fact first.
-- [ ] `node scripts/validate-assets.mjs` exits non-zero on a fixture asset containing
+- [x] `node scripts/validate-assets.mjs` exits non-zero on a fixture asset containing
       `superpowers:test-driven-development`, naming the file and the line **(new rule)**.
-- [ ] The allowed-sites list **(new)** is pinned by a test that fails if it grows, and its length is
+- [x] The allowed-sites list **(new)** is pinned by a test that fails if it grows, and its length is
       printed by `node scripts/validate-assets.mjs`.
 - [ ] `grep -rn 'superpowers:' plugins/` prints nothing, the allowed-sites list is empty, and both
       fallback files are deleted. **This box waits on M93.**
-- [ ] **The name rule (D33).** No Foundry asset invokes or requires superpowers:
+- [x] **The name rule (D33).** No Foundry asset invokes or requires superpowers:
       `grep -rn -i 'superpowers' plugins/` prints nothing. In `README.md`, `README.it.md`,
       `CONTRIBUTING.md`, `NOTICE`, `evals/` and `site/src/content/docs` the name appears in three
       kinds of place only, and a test holds the list of files: comparison pages
@@ -6347,7 +6347,7 @@ not edit `AUTHORING.md`, `NOTICE` or `fact-0004`: changing them is this mileston
       such line states or implies a dependency, an install step or a fallback. The rule names
       assets and pages; `CHANGELOG.md`, this file's revision log and `docs/research/` are history
       and stay as written.
-- [ ] Every Foundry asset that names a discipline skill id resolves to an existing
+- [x] Every Foundry asset that names a discipline skill id resolves to an existing
       `plugins/*/skills/*/SKILL.md` (no dangling handoff), checked by `validate-assets`.
 
 **Owner.** Agents; the maintainer reviews the `AUTHORING.md` change, because it is normative.

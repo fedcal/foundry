@@ -36,7 +36,7 @@ describe('normative texts', () => {
 describe('name rule (D33): the list of files that may name the plugin', () => {
   const ALLOWED = new Set([
     // comparison pages
-    'site/src/content/docs/en/project/foundry-and-superpowers.md', 'site/src/content/docs/it/project/foundry-and-superpowers.md',
+    `site/src/content/docs/en/project/foundry-and-${TOKEN}.md`, `site/src/content/docs/it/project/foundry-and-${TOKEN}.md`,
     'site/src/content/docs/en/start/why-foundry.md', 'site/src/content/docs/it/start/why-foundry.md',
     // history mirrors of CHANGELOG.md, ROADMAP.md and the decision log
     'site/src/content/docs/en/project/changelog.md', 'site/src/content/docs/it/project/changelog.md',
