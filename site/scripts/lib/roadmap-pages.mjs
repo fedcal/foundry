@@ -273,7 +273,7 @@ export function renderDecisions(model, log, adrs, lang) {
     if (d.supersededBy.length) parts.push(`${s.supersededBy} ${d.supersededBy.map(ref).join(', ')}`);
     if (d.supersedes.length) parts.push(`${s.supersedes} ${d.supersedes.map(ref).join(', ')}`);
     if (d.state !== 'current') for (const n of d.notes) parts.push(`${s.notePrefix}: ${r(cellText(n))}`);
-    return [`<a id="${d.id.toLowerCase()}"></a>**${d.id}**`, d.date ?? '—', r(cellText(d.topic)), r(cellText(d.decision)), parts.join('<br>')];
+    return [`<a id="${d.id.toLowerCase()}"></a>**${d.id}**`, d.date ?? '—', r(cellText(d.topic)), r(cellText(d.decision)), parts.join('<br>') + ' <!-- count-exempt -->'];
   })), '');
   lines.push(`## ${s.adrTitle}`, '', s.adrIntro(accepted.length, adrs.length, adrDir), '');
   lines.push(table(s.adrCols, adrs.map((a) => [`[${a.number}](${REPO_URL}/blob/main/docs/adr/${a.file})`, r(cellText(a.title)), a.status, a.date, a.supersedes === '—' ? '—' : r(cellText(a.supersedes))])), '');
