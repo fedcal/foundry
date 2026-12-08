@@ -251,3 +251,43 @@ was checked: errors count JSON-RPC errors and `isError: true`. The scaling rows 
   facts). `mcp/server.mjs:164` calls `activeFacts(ROOT)` a second time only to print the count
   in the "no match" message. That repeated scan is about 46% of the no-hit time, from
   (46.06 − 25.00) / 46.06.
+
+Source for the chain model in §2: the Claude Code hooks reference
+(code.claude.com/docs/en/hooks, read 2026-12-08) says "When an event fires, its matching hooks run
+in parallel."
+
+## 7. Context cost: is the `foundry tokens` surface estimate right?
+
+`evals/perf/check-token-surface.mjs` parsed the YAML frontmatter of all 165 agent and skill files
+(81 agents and 84 skills across 13 plugins) with its own parser, including block scalars and
+multi-line continuations. It compared each full `description` with what
+`foundry tokens` reads (`/^description:\s*(.+)$/m`, `bin/foundry.mjs:442`). It also ran
+`foundry tokens` in a throwaway project with `HOME` set to that project, so no settings file
+enabled a plugin and the CLI printed its "upper bound" mode.
+
+| Figure | Value |
+|---|---|
+| Description characters, my own parse (all plugins) | 82,392 |
+| Description characters, Foundry's regex | 82,392 (0 files undercounted) |
+| Σ ceil(chars / 4), computed independently | 20,663 |
+| `foundry tokens` "plugin surface (upper bound)" | ~20,663 tokens, exit 0 |
+| Largest plugins by description characters | foundry-dev 15,933 · foundry-pmo 10,566 · foundry-growth 9,935 |
+
+**Verdict.** The character count is exact today because every description is a single line. The
+figure is still an estimate of the wrong quantity, for three reasons:
+
+1. **Characters ÷ 4 is unverified.** No tokenizer and no model call were used, so this benchmark
+   cannot confirm the token count. Only `foundry usage ingest` of measured usage can (M88).
+2. **The regex silently undercounts a folded description.** A `description: >` block scalar would
+   be counted as 1 character. Nothing in `validate-assets.mjs` forbids block scalars: it checks only
+   presence, a 40-character minimum and the when-to-use clause (lines 329–391). This is defect D4,
+   latent today.
+3. **What the harness loads is not what the files contain.** The listing also carries the
+   `plugin:name` prefix of each entry, which the estimate omits. The harness may also drop
+   descriptions. In the session that ran this benchmark, the injected skill listing showed
+   descriptions for `foundry-core`, `foundry-dev` and `foundry-research` skills, but **names only**
+   for the `foundry-quality`, `foundry-ops`, `foundry-pmo`, `foundry-economics`,
+   `foundry-legal`, `foundry-oss`, `foundry-ai`, `foundry-data` and `foundry-growth` skills. So
+   the real eager cost of the full set is **lower** than 20,663, and those skills are routed by
+   name alone. That is a routing-quality cost that no Foundry figure shows. This was observed once,
+   on Claude Code's own listing. The truncation rule was not read from documentation.
