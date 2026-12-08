@@ -30,7 +30,7 @@ superpowers, ECC and claude-skills become Foundry's own requirements, never depe
 | **Inventory unit** | **66 assets** (an asset = one skill, agent, command, rule file, hook id or script family; a family of helper files counts once) | §3.2 table, counted with `grep -c` on the verdict column |
 | Verdict totals | EXISTS 12 · PLANNED 0 · GAP 16 · DECLINE 38 | §3.3, counted with `grep -c` on the table |
 | AgentShield rule-object literals | **271** lines matching `^\s*id: "` across the 15 rule modules (not de-duplicated against finding ids built in the same files; the README claims 268) | `grep -cE '^\s*id: "' rules/*.ts` |
-| REQ-ECCX requirements | **30** | §4 |
+| REQ-ECCX requirements | **32** (30 from the ECC analysis, 2 from the external review of 2026-12-08, verified against the code) | §4 |
 
 The 514 figure is the brief's grep and is reported as found. Every one of ECC's 72 agents matches
 (most mention "security" in a review checklist); those incidental files are not security surface
@@ -1151,3 +1151,224 @@ to that ADR; they do not decide it.
 
 Note on numbering: REQ-ECCX-022 and -023 are placed in the sections where they belong
 (levels and gates); the ids are stable, the order on the page is by domain.
+
+### 4.D From the external review of 2026-12-08 (verified against the code before adoption)
+
+The maintainer supplied a review by another LLM
+(`scratchpad/parity/EXTERNAL-REVIEW-chatgpt-2026-12-08.md`). Two of its points fall inside this
+document's area. Both were checked against the worktree first:
+
+- **Point 3, "the integrity manifest is not a root of trust": confirmed.** The header comment of
+  `plugins/foundry-core/lib/integrity.mjs` says so itself: `match` does not catch someone who can
+  write the plugin directory and regenerates or hand-edits the manifest, or edits the checker,
+  because the manifest lives in the tree it vouches for. The only outside anchor today is
+  `validate-assets` comparing against the manifest committed at HEAD, which works in the Foundry
+  repository and not on an installed plugin.
+- **Point 6, "a protection must never be silently inactive on an unsupported Claude Code
+  version": confirmed.** `README.md` (Requirements) says gating of skill-injected commands
+  (`PreSkillShellCommand`) needs 2.1.332 or later and that older versions run them ungated; only
+  2.1.247, 2.1.250, 2.1.330 and 2.1.332 were ever checked. A grep of `plugins/foundry-core/lib`,
+  `bin`, `hooks` and `scripts` for a version check (`claude --version`, a minimum-version key,
+  version environment variables) found **none**: nothing at run time tells the user that a gate
+  is inactive.
+
+#### REQ-ECCX-031 · Release provenance for Foundry's own hooks: an anchor outside the plugin directory
+
+- **Derives from:** external review point 3; `lib/integrity.mjs` stated limit; REQ-ECCX-013 (the
+  same problem for third-party hooks).
+- **User problem:** `doctor` says `match`, but anyone who could change the hooks could also change
+  the manifest, so `match` does not tell me I am running what was released.
+- **Requirement:** every release publishes the hook-integrity manifest's digest **outside the
+  plugin directory**, in two independent places: (1) the release notes / a release asset of the
+  tagged GitHub release, and (2) a signed or attested artefact — a build provenance attestation
+  produced in CI for the release archive, or a detached signature made with a key that never sits
+  in the repository. `foundry doctor --verify-release` (opt-in, network) fetches the published
+  digest for the installed version and compares it with the local manifest **and** recomputes the
+  local files; offline, `doctor` keeps today's `match/drift/CNM` and adds a line "release
+  provenance: not verified (offline)" — never "verified". The publish-release runbook gains the
+  step, and a release without the published digest fails the release checklist. Which signing
+  mechanism (attestation service, signing tool, key custody) is chosen is an ADR decision; this
+  requirement fixes the property, not the tool, and no tool version is asserted here.
+- **Configuration surface:** `--verify-release`; a pinned public key or attestation identity in
+  the plugin's data folder (itself covered by the published digest).
+- **Acceptance criteria:**
+  - Given an installed fixture plugin whose hook file and manifest were both edited consistently,
+    when `foundry doctor --verify-release` runs against a fixture "published" digest, then it
+    prints `release provenance: mismatch` and exits 1 (today's `doctor` would print `match`).
+  - Offline, the same command prints a CNM line and exits 2 when nothing else failed.
+  - The publish-release runbook's checklist contains the digest-publication step (grep).
+- **Proposed home:** `foundry-core` (`lib/integrity.mjs`, `doctor`), the publish-release runbook,
+  CI release workflow; Track V or the M91 launch preparation (a launch is when provenance starts
+  to matter to strangers).
+- **Depends on:** M07 (manifest), REQ-ECCX-013.
+- **Priority:** **P1** — the honest fix for a limit Foundry already documents.
+
+#### REQ-ECCX-032 · Compatibility preflight: no gate silently inactive
+
+- **Derives from:** external review point 6; README Requirements; the headless/skill-event
+  behaviour notes in `connector-gate.mjs` and `guard-bash.mjs`.
+- **User problem:** if my Claude Code version does not fire an event a Foundry gate relies on, I
+  believe I am protected when I am not.
+- **Requirement:** a data file `data/runtime-support.json` lists, per gate and per hook event,
+  the Claude Code versions on which it was **verified** (with date and evidence link) and any
+  version known to lack the event. At `SessionStart`, Foundry reads the running version from the
+  most reliable source available (hook payload field or environment variable if the harness
+  provides one, else `claude --version` with a short timeout — the exact source must be verified
+  against the documentation before implementation and is **not asserted here**) and compares it:
+  - version **below** a version known to lack an event a gate needs ⇒ the session-start context
+    states, in one line the user sees, which gates are inactive, and `doctor` prints FAIL;
+  - version **not in the verified list** (newer or untested) ⇒ `doctor` prints a CNM line
+    "gates not verified on <version>", and the session line says "unverified", never "protected";
+  - version **unreadable** ⇒ CNM, same wording.
+  The security-level view (REQ-ECCX-025) shows an "inactive on this runtime" marker on every
+  affected cell. Whether an unsupported version should **block** (deny every gated tool call
+  until the user acknowledges) is an option, `runtime.unsupported: warn | block`, default `warn`
+  for `relaxed`/`standard`, `block` for `strict`/`locked` (the user who asked for strict
+  protection gets no silent gap).
+- **Configuration surface:** `runtime.unsupported`; acknowledgement recorded with an expiry, like
+  an override.
+- **Acceptance criteria:**
+  - Given a fixture version string below the version that introduced `PreSkillShellCommand`,
+    when `foundry doctor` runs, then it prints a FAIL naming `guard-bash (skill-injected
+    commands)` and exits 1.
+  - Given an unknown newer version, `doctor` prints a CNM line and exits 2 when nothing else
+    failed.
+  - With `runtime.unsupported: block` and an unsupported fixture version, a Bash call is denied
+    with a reason naming the version and the acknowledgement path (hook test).
+- **Proposed home:** `foundry-core`; Track V (it guards the D22 claim) or M85 ("first gate in
+  five minutes" must not show a gate that is not armed).
+- **Depends on:** M85 context; REQ-ECCX-025.
+- **Priority:** **P0** — a governance layer that can be silently off fails its one job.
+
+## 5 Puzzle fit
+
+How these requirements lock into Foundry's existing kernel and into each other.
+
+**One rule source, two enforcement moments.** The scanner (REQ-001…016) judges configuration at
+rest; the gates (guard-bash, guard-write, connector-gate, the new read gate) judge actions in
+flight. They share code, not just intent: `lib/secrets.mjs` already serves the write gate and the
+correction capture and becomes the scanner's secret detector (REQ-002) and the leak sweep's
+(REQ-011); M82's `lib/shell-writes.mjs` target extraction serves the shell-write rule, the git
+bypass rule (REQ-017), the secret-path read rule (REQ-018) and the network rule (REQ-019).
+
+**One category vocabulary.** The six level categories (REQ-022) are also the scanner's rule
+`category` values (REQ-003) and the event-log grouping (REQ-021). A user reads "secrets: strict"
+in `foundry security`, sees the scanner's secrets findings under the same heading, and sees the
+same heading in `foundry gates report`.
+
+**Contracts.** Findings are `finding.v1` now and `finding.v2` when M63 decides (REQ-006); each
+scan run is a `check-result.v1`, so the M11 runner and pack.v2 `checks[]` can call the scanner
+exactly like any other check; the roll-up is `review.v1`. No new contract is created unless a
+second consumer needs the report wrapper (open question 3).
+
+**Exit codes and CNM.** The scanner, `doctor --verify-release` (REQ-031) and the preflight
+(REQ-032) all follow fact-0012 with `doctor`'s precedence (violation > CNM > clean). The
+preflight turns the README's "older versions run them ungated" into a `doctor` line, which is
+the same move M07 made for MCP health.
+
+**Switchboard.** Every new decision file — `scan.json`, `scan-suppressions.json`,
+`scan-baseline.json`, `gate-rules.json`, the `securityLevels` key — is a switchboard file:
+protected against Write/Edit (always asked, never overridable) and, after M82, against shell
+writes. This is the structural difference from ECC, whose switches are environment variables.
+
+**Overrides and expiry.** Suppressions (REQ-008), rule disabling (REQ-003), user gate rules
+(REQ-026) and runtime acknowledgements (REQ-032) all reuse the `overrides.json` shape
+(`reason`, `expires`) and the `doctor` "expired entry" line.
+
+**Memory.** Instruction-surface rules (REQ-014) scan memory facts through the kernel, which closes
+the memory-poisoning vector the ECC guide names without reading `.foundry/memory/facts/` by hand.
+
+**Runbooks.** `publish-release` gains the provenance step (REQ-031) and a scan of the repository
+(REQ-011, REQ-015's self-scan); an `agent-surface-triage` runbook should describe the
+reclassify → narrow → suppress order (REQ-015).
+
+**Orchestration.** `audit-agent-surface` becomes the interpreter of `foundry scan --json`;
+`supply-chain-guardian` receives `supply-chain` findings (REQ-010); `secret-hygiene` receives leak
+findings (REQ-011); `appsec-reviewer` reviews new gate rules adversarially (as for M82). The
+quarantine reader (REQ-023) uses `handoff.v2`.
+
+**Order of delivery (proposed).** M82 (in progress) → REQ-032 preflight and REQ-022/025/027 levels
+(they change what users believe about protection) → REQ-001…008 scanner core → REQ-017/018/019
+gates for the new strict cells → REQ-009/016 SARIF and CI → the P2 items. REQ-031 before M91.
+
+**Interlocks between requirements.**
+
+| Requirement | Needs | Enables |
+|---|---|---|
+| 022 levels | ADR-0005, 027 | 017, 018, 019, 021, 025, 026, 028, 029, 032 cells |
+| 001 scanner | 002–007 | 008–016, 023, 024 |
+| 006 contracts | M63 | 008, 009, 016 |
+| 008 baseline/suppressions | 006, M82 | adoption on real machines; 016 PR mode |
+| 013 hook trust | 001 | 031 shares the "anchor outside the directory" idea |
+| 032 preflight | runtime-support data | truthful 025 view |
+
+## 6 Weaknesses register ("no weak points" — each with a requirement or a published limit)
+
+### 6.1 Weaknesses of the source (ECC + AgentShield)
+
+| # | Weakness | Evidence | Foundry answer |
+|---|---|---|---|
+| W1 | The scanner is fetched unpinned at scan time (`npx ecc-agentshield`) — the very pattern its MCP rules flag | `skills/security-scan`, `commands/security-scan` | REQ-001 (in-kernel, no download) |
+| W2 | Exit code 2 means "critical found"; load failures and violations share exit 4; a scan whose worst finding is `high` exits 0 | `src/index.ts` exit sites | REQ-007 |
+| W3 | Runtime monitor policy loader returns allow-all on an invalid file (fail open) | `src/runtime/policy.ts` | REQ-026 fail-closed rule files; existing fail-closed gates |
+| W4 | `hookify` rules fail open on invalid configuration | `scripts/hooks/hookify-runtime.js` header | REQ-026 |
+| W5 | Hooks are switched off by environment variables outside any protected file | `scripts/lib/hook-flags.js` | REQ-022/027 (switchboard-protected levels) |
+| W6 | The strongest-sounding controls (`safety-guard`, the guide's approval list) are advisory text | `skills/safety-guard` description | REQ-022 (enforced cells) |
+| W7 | Harness-audit scores security by the existence of files | `scripts/harness-audit.js` checks `security-*` | DECLINE #6; REQ-015 measured rates |
+| W8 | Score and grade can mislead; template weighting reduces visible risk | README scoring section | REQ-005 (no grade), REQ-004 (separate, not discounted) |
+| W9 | No per-finding suppression with owner and expiry | grep of rules/index/types/discovery | REQ-008 |
+| W10 | No hook-script writability check found | grep of rule modules | REQ-013 |
+| W11 | LLM mode can send configuration to a third-party router | README `--provider` section | Foundry scanner never calls an LLM (REQ-001) |
+| W12 | README contradicts itself on rule counts (268 / 102 / per-module figures) | README | REQ-003 (`--list-rules` is the count) |
+| W13 | GitHub Action referenced by a moving tag | ECC skill and command | REQ-016 (SHA-pinned template) |
+| W14 | `config-health` never blocks, by contract | `scripts/config-health.py` docstring | `doctor` exit semantics kept; REQ-016 doctor line |
+
+### 6.2 Weaknesses of Foundry in this area
+
+| # | Weakness | Evidence | Requirement or published limit |
+|---|---|---|---|
+| F1 | The agent-surface audit has no code: findings depend on the model reading files | `skills/audit-agent-surface/SKILL.md` | REQ-001 |
+| F2 | `finding.v1` cannot carry rule id, fingerprint, layer or suppression state | schema, `additionalProperties: false` | REQ-006 via M63 |
+| F3 | No SARIF, no baseline, no suppression file | grep of `plugins/foundry-core` | REQ-008, -009 |
+| F4 | Integrity `match` is not provenance | `lib/integrity.mjs` header | REQ-031; published limit until shipped |
+| F5 | No runtime check of the Claude Code version; skill-injected commands ungated before 2.1.332, silently | README Requirements; grep | REQ-032 |
+| F6 | Shell writes bypass protected paths and secret scan until M82 ships; child-process writes forever | M82 text; `gates.md` residual on the M82 branch | M82; limit published (M89 item 2) |
+| F7 | No gate on reading secret-bearing paths | `hooks/` list | REQ-018; limit: child processes |
+| F8 | No egress control beyond download-into-shell | `guard-bash` RULES | REQ-019; **published limit: not an egress firewall** (REQ-030) |
+| F9 | No git hook-bypass gate | `guard-bash` RULES | REQ-017 |
+| F10 | One global `enforcement` switch; no per-category decision; ADR-0005 empty | `lib/foundry.mjs`, commit `c419524` | REQ-022, -025, -027 |
+| F11 | Command-text gates can be evaded by aliases, variables, encodings | M89 limit 1 | published limit (exists in M89); REQ-015-style corpora per rule |
+| F12 | No hidden-Unicode check on Foundry's own assets | `scripts/validate-assets.mjs` grep | REQ-014 |
+| F13 | Third-party hooks have no trust anchor at all | `doctor` covers `foundry-*` plugins only | REQ-013 |
+| F14 | No unattended-run stop path | no supervisor asset | REQ-020; limit until shipped |
+| F15 | `ask` silently means deny for skill-injected and headless calls | `guard-bash.mjs`, `connector-gate.mjs` comments | stated in REQ-029 cells; already in gate reasons |
+| F16 | Roadmap text and docs disagree on fail-open vs fail-closed | M89 limit 5 vs `project/security.md` line 62 | open question 4 |
+| F17 | Permission-bit checks impossible on Windows | platform | CNM by design (REQ-007, -013), published (REQ-030) |
+| F18 | Scanner reads configuration, never runs hooks or servers, so runtime-only behaviour is invisible | design choice (no execution) | published limit (REQ-030 c) |
+
+## 7 Open questions for the maintainer
+
+1. **Name and home of the scanner command.** `foundry scan` (proposed) or a subcommand of
+   `doctor` (`doctor --security`)? The proposal keeps `doctor` short and adds one summary line.
+2. **Level names.** `relaxed / standard / strict / locked` (proposed) — or reuse
+   `solo / sme / enterprise` vocabulary? The proposal keeps them separate because scales and
+   security levels are orthogonal and `scales.json` already owns a `security` dimension.
+3. **`finding.v2` now or a report wrapper first?** M63 targets `0.7.1`; the scanner could ship
+   before with the wrapper of REQ-006. Should M63 be pulled forward for `finding` only?
+4. **Fail-open wording.** M89 limit 5 says hooks fail open on unreadable input "by design", while
+   `site/.../project/security.md` line 62 says the blocking gates fail closed since 2026-12-05.
+   Which one does the limits page publish? (This analysis assumes the code: fail closed.)
+5. **Unsupported runtime default.** REQ-032 proposes `warn` for relaxed/standard and `block` for
+   strict/locked. Is blocking acceptable for a user who chose strict, given it can stop a session
+   on a harness upgrade?
+6. **Network category ambition.** Accept "command text only, not a firewall" as a permanent
+   published limit, or plan a container/VM profile (Foundry documenting, not shipping, an
+   isolation recipe)?
+7. **Release signing mechanism** for REQ-031: build-provenance attestation in CI, a detached
+   signature with an offline key, or both? Key custody for a one-maintainer project is the
+   deciding constraint.
+8. **Scanning third-party plugin content by default.** Scanning every enabled plugin's agents and
+   skills is the safe default but will produce findings against other vendors' assets. Report
+   them under `plugin-installed` (proposed) or require `--include-plugins`?
+9. **Routing of the 28 DECLINE-here language/domain items** to the ECC rules and skills parity
+   documents — confirm that those documents own them, so nothing falls between the two.
