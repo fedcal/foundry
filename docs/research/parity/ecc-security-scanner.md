@@ -814,3 +814,340 @@ Common definitions used below:
 - **Proposed home:** `foundry-ops` + `foundry-core`.
 - **Depends on:** -007, -009.
 - **Priority:** **P1**.
+
+### 4.B Runtime gates (gap: ECC's security hooks against Foundry's gates)
+
+**Comparison, hook by hook.**
+
+| Concern | ECC | Foundry today | Assessment |
+|---|---|---|---|
+| Destructive delete, force push, hard reset to remote, clean, history rewrite, `DROP`/`TRUNCATE`, `chmod 777`, download piped to shell | not gated by a shipped hook; listed as deny examples in the guide, and AgentShield's runtime monitor ships two sample deny patterns | `guard-bash` rules, Bash and PowerShell, skill-injected commands too | Foundry stronger |
+| Git hook bypass (`--no-verify`, `-n` on commit, `core.hooksPath` redirection) | `block-no-verify`, with a static model of output piped into a shell and a stated limit | **not gated** | gap → REQ-ECCX-017 |
+| Lint/formatter/coverage config edits | `config-protection` blocks (exit 2) | `protectedPaths` asks; M82 extends it to shell writes | Foundry broader (covers CI, lockfiles, migrations; shell writes after M82); ask vs block is a level decision (REQ-022) |
+| Credentials written to files | no blocking hook (governance capture logs, opt-in); `pre-bash-commit-quality` inspects commits | `guard-write` denies, no override; M82 applies it to shell writes | Foundry stronger |
+| Reading secret-bearing paths | guide recommends deny rules; no hook | **not gated** (a deny rule in settings is the user's job; audit only) | gap → REQ-ECCX-018 |
+| Network egress from shell | guide recommends approval; no hook | only `curl-pipe-shell` | gap → REQ-ECCX-019 (limited by nature) |
+| MCP / connector actions | health check only | `connector-gate` asks outward/irreversible, unknown = outward, enterprise two-person attestation | Foundry stronger |
+| First-touch investigation | `gateguard` deny-then-allow | `read-before-write` ask | comparable intent; quality topic |
+| User-defined rules | `hookify` markdown rules, fail open on invalid config | none (overrides can only switch built-in gates off) | gap → REQ-ECCX-026 |
+| Switching protections off | environment variables (`ECC_HOOK_PROFILE`, `ECC_DISABLED_HOOKS`, `ECC_HOOKS_ENABLED`) | `.foundry/config.json` / `overrides.json`, switchboard-protected, overrides expire | Foundry stronger |
+| Unreadable hook input | per hook; `hookify` and `mcp-health-check` documented fail-open paths | blocking gates fail closed after the off-switches (`project/security.md` line 62) | Foundry stronger; but see open question 4 (M89 limit 5 text) |
+| Security event log | `governance-capture` (opt-in, state store) | `.foundry/metrics/events.jsonl`: gate_blocked / escalated / override_used; `foundry gates report` | partial → REQ-ECCX-021 |
+| Kill switch for unattended runs | guide only | none | gap → REQ-ECCX-020 |
+
+#### REQ-ECCX-017 · Git hook-bypass gate
+
+- **Derives from:** #49 `block-no-verify`.
+- **User problem:** my pre-commit secret scan and commit-message checks are worthless if the agent
+  can skip them with one flag.
+- **Requirement:** a `guard-bash` rule `git-hook-bypass` (Bash and PowerShell twins) matching
+  `git commit`/`merge`/`push`/`rebase`/`am`/`cherry-pick` with `--no-verify`, `git commit -n`
+  (clustered short options included), and `-c core.hooksPath=` / `--config-env` /
+  `git config core.hooksPath` changes. Uses the existing tokeniser and global-option skipping.
+  Overridable per gate id with an expiring override. The rule states its limit (a value built at
+  run time is not seen) in the reason and in `gates.md`.
+- **Configuration surface:** the git category level (REQ-ECCX-022): `relaxed` ask, `standard` and
+  above deny.
+- **Acceptance criteria:** a corpus of at least 20 bypass forms and 20 lookalikes (`git log
+  --no-merges`, `grep -- --no-verify`) in `test/fixtures/`; ≥ 95% of judgeable bypass forms
+  denied, 0 lookalikes escalated (`node --test`).
+- **Proposed home:** `foundry-core` `hooks/guard-bash.mjs`; Track V follow-up patch.
+- **Depends on:** M82 (shared shell parsing).
+- **Priority:** **P1** — cheap and closes a known agent behaviour.
+
+#### REQ-ECCX-018 · Secret-bearing path reads
+
+- **Derives from:** #1 the guide (deny reads of key material), Foundry `hardening.md` §2.
+- **User problem:** an injected instruction can make the agent read my SSH key or `.env` and put
+  it in context, from where any outward tool can leak it.
+- **Requirement:** a PreToolUse gate on `Read|Grep|Glob` and on Bash/PowerShell read commands
+  (`cat`, `head`, `less`, `cp` source, `base64`, `grep` with a file operand, `Get-Content`)
+  whose target resolves (symlinks followed, `cd` tracked via the M82 extraction) into a
+  configurable secret-path list: default `~/.ssh/**`, `~/.aws/**`, `~/.config/gcloud/**`,
+  `~/.kube/config`, `~/.docker/config.json`, `~/.netrc`, `~/.npmrc`, `**/.env`, `**/.env.*`
+  (excluding `.env.example`/`.sample`/`.template`), `**/*.pem`, `**/id_*` without `.pub`,
+  keychain and keyring CLIs. Decision by level: ask or deny. The reason names the path and how
+  to proceed (use the variable by name; never paste the value). Honest limit: a child process
+  (a test runner loading `.env`) is not seen.
+- **Configuration surface:** `secretPaths` (adds to defaults; removing a default needs an expiring
+  override), secrets category level.
+- **Acceptance criteria:** fixtures for each default path through Read, Bash and PowerShell are
+  escalated at `strict`; `.env.example` is not; a symlink `notes.txt → ~/.ssh/id_ed25519` is
+  escalated (test).
+- **Proposed home:** `foundry-core` new hook `guard-read.mjs` (registered with `onFailure:
+  block` like the others).
+- **Depends on:** M82 extraction, REQ-ECCX-022.
+- **Priority:** **P1** — the "secrets" row of the levels matrix is empty without it.
+
+#### REQ-ECCX-019 · Outbound network commands from the shell
+
+- **Derives from:** #1 the guide (approval before egress; deny `ssh`/`scp`/`nc`).
+- **User problem:** I want to be asked before the agent sends data to a host I did not name.
+- **Requirement:** a `guard-bash` rule family `net-outbound` classifying commands that **send**
+  data (`curl`/`wget` with upload or data options or a non-GET method, `scp`, `rsync` to a remote,
+  `nc`/`ncat`/`socat`, `ssh` with a remote command, `ftp`, `/dev/tcp` redirections, PowerShell
+  web cmdlets with a body) and those that only **fetch**. A host allow-list (`network.allowHosts`)
+  skips the ask for named hosts. **Published limit, stated wherever this rule is described:** this
+  reads command text only; it cannot see a program's own sockets, DNS exfiltration, or any child
+  process; it is not an egress firewall. Real egress control is a container or VM with a
+  network policy (the guide's own recommendation), which Foundry documents but does not provide.
+- **Configuration surface:** network category level, `network.allowHosts`.
+- **Acceptance criteria:** corpus of send forms escalated at `strict`, fetch forms not escalated
+  below `locked`, allow-listed hosts not escalated; `gates.md` contains the limit sentence (grep).
+- **Proposed home:** `foundry-core` `guard-bash`.
+- **Depends on:** REQ-ECCX-022, -030.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-020 · Unattended-run supervision: stop path and heartbeat
+
+- **Derives from:** #1 the guide (process-group kill, heartbeat dead-man switch).
+- **User problem:** when I leave an agent loop running, I need a stop that works even if the agent
+  ignores me, and its child processes must die with it.
+- **Requirement:** Foundry's orchestration (workflows that run unattended) documents and provides
+  a supervisor recipe: process-group termination (SIGTERM then SIGKILL after a grace period),
+  a heartbeat file the session's hooks touch, and a watcher that stops the group when the
+  heartbeat is older than N seconds, quarantining the run's artefacts for review. Kernel scope is
+  limited to writing the heartbeat from existing hooks (stdlib); the watcher ships as a script in
+  `foundry-ops`. Where the harness offers no process handle, this is a published limit.
+- **Configuration surface:** `supervision.heartbeatSeconds`, enabled only for unattended runs.
+- **Acceptance criteria:** a test starts a fixture process tree, stops the heartbeat, and asserts
+  every process in the group is gone within the grace period (POSIX legs; Windows CNM or job-object
+  variant).
+- **Proposed home:** `foundry-ops` script + `foundry-core` heartbeat; Phase 2+ (orchestration).
+- **Depends on:** none.
+- **Priority:** **P2**.
+
+#### REQ-ECCX-021 · Security event log: decisions, not only blocks
+
+- **Derives from:** #51 `governance-capture`, #1 the guide (log tool, files, approvals, network).
+- **User problem:** after an unattended run I need to see every security decision the gates made,
+  including the ones I approved.
+- **Requirement:** extend `.foundry/metrics/events.jsonl` with `gate_asked` outcome where the
+  harness reports it (approved / denied / unknown — PostToolUse presence implies approval; absence
+  is unknown, never "denied"), `secret_path_read`, `net_outbound`, and the active level per
+  category at session start. No command text or file content is stored beyond the rule id and
+  the relative path (same allow-list discipline as `gates-report.mjs`). `foundry gates report`
+  gains a per-category summary.
+- **Configuration surface:** `metrics.securityEvents: true|false` (default true; local only).
+- **Acceptance criteria:** a hook test asserts the new event kinds; `foundry gates report --json`
+  includes per-category counts and no path when run in its public-paste mode.
+- **Proposed home:** `foundry-core`.
+- **Depends on:** REQ-ECCX-022.
+- **Priority:** **P2**.
+
+#### REQ-ECCX-023 · Untrusted-content quarantine (extract, then act)
+
+- **Derives from:** #29 `agent-security-hardening`, #1 the guide (separate the parsing agent from
+  the acting agent).
+- **User problem:** when the agent reads a PDF, a web page or an issue body, an embedded
+  instruction should not be able to reach a tool that acts.
+- **Requirement:** a documented and enforced pattern: a `quarantine-reader` subagent whose
+  frontmatter uses `disallowed-tools` for every write, shell and outward tool, returns a
+  `handoff.v2` summary of facts only, and the acting agent consumes only that artefact. The
+  scanner flags agents and skills that both fetch external content and hold write/shell/outward
+  tools (REQ-002, instructions row). The limit is published: this reduces, not removes, injection
+  risk.
+- **Configuration surface:** opt-in per workflow.
+- **Acceptance criteria:** `validate-assets` confirms the reader agent's `disallowed-tools`; a
+  scanner fixture with a fetch-and-write agent yields `agent-untrusted-input-with-write`.
+- **Proposed home:** `foundry-ai` (`harden-prompt` neighbourhood) + `foundry-core` scanner rule.
+- **Depends on:** -001.
+- **Priority:** **P2**.
+
+#### REQ-ECCX-024 · CI workflow security rules
+
+- **Derives from:** #57 `validate-workflow-security`, ECC `SECURITY.md` supply-chain rules.
+- **User problem:** an agent that writes my CI can open a path for untrusted pull-request code to
+  run with write tokens.
+- **Requirement:** a scanner rule set `ci` over `.github/workflows/*.yml` (YAML read with the
+  kernel's stdlib parser subset, CNM where it cannot parse): privileged triggers
+  (`pull_request_target`, `workflow_run`) combined with a checkout of the PR head or merge ref;
+  untrusted `github.event.*` expressions interpolated into `run:`; actions not pinned by a full
+  commit SHA; missing top-level `permissions:`. Since `.github/workflows/**` is already a
+  protected path, the gate asks; the scanner explains what is wrong.
+- **Configuration surface:** preset `ci`.
+- **Acceptance criteria:** fixtures per rule fire; Foundry's own workflows pass (CI step).
+- **Proposed home:** `foundry-core` rules; `foundry-ops` consumes.
+- **Depends on:** -003.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-026 · User-defined gate rules, fail closed
+
+- **Derives from:** #35 `hookify-rules` + runtime.
+- **User problem:** my team has its own forbidden commands and paths, and I want them enforced, not
+  written in a markdown file the model may ignore.
+- **Requirement:** `.foundry/gate-rules.json` (switchboard, protected): rules `{id, category,
+  match: {tool, commandRegex | pathGlob}, decision: ask|deny, reason, expires?}`. Ids are
+  namespaced `user:` so they never collide with built-ins. Validation as REQ-ECCX-003 packs
+  (linear-time regex guard). **An invalid file fails closed**: every call in the affected
+  category is asked with a reason naming the file, and `doctor` prints FAIL — the opposite of
+  hookify's fail-open. User rules can only add strictness; they cannot allow what a built-in gate
+  denies.
+- **Configuration surface:** the file; levels decide nothing about user rules except `off`.
+- **Acceptance criteria:** fixture rule denies a sample command; a malformed file causes `ask`
+  on a Bash call and a `doctor` FAIL; a user rule with `decision: allow` is rejected at load.
+- **Proposed home:** `foundry-core`.
+- **Depends on:** REQ-ECCX-022.
+- **Priority:** **P2**.
+
+### 4.C Security levels as category decisions
+
+The maintainer asked for more detailed, user-configurable levels that can be understood at a
+glance. ADR-0005 ("security levels as category decisions") is reserved on branch
+`docs/adr-security-levels` (commit `c419524`, an empty file). The requirements below are inputs
+to that ADR; they do not decide it.
+
+**Constraints the design must keep (from the code and facts read):**
+- fact-0009: an enforcement level never disables a gate whose own flag says it is on;
+- the strictest value wins across governing roots (`config()` merge in `lib/foundry.mjs`);
+- **floors no level can lower**: the credential-write deny (no override today), the switchboard
+  ask (never overridable), fail-closed on unreadable input for blocking gates;
+- `ask` becomes deny for skill-injected commands (PreSkillShellCommand) and in headless runs
+  (measured for `default` and `dontAsk` on 2.1.337; `bypassPermissions` not measured, per
+  `connector-gate.mjs`);
+- `scales.json` already has a dimension named `security` (engagement gate, detection linting,
+  evidence) — the new key must not reuse that name.
+
+#### REQ-ECCX-022 · One decision per category, four named levels, default = today
+
+- **Derives from:** #42 `safety-guard`, #65 `hook-flags` profiles, #1 the guide's approval list,
+  the maintainer's request.
+- **User problem:** "gate / warn / off" for everything at once is too coarse: I want strict git
+  and secrets but relaxed shell on my scratch machine, and I want to see what that means.
+- **Requirement:** a config key `securityLevels` with six categories — `shell`, `fileWrites`,
+  `network`, `connectors` (MCP), `secrets`, `git` — each set to `relaxed | standard | strict |
+  locked`. `standard` reproduces **exactly** today's behaviour, so an upgrade changes nothing.
+  Every built-in gate rule belongs to exactly one category (table below, kept as data in
+  `data/security-levels.json` with the rule ids). `enforcement` stays the master switch
+  (`off` disables gates; `warn` keeps its current meaning); levels act only when enforcement is
+  `gate` or `warn`.
+
+  | Category | relaxed | standard (today) | strict | locked |
+  |---|---|---|---|---|
+  | shell | destructive rules **ask** | `rm-recursive-force`, `db-drop`, `chmod-777`, `curl-pipe-shell` **deny** | + inline interpreter code (`node -e`, `python -c`, `bash -c` of a variable) ask; + commands above the length cap deny (already) | every shell command asks except a read-only allow-list |
+  | fileWrites | protected paths ask only for CI workflows and switchboard; read-before-write off | protected paths ask; read-before-write ask; shell writes judged (M82) | + writes outside the project root ask | writes only inside a declared write scope (`writeScope` globs, ECC's "freeze"); everything else denied |
+  | network | none beyond the floor | `curl-pipe-shell` (in shell) | outbound-send commands ask (REQ-019) | every network command asks; allow-listed hosts excepted |
+  | connectors | irreversible asks; outward no opinion | outward and irreversible ask; unknown = outward | + `read` tools of servers not in the table ask; ledger mandatory | every `mcp__` call asks except Foundry's local server |
+  | secrets | floor only: credential writes denied | floor + shell-write content scan (M82) | + secret-path reads ask (REQ-018) | + secret-path reads denied |
+  | git | force push and history rewrite ask | force push, hard reset to remote, forced clean, history rewrite deny | + hook bypass deny (REQ-017); push to the default branch asks | + every push, tag and release asks |
+
+  Better than the source: ECC's profiles (`minimal/standard/strict`) are one global axis set by an
+  environment variable and its `safety-guard` modes are advice; these are per-category,
+  protected, enforced, and printed.
+- **Configuration surface:** `securityLevels.<category>`; `foundry security set <category>
+  <level>` writes it (switchboard ⇒ the user confirms).
+- **Acceptance criteria:**
+  - With no `securityLevels` key, the full existing hook test suite passes unchanged (proves
+    `standard` = today).
+  - A table-driven test runs one representative command per cell and asserts the decision
+    (`deny`, `ask`, no opinion).
+  - `validate-assets` fails if a built-in gate id is missing from `data/security-levels.json`.
+- **Proposed home:** `foundry-core`; ADR-0005 decides; Track V follow-up or the first Phase 1
+  hardening patch.
+- **Depends on:** ADR-0005; REQ-ECCX-017, -018, -019 for the new cells.
+- **Priority:** **P0** — requested by the maintainer and the base of every other gate requirement.
+
+#### REQ-ECCX-025 · Presets and an at-a-glance view
+
+- **Derives from:** #65 profiles, maintainer request ("understand at a glance").
+- **User problem:** I want to pick one word and then see, on one screen, what my agent may do.
+- **Requirement:** four presets setting all six categories at once — `relaxed`, `standard`,
+  `strict`, `locked` — plus per-category overrides on top. `foundry security` (and a `doctor`
+  section) prints one table: category, level, one-line meaning, what is **enforced** vs
+  **partial** vs **advisory** for that cell (REQ-ECCX-029), and the floor that cannot be lowered.
+  Same table on the documentation site (EN and IT), generated from `data/security-levels.json`
+  so the page cannot drift from the code. Example terminal output (shape, not a promise of
+  wording):
+
+  ```
+  category     level     means                                        enforcement
+  shell        standard  destructive commands denied                  enforced (command text)
+  fileWrites   strict    + writes outside the project asked           enforced; child processes not seen
+  network      standard  download-into-shell denied                   partial (command text only)
+  connectors   standard  outward and irreversible MCP calls asked     enforced
+  secrets      strict    credential writes denied; key files asked    enforced; floor: writes always denied
+  git          strict    + hook bypass denied, push to main asked     enforced (command text)
+  ```
+- **Configuration surface:** `securityLevels.preset`, `foundry security preset <name>`;
+  `foundry init` offers the preset choice (REQ-028).
+- **Acceptance criteria:** `foundry security --json` validates against a schema in the test
+  suite; the site page build fails when the data file and the page differ (generated page
+  check); EN and IT pages exist (`site` build).
+- **Proposed home:** `foundry-core` + `site`.
+- **Depends on:** -022, -029.
+- **Priority:** **P0** — "at a glance" is the stated user need.
+
+#### REQ-ECCX-027 · Merge, floors and compatibility rules for levels
+
+- **Derives from:** Foundry config merge and fact-0009.
+- **User problem:** a nested project or an old flag must never quietly weaken what I set.
+- **Requirement:** per category, the **strictest** level across governing roots wins (as
+  `enforcement` does). Legacy flags keep precedence in the strict direction: `secretScan: true`,
+  `readBeforeWrite: true` and a non-empty `protectedPaths` hold even if a category is set to
+  `relaxed` (fact-0009), and `doctor` prints a note naming the conflict. Floors (credential-write
+  deny, switchboard ask, fail-closed input) are outside the level system. Overrides keep working
+  per gate id and expire as today; a level cannot be lowered "temporarily" except through
+  overrides, so expiry stays the only path to a temporary weakening. Unknown level strings resolve
+  to `locked` (the strictest), as an unknown scale resolves to the strictest scale today.
+- **Configuration surface:** none new.
+- **Acceptance criteria:** tests: outer `strict` + nested `relaxed` ⇒ `strict`; `relaxed` +
+  `secretScan: true` ⇒ credential writes still denied and a `doctor` note; typo `"strcit"` ⇒
+  `locked` and a `doctor` FAIL naming the key.
+- **Proposed home:** `foundry-core` `lib/foundry.mjs` config merge.
+- **Depends on:** -022.
+- **Priority:** **P0** — without these rules the levels would weaken existing guarantees.
+
+#### REQ-ECCX-028 · Disclosure at install and an audit trail of level changes
+
+- **Derives from:** #64 `hook-consent` (capability disclosure before hooks materialise).
+- **User problem:** I want to know what Foundry will block before it blocks it, and later know who
+  changed my levels and when.
+- **Requirement:** `foundry init` prints the levels table (REQ-025) and the floors, asks for a
+  preset (default `standard`), and records the choice. Every change to `securityLevels` made
+  through `foundry security set` writes a metrics event (category, from, to, no user identity
+  claimed), and `doctor` shows the last change date per category.
+- **Configuration surface:** `foundry init --preset <name>` for non-interactive installs.
+- **Acceptance criteria:** `foundry init` in a fixture prints six category rows; a change via the
+  CLI appends one event (test).
+- **Proposed home:** `foundry-core`.
+- **Depends on:** -022, -025.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-029 · Every cell labelled enforced, partial or advisory — with its limit
+
+- **Derives from:** the guide's "the safety boundary is the policy between the model and the
+  action", Foundry's honesty conventions, M89.
+- **User problem:** I must not believe a protection is stronger than it is.
+- **Requirement:** each cell of the matrix in `data/security-levels.json` carries
+  `enforcement: enforced | partial | advisory` and a `limit` link (test, file or issue). Rules:
+  command-text gates are at most `enforced (command text)`; anything a child process can do
+  around them is listed; `ask` cells state that skill-injected and headless calls turn the ask
+  into a denial; network cells are `partial` (REQ-019 limit). The scanner reports a mismatch
+  between a user's settings and the level they chose (for example `bypassPermissions` mode while
+  `shell: locked` — the gates still run as hooks, but the user should know the harness no longer
+  prompts for its own rules).
+- **Configuration surface:** none (truth, not a setting).
+- **Acceptance criteria:** `validate-assets` fails when a cell lacks `enforcement` or `limit`; the
+  generated site page shows both.
+- **Proposed home:** `foundry-core` data + `site`.
+- **Depends on:** -022, M89.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-030 · Additions to the published limits (M89)
+
+- **Derives from:** §6 of this document.
+- **User problem:** I need the limits of these new controls before I rely on them.
+- **Requirement:** extend the M89 limits page with: (a) network rules read command text and are
+  not an egress firewall; (b) secret-path reads by child processes are not seen; (c) the scanner
+  reads configuration, it does not execute hooks or MCP servers, so behaviour hidden in a script's
+  runtime is out of reach; (d) permission-bit checks are not available on Windows (CNM);
+  (e) the third-party hook trust file detects change, not malice at first install (trust on
+  first use).
+- **Configuration surface:** none.
+- **Acceptance criteria:** the M89 link-count test counts each new limit with a link.
+- **Proposed home:** M89 extension.
+- **Depends on:** M89.
+- **Priority:** **P1**.
+
+Note on numbering: REQ-ECCX-022 and -023 are placed in the sections where they belong
+(levels and gates); the ids are stable, the order on the page is by domain.
