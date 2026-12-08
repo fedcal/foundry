@@ -3,34 +3,40 @@ title: Hooks and gates
 description: Every Foundry hook — event, matcher, what it blocks, the exact message it returns and the documented override path.
 sidebar:
   order: 3
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
-`foundry-core` registers fourteen hook scripts across ten events in `plugins/foundry-core/hooks/hooks.json`. All of them use
-hook *exec form* (`command` + `args`, never a shell pipeline), so they run unmodified on Linux,
-macOS and Windows.
+<!-- gen:summary -->
+`foundry-core` registers 14 hook scripts on 11 events in `plugins/foundry-core/hooks/hooks.json`, in 17 entries (`guard-bash.mjs` is registered four times: `Bash` and `PowerShell`, each on `PreToolUse` and `PreSkillShellCommand`). Every entry that sets `onFailure: "block"` is a gate: `guard-bash.mjs`, `guard-write.mjs`, `connector-gate.mjs`.
+<!-- /gen:summary -->
+
+All entries use hook *exec form* (`command` + `args`, never a shell pipeline), so they run unmodified on Linux, macOS and Windows.
 
 Five of them can block. The rest inject context or record a metric.
 
 ## All hooks
 
-| Event | Matcher | Script | Timeout | Blocking |
+<!-- gen:events -->
+| Event | Matcher | Script | Timeout | `onFailure` |
 |---|---|---|---|---|
-| `SessionStart` | `startup\|resume\|clear` | `session-start.mjs` | 15 s | no |
-| `UserPromptSubmit` | — | `prompt-context.mjs` | 20 s | no |
-| `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | **yes** |
-| `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | **yes** (deny only) |
-| `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **yes** |
-| `PreToolUse` | `mcp__.*` | `connector-gate.mjs` | 15 s | **yes** (ask; deny under `enterprise` without an approver) |
-| `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
-| `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | no |
-| `SubagentStart` | — | `lateral-inject.mjs` | 10 s | no; sends nothing unless `lateral.enabled` is `true` |
-| `SubagentStop` | — | `subagent-firewall.mjs` | 15 s | **yes** |
-| `SubagentStop` | — | `strike-check.mjs` | 10 s | only at `lateralStrike: "block"`; ships `"off"` |
-| `Stop` | — | `stop-verify.mjs` | 25 s | **yes** |
-| `PreCompact` | — | `precompact-persist.mjs` | 20 s | no |
-| `SessionEnd` | — | `session-end.mjs` | 5 s | no |
-| `PostModelSwitch` | — | `model-switch.mjs` | 5 s | no |
+| `SessionStart` | `startup\|resume\|clear\|compact\|fork` | `session-start.mjs` | 15 s | — |
+| `UserPromptSubmit` | all | `prompt-context.mjs` | 20 s | — |
+| `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | `block` |
+| `PreToolUse` | `PowerShell` | `guard-bash.mjs` | 15 s | `block` |
+| `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | `block` |
+| `PreToolUse` | `mcp__.*` | `connector-gate.mjs` | 15 s | `block` |
+| `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | `block` |
+| `PreSkillShellCommand` | `PowerShell` | `guard-bash.mjs` | 15 s | `block` |
+| `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | — |
+| `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | — |
+| `SubagentStart` | all | `lateral-inject.mjs` | 10 s | — |
+| `SubagentStop` | all | `subagent-firewall.mjs` | 15 s | — |
+| `SubagentStop` | all | `strike-check.mjs` | 10 s | — |
+| `Stop` | all | `stop-verify.mjs` | 25 s | — |
+| `PreCompact` | all | `precompact-persist.mjs` | 20 s | — |
+| `SessionEnd` | all | `session-end.mjs` | 5 s | — |
+| `PostModelSwitch` | all | `model-switch.mjs` | 5 s | — |
+<!-- /gen:events -->
 
 Every guard reads `.foundry/config.json`. When `enforcement` is `off`, every guard returns no
 opinion immediately. When it is `warn`, `guard-bash` downgrades a denial to an `ask` on
@@ -97,20 +103,21 @@ them to a script file and run the script.
 The second event matters because `PreToolUse` never fires for a command that a skill injects while
 it loads (`` !`cmd` `` in a `SKILL.md`). Without it, a destructive command inside any installed
 third-party skill would bypass every rule below. The event exists from Claude Code 2.1.332; on
-older versions injected commands run ungated. Only commands run by the `Bash` tool are checked:
-injected commands that run through `PowerShell` on Windows are not gated by Foundry today.
+older versions injected commands run ungated. Commands from the `Bash` tool and from the `PowerShell` tool are both checked: the entries with matcher `PowerShell` run the same script, which normalises PowerShell syntax before applying the rules (and adds PowerShell-specific equivalents for some of them).
 
-| Rule id | Blocks | Why |
+<!-- gen:rules -->
+| Rule id | Reason shown to the model | Gate page |
 |---|---|---|
-| `foundry-config-write` | a write whose target is `.foundry/` itself or one of the three files directly in it (`config.json`, `overrides.json`, `approvals.json`); nothing else under `.foundry/` (memory, runbooks, blackboard, scratch). Targets are resolved from the session's working directory, following `cd` anywhere in the command and symlinks on disk. Writers: redirects (`>`, `>>`, `>|`, `>!`, `&>`, `<>`), `tee`, `cp`/`mv`/`install`/`ln`/`rsync`/`ditto`/`git mv` destinations, `sed -i`, `dd of=`, `sort -o`, `uniq`, `split`, `cpio -p`, `base64 -o`, `openssl -out`, `wget -O`, `curl -o`, `tar -x`/`-C`, `unzip -d`, `patch`, `git checkout`/`restore`/`apply --directory` (also with `git -C`), `ed`/`ex`, PowerShell write cmdlets; `ln` whose source is the switchboard; globs, brace expansion, `$'…'` strings and substitutions that could spell it. An interpreter is denied when an argument names the switchboard, or when its script comes from stdin or a heredoc in a command that names it. Checked even for `echo`. Reads (`jq . .foundry/config.json`, `git diff … > f`) pass | Writes Foundry's own configuration, which decides whether every gate is on and what it lets through. Change it yourself, in an editor or in a reviewed commit. |
-| `rm-recursive-force` | `rm -rf` in any flag order | Recursive forced delete. Delete specific paths, or move them to a scratch directory first. |
-| `git-push-force` | `git push --force` or `-f` (but not `--force-with-lease`) | Force push rewrites shared history. Use `--force-with-lease`, and never on the default branch. |
-| `git-reset-hard-remote` | `git reset --hard origin/…` or `upstream/…` | Discards every local commit and working change. Stash or branch first. |
-| `git-clean-force` | `git clean` with `-d`, `-f` or `-x` | Deletes untracked and ignored files, including `.env` files. List them with `git clean -n` first. |
-| `db-drop` | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE TABLE` | Destructive schema change. Route it through a reviewed migration. |
-| `chmod-777` | `chmod 777` | World-writable permissions. Grant the narrowest mode that works. |
-| `curl-pipe-shell` | `curl … \| sh` or `wget … \| bash`, with or without `sudo` | Executes code nobody has read: a download piped into a shell or evaluator, or (PowerShell) an encoded command that cannot be decoded. Download or decode it, read it, then run it. |
-| `history-rewrite` | `git filter-branch`, `git filter-repo`, `bfg` | Rewrites the whole repository history. Coordinate with every collaborator first. |
+| `foundry-config-write` | Writes Foundry's own configuration (.foundry/config.json, overrides.json or approvals.json, or the .foundry directory itself), which decides whether every gate is on and what it lets through. Change it yourself, in an editor or in a reviewed commit. | [gate page](/foundry/en/reference/gates/foundry-config-write/) |
+| `rm-recursive-force` | Recursive forced delete. Delete specific paths, or move them to a scratch directory first. | [gate page](/foundry/en/reference/gates/rm-recursive-force/) |
+| `git-push-force` | Force push rewrites shared history. Use --force-with-lease, and never on the default branch. | [gate page](/foundry/en/reference/gates/git-push-force/) |
+| `git-reset-hard-remote` | Discards every local commit and working change down to that ref. Stash or branch first. | [gate page](/foundry/en/reference/gates/git-reset-hard-remote/) |
+| `git-clean-force` | Deletes untracked and ignored files, including .env files. List them with `git clean -n` first. | [gate page](/foundry/en/reference/gates/git-clean-force/) |
+| `db-drop` | Destructive schema change. Route it through a reviewed migration. | [gate page](/foundry/en/reference/gates/db-drop/) |
+| `chmod-777` | World-writable permissions. Grant the narrowest mode that works. | [gate page](/foundry/en/reference/gates/chmod-777/) |
+| `curl-pipe-shell` | Executes code nobody has read: a download piped into a shell or evaluator, or (PowerShell) an encoded command that cannot be decoded. Download or decode it, read it, then run it. | [gate page](/foundry/en/reference/gates/curl-pipe-shell/) |
+| `history-rewrite` | Rewrites the whole repository history. Coordinate with every collaborator first. | [gate page](/foundry/en/reference/gates/history-rewrite/) |
+<!-- /gen:rules -->
 
 The message is always the same shape:
 
@@ -147,18 +154,22 @@ Runs only when `secretScan` is `true`. Three exemptions:
   the matching AWS example secret key) are allowed **by value**, at any path. Writing one of them
   anywhere in the project does not fire the gate.
 
-| Rule id | Detects |
-|---|---|
-| `aws-access-key` | AWS access key id (`AKIA…`) |
-| `aws-secret-key` | AWS secret access key, recognised beside its `aws_secret_access_key` key name |
-| `github-token` | GitHub token (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`) |
-| `anthropic-key` | Anthropic API key (`sk-ant-…`) |
-| `openai-key` | OpenAI-style API key (`sk-proj-…`, `sk-svcacct-…`, `sk-admin-…`, or the legacy `sk-…`) |
-| `stripe-key` | Stripe secret or restricted key (`sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`) |
-| `slack-token` | Slack token (`xoxb-`, `xoxa-`, `xoxp-`, `xoxr-`, `xoxs-`) |
-| `private-key` | `-----BEGIN … PRIVATE KEY-----` block |
-| `jwt` | JWT (`eyJ….….…`) |
-| `connection-string` | Database URL with an inline password |
+<!-- gen:secrets -->
+| Detector id | Detects | Pattern |
+|---|---|---|
+| `aws-access-key` | AWS access key id | `\bAKIA[0-9A-Z]{16}\b` |
+| `aws-secret-key` | AWS secret access key | `\baws_secret_access_key\s*[:=]\s*["']?[A-Za-z0-9/+=]{40,}` |
+| `github-token` | GitHub token | `\b(?:gh[pousr]_[A-Za-z0-9]{36,}\|github_pat_[A-Za-z0-9_]{40,})\b` |
+| `anthropic-key` | Anthropic API key | `\bsk-ant-[A-Za-z0-9_-]{20,}\b` |
+| `openai-key` | OpenAI-style API key | `\bsk-(?:(?:proj\|svcacct\|admin)-[A-Za-z0-9_-]{20,}\|[A-Za-z0-9]{32,})\b` |
+| `stripe-key` | Stripe secret key | `\b(?:sk\|rk)_(?:live\|test)_[A-Za-z0-9]{16,}\b` |
+| `slack-token` | Slack token | `\bxox[baprs]-[A-Za-z0-9-]{10,}\b` |
+| `private-key` | private key block | `-----BEGIN (RSA \|EC \|OPENSSH \|PGP )?PRIVATE KEY-----` |
+| `jwt` | JWT | `\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b` |
+| `connection-string` | database URL with inline password | `\b(postgres(ql)?\|mysql\|mongodb(\+srv)?):\/\/[^\s:@/]+:[^\s:@/]+@` |
+
+Values allowed by exact match at any path (`DOCUMENTED_EXAMPLES`): `AKIAIOSFODNN7EXAMPLE`, `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY`, `AKIAI44QH8DHBEXAMPLE`.
+<!-- /gen:secrets -->
 
 ```
 Foundry blocked this write: it contains what looks like a GitHub token.
@@ -171,9 +182,7 @@ a `.example` file; if it is real, it should not be in a tracked file at all.
 
 ### Protected paths — escalate
 
-Paths matching `config.protectedPaths` escalate to the user rather than denying. Defaults:
-`.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`, `**/.foundry/config.json`,
-`**/.foundry/overrides.json`, `**/.foundry/approvals.json`. Those three Foundry files are always
+Paths matching `config.protectedPaths` escalate to the user rather than denying. The defaults are the full list in [Configuration](/foundry/en/reference/configuration/#default-protected-paths): CI workflows, lockfiles, applied migrations, lint, formatter and coverage-threshold configs, and Foundry's own switchboard. Those three Foundry files Foundry files are always
 asked, even when a project's own `protectedPaths` leaves them out or a `protected-path` override is
 active: they decide whether every gate is on and what it lets through.
 
@@ -302,7 +311,7 @@ Violations are recorded as a `contract_violation` metric; a clean artifact recor
 
 ### `SessionStart`
 
-Matcher `startup|resume|clear`. Does nothing if `.foundry/` does not exist. Otherwise injects, in
+Matcher `startup|resume|clear|compact|fork`. Does nothing if `.foundry/` does not exist. Otherwise injects, in
 this order: the memory index; the list of runbooks with their triggers and the instruction to
 follow rather than improvise; the git branch, the number of uncommitted files and the last commit;
 and a closing line telling the model to retrieve full facts through `memory_search` rather than
@@ -329,7 +338,7 @@ These are recorded project facts. If the request contradicts one, say so before 
 - `deploy-production` — Deploy to production. Follow it; do not improvise an alternative path.
 ```
 
-This is keyword-based and offline by design, because the `UserPromptSubmit` timeout is 30 seconds
+This is keyword-based and offline by design, because the `UserPromptSubmit` timeout is 20 seconds
 and every prompt pays it.
 
 ### `PreCompact`
@@ -373,6 +382,30 @@ convenience. What that means in practice for worktrees is in
 
 ---
 
+## What each script reads and writes
+
+Paths are relative to the project root. "Metric" means one line appended to `.foundry/metrics/events.jsonl`
+(gitignored, rolled to `events.1.jsonl` at its size cap); a metric write never fails a hook.
+
+| Script | Reads | Writes |
+|---|---|---|
+| `session-start.mjs` | `.foundry/memory/INDEX.md`, runbooks, the correction-candidate count, `profiles/scales.json` (for the model-override line), `git` branch, status and last commit | `INDEX.md` only when it is missing; context on stdout |
+| `prompt-context.mjs` | the prompt (ignored under 12 characters), memory facts, runbook triggers | correction candidates to `.foundry/scratch/corrections/candidates.jsonl` (the matched sentence only); context on stdout |
+| `guard-bash.mjs` | the command, `.foundry/config.json` and `overrides.json` of every governing `.foundry/` | metrics `gate_blocked`, `gate_override_used` |
+| `guard-write.mjs` | the written text, the target path, `.foundry/config.json` and `overrides.json`, the session read ledger | metrics `gate_blocked`, `gate_escalated`, `gate_override_used` |
+| `connector-gate.mjs` | the MCP tool name (never its input), `data/outward-tools.json`, `profiles/scales.json`, `.foundry/approvals.json` | metrics `gate_escalated`, `gate_blocked` |
+| `validate-contract.mjs` | the written `.json` under `.foundry/blackboard/` | metrics `contract_valid`, `contract_violation` |
+| `track-read.mjs` | the tool input path | `.foundry/scratch/<session>/read-ledger.txt`: a sha256 of the normalised path, no content, no path |
+| `lateral-inject.mjs` | `data/lateral-pilot.json`, the protocol card | context on stdout; nothing unless `lateral.enabled` is `true` |
+| `subagent-firewall.mjs` | the subagent's last message | metric `subagent_return` (agent, estimated tokens) |
+| `strike-check.mjs` | the subagent's last message, `data/lateral-pilot.json` | metric `strike_trace` |
+| `stop-verify.mjs` | the last 400 lines of the transcript | metric `gate_blocked` (`verify-before-claiming`) |
+| `precompact-persist.mjs` | nothing | plain text on stdout, handed to the compaction summariser |
+| `session-end.mjs` | `.foundry/metrics/` usage events, `tokenBudgets` | metric `session_end`, with `budgetWarnings` when a budget is exceeded; the same warning on stderr |
+| `model-switch.mjs` | the `PostModelSwitch` payload | metric `model_switch` |
+
+Under `enforcement: "off"`, or before `foundry init`, the blocking hooks return no opinion and write nothing.
+
 ## Overrides
 
 Rule-based gates read `.foundry/overrides.json`, created by `foundry init`:
@@ -396,7 +429,7 @@ Rule-based gates read `.foundry/overrides.json`, created by `foundry init`:
 - Writing `overrides.json` is always confirmed on Write and Edit, and denied from the shell by
   `foundry-config-write`.
 
-Overridable gate ids: the eight Bash rules, and `protected-path`.
+Overridable gate ids: the nine Bash rules, `protected-path` and `read-before-write`.
 
 Not overridable per rule: credential detection (fix the value instead), the context firewall
 (raise `handoffSummaryTokenBudget`), and `verify-before-claiming` (set `verifyOnStop: false`).

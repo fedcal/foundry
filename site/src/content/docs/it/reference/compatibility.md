@@ -3,22 +3,38 @@ title: Compatibilità
 description: Quale versione di Claude Code prende di mira Foundry, quali campi dello schema dei plugin usa e come verificare la propria installazione.
 sidebar:
   order: 6
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 ## Requisiti
 
-| Requisito | Versione | Note |
+| Requisito | Versione | Cosa succede sotto |
 |---|---|---|
-| Claude Code | **2.1.332** | Il runtime rispetto al quale Foundry è verificato. Nessuna versione minima è stata provata; vedi sotto |
-| Node.js | **22 o successiva** | Per il kernel: CLI, server MCP, hook. La CI prova ogni linea LTS di Node supportata |
-| `superpowers` | facoltativo | Foundry gli delega e degrada con grazia quando è assente |
+| Claude Code, verificato | **2.1.332** | Ogni hook, manifest e campo di agente usato da Foundry è stato controllato su questo binario. La CI lo fissa |
+| Claude Code, `onFailure: "block"` | **2.1.295** | Ogni voce di gate in `hooks.json` lo imposta, così un crash o un timeout nega la chiamata. Il comportamento sotto 2.1.295 non è verificato: se il runtime ignora la chiave, un gate che va in crash o supera il timeout lascia passare la chiamata |
+| Claude Code, `PreSkillShellCommand` | **2.1.332** | Sotto questa versione la voce viene ignorata con un avviso, gli altri hook si caricano comunque e un comando di shell iniettato da una skill durante il caricamento gira senza alcun hook (tracciato su 2.1.330; le versioni precedenti non sono state tracciate) |
+| Claude Code, `ask` in headless | misurato su **2.1.337** | In `claude -p` con modalità di permessi `default` o `dontAsk`, ogni `ask` di un hook (percorso protetto, read-before-write, gate dei connettori) diventa un rifiuto. `bypassPermissions` non è stato misurato |
+| Node.js | **22 o successiva**, sul `node` che il PATH risolve | Ogni voce di hook esegue `node` dal PATH. Se non parte, ogni chiamata soggetta a gate (Bash, PowerShell, Write, Edit, NotebookEdit, `mcp__*`) è bloccata in ogni progetto, inizializzato o no; per recuperare disabilita il plugin con `/plugin`. `foundry doctor` controlla prima il runtime |
+| `superpowers` | facoltativo | Oggi Foundry delega alcune skill a `superpowers` quando è installato e degrada se manca. Questa dipendenza sta per essere rimossa |
 
 Non ci sono altre dipendenze a runtime. `npm install` non è mai necessario per usare Foundry: ogni
 file eseguibile usa soltanto la libreria standard di Node.js.
 
-Sono state controllate solo quattro versioni di Claude Code, quindi Foundry non dichiara alcuna
-versione minima:
+### Linee di Node.js supportate
+
+<!-- gen:node -->
+| Linea Node | Nome in codice | Stato alla data di rilevazione | Fine vita |
+|---|---|---|---|
+| `22` | Jod | LTS in manutenzione | 2027-04-30 |
+| `24` | Krypton | LTS in manutenzione | 2028-04-30 |
+| `26` | Lithium | LTS attiva | 2029-04-30 |
+
+Il minimo di Foundry è Node 22, la linea più vecchia elencata. Fonte: `scripts/data/node-lts.json`, rilevato il 2026-11-30 dal calendario di rilascio di Node.js (commit `6065a83`). Il file scade il 2027-04-22: Node 27 entra in Current il 2027-04-22 e Node 22 raggiunge la fine vita il 2027-04-30; rileggi il calendario prima di quelle date. La CI esegue ogni linea della tabella. Le linee fino alla 26 inclusa seguono il calendario precedente. Da Node 27 una nuova linea nasce ogni anno a ottobre e resta 36 mesi dalla prima release Current alla fine vita.
+<!-- /gen:node -->
+
+### Versioni controllate
+
+Queste versioni di Claude Code sono state controllate. I minimi indicati sopra vengono dalla documentazione o da una sola misura, non da una prova su un intervallo:
 
 | Versione | Che cosa è stato controllato | Quando |
 |---|---|---|
@@ -87,7 +103,7 @@ provati sulla tua versione e potrebbero fallire. Nient'altro in Foundry dipende 
 ### Foundry stesso
 
 ```bash
-foundry doctor
+node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" doctor
 ```
 
 `foundry` non è di per sé un comando sul PATH: Claude Code aggiunge la directory `bin/` del plugin
@@ -151,7 +167,7 @@ scritto sui tre valori originali prenda in silenzio il suo ramo di default.
   (la prima verifica, sulla 2.1.250, è del 2026-08-28). Una versione più recente di Claude Code che
   cambiasse i nomi dei campi nel payload degli hook — `last_assistant_message`, `transcript_path`,
   `worktree_path`, `reason`, `agent_type` — degraderebbe in silenzio i gate che li leggono, poiché un
-  hook che non riesce a leggere il proprio input restituisce *nessuna opinione* anziché bloccare.
+  hook di gate che non riesce a leggere il proprio input ora nega la chiamata (fail closed) in un progetto inizializzato e dice che l'input era illeggibile; gli hook di contesto e di registro non esprimono alcun parere.
 - Il gate `Stop` analizza il file di trascritto come righe JSON. Un cambiamento a quel formato
   disattiva il gate anziché rompere la sessione.
 - Foundry non registra alcun hook `WorktreeCreate`, quindi nulla collega lo stato di Foundry dentro

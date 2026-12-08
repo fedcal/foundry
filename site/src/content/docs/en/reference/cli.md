@@ -3,7 +3,7 @@ title: CLI
 description: Every foundry subcommand, its flags and arguments, and the exact shape of what it prints.
 sidebar:
   order: 1
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 The CLI is a Node.js script shipped as `plugins/foundry-core/bin/foundry.mjs`. It has zero runtime
@@ -35,21 +35,42 @@ the project you think you are.
 
 ## Commands
 
+<!-- gen:help -->
+```text
+foundry — Foundry for Claude Code
+
+  foundry init                  create or repair .foundry state in this project
+  foundry doctor                check state, memory, runbooks, artifacts, hook integrity,
+                                MCP health and coexistence (exit 0 ok, 1 failed, 2 could-not-measure)
+  foundry memory index          rebuild the memory index
+  foundry memory search <q>     search stored facts
+  foundry memory candidates     list pending correction candidates (not memory)
+  foundry memory prune          list expired, superseded and malformed facts, and the
+                                facts that fall outside the index token budget
+  foundry tokens                report what this project's memory costs per session, each figure
+                                labelled estimated or measured
+  foundry usage ingest <file>   record measured token counts from OTLP metrics or a transcript [--wave n] [--workflow n]
+  foundry models audit          check every agent's declared model and effort against the model
+                                registry and its work class (exit 0 clean, 1 findings, 2 could-not-measure)
+                                [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>]
+                                [--today YYYY-MM-DD] [--json]
+  foundry gates report          count blocked, escalated and overridden gate events per built-in gate id
+                                from the local metrics log: counts and ids only, nothing is transmitted
+                                (exit 0 measured, 2 could-not-measure) [--json]
+  foundry packs [list]          every pack the kernel loader reads from enabled plugins
+  foundry packs show <ref>      one resolved pack as JSON [--profile <file>] [--control <id>]
+  foundry packs check <ref>     run its checks[] into check-result.v1 (exit 0 clean, 1 failed,
+                                2 could-not-measure) [--control <id>] [--plugins-dir <dir>]
+  foundry runbooks              list available runbooks
+  foundry validate <id> <file>  validate a JSON artifact against a contract
+  foundry profile [name]        list or apply a project profile
+                                [--scale solo|sme|enterprise] sets the scale axis (profiles/scales.json)
+  foundry uninstall [--apply]   remove the files install.mjs recorded (dry run unless --apply; --apply only once every gate is off)
+  foundry repair [--apply]      restore deleted recorded files; modified ones are reported as drift
+
+Project root: /home/me/project
 ```
-foundry init                  create or repair .foundry state in this project
-foundry doctor                check state, memory, runbooks and artifacts
-foundry memory index          rebuild the memory index
-foundry memory search <q>     search stored facts
-foundry memory prune          list expired, superseded and malformed facts
-foundry tokens                report what this project's memory costs per session, labelled estimated or measured
-foundry usage ingest <file>   record measured token counts from OTLP metrics or a transcript
-foundry gates report          count blocked, escalated and overridden gate events per built-in gate id (counts and ids only)
-foundry runbooks              list available runbooks
-foundry validate <id> <file>  validate a JSON artifact against a contract
-foundry profile [name]        list or apply a project profile
-foundry uninstall [--apply]   remove the files install.mjs recorded (dry run by default; --apply only once every gate is off)
-foundry repair [--apply]      restore deleted recorded files, report modified ones as drift
-```
+<!-- /gen:help -->
 
 `runbook` is accepted as an alias for `runbooks`. `help`, `--help` and `-h` all print the usage
 block above. An unrecognised command prints `Unknown command "<name>".`, then the usage block, and
@@ -81,13 +102,7 @@ On a project that already had `.foundry/`, the first word is `Repaired` instead 
 
 No arguments.
 
-Runs eleven state checks, the scale lines (M16, M68: two or three, plus one per model override),
-then four more that look outside `.foundry` (hook integrity, MCP server
-health, hook coexistence, rule files), and prints one line each. That is seventeen lines (two scale lines) on an
-installation that declares one MCP server; the server line repeats once per declared server. Each
-line is prefixed `  ok  `, ` FAIL `, ` CNM  ` (could not measure) or ` note `. A failing check adds a
-second indented line with the detail. (Ten state checks, when `config.json` is missing or
-unparseable: the type check then has nothing to inspect and is skipped.)
+Runs the state checks (directory, `config.json`, setting types, enforcement level, facts, index budget, duplicate titles, reasoning, runbook rollback, expired overrides, blackboard artifacts), then the checks that look outside `.foundry`: the `node` runtime on PATH (printed first), hook integrity, MCP server health, connector tiers, hook coexistence, rule files, the scale lines and the model-class lines. It prints one line per check. Each line is prefixed `  ok  `, ` FAIL `, ` CNM  ` (could not measure) or ` note `. A failing check adds an indented second line with the detail. The exact set and wording are in the captured run below; the number of lines depends on how many MCP servers and model overrides the installation declares.
 
 | Check | Fails when |
 |---|---|
@@ -111,23 +126,39 @@ unparseable: the type check then has nothing to inspect and is skipped.)
 | adversarial class (M68) | never changes: always shows the class's model and effort from `agent-classes.json` |
 | model overrides (M68) | a `scales.json` override for the active scale is invalid or touches the adversarial class; each valid one is a `note` naming the scale profile that set it |
 
-```
+<!-- gen:doctor -->
+```text
+$ foundry doctor
+  ok   node runtime vXX.Y.Z on PATH (Node 22 is the tested floor)
+         <path to node> — the gate hooks run this binary; if `node` cannot start, every gated call is blocked: disable the plugin with /plugin to recover
   ok   .foundry state directory exists
          /home/me/project/.foundry
   ok   config.json present and parses as JSON
   ok   every setting in config.json has the right type
   ok   enforcement level is valid ("gate")
-  ok   12 active facts (3 expired or superseded)
-  ok   index within budget (~1840/4000 tokens)
+ note  scale: not set; resolves to "solo" (run `foundry profile <id> --scale solo|sme|enterprise`)
+  ok   adversarial-verification: opus/xhigh; no scale override can change it
+  ok   0 active facts (0 expired or superseded)
+  ok   index within budget (~49/4000 tokens)
   ok   no duplicate fact titles
- FAIL  every decision and risk records its reasoning
-         fact-0007, fact-0011
-  ok   4 runbooks, all mutating ones document rollback
+  ok   every decision and risk records its reasoning
+  ok   0 runbooks, all mutating ones document rollback
   ok   no expired gate overrides still in the file
-  ok   every blackboard artifact validates against its contract
+  ok   no blackboard artifacts to validate (0 checked — nothing was measured)
+  ok   hook integrity: match (foundry-core: 37 files, 17 entries)
+  ok   MCP server "foundry" answers: 9 tools
+         memory_search, memory_write, memory_index, runbook_list, runbook_get, contract_validate, blackboard_write, blackboard_read, token_report
+  ok   connector tiers: Tier 1 available through 1 healthy server(s); 0 Tier 2 tool(s), each gated with ask
+         foundry: Tier 1 reads 0, local 9, Tier 2 outward 0, irreversible 0
+  ok   no hook event overlaps another plugin or settings layer (0 other plugins read)
+  ok   no rule files found (looked in /tmp/foundry-docs/home/.claude/rules, /home/me/project/.claude/rules)
 
-1 check(s) failed.
+All checks passed.
+[exit 0]
 ```
+<!-- /gen:doctor -->
+
+Captured on a freshly initialised project with an empty home directory. The Node path and version in the first line are replaced by placeholders; yours print the real ones.
 
 Exit code is `1` when any check failed, `2` when nothing failed but at least one check could not
 measure (`CNM`), and `0` otherwise, in which case the final line is `All checks passed.` A `note`
@@ -182,6 +213,21 @@ Retire a fact by setting `expires`, not by deleting it: the history of a decisio
 ```
 
 Sections with no entries are omitted entirely.
+
+## `foundry models audit`
+
+```
+foundry models audit [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>] [--today YYYY-MM-DD] [--json]
+foundry models audit --diff <base> [--evals <file>] [--agents <dir>]... [--classes <file>] [--json]
+```
+
+Checks each agent's declared `model` and `effort` against the model registry (`data/models.json`) and its work class (`data/agent-classes.json`), and the scale matrix for overrides that touch the adversarial class. Without `--agents` it reads `plugins/*/agents` and `.claude/agents` under the project root. `--json` prints a `check-result.v1` document instead of lines. `--diff <base>` compares the declarations with git ref `<base>` and fails for a change to a gated class that has no recorded eval.
+
+Exit codes: `0` all declared models match their class, `1` findings, `2` could not measure (for example no agent files found, an unreadable registry or an expired one). An unknown option or a malformed `--today` prints a message and exits `1`.
+
+## `foundry memory candidates`
+
+Lists pending correction candidates, the sentences `prompt-context` captured from your prompts. They are not memory; the `memory-curator` agent judges them. `0 candidates pending.` when there are none. See the captured output below.
 
 ## `foundry tokens`
 
@@ -476,6 +522,140 @@ reached through a symlink, a variable, a glob or an escape, and the CLI does not
 | `pa-italia` | core, legal, dev, quality, pmo, oss, economics | `gate` |
 | `startup-mvp` | core, dev, economics, research | `warn` |
 | `full` | all thirteen | `gate`, with `indexTokenBudget: 6000` |
+
+## Captured output
+
+Every block below is produced by `site/scripts/gen-cli.mjs`, which runs the CLI in a throwaway project with an empty home directory and pastes stdout, stderr and the exit code. `foundry` stands for `node plugins/foundry-core/bin/foundry.mjs` (see the note at the top of this page). The throwaway directory is shown as `/home/me/project`.
+
+### init, run twice
+
+<!-- gen:init -->
+```text
+$ foundry init
+Initialised Foundry state in .foundry
+Next: seed memory with the `foundry-init` skill, then run `foundry doctor`.
+[exit 0]
+
+$ foundry init
+Repaired Foundry state in .foundry
+Next: seed memory with the `foundry-init` skill, then run `foundry doctor`.
+[exit 0]
+```
+<!-- /gen:init -->
+
+### memory
+
+One fact and no correction candidates. `memory bogus` shows the usage line, which lists all four subcommands.
+
+<!-- gen:memory -->
+```text
+$ foundry memory index
+1/1 facts listed, ~67 tokens, 0 omitted.
+[exit 0]
+
+$ foundry memory search flyway
+fact-0001  [decision/high]  Persistence layer uses Flyway, not Liquibase
+[exit 0]
+
+$ foundry memory search kubernetes
+No match.
+[exit 0]
+
+$ foundry memory candidates
+0 candidates pending.
+[exit 0]
+
+$ foundry memory prune
+Prune candidates (nothing is deleted automatically):
+
+
+Retire a fact by setting `expires`, not by deleting it: the history of a decision is part of its value.
+[exit 0]
+
+$ foundry memory bogus
+Usage: foundry memory [index|search <query>|prune|candidates]
+[exit 1]
+```
+<!-- /gen:memory -->
+
+### runbooks
+
+<!-- gen:runbooks -->
+```text
+$ foundry runbooks
+deploy-production            Deploy to production
+                             trigger: deploy, release to prod
+[exit 0]
+```
+<!-- /gen:runbooks -->
+
+### validate
+
+`validate` exits `1` for an invalid artifact and also for a file it cannot read or parse (`Cannot read <path>: ...`) and for an unknown contract; the message tells them apart. A missing argument prints the usage line.
+
+<!-- gen:validate -->
+```text
+$ foundry validate strike.v1 tmp/good.json
+VALID against strike.v1
+[exit 0]
+
+$ foundry validate strike.v1 tmp/bad.json
+INVALID against strike.v1:
+  - #: missing required property "class"
+  - #: missing required property "why"
+  - #/mode: must be one of ["skip","scan"]
+[exit 1]
+
+$ foundry validate strike.v1 tmp/broken.json
+Cannot read tmp/broken.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[exit 1]
+
+$ foundry validate nope.v9 tmp/good.json
+Unknown contract "nope.v9". Available: adr.v1, check-result.v1, compliance-check.v1, estimate.v1, fact.v1, finding.v1, handoff.v1, handoff.v2, pack.v2, plan.v1, requirement.v1, review.v1, risk.v1, strike.v1, tracker-item.v1
+[exit 1]
+
+$ foundry validate strike.v1
+Usage: foundry validate <schema-id> <path-to-json>
+[exit 1]
+```
+<!-- /gen:validate -->
+
+### Errors and exit codes
+
+<!-- gen:errors -->
+```text
+$ foundry frobnicate
+foundry — Foundry for Claude Code
+…
+[exit 1]
+
+$ foundry usage
+usage: foundry usage ingest <otlp-metrics.jsonl | transcript.jsonl> [--wave <name>] [--workflow <name>]
+[exit 1]
+
+$ foundry models
+usage: foundry models audit [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>] [--today YYYY-MM-DD] [--json] | --diff <base> [--evals <file>]
+[exit 1]
+
+$ foundry models audit
+could-not-measure: no agent files found (looked in plugins/*/agents and .claude/agents; pass --agents <dir>)
+[exit 2]
+
+$ foundry uninstall
+No install record at .foundry/install-state.json: nothing to uninstall. Foundry cannot tell which files it wrote; none were touched.
+[exit 2]
+```
+<!-- /gen:errors -->
+
+### profile with an unknown name
+
+<!-- gen:profile -->
+```text
+$ foundry profile no-such-profile
+No profile "no-such-profile". Available: angular-spring-enterprise, full, oss-library, pa-italia, startup-mvp
+[exit 1]
+```
+<!-- /gen:profile -->
 
 ## Limits
 
