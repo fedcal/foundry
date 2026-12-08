@@ -4856,20 +4856,31 @@ judgeable protected-path forms escalated and **0 of 22** judgeable secret forms 
 
 **Exit criteria:**
 
-- [ ] The corpus holds at least 40 shell-write forms (`sed -i`, `perl -i`, heredoc to a file, `tee`,
+- [x] The corpus holds at least 40 shell-write forms (`sed -i`, `perl -i`, heredoc to a file, `tee`,
       `tee -a`, `>`, `>>`, `printf`/`echo` redirection, `cp`, `mv`, `install`, `dd of=`, and their
       `cd`-prefixed, quoted and globbed variants), each labelled `judgeable` or `residual`, and a
       test prints the count per label.
-- [ ] At least 95% of `judgeable` forms whose target matches a protected path escalate exactly as
+- [x] At least 95% of `judgeable` forms whose target matches a protected path escalate exactly as
       a Write to that path does (V10; below 80% the claim stays withheld).
-- [ ] Every `judgeable` form whose inline content matches a secret-detector fixture is denied,
+- [x] Every `judgeable` form whose inline content matches a secret-detector fixture is denied,
       with no override path, as `guard-write` denies it.
 - [ ] A read-only corpus of at least 30 commands (`cat`, `grep`, `sed -n`, `git diff` and others)
       produces **0** escalations and **0** denials.
-- [ ] `gates.md` (EN and IT) lists every `residual` form of the corpus and the child-process limit.
-- [ ] `grep -rn THRIFTY_SONIC README.md site/src` prints nothing, or only lines that carry the
+- [x] `gates.md` (EN and IT) lists every `residual` form of the corpus and the child-process limit.
+- [x] `grep -rn THRIFTY_SONIC README.md site/src` prints nothing, or only lines that carry the
       official documentation URL and a retrieved date.
 - [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix.
+
+**Measured 2026-12-07, one macOS machine, by `plugins/foundry-core/test/shell-writes.test.mjs` and
+`shell-writes-gate.test.mjs`** (boxes ticked above are the ones those runs prove):
+judgeable protected-path forms escalated **55 of 55** (baseline 0 of 55); judgeable secret forms
+denied **22 of 22** (baseline 0 of 22); Write-versus-shell parity on **68 of 68** judgeable forms
+without a secret; negative controls left alone 13 of 13; corpus 126 forms, 90 judgeable and 36
+residual. **The read-only box stays open:** the 55 read-only commands labelled before the run give
+0 escalations and 0 denials, but 2 forms added afterwards from a live false positive
+(`node -e` code reading a property named `foundry` after a parenthesis) are denied by the older
+rule `foundry-config-write`, which M82 did not change. They are recorded in the corpus as known
+false positives with a `todo` test. **The M04-matrix box stays open:** no CI leg has run.
 
 **Owner.** Agents build and review it; the maintainer reviews the gate change and releases it.
 **If not met:** the public wording keeps the qualifier "for Write and Edit tool calls; shell writes
