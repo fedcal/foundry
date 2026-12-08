@@ -22,9 +22,9 @@ No. Foundry has no telemetry. On 2026-12-08 a search of the hooks, CLI, MCP serv
 
 No paid version exists and none is planned.
 
-## How does Foundry relate to superpowers?
+## Does Foundry need another plugin?
 
-The comparison, requirement by requirement, is on [Foundry and superpowers](/foundry/en/project/foundry-and-superpowers/).
+No. Foundry is self-contained: test-first, debugging, design, planning, review and completion are its own disciplines. How it differs from similar tools is on [Why Foundry](/foundry/en/start/why-foundry/).
 
 ## Why are the assets in English when the docs are bilingual?
 

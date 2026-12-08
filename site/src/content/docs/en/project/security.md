@@ -50,7 +50,7 @@ to that exposure.
 - **The gates being bypassable by the user.** `enforcement: off` and `.foundry/overrides.json`
   exist deliberately. A user disabling their own gates is the documented behaviour, not a
   vulnerability.
-- **Third-party plugins**, including `superpowers`. Report those upstream.
+- **Third-party plugins.** Report those upstream.
 
 ## Design decisions relevant to security
 

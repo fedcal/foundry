@@ -22,9 +22,9 @@ No. Foundry non ha telemetria. Il 2026-12-08 una ricerca negli hook, nella CLI, 
 
 Non esiste una versione a pagamento e non ne è prevista alcuna.
 
-## Che rapporto c'è tra Foundry e superpowers?
+## Foundry ha bisogno di un altro plugin?
 
-Il confronto, requisito per requisito, è in [Foundry e superpowers](/foundry/it/project/foundry-and-superpowers/).
+No. Foundry è autosufficiente: test-first, debugging, progettazione, pianificazione, revisione e completamento sono discipline proprie. Le differenze rispetto a strumenti simili sono in [Perché Foundry](/foundry/it/start/why-foundry/).
 
 ## Perché gli asset sono in inglese se la documentazione è bilingue?
 

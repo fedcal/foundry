@@ -235,7 +235,7 @@ Choose from the actual latency and freshness requirement, stated as a number, no
   rehearsal environment differs from production as a residual risk.
 - **`foundry` MCP server unavailable** → write the artifact to the blackboard path yourself and
   state in the summary that it was not schema-validated.
-- **`superpowers` installed** → use `superpowers:verification-before-completion` before declaring
+- **Launch-ready claims** → use Foundry's completion discipline (run the verification commands, read the output, paste the evidence) before declaring
   a deployment launch-ready; the discipline of checking every claimed capability actually works,
   rather than assuming it does because it was configured, is exactly this agent's failure mode to
   guard against.

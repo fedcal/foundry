@@ -93,3 +93,12 @@ describe('discipline gate', () => {
     assert.deepEqual(r.errors, []);
   });
 });
+
+describe('memory', () => {
+  test('the dependency fact is deleted and the independence decision is found first', () => {
+    assert.ok(!fs.existsSync(path.join(REPO, '.foundry/memory/facts/fact-0004.md')));
+    const r = spawnSync('node', ['plugins/foundry-core/bin/foundry.mjs', 'memory', 'search', TOKEN], { cwd: REPO, encoding: 'utf8' });
+    assert.match(r.stdout.split('\n')[0], /^fact-0034\s+\[decision/);
+    assert.ok(!/fact-0004/.test(r.stdout));
+  });
+});

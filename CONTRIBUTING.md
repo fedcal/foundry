@@ -73,6 +73,21 @@ documentation issue.
 - **A new contract version** — never edit a published `vN` schema. Add `vN+1` and migrate consumers.
 - **Translations** — the documentation site is English and Italian. Assets themselves stay English.
 
+## Pull requests written by an agent
+
+A pull request drafted or opened by an AI agent is held to the same bar as any other, and the
+contributor who submits it is accountable for it.
+
+- State in the description that an agent wrote or substantially edited the change, and name the
+  contributor who reviewed it line by line before opening it.
+- Run the three local checks in "Before you open a pull request" and paste their real output. An agent's claim that they pass
+  is not evidence.
+- Keep the change to one milestone or one defect. An agent that finds an unrelated problem opens
+  an issue instead of widening the pull request.
+- Generated text must be original (rule 2 of `AUTHORING.md`); the agent must not paste content
+  from other repositories.
+- A pull request that cannot be explained by the contributor who opened it is closed.
+
 ## What will not be merged
 
 - Vendored or copied content from other projects, in any form. Everything here is original and
