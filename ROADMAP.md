@@ -6464,8 +6464,8 @@ not edit `AUTHORING.md`, `NOTICE` or `fact-0004`: changing them is this mileston
 
 - [x] `grep -n -i 'soft dependency\|never duplicate .superpowers\|never reimplement' AUTHORING.md NOTICE CONTRIBUTING.md README.md README.it.md`
       prints nothing, and a test in `plugins/foundry-core/test/` asserts it.
-- [x] `memory_search` for "superpowers" returns `fact-0004` with status `superseded` and the new
-      decision fact first.
+- [x] `node plugins/foundry-core/bin/foundry.mjs memory search superpowers` returns the independence
+      decision fact (`fact-0034`) first and no `fact-0004`, which was deleted (D62).
 - [x] `node scripts/validate-assets.mjs` exits non-zero on a fixture asset containing
       `superpowers:test-driven-development`, naming the file and the line **(new rule)**.
 - [x] The allowed-sites list **(new)** is pinned by a test that fails if it grows, and its length is
