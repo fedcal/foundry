@@ -4,7 +4,12 @@
  * frontmatter plus site/scripts/data/skill-examples.json. `--check` exits 1 on drift.
  */
 import path from 'node:path';
-import { DOCS, LOCALES, TODAY, pluginNames, loadSkills, emit, finish } from './lib/catalog.mjs';
+import { DOCS, LOCALES, pluginNames, loadSkills, emit, finish } from './lib/catalog.mjs';
+import { reviewDate } from './lib/gen-util.mjs';
+
+// The review date is the last commit that touched this page's own inputs, so an unrelated change
+// elsewhere under plugins/ (a README, a hook) does not make the page stale.
+const TODAY = reviewDate(['plugins/*/skills', '.claude-plugin/marketplace.json']);
 import { renderSkills } from './lib/render.mjs';
 
 const T = {

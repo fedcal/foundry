@@ -6,7 +6,12 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DOCS, LOCALES, PLUGINS_DIR, TODAY, pluginNames, emit, finish, table, code } from './lib/catalog.mjs';
+import { DOCS, LOCALES, PLUGINS_DIR, pluginNames, emit, finish, table, code } from './lib/catalog.mjs';
+import { reviewDate } from './lib/gen-util.mjs';
+
+// The review date is the last commit that touched this page's own inputs, so an unrelated change
+// elsewhere under plugins/ (a README, a hook) does not make the page stale.
+const TODAY = reviewDate(['plugins/*/packs', '.claude-plugin/marketplace.json']);
 
 const T = {
   en: {

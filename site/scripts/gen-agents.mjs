@@ -4,7 +4,12 @@
  * and Output contract section. `--check` exits 1 when the committed pages differ.
  */
 import path from 'node:path';
-import { DOCS, LOCALES, TODAY, pluginNames, loadAgents, emit, finish } from './lib/catalog.mjs';
+import { DOCS, LOCALES, pluginNames, loadAgents, emit, finish } from './lib/catalog.mjs';
+import { reviewDate } from './lib/gen-util.mjs';
+
+// The review date is the last commit that touched this page's own inputs, so an unrelated change
+// elsewhere under plugins/ (a README, a hook) does not make the page stale.
+const TODAY = reviewDate(['plugins/*/agents', '.claude-plugin/marketplace.json']);
 import { renderAgents } from './lib/render.mjs';
 
 const T = {

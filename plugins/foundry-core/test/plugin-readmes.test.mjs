@@ -102,7 +102,7 @@ describe('--check against a throwaway copy', () => {
     cp('scripts/data/plugin-readmes.json');
     cp('scripts/lib/plugin-readmes.mjs');
     cp('scripts/gen-plugin-readmes.mjs');
-    cp('site/scripts/lib/catalog.mjs');
+    cp('site/scripts/lib'); // catalog.mjs imports its siblings (gen-util.mjs), so copy the directory
     cp('site/scripts/data');
     const market = JSON.parse(fs.readFileSync(path.join(REPO, '.claude-plugin', 'marketplace.json'), 'utf8'));
     market.plugins = market.plugins.filter((p) => p.name === 'foundry-ops');
