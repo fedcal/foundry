@@ -24,9 +24,12 @@ import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
 
 <Aside type="caution" title="What applied means, and where it stops">
 Foundry enforces its own fixed gates, listed below. It does not turn the text of your `CLAUDE.md`
-into rules. Until milestone M82 ships, the secret and protected-path gates cover the Write and Edit
-tools only. A file written through Bash (`sed -i`, a heredoc, `tee`) is not yet judged by them, and
-Claude Code's auto and bypassPermissions modes route many edits that way
+into rules. The secret and protected-path gates cover the Write and Edit tools and, since milestone
+M82, a file written through the shell when the command itself names the target and the content
+(`sed -i`, a heredoc, `tee`, a redirection): 55 of 55 such protected-path forms and 22 of 22 secret
+forms of a published corpus, measured on one macOS machine. A write made by a child process
+(`npm install`, a script, `make`), by another program's inline code, or through a variable is not
+judged, and Claude Code's auto and bypassPermissions modes route many edits through the shell
 ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open).
 Read the [Limits](/foundry/en/start/limits/).
 </Aside>
@@ -65,7 +68,9 @@ prompt asks. A hook runs on every tool call or turn, whether or not the model re
 ## What it cannot do
 
 - It does not enforce arbitrary text from `CLAUDE.md`, skills or rules files.
-- It does not judge file writes made through Bash until M82 ships.
+- It does not judge a file written by a child process (`npm install`, a script, `make`), by another
+  program's inline code or through a variable. Shell writes are judged only when the command
+  itself names the target and the content.
 - It matches patterns on command text. A variable, an alias or a heredoc can evade a rule, and
   prose that looks like a command can trigger one.
 - It targets Claude Code only, and one person maintains it.

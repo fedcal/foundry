@@ -38,7 +38,8 @@ The gate is a seatbelt, not a sandbox.
 
 ### Secrets — `PreToolUse` on `Write`, `Edit`, `NotebookEdit`
 
-Ten detectors in `guard-write.mjs`, run against the content being written.
+Ten detectors in `guard-write.mjs`, run against the content being written. The same detectors
+run on the content a shell command writes inline; see "Shell writes" below.
 
 | Detector | Matches |
 |---|---|
@@ -75,6 +76,77 @@ each profile ships its own.
 
 The message names the pattern that matched and why the area matters — CI, dependency integrity or
 applied migrations.
+
+### Shell writes — `PreToolUse` and `PreSkillShellCommand` on `Bash` and `PowerShell`
+
+Claude Code's auto and bypassPermissions modes route many edits through the shell
+([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open),
+where the `Write|Edit|NotebookEdit` matcher never fires. So `guard-bash.mjs` also finds the files a
+command writes and applies the two rules above to them, from the same rule list
+(`lib/write-rules.mjs`, shared with `guard-write.mjs`):
+
+- **Secrets.** Content the command writes inline is scanned by the same detectors: the arguments
+  of `echo` and `printf`, a heredoc or here-string fed to `cat`, `tee` or a bare redirection, and
+  the script of `sed -i` or `perl -i`; in PowerShell, the arguments of the write cmdlets and a
+  string or here-string at the head of a pipeline. A match is **denied, with no override**, at
+  every enforcement level. The `.example`, `.sample` and `.template` exemption and the three AWS
+  documentation values apply as they do to a Write. A credential on the command line of a program
+  (`psql "postgres://…" > out.txt`) is not content written to a file and is not scanned.
+- **Protected paths.** A target that matches `protectedPaths` **escalates** under the gate id
+  `protected-path`, with the same override, as a Write to that path does. Targets are the
+  destinations of redirections (`>`, `>>`, `>|`, `&>`), `tee`, `cp`, `mv`, `install`, `dd of=`,
+  `sed -i`, `perl -i`, `truncate`, `rm`, `touch`, `curl -o` and the PowerShell write cmdlets. A
+  relative target is resolved against the session's working directory and every `cd` before it;
+  globs are expanded against the files on disk and brace groups textually; quotes, symlinks and
+  letter case are resolved as for a Write. A command a skill injects while loading cannot prompt,
+  so there the escalation is a deny that says so and prints the override.
+
+The read-before-write rule is **not** applied to shell writes. `mkdir` and `rmdir` are not judged.
+
+**What was measured.** A corpus of 126 shell-write forms
+(`plugins/foundry-core/test/fixtures/shell-writes.jsonl`) was labelled `judgeable` or `residual`
+before any run. Measured on 2026-12-07 on one macOS machine, by
+`plugins/foundry-core/test/shell-writes.test.mjs`: before the change, 0 of 55 judgeable
+protected-path forms escalated and 0 of 22 judgeable secret forms were denied; after it, 55 of 55
+escalate and 22 of 22 are denied, 13 of 13 negative controls and 55 of 55 read-only commands
+(`cat`, `grep`, `sed -n`, `git diff`, `2>/dev/null` and others) get no decision. These are counts
+on that corpus, not a guarantee about commands outside it.
+
+**What is not judged (the residual).** The hook receives the command string and nothing else. The
+36 residual forms of the corpus, all of them:
+
+- The target is not on the command line:
+  `> "$OUT"`, `> "$DIR/package-lock.json"`, `cd "$REPO" && echo x > file`,
+  `F=package-lock.json; echo x > $F`, `> $(git rev-parse --show-toplevel)/file`,
+  `sed -i … $(git ls-files '*.yml')`, `> .github/workflows/$NAME.yml`,
+  `while read f; do echo x > "$f"; done`, `w() { cat > "$1"; }; w file`, `sed -i … **/*.lock`.
+  Four of these are still asked, conservatively and without any claim: a leading variable directory
+  and a `cd` to a variable are judged as if the file sat in the project root, a variable inside a
+  file name keeps its literal directory, and `**` is walked up to 256 directories and asked past
+  that.
+- The content is not on the command line, so the secret scan cannot read it (the target is still
+  judged): `echo "$CONTENT" > file`, `cat secrets.txt > file`.
+- The write happens inside another program's code:
+  `python3 -c "open(…, 'w')"`, `node -e "fs.writeFileSync(…)"`, `python3 - <<'EOF'`,
+  `awk '{ print > "file" }'`, `find … -exec sed -i … {} +`, `… | xargs sed -i …`, `eval "…"`.
+- The files written are not named: `cp -r staging/. .github/`,
+  `mv .github/workflows .github/workflows.off`, `tar -xf ci.tar -C .github/workflows`,
+  `git apply ci.patch`. The `tar` form is asked on this corpus only because the archive's own name
+  resolves inside the protected directory; the members are never read.
+- **A child process writes the file.** `npm install`, `make lockfile`, `./scripts/update-ci.sh`,
+  `node scripts/gen-workflows.js`, `docker run -v "$PWD":/w …`. A script, `npm run`, `make` or an
+  interpreter running a file writes whatever its code says, and no hook sees it. This is a limit
+  of hooks, not a gap to be closed.
+- PowerShell, where the parser yields no write target:
+  `[IO.File]::WriteAllText(…)`, `$p = 'package-lock.json'; Set-Content $p`,
+  `Set-Content -Path (Join-Path $PWD 'file')`, `ForEach-Object { Set-Content $_ }`,
+  `Invoke-WebRequest -OutFile`, `Export-Csv`, `pwsh -File update-ci.ps1`, and content from a
+  variable (`Set-Content file $content`).
+
+**Where it asks about ordinary work.** The rule is the Write rule, so it asks wherever a Write
+would: `rm package-lock.json`, `touch yarn.lock`, `git checkout -- package-lock.json` and
+`git restore` of a protected file, and a copy to a protected name outside the project
+(`cp yarn.lock /tmp/copy.lock`) are all asked. An expiring `protected-path` override silences them.
 
 ### Completion claims — `Stop`
 
@@ -140,6 +212,8 @@ across gates, and the differences matter more than the name suggests.
 | Bash rules (all eight) | deny | **ask** (skill-injected: **deny**) | no opinion |
 | Secret detectors | deny | **deny** | no opinion |
 | Protected paths | escalate | escalate | no opinion |
+| Shell write: secret in inline content | deny | **deny** | no opinion |
+| Shell write: protected path | escalate (skill-injected: **deny**) | escalate (skill-injected: **deny**) | no opinion |
 | `verify-before-claiming` | deny | deny (needs `verifyOnStop`) | not run |
 | Subagent context firewall | deny | deny | not run |
 | Contract validation | reports | reports | reports |

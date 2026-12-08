@@ -20,16 +20,37 @@ arbitrario del tuo `CLAUDE.md`, di una skill o di un file di regole in una regol
 gate sono configurabili (`protectedPaths`, `connectors.toolClasses` e gli override); gli altri sono
 fissi. I [Gate](/foundry/it/concepts/gates/) li elencano tutti.
 
-## Le scritture di file tramite Bash non sono ancora giudicate
+## Scritture di file tramite la shell: che cosa è giudicato e che cosa no
 
-Finché non esce la milestone M82 della [roadmap](https://github.com/fedcal/foundry/blob/main/ROADMAP.md),
-i controlli sui segreti e sui percorsi protetti coprono solo gli strumenti Write, Edit e
-NotebookEdit. Un file scritto tramite Bash (`sed -i`, un heredoc, `tee`, una redirezione) non è
-giudicato da quei controlli. Le modalità auto e bypassPermissions di Claude Code instradano molte
-modifiche tramite Bash
+Le modalità auto e bypassPermissions di Claude Code instradano molte modifiche tramite Bash
 ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta),
-quindi in quelle modalità un segreto o un percorso protetto può passare. Le regole Bash sui comandi
-distruttivi continuano a leggere il testo del comando.
+dove un hook sugli strumenti Write ed Edit non scatta mai. Dalla milestone M82 della
+[roadmap](https://github.com/fedcal/foundry/blob/main/ROADMAP.md), i controlli sui segreti e sui
+percorsi protetti giudicano anche una scrittura da shell **quando la destinazione e il contenuto si
+leggono dalla stringa del comando**: una redirezione, `tee`, `sed -i`, `perl -i`, `cp`, `mv`,
+`install`, `dd of=`, un heredoc, `echo` o `printf`, con `cd`, virgolette e glob risolti, e i cmdlet
+di scrittura di PowerShell.
+
+È stato misurato su un corpus di 126 forme, etichettate prima di qualsiasi esecuzione, il
+2026-12-07 su una sola macchina macOS: 55 su 55 forme giudicabili su percorso protetto risalgono e
+22 su 22 forme giudicabili con segreto sono negate (0 e 0 prima della modifica). Le esecuzioni su
+Linux e Windows della matrice di test non erano ancora avvenute quando questa pagina è stata
+scritta.
+
+Non è giudicata quando la stringa del comando non dice che cosa viene scritto:
+
+- **Un processo figlio.** `npm install`, `make`, uno script, un interprete che esegue un file
+  (`node scripts/gen-workflows.js`), un container. Nessun hook vede che cosa scrivono.
+- **Il codice in linea di un altro programma**, come `python3 -c`, `node -e`, `awk`,
+  `find -exec`, `xargs` o `eval`.
+- **Una destinazione o un contenuto tenuti in una variabile o prodotti da un comando**, come
+  `> "$OUT"` o `echo "$CONTENT" > file`.
+- **File non nominati**: una copia ricorsiva, un archivio, una patch, la rinomina di una directory.
+- **Forme PowerShell** diverse dai cmdlet di scrittura e dalle redirezioni, come
+  `[IO.File]::WriteAllText(…)` o `Invoke-WebRequest -OutFile`.
+
+I [Gate](/foundry/it/concepts/gates/) elencano tutte le 36 forme residue del corpus. La regola
+read-before-write non si applica alle scritture da shell.
 
 ## Classi di aggiramento note
 

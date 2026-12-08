@@ -26,6 +26,28 @@ fede il file nel repository.
   concorrenti sono state tolte da Perché Foundry. Nessuna affermazione sui risultati: la
   valutazione dei risultati non è stata eseguita.
 
+### Sicurezza
+
+- **Le scritture da shell sono giudicate con le regole di una Write o di una Edit (M82).** Le
+  modalità auto e bypassPermissions di Claude Code instradano molte modifiche tramite Bash
+  ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta),
+  dove `guard-write` non scatta mai. `guard-bash` ora trova i file che un comando scrive e applica
+  lo stesso elenco di regole (`lib/write-rules.mjs`, condiviso dai due gate): il contenuto in linea
+  (`echo`, `printf`, un heredoc, una here-string, uno script di `sed -i`) che fa scattare un
+  rilevatore di segreti è negato senza override, e una destinazione che corrisponde a
+  `protectedPaths` risale come `protected-path`, con lo stesso override. I cmdlet di scrittura di
+  PowerShell ricevono le stesse regole. Misurato su un corpus di 126 forme etichettate prima di
+  qualsiasi esecuzione, su una sola macchina macOS: le forme giudicabili su percorso protetto che
+  risalgono sono passate da 0 su 55 a 55 su 55, le forme giudicabili con segreto negate da 0 su 22
+  a 22 su 22, e 55 comandi di sola lettura non ricevono alcuna decisione. Non giudicate, ed
+  elencate forma per forma nei [Gate](/foundry/it/concepts/gates/): 36 forme residue, tra cui una
+  destinazione o un contenuto tenuti in una variabile, il codice in linea di un altro programma e
+  qualsiasi scrittura di un processo figlio (`npm install`, uno script, `make`). Il gate ora chiede
+  conferma anche per `rm`, `touch`, `git checkout --` e `git restore` di un file protetto. La
+  regola read-before-write non si applica alle scritture da shell. Noto e non corretto qui: la
+  regola più vecchia `foundry-config-write` blocca un `node -e` di sola lettura il cui codice legge
+  una proprietà di nome `foundry` dopo una parentesi.
+
 ## 0.2.9, 2026-12-05
 
 ### Sicurezza

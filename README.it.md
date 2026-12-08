@@ -23,11 +23,14 @@ rifiutato.
 ---
 
 > **Che cosa significa «applicate», e dove finisce.** Foundry fa rispettare i propri gate,
-> elencati qui sotto. Non trasforma il testo del tuo `CLAUDE.md` in regole. Finché non esce la
-> milestone M82 (vedi la [roadmap](./ROADMAP.md)), i gate sui segreti e sui percorsi protetti
-> coprono solo gli strumenti Write ed Edit. Un file scritto tramite Bash (`sed -i`, un heredoc,
-> `tee`) non è ancora giudicato da quei gate, e le modalità auto e bypassPermissions di Claude Code
-> instradano molte modifiche proprio così
+> elencati qui sotto. Non trasforma il testo del tuo `CLAUDE.md` in regole. I gate sui
+> segreti e sui percorsi protetti coprono gli strumenti Write ed Edit e, dalla milestone M82 (vedi
+> il [changelog](./CHANGELOG.md)), un file scritto tramite la shell quando il comando stesso nomina
+> la destinazione e il contenuto (`sed -i`, un heredoc, `tee`, una redirezione): 55 su 55 di queste
+> forme su percorso protetto e 22 su 22 forme con segreto di un corpus pubblicato, misurate su una
+> sola macchina macOS. Una scrittura fatta da un processo figlio (`npm install`, uno script,
+> `make`), dal codice in linea di un altro programma o tramite una variabile non è giudicata, e le
+> modalità auto e bypassPermissions di Claude Code instradano molte modifiche tramite la shell
 > ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta).
 > Gli hook sono una cintura di sicurezza, non una sandbox. Leggi i [Limiti](https://fedcal.github.io/foundry/it/start/limits/).
 
@@ -46,7 +49,7 @@ ricordi o no del prompt.
 | Verificare prima di dichiarare | Gate `Stop` | Nega un messaggio finale che dichiara il lavoro completo («all tests pass», «fixed the bug», «ready to ship» e un elenco fisso di frasi simili) quando nel turno nessun comando di test, build o lint è andato a buon fine. Un semplice «Done.» non lo attiva. Un lint riuscito lo soddisfa. Non può sapere se i test eseguiti coprono la modifica. |
 | I passaggi di consegne rispettano un contratto | `blackboard_write` e un hook `PostToolUse` | `blackboard_write` valida un artefatto contro il suo JSON Schema versionato prima di scriverlo e rimanda l'errore all'autore. |
 | Risposte dei subagenti limitate | Gate `SubagentStop` | Rifiuta la risposta di un subagente oltre il budget di token di handoff e chiede invece il percorso di un artefatto. |
-| Niente comandi distruttivi, niente segreti nei file | Gate `PreToolUse` | Regole Bash nominate (`rm-recursive-force`, `git-push-force` e altre) cercano pattern nel testo del comando. Dieci formati di segreto sono rilevati su Write ed Edit. Le scritture via shell non sono ancora giudicate dal controllo sui segreti. |
+| Niente comandi distruttivi, niente segreti nei file | Gate `PreToolUse` | Regole Bash nominate (`rm-recursive-force`, `git-push-force` e altre) cercano pattern nel testo del comando. Dieci formati di segreto sono rilevati su Write ed Edit, e nel contenuto che un comando di shell scrive in linea (`echo`, `printf`, un heredoc). Il contenuto che un comando di shell prende da una variabile, da un file o da un processo figlio non è visto. |
 
 I test di questi gate sono in [`hooks.test.mjs`](./plugins/foundry-core/test/hooks.test.mjs).
 Ogni gate dichiara i propri limiti nella [pagina Limiti](https://fedcal.github.io/foundry/it/start/limits/).

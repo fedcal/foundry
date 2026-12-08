@@ -22,10 +22,13 @@ its JSON Schema is rejected.
 ---
 
 > **What "applied" means, and where it stops.** Foundry enforces its own gates, listed below. It
-> does not turn the text of your `CLAUDE.md` into rules. Until milestone M82 ships (see the
-> [roadmap](./ROADMAP.md)), the secret and protected-path gates cover the Write and Edit tools
-> only. A file written through Bash (`sed -i`, a heredoc, `tee`) is not yet judged by them, and
-> Claude Code's auto and bypassPermissions modes route many edits that way
+> does not turn the text of your `CLAUDE.md` into rules. The secret and protected-path gates cover
+> the Write and Edit tools and, since milestone M82 (see the [changelog](./CHANGELOG.md)), a file
+> written through the shell when the command itself names the target and the content (`sed -i`, a
+> heredoc, `tee`, a redirection): 55 of 55 such protected-path forms and 22 of 22 secret forms of a
+> published corpus, measured on one macOS machine. A write made by a child process (`npm install`,
+> a script, `make`), by another program's inline code, or through a variable is not judged, and
+> Claude Code's auto and bypassPermissions modes route many edits through the shell
 > ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open).
 > Hooks are a seatbelt, not a sandbox. Read the [Limits](https://fedcal.github.io/foundry/en/start/limits/).
 
@@ -43,7 +46,7 @@ prompt.
 | Verify before claiming | `Stop` gate | Denies a final message that claims completion ("all tests pass", "fixed the bug", "ready to ship" and a fixed list of similar phrases) when no test, build or lint command succeeded in that turn. A bare "Done." does not trigger it. A passing lint satisfies it. It cannot tell whether the tests that ran cover the change. |
 | Handoffs match a contract | `blackboard_write` and a `PostToolUse` hook | `blackboard_write` validates an artifact against its versioned JSON Schema before writing it and returns the error to the author. |
 | Bounded subagent returns | `SubagentStop` gate | Rejects a subagent reply over the handoff token budget and asks for an artifact path instead. |
-| No destructive commands, no secrets in files | `PreToolUse` gates | Named Bash rules (`rm-recursive-force`, `git-push-force` and others) match patterns on command text. Ten secret formats are detected on Write and Edit. Shell writes are not yet judged by the secret check. |
+| No destructive commands, no secrets in files | `PreToolUse` gates | Named Bash rules (`rm-recursive-force`, `git-push-force` and others) match patterns on command text. Ten secret formats are detected on Write and Edit, and in the content a shell command writes inline (`echo`, `printf`, a heredoc). Content a shell command takes from a variable, a file or a child process is not seen. |
 
 The tests for these gates are in [`hooks.test.mjs`](./plugins/foundry-core/test/hooks.test.mjs).
 Each gate states its limits on the [Limits page](https://fedcal.github.io/foundry/en/start/limits/).
