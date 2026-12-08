@@ -15,7 +15,7 @@ superpowers, ECC and claude-skills become Foundry's own requirements, never depe
 | Source B commit | `b0891303bdcd6037376a94263d45cfd2ff3dfb98` (default branch `main` HEAD via `gh api`, commit date 2026-09-10; retrieved 2026-12-08T08:16Z) |
 | Source B licence | MIT (`gh api repos/affaan-m/agentshield` → `license.spdx_id`) |
 | Foundry baseline | worktree `parity-ecc-security` at `8faf139` (branch from `phase1/integration`); M82 read-only from `feat/m82-shell-writes` |
-| Method | Read-only. No ECC or AgentShield code was executed. AgentShield source was read through the GitHub API into the session scratchpad; only `README.md`, `package.json`, `action.yml` and ten `src/` files were read (listed in §2.3). Everything else about AgentShield is marked unverified. |
+| Method | Read-only. No ECC or AgentShield code was executed. AgentShield files were downloaded through the GitHub API into the session scratchpad; exactly what was opened, grepped or only downloaded is listed in §2.3. Anything about AgentShield not listed there is a README claim and is marked as such. GitHub SARIF requirements were read from GitHub Docs on 2026-12-08. |
 
 ### 1.1 Counts (taken by command)
 
