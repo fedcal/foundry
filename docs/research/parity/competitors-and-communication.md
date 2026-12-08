@@ -193,3 +193,209 @@ Patterns, each observed in at least two rows:
 - **Reach**: dcg, abide, safety-net, wshobson, Tracekit (43 agents and frameworks per its badge) run on many harnesses; Foundry is Claude Code only by declared limit.
 - **Presence**: 0 stars, 0 forks against 28 to 334,648 stars for every project listed. Presence, not capability, is the gap in this section.
 - **Scale of assets**: Foundry's own count (13 plugins, 81 agents, 84 skills per the repo description) is below ECC and wshobson in breadth and above every guardrail project; breadth is not Foundry's argument and the research does not suggest it should become one.
+
+## 5. Comparison matrix
+
+Cells come from the READMEs, metadata and platform pages retrieved on 2026-12-08. "nr" means not retrieved or not stated in the text fetched, which is not a statement that the feature is absent. Foundry's cells come from this repository's README, `ROADMAP` text and directory listing in the worktree.
+
+| Project | Enforcement vs advice | Measured outcomes published | Multi-harness | Install friction (commands, extras) | Context cost stated | Memory | Security scanner | Visualisation | Licence | Activity (last push, releases) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Foundry 0.2.9 | enforced (hooks deny) for a fixed gate set; advisory elsewhere | none yet (0 run files; M83/M84 planned) | no, Claude Code only (declared) | 4 slash commands | not published (M88 planned; estimate only) | governed memory (kernel) | audit-agent-surface skill (agent configuration audit); no code scanner | none yet (M66 planned) | Apache-2.0 | 2026-12-08, 11 releases in 3 months |
+| hookify 0.1.1 (Anthropic) | enforced if rule action is `block`, warn by default | none | no | plugin install, rules are markdown | shown in directory pane (value not read) | none | none | none | Apache-2.0 (marketplace licence; per-plugin LICENSE file present) | in a repo pushed 2026-12-08 |
+| security-guidance 2.0.23 (Anthropic) | mixed: pattern warnings, LLM review loops until fixed | its README mentions testing for the higher-recall mode, no table read | no (portable-output option for other hosts) | 1 command, needs Python and credentials | shown in directory pane | none | yes (3 layers, 25+ vulnerability classes per plugin.json) | none | nr in plugin folder beyond LICENSE | same repo |
+| abide | enforced via model-judged check, agent repairs | yes, 93 sessions, partial human confirmation | yes (4) | 2 commands plus API key | nr (1 call per edit, about 2,500 tokens per classic check per README) | none | no | none | MIT | pushed 2026-10-10, no releases |
+| steward-kit | enforced by 12 hooks | dataset on public CLAUDE.md files, no outcome study | no | manual copy and JSON merge | nr | knowledge-base notes | analyzer (rule mechanisability) | none | MIT | 1 commit day, 0 stars |
+| destructive_command_guard | enforced (deny) | coverage badge only | yes (10+) | scripted installer, verified | nr | none | blocks commands, not a scanner | none | custom | 81 releases |
+| claude-code-safety-net | enforced (deny) | none seen; codecov badge | yes (many) | per-agent pages | nr | none | secret-access blocks | none | MIT | 100+ releases |
+| Tracekit | enforced (allow/deny/hold) plus signed log | yes, trial counts with evidence codes | yes (43) | pip, 5-second try | nr (under 1 ms latency stated) | audit log | tamper checks, not code scan | verifier in browser | MIT | 22 releases |
+| karanb192/claude-code-hooks | enforced (guard-pack) | none (4253 tests badge) | Claude Code and Codex | 2 commands per host | nr | none | secret read blocks | none | MIT | pushed 2026-12-01 |
+| apexyard | process enforced by merge gate hooks | none seen | via adapter | fork a repo | nr | project records | no | none | MIT | 41 releases |
+| context-mode | n/a (context routing) | yes, bench table, 99.4% median reply reduction on 36 rows | yes (11) | package install | its purpose | SQLite session index | none | stats page | source-available | 100+ releases |
+| wshobson/agents | advisory (catalogue), static eval layer | yes, two workflows with Wilson intervals, incl. a 67% result | yes (7) | 2 commands | nr | none | security-scanning plugin | none | MIT | pushed 2026-12-07 |
+| superpowers 7.0.2 | advisory skills (per positioning.md 2026-12-05) | none found there | yes (6 per positioning.md) | per harness | nr | none | none | none | MIT | 17 releases |
+| ECC 2.2.3 | hooks present, profile-gated | none found there | partial (Claude Code best; Codex, Qoder paths) | nr | about 16.2k eager tokens (Foundry's own estimate, unverified against ECC) | instincts, memory | AgentShield | nr | MIT | 19 releases |
+| spec-kit | process, advisory | none | yes (many agents) | `specify` CLI | nr | spec artefacts | none | none | MIT | 100+ releases |
+| BMAD-METHOD | process, advisory | none | yes | `npx bmad-method` | nr ("zero skill bloat" claim, no figure read) | context carried in documents | none | none | MIT per README (API: NOASSERTION) | 49 releases |
+| Claude native (memory, rules, settings) | CLAUDE.md advisory; settings and permissions enforced | n/a | n/a | built in | n/a | auto memory, `/memory` | none | none | n/a | n/a |
+| pixel-agents | n/a (observability) | none | Claude Code only today | `npx` or VS Code extension | n/a | none | none | yes (pixel office) | MIT | 9 releases |
+| Claude-Office | n/a | none | Claude Code | npm scripts | n/a | none | none | yes (isometric office) | MIT | 2 releases |
+
+Reading the matrix: the only row that combines enforcement, a multi-agent contract system, memory and a configuration audit is Foundry; the only rows that publish outcome numbers are abide, Tracekit, context-mode and wshobson; no row combines both. That intersection, enforcement plus published and honest outcomes, is empty, and it is the empty cell Foundry's roadmap targets. It is empty on 2026-12-08 only.
+
+## 6. Requirements (REQ-MKT)
+
+Format follows the brief. Every requirement is proposed, not decided, and natural ordering is stated. Track V (§5.13) currently gates Phases 2 to 5 (D24).
+
+### REQ-MKT-001 · Category-honest first screen against the nearest three alternatives
+- **Derives from**: sections 3.1 and 3.2 (abide, steward-kit, hookify and its `require-tests-stop` example, safety-net).
+- **User problem**: a reader who already knows hookify or abide cannot tell in ten seconds what Foundry adds.
+- **Requirement**: the README and home first screen carry one sentence whose substitution test is run against the retrieved words of hookify, abide and steward-kit, with the retrieval date and quotes kept in `docs/growth/`. A "Compared with" page lists each alternative with its URL, date read, one sentence its maintainer would sign, and the case where it is the better choice (including hookify for user-written rules and abide for judgement rules). The sentence must remain false when any of the three names replaces Foundry.
+- **Better than the sources**: they state a category; this states a difference with a dated, checkable record.
+- **Configuration**: none for users; a script re-fetches the three pages for the quarterly review.
+- **Acceptance**: Given the sentence and the alternative pages, When `node scripts/positioning-check.mjs` (new) fetches each URL and greps each slot against the stored quotes, Then it exits 1 if two or more substituted sentences are fully supported by quotes. Given the Compared-with page, When validated, Then every alternative has URL, date and a where-it-wins line.
+- **Home**: extend M90 (showcase) with a positioning check; wording by `positioning-strategist`.
+- **Depends on**: none. **Priority**: P0, because 6 public projects share the premise.
+
+### REQ-MKT-002 · Comparator arm for first-party hookify-style completion rules in the M83 corpus
+- **Derives from**: hookify `require-tests-stop` example (3.2).
+- **User problem**: a user who can enable a first-party rule that blocks Stop when no test command appears in the transcript asks why Foundry is needed.
+- **Requirement**: M83's deterministic V7 corpus gains cases where a test command is named but fails, or runs on an unrelated target, and an arm "R0h" that replays them through a reconstruction of the hookify example rule (rule text and engine from the local marketplace copy, version recorded). Results published per case, including any case where the hookify rule performs as well.
+- **Configuration**: corpus is data; the arm is optional in `run.mjs`.
+- **Acceptance**: Given the frozen corpus, When `node evals/rule-enforcement/run.mjs --arm R0h --dry` runs, Then it prints cases, comparator version and a verdict table with no model calls; and the page states the share of cases where both deny.
+- **Home**: M83 extension. **Depends on**: M83. **Priority**: P0 (it is the cheapest honest proof of difference; if it shows no difference, the headline must change before launch).
+
+### REQ-MKT-003 · Evaluation reproducible with the platform's own `claude plugin eval`
+- **Derives from**: plugin-evals docs page (3.3).
+- **User problem**: a sceptical reader trusts a vendor tool's baseline arm more than a project-private harness.
+- **Requirement**: for the M83/M84 items where the grader types allow it (regex over reply, tool called), ship an `eval` suite in the platform format beside the custom harness, and state in the report where the two agree. The pre-registered rule, Wilson intervals and held-out slice stay in the custom harness; the platform tool is a cross-check and a CI gate.
+- **Configuration**: `foundry eval --platform` (new) toggles.
+- **Acceptance**: Given a clean checkout and a Claude Code version that offers the command (docs mark it early access), When the suite is run, Then results are written under `evals/runs/platform/` with the Claude Code version, and the report lists per case agreement or disagreement with the custom run. If the command is unavailable, the report says "unavailable on <date>".
+- **Home**: M84 extension. **Depends on**: M84. **Priority**: P1.
+
+### REQ-MKT-004 · Install friction measured against the competitor set, reduced to the measured minimum
+- **Derives from**: 3.7 (abide 2 commands, karanb192 2, pixel-agents 1 `npx`, Foundry 4).
+- **User problem**: the first-gate time (M85) is the only friction figure; it ignores the command count a reader sees.
+- **Requirement**: offer a documented one-line path for the showcase set (a bundle plugin or a documented sequence on one line), show the command count on the first screen, and compare against M85's measured median on three operating systems. Do not install the extension plugins by default (D23).
+- **Configuration**: full set vs showcase; opt-in extensions.
+- **Acceptance**: Given a clean machine, When the README sequence is followed, Then a first gate fires and `node scripts/quickstart-timing.mjs` records command count and seconds; the README states both measured values and the date.
+- **Home**: M85 extension. **Depends on**: M85. **Priority**: P1.
+
+### REQ-MKT-005 · A deterministic "which of my CLAUDE.md rules are enforced" audit
+- **Derives from**: claudemd-prove-it, steward-kit analyzer, abide (3.1), the M83 stratification.
+- **User problem**: a user does not know which of their rules a hook backs.
+- **Requirement**: `foundry rules audit` reads the memory files Claude Code would load and the active hooks and permissions, maps each rule line to the gate or permission that covers it using explicit, inspectable matching (no model call), marks unmapped lines as unenforced, and shows the stratum (mechanisable or not) from M83. It never reports an inferred link as fact and shows its evidence per line.
+- **Better than the sources**: local, no model, no key, consistent with the M83 strata; says "not enforceable" for judgement rules rather than guessing.
+- **Configuration**: `--json`, `--fail-under <n>` for CI, ignore file.
+- **Acceptance**: Given a fixture CLAUDE.md of 30 lines with known mappings, When the command runs, Then output lists each line with status and evidence, exit code is 1 when unenforced mechanisable lines exceed the threshold, and no network call occurs (test asserts no socket).
+- **Home**: new milestone after M83 (Phase 2 candidate; it reuses M83 strata). **Depends on**: M83. **Priority**: P1 (fills the competitor-visible hole between "rules are advice" and "Foundry applies them").
+
+### REQ-MKT-006 · Published context cost, matching what the platform shows for official-marketplace plugins
+- **Derives from**: discover-plugins docs (3.3), context-mode (3.4).
+- **User problem**: plugins in Anthropic's marketplace show a context cost; Foundry shows none and cannot be compared.
+- **Requirement**: the M88 figures are published in the same two terms the platform uses (every turn; when invoked), in the README, the site and the marketplace description, with method, Claude Code version and date, and a CI budget. When the platform's own figure exists for Foundry, show both and explain any gap.
+- **Configuration**: budget thresholds in config; set per plugin.
+- **Acceptance**: Given `foundry tokens --budget` (M88), When run in CI, Then it exits 1 over budget and a test compares README numbers to the last measured file.
+- **Home**: M88 extension. **Depends on**: M88, M69. **Priority**: P0 for launch (context cost is the topic with the highest HN score found: 570 points).
+
+### REQ-MKT-007 · Directory and list presence plan with preconditions
+- **Derives from**: 3.7 directory mechanics.
+- **User problem**: users find plugins in the in-product directory and curated lists; Foundry is in neither.
+- **Requirement**: before M91, read the current submission terms at `claude.ai/directory/manage` (needs sign-in by the maintainer), submit once the README first screen and limits page are final, and recommend to awesome-claude-code once through the issue form with the entry text derived from the settled sentence. No listing is claimed anywhere until it exists. Terms, disclosure and any comparative wording go to `foundry-legal`.
+- **Configuration**: none.
+- **Acceptance**: Given M91's launch plan, When reviewed, Then it records, for each directory, the date the rules were read, the submission link, the entry text and the outcome; a grep of README and site for "listed in" or "featured" returns only entries backed by a recorded link.
+- **Home**: M91 extension. **Depends on**: M89, M90. **Priority**: P1.
+
+### REQ-MKT-008 · Launch artefact built around one falsifiable, numbered claim from Foundry's own run file
+- **Derives from**: HN table (3.6) and communication patterns 1, 3, 8.
+- **User problem**: broad toolkit posts scored 2 to 5 points; narrow numbered posts scored 61 to 570.
+- **Requirement**: the launch post title and first paragraph use one number and one mechanism that trace to a run file or test (never to a star count or to a plan), name what Foundry does not do, and are drafted by `launch-strategist` from the hierarchy. A pre-registered table of "comparable post, date, points, comments" (section 3.6) sits in the launch plan with the retrieval date; thresholds are written before posting. If M84's verdict is "within noise", the title says so or a mechanism-only title is used.
+- **Acceptance**: Given the launch plan, When `guard-claims` runs on the draft, Then it reports zero unbacked words and each number links to a file under `evals/runs/` or a test.
+- **Home**: M91. **Depends on**: M83, M84, M89. **Priority**: P0.
+
+### REQ-MKT-009 · A dataset page about rule enforceability, from the M83 corpus
+- **Derives from**: steward-kit's "state of CLAUDE.md" (492 files), wshobson scorecards, the benchmark post pattern.
+- **User problem**: evidence artefacts are the most shareable asset and Foundry will have one almost for free.
+- **Requirement**: publish the stratified corpus (mechanisable vs not) with counts and method as a dated page, with a statement of what it cannot say (the corpus is Foundry-authored). Do not scrape third-party repositories for it without a legal review of the collection and the consent question.
+- **Acceptance**: Given the corpus hash pinned by M83's test, When the site builds, Then the page prints the counts from the file, not typed numbers.
+- **Home**: M83/M90 extension, handed to `audience-builder` for distribution. **Depends on**: M83. **Priority**: P2.
+
+### REQ-MKT-010 · Published, testable no-network and no-telemetry inventory
+- **Derives from**: context-mode ("lists each network call"), the claude-mem HN trust incident (prompts uploaded without opt-in, 2026-10-29), Tracekit offline verification.
+- **User problem**: hooks run with the user's permissions; users ask what leaves the machine.
+- **Requirement**: M89 limit 10 gains an inventory of every network call each shipped plugin can make (expected: none in kernel), and a test that runs the kernel hooks under a socket-denying harness. The two plugins that may call the network (connectors, MCP) are listed with their opt-in.
+- **Acceptance**: Given the test run, When any kernel hook opens a socket, Then the test fails; the limits page lists the inventory and links to the test.
+- **Home**: M89 extension. **Depends on**: M89. **Priority**: P1.
+
+### REQ-MKT-011 · Multi-harness stance decided with evidence, not promised
+- **Derives from**: abide, dcg, safety-net, Tracekit, wshobson reach 4 to 43 agents (3.1, 3.4).
+- **User problem**: a team on Codex or Cursor discards Foundry at the first line.
+- **Requirement**: an ADR that measures, per harness, which of Foundry's hook events have an equivalent (read each harness's hook docs at runtime and date them), classifies each gate as portable, partly portable or Claude-only, and decides which gates (likely the secret and command guards) could ship as a standalone dependency-free script. Until the ADR exists the README keeps "Claude Code only" as a limit. Nothing is claimed for another harness before a test runs there.
+- **Acceptance**: Given the ADR, When reviewed, Then every portability cell cites a retrieved doc URL and date, and a test matrix names the harness version tested.
+- **Home**: new milestone in Phase 5 or a decision for the maintainer (open question 1). **Depends on**: none. **Priority**: P2 until the maintainer decides; it is contrary to a current declared limit.
+
+### REQ-MKT-012 · M66 agent office: prior-art table and a differentiated scope, with a stop condition
+- **Derives from**: 3.5 (31 repositories; pixel-agents 10,608 stars with VS Code and web forms).
+- **User problem**: the M66 text cites one unlicensed inspiration and ignores the leaders; building a fourth pixel office adds little.
+- **Requirement**: add a prior-art table (dated, licence read, form, harnesses) to M66 and restate its scope on what the leaders do not claim in their READMEs: state derived only from documented hook fields, a gate-denial state ("blocked by rule X") drawn from Foundry's own metrics log, no external requests, accessible text panel. Add a stop condition: if the adoption signal after release (opt-in installs by the maintainer's own count, issues from non-maintainers) is zero after one quarter, M66 is frozen.
+- **Acceptance**: Given M66, When reviewed, Then the table has at least five projects with licence and form, and the scope lists the three differences with the README line of each leader that does not claim it.
+- **Home**: M66 extension (Phase 2). **Depends on**: none. **Priority**: P2.
+
+### REQ-MKT-013 · Affiliation, funding and commercial-layer disclosure rule
+- **Derives from**: wshobson disclosure, context-mode Gateway, rulebricks pointer, abide's third-party model dependency.
+- **User problem**: users ask who benefits when the free tool points to a paid one.
+- **Requirement**: a short page states maintainer, licence, absence of a paid layer today, no affiliation with Anthropic (already M89 limit 10), and the rule that any future paid layer is disclosed on the README and the limits page before it exists in the repository.
+- **Acceptance**: Given a PR that adds a payment, account or hosted-service string to docs or code, When CI runs, Then a check fails unless the disclosure page changed in the same PR.
+- **Home**: M89 extension; wording `foundry-legal`. **Priority**: P2.
+
+### REQ-MKT-014 · Quarterly competitor and communication watch as a repeatable script
+- **Derives from**: this document (everything here goes stale; the star counts moved within hours).
+- **User problem**: positioning built on a snapshot decays; the existing positioning table said "counts not re-fetched".
+- **Requirement**: `scripts/market-watch.mjs` (new, Node stdlib plus `gh`) re-reads a list of repositories and pages in `docs/growth/watchlist.json`, writes dated metadata and diffs against the last snapshot, and flags three triggers from the positioning rules (a new project with the same premise above N stars, a competitor README whose sentence now matches Foundry's, a platform change to hooks or plugin evals).
+- **Acceptance**: Given two snapshots, When run, Then the diff lists changes and exit code 1 on a trigger; offline, it prints "not retrieved" per URL and exits 2.
+- **Home**: foundry-growth extension, owner `positioning-strategist`. **Priority**: P2.
+
+### Mapping to Track V
+
+| Milestone | REQs that extend it |
+|---|---|
+| M83 | 002, 005 (follow-on), 009 |
+| M84 | 003 |
+| M85 | 004 |
+| M86 | 008 (asset must show an evidence-coded number) |
+| M88 | 006 |
+| M89 | 010, 013 |
+| M90 | 001, 009 |
+| M91 | 007, 008 |
+| M66 (Phase 2) | 012 |
+| None exists | 005 (new), 011 (new or decision), 014 (new) |
+
+## 7. Puzzle fit
+
+REQ-MKT-002 and 003 feed the evidence that REQ-MKT-008 quotes, and REQ-MKT-006 and 010 supply the second and third numbers on the first screen (REQ-MKT-001), so the first screen can carry the Tracekit-style device (three or four numbers, each linked) without a claim that is not backed. REQ-MKT-005 reuses M83's strata and, with the limits page (M89), converts "Foundry does not turn your CLAUDE.md into rules" from an apology into a measured statement. REQ-MKT-007 and 008 are not startable before M83, M84, M89 and M90 are released; the roadmap's own M91 dependencies already say so, and this research found nothing that argues for launching earlier.
+
+## 8. Weaknesses, stated bluntly
+
+Foundry versus each group, on 2026-12-08:
+
+1. **Versus every project in 3.1 and 3.4**: zero stars, zero forks, no external issue (6 open issues, authorship not examined), no demo, no number on the first screen. Presence, not engineering, is the deficit. The two projects with the most stars did not get there through Hacker News, and this research did not find how they did; there is no tested recipe to copy.
+2. **Versus hookify**: a first-party plugin with a user-authored rule format and a block action already exists, with the exact "no stop without tests" idea as an example. Until REQ-MKT-002 runs, Foundry cannot show it denies a case hookify's example allows. Foundry's gate set is "fixed" per its own README; hookify is open-ended.
+3. **Versus abide**: abide covers judgement rules ("no premature abstractions") that Foundry states are outside its scope, runs on four agents, installs in two commands and publishes a replay with partial human confirmation. Foundry's answer (determinism, no model, no key) is true and unmeasured as a user preference.
+4. **Versus security-guidance**: a first-party three-layer reviewer with LLM review and a test suite, shipped enabled by default in the marketplace per its README. Foundry has no code-level security review in its showcase set and no distribution advantage.
+5. **Versus dcg and safety-net**: both are single-purpose, multi-harness, with 81 and 100+ releases and signed installers (dcg). Foundry's bash guard is a subset of that niche and carries the documented M82 gap (shell writes) until it ships; M89 lists evasion by alias, variable or heredoc.
+6. **Versus Tracekit**: Tracekit shows attack-trial numbers with evidence codes on its first screen; Foundry has no equivalent number. Tracekit's signed audit log is a capability Foundry lacks entirely and does not plan (not found in the roadmap sections read).
+7. **Versus context-mode and the official marketplace**: context cost is a published number there; Foundry's is an estimate from 2026-11-29 (about 573 eager tokens, recall injection 550 to 600 on irrelevant prompts) not yet measured, and agent descriptions longer than superpowers' per the roadmap text.
+8. **Versus wshobson, spec-kit, BMAD, superpowers, ECC**: they are multi-harness and larger; Foundry is Claude Code only and one maintainer (M89 limits 8 and 9). Foundry has 13 plugins to maintain against one person's time; breadth outruns presence.
+9. **Versus pixel-agents and the office projects**: the visual layer does not exist yet and the category has a clear leader with a Discord and two distribution forms. M66 may not be worth its cost; REQ-MKT-012 asks for a stop condition.
+10. **Name**: "Foundry" is also the Ethereum toolkit (10.8k stars), a package name already taken on npm, and the name of a cloud provider mentioned in Anthropic's own plugin documentation. Search will not isolate the project (distribution tax recorded, not a legal opinion).
+11. **Evidence of impact**: none. The M84 verdict may be "within noise" or worse; if it is, the sentence in the README must change, and every competitor with a measured number has an advantage until then.
+12. **Method limits of this research**: GitHub star counts are a snapshot; HN data is from the top hits of the queries run and is not exhaustive; the growth channels of the two largest projects were not found; X, newsletters, YouTube and Discord were not queried; the sign-in-gated directory terms were not read; ECC and superpowers READMEs were not re-read here; "no mention in README" never proves "does not have the feature".
+
+## 9. Open questions for the maintainer
+
+1. Is Claude Code-only a permanent stance, or should REQ-MKT-011's ADR be commissioned? It contradicts nothing today but caps reach.
+2. If REQ-MKT-002 shows that hookify's example rule denies the same cases, do you accept changing the headline to the set (schemas, memory, runbooks, honest limits) instead of the gate?
+3. Do you accept the name risk (section 3.7), or want a legal read first (foundry-legal)?
+4. Is a fixed gate set a principle or a stage? A user-authored rule format would answer hookify and steward-kit, and would change what "applied" means.
+5. Do you want an own domain (competitors in the narrow niche have one) before M91?
+6. Should the quarterly watch (REQ-MKT-014) be owned by an agent or by you?
+
+## 10. Counts (by command, 2026-12-08)
+
+See the final report. Inventory and verdict rows: this document is a market analysis, so its items are projects and requirements rather than catalogue entries; the verdicts used are EXISTS, PLANNED, GAP, DECLINE per REQ, listed below.
+
+| REQ | Verdict |
+|---|---|
+| 001 | PLANNED partly (M90 headline) plus GAP (positioning check, Compared-with page) |
+| 002 | GAP (extends M83) |
+| 003 | GAP |
+| 004 | PLANNED partly (M85) plus GAP (one-line path) |
+| 005 | GAP |
+| 006 | PLANNED (M88) plus GAP (platform terms, README parity) |
+| 007 | GAP (M91 states channels, not these directories) |
+| 008 | PLANNED partly (M91) plus GAP (number discipline) |
+| 009 | GAP |
+| 010 | PLANNED partly (M89 limit 10) plus GAP (inventory and test) |
+| 011 | GAP, decision needed |
+| 012 | PLANNED (M66) plus GAP (prior art, stop condition) |
+| 013 | PLANNED partly (M89 limit 10) plus GAP |
+| 014 | GAP |
