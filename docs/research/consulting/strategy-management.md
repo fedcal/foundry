@@ -1835,3 +1835,356 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
   - Given a draft sentence that states what a law requires, when the boundary gate reads it, then
     the write is denied unless the sentence is a quotation with a source and a retrieval date.
 - **Traces to:** `plugins/foundry-research/skills/research-domain/SKILL.md`.
+
+### 6.6 How the departments talk to each other
+
+Three mechanisms, all existing or planned, none new:
+
+| Mechanism | Used for | State |
+|---|---|---|
+| `handoff.v2` on the blackboard | a request with an addressee, an expected output and a reply date | shipped schema |
+| `signal.v1` | an observation for another department that is not a request | planned, M15 |
+| `change-impact.v1` | a deliberate change that several departments must act on | planned, M15 |
+
+Until M15 ships, an observation travels as a `handoff.v2` with `requestedAction: "decide whether
+to act"`. The case file is the shared index: each artifact a department writes for a case is
+listed in it, so a reader finds the whole case from one path.
+
+**Scenario A. "Should my open-source tool become a paid product?"**
+
+```
+owner ── question ──▶ open-case (strategy)                               case.json
+   strategy-analyst ── handoff.v2 ──▶ domain-researcher (research desk)   fact.v1 domain, claims
+   strategy-analyst ── handoff.v2 ──▶ evidence-grader                     finding.v1 (grades A–E)
+   strategy-analyst ── frame-strategy ──▶ options.json                    3 options + no-change
+   strategy-analyst ── handoff.v2 ──▶ business-case-analyst (economics)   estimate.v1, plan figures
+   strategy-analyst ── handoff.v2 ──▶ pricing-analyst (pricing)           monetisation.json, adr.v1
+   pricing-analyst  ── handoff.v2 ──▶ licence-analyst (legal, read-only)  finding.v1: licence change
+   deliverable-reviewer ── review-deliverable ──▶                         review.v1
+owner decides ──▶ adr.v1 accepted (decision-steward sets reviewOn)
+   decision ──▶ programme office: benefits.csv rows, plan.v1 milestones
+   pricing change ── change-impact.v1 (after M15) ──▶ accounting, sales, marketing, legal, support
+   positioning-strategist, launch-strategist (growth) ◀── handoff.v2 ── programme office
+on reviewOn ──▶ review-due.mjs ──▶ track-benefits ──▶ decision-steward: met / missed / unmeasured
+```
+
+Gates on the path: `claims-bind.mjs` (no unbound number reaches the owner), the boundary gate (the
+licence finding is "for review by counsel", never "the relicensing is lawful"),
+`strategy-lint.mjs` (a no-change option exists), `monetisation-lint.mjs` (no price on opinion),
+the release gate of `-006`.
+
+**Scenario B. "The maintainer of a library I depend on has gone quiet; I want to take it over and
+fold in my fork."**
+
+```
+owner ── question ──▶ open-case (combination)
+   integration-planner ── handoff.v2 ──▶ foundry-audit-sweep (dev)         review.v1, finding.v1
+   integration-planner ── handoff.v2 ──▶ licence-analyst (legal)           licence inventory, DCO/CLA state
+   integration-planner ── handoff.v2 ──▶ governance-architect (oss)        adr.v1: who decides after
+   integration-planner ── plan-combination ──▶ combination.json, plan.v1   before / day one / after
+   integration-planner ── handoff.v2 ──▶ capability-planner (people)       risk.v1: skills held by one person
+   deliverable-reviewer ──▶ review.v1
+owner decides ──▶ adr.v1
+   day one: repository transfer, package name, domain ── outward actions ──▶ action ledger; connector gate (M17)
+   release-communicator (oss) ◀── handoff.v2: announcement and version plan
+   programme office ◀── benefits.csv: what the takeover was for, measured on a date
+```
+
+Gates: `combination-lint.mjs` (licences checked, access list agreed, a stated rollback), the
+connector gate for each irreversible transfer, the boundary gate (no statement that the takeover
+"is permitted by the licence" without a named reviewer).
+
+**Scenario C. "A public call funds prototypes; I need a second pair of hands, one supplier and an
+honest footprint statement."**
+
+```
+owner ── question ──▶ open-case (public-sector)
+   domain-researcher ── research-domain ──▶ fact.v1: the call's own text, read today
+   funding-analyst (economics) ◀── handoff.v2: eligible-cost structure, evidence to keep
+   capability-planner (people) ── plan-capacity ──▶ SKILL_GAP, hours against portfolio.csv
+        └─ handoff.v2 ──▶ collaborator-scout (growth): gap named, terms before names
+   sourcing-analyst (procurement) ── run-sourcing-event ──▶ adr.v1, tco reference
+        └─ handoff.v2 ──▶ privacy-engineer (legal) if the supplier processes personal data
+   sustainability-analyst ── inventory-emissions ──▶ inventory (partial rows labelled)
+   technical-writer ── write-policy-brief / application text ──▶ deliverable
+   deliverable-reviewer ──▶ review.v1
+owner submits (a person's act; an agent does not submit)
+```
+
+Gates: `claims-bind.mjs` on each figure of the application, `skills-lint.mjs`,
+`sourcing-lint.mjs` (criteria before quotes), `emissions-inventory.mjs` (a partial total cannot
+back a claim), the boundary gate (the application never says an expenditure "is eligible"; it says
+which rule of the call the owner relied on, with the date read). `funding-analyst` already refuses
+to state a programme's current rates or deadlines.
+
+### 6.7 Which plugin hosts which department
+
+| Department | Host plugin | Exists today | New plugin needed |
+|---|---|---|---|
+| Strategy (`-010`) | `foundry-business` | yes | no |
+| Transformation and programme office (`-011`) | `foundry-pmo` (cost-base review in `foundry-economics`) | yes | no |
+| Organisation and operating model (`-012`) | `foundry-business` | yes | no |
+| People and change (`-013`) | `foundry-people` | no, planned M28 | no (already planned) |
+| Operations excellence (`-014`) | as M33 decides; default `foundry-business` | yes | no |
+| Supply chain and procurement (`-015`) | `foundry-procurement` | no, planned M29 | no (already planned) |
+| Sustainability and climate (`-016`) | open | — | **proposed: `foundry-sustainability`, or none** (QS-03) |
+| Pricing and commercial strategy (`-017`) | `foundry-sales` | no, planned M24 | no (already planned) |
+| Combination and separation (`-018`) | `foundry-business` | yes | no |
+| Public-sector advisory (`-019`) | `foundry-research`, `foundry-economics` | yes | no |
+| Research and benchmarking desk (`-020`) | `foundry-research` | yes | no |
+| Firm layer (`-001` to `-008`) | `foundry-core` (registry, boundary gate), `foundry-business` (case, claims, usage, review) | yes | no |
+
+Eleven departments, six host plugins, three of which the roadmap already plans. At most one
+plugin is added by this slice. If it is, the `author-new-plugin` runbook applies as written: the
+manifest and marketplace entry first; the kernel dependency pinned to the kernel's current minor;
+`incubating` and `defaultEnabled: false`; disjoint write perimeters per authoring agent; each
+cited `references/*.md` written in the same lot; no shipped asset citing `.foundry/blackboard/`;
+the plugin count updated in the thirteen places of trap 5, with `profiles/full.json` treated as
+functional; bilingual site pages; the icon decided before any submission; and the full gate list
+(`validate-assets`, the test glob, `foundry doctor`, `claude plugin validate` on the plugin and
+the marketplace, the site build).
+
+The owner test of `ROADMAP.md` section 3.1 applied to the one open case: would the person who
+opens `foundry-standards` to prepare an ISO 14001 audit run a materiality ranking and an
+emissions inventory as part of the same job? In a company, often not; for one person, the same
+person does both and also keeps the OKRs. That is why the answer is left to the maintainer.
+
+### 6.8 Tally of what the design adds
+
+| Unit | New agents | New skills | New checks | New hooks |
+|---|---|---|---|---|
+| Firm layer | 1 (`deliverable-reviewer`) | 2 (`open-case`, `review-deliverable`) | 5 (`check-departments`, `case-lint`, `claims-bind`, `boundary-lint`, `agent-usage`) | 1 (`guard-deliverable`) |
+| Strategy | 1 | 6 | 6 | 0 |
+| Transformation and programme office | 1 | 3 | 2 | 0 |
+| Organisation | 0 | 1 | 1 | 0 |
+| People and change | 1 | 2 | 1 | 0 |
+| Operations excellence | 1 | 1 | 1 | 0 |
+| Procurement | 1 | 1 | 1 | 0 |
+| Sustainability | 1 | 2 | 2 | 0 |
+| Pricing | 1 | 1 | 1 | 0 |
+| Combination and separation | 1 | 1 | 1 | 0 |
+| Public-sector advisory | 0 | 1 | 0 | 0 |
+| Research desk | 0 | 0 | 0 | 0 |
+| **Total** | **9** | **21** | **21** | **1** |
+
+Also added: two data files in the kernel (`departments.json`, `boundary-terms.json`), one data
+file in `foundry-growth` (environmental claim terms, extending the existing hook), one playbook
+(`advisory.yaml`), one `advisory` block in `profiles/scales.json`. No new contract schema: each
+register is a data file checked by a script, the pattern `ROADMAP.md` section 4.11 records for
+revision 2c. The ratio is 21 checks to 9 agents, and each agent names a check it calls, which is
+the rule of section 2.2 of the roadmap (`fact-0019`).
+
+---
+
+## 7. Boundaries
+
+### 7.1 Regulated and professional work
+
+Foundry's rule, restated from the brief: output never asserts compliance or a professional opinion
+from absence of evidence, and never states a rate, threshold, deadline or legal citation as fact
+without a dated source. `REQ-CONS-STRAT-004` turns the first half into a gate on advisory
+deliverables; the dated-data rule of `ROADMAP.md` section 2.3 covers the second.
+
+| Where this slice touches it | Offerings | What Foundry may do | What Foundry must never claim |
+|---|---|---|---|
+| Legal advice | regulatory strategy and market entry (`SM-004`, `SM-010`), contract terms (`SM-062`, `SM-068`), licence and IP questions in a combination (`SM-093`–`SM-099`), employment matters in the people line | list the regimes that appear to apply and the evidence found; organise documents; draft questions and a first text for a lawyer; record the lawyer's answer with name and date | that an activity is lawful, permitted or compliant; that a contract clause is enforceable; that a licence allows a use |
+| Statutory audit and assurance | sustainability reporting (`SM-072`), internal control in cost and programme work | assemble the register, the data sources and the calculation trail; show what could not be measured | an opinion, "assured", "verified", "audited", or a statement that a report meets a reporting standard |
+| Tax | reward design (`SM-039`–`SM-041`), cross-border market entry | keep the facts a tax adviser will ask for; point to the pack control (M19–M22) | a tax treatment, a rate, a filing position |
+| Investment and financial advice | sustainable finance (`SM-075`), carbon credits (`SM-077`), valuation inside M&A (`SM-091`, `SM-092`), fundraising terms | model scenarios on the user's own assumptions (`business-plan`); state the switching value | a recommendation to buy, sell or hold; a valuation presented as fair; a return |
+| Insolvency and restructuring | turnaround (`SM-018`) | compute runway from the user's figures; list decisions that have dates | advice to directors on duties or on a filing |
+| Medical and clinical | sector pricing and market access (`SM-084`) | nothing in this slice; see the industry-verticals slice | any clinical or reimbursement conclusion |
+| Safety certification | manufacturing, maintenance, capital projects (`SM-050`, `SM-052`, `SM-053`) | nothing in this slice | that a product, plant or procedure is safe or certified |
+| Assessment of people | assessment and succession (`SM-031`), workforce analytics (`SM-044`), the skills register (`-031`) | record what a holder states about their own skills, with evidence; flag single holders as a project risk | a ranking, score or suitability judgement about a person; M28 routes any candidate-ranking prompt to `foundry-legal` as a signal |
+| Environmental claims | `SM-079`, `-036`, `-037` | compute an inventory from the user's data with dated factors; label partial totals | "carbon neutral", "net zero" or similar as Foundry's conclusion; a statement that a claim satisfies a consumer or advertising rule |
+| Standards | references in sections 4.13 and 6.5 | name a standard and the page read today | the content of a clause not read; conformity to a standard; a copy of its text (`ROADMAP.md` section 9) |
+
+Where a case touches one of these rows, `case.json` names the profession and the reviewer, and the
+deliverable carries the line "prepared for review by <profession>; not <profession> advice". The
+gate checks both. A case with no named reviewer can still be worked; its deliverable cannot contain
+a conclusion from that profession.
+
+### 7.2 What makes sense for one person or a small team
+
+| A global firm sells | For a personal project | Verdict pattern |
+|---|---|---|
+| a strategy study by a team over weeks | one case file, three options and a no-change option, a decision with a review date | build (`-021`) |
+| a transformation office with a tracking tool | one CSV of benefits whose status is computed, swept by a script that exists | build (`-027`) |
+| an organisation redesign for thousands | who decides what, and which skill has one holder | build (`-030`, `-031`); the fleet side exists |
+| HR function design, rewards, engagement surveys | nothing until there are employees; then M28 | planned, or outside scale |
+| lean programmes on a plant floor | a process map for a recurring task and a runbook | build (`-033`); the plant is out of reach |
+| category management over a large spend | one sourcing record per purchase above the owner's amount; a vendor register | build (`-034`); M29 |
+| network design, planning, logistics | nothing; a hardware bill of materials belongs to the verticals slice | outside scale |
+| net-zero programmes | an inventory from cloud and travel data, a target as an objective, a claim gate | build small (`-035` to `-037`) |
+| pricing transformation | the first price, chosen among models on shared assumptions | build (`-038`); M24 |
+| post-merger integration of companies | merging two repositories and their communities without breaking day one | build (`-039`) |
+| advice to governments | the applicant's and respondent's side: grant, tender, consultation | exists and planned; `-040` |
+| analyst subscription and peer benchmarks | a research sweep with source tiers; no peer data | exists; benchmarks out of reach |
+
+What does not transfer at all is the firm's own machinery for scale: staffing pyramids,
+utilisation, partner economics, alumni networks, proprietary benchmark databases, named tools. A
+single owner needs the firm's **discipline** (a question, options, evidence, a decision, a
+measurement, a second reader) and none of its **headcount**. The department layer above is sized
+to that: twelve units, nine new agents, and seven requirements that must exist before the rest
+has a use.
+
+---
+
+## 8. Risks and weaknesses
+
+### 8.1 Role agents that nobody launches
+
+The audit of 2026-10-29 found 47 of 121 role files dormant, holding 37.4% of the lines, with one
+of the 47 showing any trace of use (`plugins/foundry-business/references/evidence.md`;
+`design-role-fleet/SKILL.md`). The maintainer has chosen complete departments. The design answers
+in four ways:
+
+1. **Nine new agents, not one per offering.** 114 offerings map to 9 new agents and 21 checks;
+   three departments add no agent.
+2. **Each agent has a counted signal** (`-005`) and the one task it alone fits, stated against
+   the existing agent nearest to it (the tables of section 6.4).
+3. **An unused agent must be dormant with a trigger that a command can verify**, or the check
+   fails. Proposed triggers:
+
+| Agent | Dormant until | `verify:` |
+|---|---|---|
+| `strategy-analyst` | a case names the strategy department | `grep -l '"department": "strategy"' .foundry/advisory/*/case.json` |
+| `deliverable-reviewer` | a case reaches `in-review` | `grep -l '"status": "in-review"' .foundry/advisory/*/case.json` |
+| `programme-assurer` | a `plan.v1` with at least one gate command exists and a status report was produced | `ls .foundry/blackboard/*/roadmap-planner.json .foundry/blackboard/*/delivery-reporter.json` |
+| `capability-planner` | a skills register exists | `test -f .foundry/advisory/skills.csv` |
+| `process-analyst` | a process file exists | `ls .foundry/advisory/process/*.json` |
+| `sourcing-analyst` | the vendor register of M29 exists | `test -f vendors.csv` |
+| `sustainability-analyst` | an activity file exists | `ls .foundry/advisory/sustainability/activity*.csv` |
+| `pricing-analyst` | a case names the pricing department | `grep -l '"department": "pricing"' .foundry/advisory/*/case.json` |
+| `integration-planner` | a case names the combination department | `grep -l '"department": "combination"' .foundry/advisory/*/case.json` |
+
+4. **Departments on planned plugins stay `planned` in the registry**, so they are neither
+   installed nor counted as active until their host exists.
+
+The residual risk is stated plainly: with one owner and occasional cases, several of the nine
+agents will be dormant most of the time. That is the correct state, and the check makes it
+visible instead of hiding it.
+
+### 8.2 Weakness register
+
+| # | Weakness | Consequence | What limits it |
+|---|---|---|---|
+| W1 | The inventory is built from marketing pages | names of services, few deliverables; a firm's absence from a row proves nothing | every cell sourced; "not stated" written out; section 4.13 says which columns are thin |
+| W2 | McKinsey, TCS, Infosys, Tech Mahindra and HCLTech were not retrieved | the first-named firm and two of the three largest Indian integrators are missing; India is represented by Wipro only | listed as not retrieved with the failure; QS-11 |
+| W3 | BCG and one Accenture page were read through a model-mediated fetch | a heading could be paraphrased | names were asked for verbatim and are quoted; source ids end in `-wf` |
+| W4 | ISO 20700, 21502, 30414 and 56002 were read at abstract level; ISO 20400, ICMCI, CIPS and PeopleCert not at all; MCA principles not extracted | no clause structure can be cited; controls in section 6 are Foundry's own, not a standard's | said in section 4.13; no clause is quoted |
+| W5 | `claims-bind.mjs` finds numbers by pattern | a version number or a date can be flagged; an unbound number written in words is missed | QS-07; the reviewer reads the deliverable regardless |
+| W6 | `boundary-terms.json` is a phrase list | a conclusion phrased in unlisted words passes | the reviewer; the `professionalReview` field; terms as dated data that can grow |
+| W7 | Two new kernel files and one kernel hook | the kernel's frozen surface grows for a business feature | QS-04 offers `foundry-business` as the alternative, at the cost of a gate that disappears when the plugin is disabled |
+| W8 | Two agents of the adversarial class (`opus` / `xhigh`) | cost per case; both fall under the gated classes of `AUTHORING.md` section 2 (M68) | QS-08 asks whether to merge them |
+| W9 | Verdict EXISTS rests on a personal-scale reading | `SM-021` (organisation design) exists for an agent fleet, not for a company | the note column says so on each such row |
+| W10 | Overlap with sibling slices | pricing and go-to-market (market slice), turnaround and valuation (finance slice), AI strategy (technology slice), physical operations (industry slice), the firm's own structure (organisation-model slice) may be designed twice | QS-12; ids are prefixed per slice so a merge can be mechanical |
+| W11 | The departments depend on milestones behind the Track V gate | four of eleven departments wait on M24, M28, M29 or M33, and one has no host yet | registry status `planned`; QS-01 |
+| W12 | Configuration keys whose values belong to the owner | seven checks exit 2 until the owner sets a number | deliberate: an assumed number would be a commitment made on the owner's behalf; section 10 lists them |
+
+---
+
+## 9. Open questions for the maintainer
+
+Numbered `QS-nn` so they do not collide with Q1–Q120 of `ROADMAP.md`.
+
+| # | Question | Blocks | Default if unanswered |
+|---|---|---|---|
+| QS-01 | Today's decision says construction starts now for all service lines; D24 and D26 keep Phase 2 behind the Track V gate. Does the firm layer (`-001` to `-008`) and the three departments on existing plugins start now, with the rest waiting for their milestones? | everything | nothing starts; this document stays research |
+| QS-02 | Is "a complete department" satisfied by a registry entry with its own agents, skills, checks and gates inside a host plugin, or must each department be its own plugin? | `-001`, section 6.7 | registry entry inside a host plugin (section 3.1 of the roadmap) |
+| QS-03 | Sustainability: a new incubating plugin `foundry-sustainability`, or the register in `foundry-business` and the packs in `foundry-standards`? | `-016`, `-035`, `-036` | no new plugin; registry entry stays `planned` |
+| QS-04 | Do `departments.json`, `boundary-terms.json` and `guard-deliverable.mjs` live in `foundry-core` or in `foundry-business`? | `-001`, `-004` | `foundry-core`, because a gate must not disappear with a plugin |
+| QS-05 | What is the usage window, in days, after which an agent with no artifact must be dormant or fail the check? | `-005` | none; the check exits 2 |
+| QS-06 | Which values does the `advisory` block take per scale (`review` and `claims` for `solo`, `sme`, `enterprise`)? | `-008` | none proposed as fact; `boundary` is `gate` at every scale |
+| QS-07 | May a deliverable mark a number as not a claim (for example a version or a date), and is that marker counted and shown to the reviewer? | `-003` | no marker; versions inside code spans are skipped |
+| QS-08 | Are `programme-assurer` and `deliverable-reviewer` one agent or two? | `-006`, `-028` | two, because their inputs and owners differ |
+| QS-09 | Is `.foundry/advisory/` tracked in git by default, as `.foundry/ims/` is, given that case files can hold commercially sensitive text? | `-002` | tracked; the owner may ignore it |
+| QS-10 | The owner's numbers: minimum options in a strategy case; maximum scenarios; hours per week; the number of human holders above which the skills register needs legal review; the monthly frequency above which a process needs a runbook; the purchase amount above which a sourcing record is required; the maximum age of a tracker export in a health check | seven checks | each exits 2 until set |
+| QS-11 | Should the five firms not retrieved be tried again by another route the maintainer approves (a browser session he drives, or their printed reports), or is their absence accepted? | W2 | accepted and stated |
+| QS-12 | Which slice owns the overlaps listed in W10? | merge of the consulting documents | this slice keeps the management side and cites the other |
+| QS-13 | `sustainability-analyst` is proposed at `sonnet` / `medium` with the judgement returned as options. Is that the right class, or is materiality ranking `opus` / `high`? | `-016` | as proposed |
+
+---
+
+## 10. Ambiguity check, rejection list and exit criteria
+
+### 10.1 The blocked-word scan
+
+The scan of the `write-requirements` skill was run over sections 6.3 to 6.5 of this file on
+2026-12-08 (command and result in section 10.4). Every hit is either inside a quotation of a
+firm's page, inside the name of an existing asset, or a bounded quantifier ("each row of the
+file", "each listed asset"). No requirement uses "fast", "secure", "scalable", "simple",
+"flexible" or "should be able to" as a criterion.
+
+### 10.2 Rejection list
+
+Intents that could not become requirements as stated, each with the exact open question. Owner in
+each case: the maintainer. Since: 2026-12-08.
+
+```
+INTENT-01 — blocked on "all" in "all the services that … consulting companies provide"
+  question: Is the set the 114 offerings retrieved today from 24 firms, or is there a list of
+            firms and service lines that defines "all"? Who extends it, and when is it re-read?
+INTENT-02 — blocked on "complete" in "a complete department per service line"
+  question: Which properties make a department complete — a registry entry, at least one check
+            with fixtures, an agent, a gate, a task catalogue with coverage above zero? (QS-02)
+INTENT-03 — blocked on "most important" in "the most important consulting firms worldwide"
+  question: Important by which measure, from which dated source? This document used the firms the
+            task named plus regional firms it could retrieve; it ranks none.
+INTENT-04 — blocked on "strengthen" in "to develop and strengthen personal projects"
+  question: From what baseline to what target, measured by what? The benefit register (-027)
+            can hold the answer per project once the metric is named.
+INTENT-05 — blocked on "communicate" in "makes them communicate with one another"
+  question: Is a hand-off record with a reply date (-007) the required behaviour, or is a live
+            exchange between running agents required? Within what time must a reply arrive?
+REQ-CONS-STRAT-005 — blocked on the usage window
+  question: After how many days without an artifact is an agent unused? (QS-05)
+REQ-CONS-STRAT-008 — blocked on the per-scale values
+  question: For solo, sme and enterprise: is independent review off, a warning or a gate? (QS-06)
+REQ-CONS-STRAT-021, -024, -026, -028, -031, -033, -034 — blocked on an owner's number each
+  question: the seven values of QS-10
+```
+
+None of these was quantified on the maintainer's behalf. The affected checks exit 2 until the
+value exists, which is the mechanical form of an open question.
+
+### 10.3 Exit criteria of the `write-requirements` skill
+
+| Criterion | State |
+|---|---|
+| Story map with a named backbone and a walking skeleton | met, section 6.1 |
+| Each requirement has at least one Given/When/Then; each `must` has a rejection path and a boundary | met for `-001` to `-005`, `-021`, `-027` (section 10.4 counts the criteria) |
+| Ambiguity checklist run; surviving hits on the rejection list with a question and an owner | met, sections 10.1 and 10.2 |
+| Non-functional requirements carry metric, value, unit, condition, window, method | not applicable: no requirement of kind non-functional is raised; latency and cost budgets of hooks follow the kernel's own (M88) |
+| Standards cited by identifier where one exists | met as pointers only (ISO 20700, 21502, 30414, 56002, GHG Protocol, GRI); no clause cited because none was read |
+| No technology or UI element in a requirement unless a constraint with a source | partly: file formats (CSV, JSON) and script names are named, because the brief asks for the design of hooks, skills and contracts; `-004` and `-009` are constraints with their source stated |
+| `must` at most 60% | met by count, 7 of 40; effort not estimated |
+| Named human owner | met: the maintainer |
+| Traceability commands run | run; 0 tagged tests, 40 coverage gaps, 0 orphan tests |
+| Each `requirement.v1` validates | not applicable: no artifact was written, by the brief's instruction of one document |
+
+### 10.4 Commands run for this section, with their results (2026-12-08)
+
+```bash
+D=docs/research/consulting/strategy-management.md
+awk '/^### 6.3 /{f=1} /^### 6.6 /{f=0} f' "$D" > /tmp/req-section.md     # sections 6.3 to 6.5
+
+# blocked-word scan (the write-requirements list plus support, handle, manage, all, any, every)
+grep -nEi '\b(fast|quick|responsive|snappy|performant|scalable|secure|user-?friendly|intuitive|seamless|reliable|stable|robust|flexible|configurable|extensible|simple|easy|modern|best practice|industry standard|approximately|roughly|around|etc\.?|and so on|improve|optimi[sz]e|enhance|better|minimal|real-?time|as needed|if necessary|where appropriate|should be able to|support|handle|manage|all|any|every)\b' /tmp/req-section.md
+
+grep -c '^  - Given' /tmp/req-section.md                                  # acceptance criteria
+grep -c 'TBD\|placeholder' "$D"                                           # provisional wording
+```
+
+| Check | Result |
+|---|---|
+| Blocked-word hits in sections 6.3 to 6.5 | 9 lines: "any trace of use" (the audit's finding, restated); "every department", "every other department", "every other number" and "any department" twice (bounded: the registered departments, the numbers in one deliverable); "no gate command at all" (bounded: zero); "support" once, as the name of the support department |
+| Hits that are an unquantified quality word in a criterion | 0 |
+| Acceptance criteria in sections 6.3 to 6.5 | 123 across 40 requirements |
+| Criteria per `must` requirement (`-001`, `-002`, `-003`, `-004`, `-005`, `-021`, `-027`) | 4, 5, 5, 4, 5, 7, 7; each has a rejection path and a boundary |
+| Provisional wording ("TBD", "placeholder") in the document outside this section's command and criteria text | 0 |
+| Asset paths cited as existing | each EXISTS path in section 5.2 was tested when the table was generated; the other cited paths were tested with `test -f` on the same day |
+
+The handoffs this skill names (sequencing to `roadmap`, tracker items to `groom-backlog`) were not
+performed. `groom-backlog` was loaded with this task; it was not run, because no tracker item may
+be created from a requirement that is proposed and not decided, and the brief asks for one
+document and no mutation.
