@@ -58,12 +58,18 @@ The read-before-write rule is **not** applied to shell writes. `mkdir` and `rmdi
 before any run. Measured on 2026-12-07 on one macOS machine, by
 `plugins/foundry-core/test/shell-writes.test.mjs`: before the change, 0 of 55 judgeable
 protected-path forms escalated and 0 of 22 judgeable secret forms were denied; after it, 55 of 55
-escalate and 22 of 22 are denied, and 13 of 13 negative controls get no decision. Of the 57
-read-only commands (`cat`, `grep`, `sed -n`, `git diff`, `2>/dev/null` and others), 55 get no
-decision; the other 2, added later from a live false positive, are denied by the older rule
-`foundry-config-write`, which reads a property named `foundry` after a parenthesis in `node -e`
-code as Foundry's own directory. These are counts on that corpus, not a guarantee about commands
-outside it.
+escalate and 22 of 22 are denied, and 13 of 13 negative controls get no decision. The second corpus
+(`plugins/foundry-core/test/fixtures/shell-readonly.jsonl`) holds 68 commands that should get no
+decision: 57 read-only ones (`cat`, `grep`, `sed -n`, `git diff`, `2>/dev/null` and others) and 11
+added on 2026-12-08 from false positives measured on real sessions, where a gate fired on text that
+is never executed (a heredoc body written to a file, a JavaScript string, a look-alike path).
+Measured on 2026-12-08 on one macOS machine: 60 of the 68 get no decision. The other 8 are denied,
+and M82 does not change that, because the rules that deny them are older and still read the whole
+command text: `rm-recursive-force` (3) and `chmod-777` (1) fire on a phrase inside a heredoc body
+that is being written to a file, and `foundry-config-write` (4) fires on a heredoc body that names
+`.foundry/config.json` where a command would, and on a property named `foundry` after a parenthesis
+in `node -e` code. None of the 8 is decided by the shell-write rules. These are counts on that
+corpus, not a guarantee about commands outside it.
 
 **What is not judged (the residual).** The hook receives the command string and nothing else. The
 36 residual forms of the corpus, all of them:

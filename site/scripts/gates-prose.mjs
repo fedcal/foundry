@@ -134,12 +134,12 @@ export const GATES = {
     en: {
       summary: 'Denies a Bash or PowerShell command longer than 100000 characters without checking it.',
       fires: 'The command string is over `MAX_COMMAND_CHARS` (100000). Every rule is linear in length, and the cap keeps the check inside the 15 s hook timeout, because a gate that times out lets the call through.',
-      miss: 'Nothing is judged for such a command, so the way out is to write the commands to a script file, read it, and run the script. There is no override id: the gate recorded is `command-too-long`, but the code does not consult `overrides.json` for it.',
+      miss: 'Nothing is judged for such a command, so the way out is to write the commands to a script file, read it, and run the script. It is a gate without an override, as `secrets` and `verify-before-claiming` are: the metric records the gate id `command-too-long`, and `guard-bash.mjs` does not consult `overrides.json` for it, because an override would let through a command no rule has read. An entry naming `command-too-long` in `overrides.json` has no effect.',
     },
     it: {
       summary: 'Nega un comando Bash o PowerShell più lungo di 100000 caratteri senza controllarlo.',
       fires: 'La stringa del comando supera `MAX_COMMAND_CHARS` (100000). Ogni regola è lineare nella lunghezza e il limite tiene il controllo dentro il timeout di 15 s dell\'hook, perché un gate che scade lascia passare la chiamata.',
-      miss: 'Nulla viene giudicato per un comando così, quindi la via d\'uscita è scrivere i comandi in uno script, leggerlo ed eseguirlo. Non c\'è un id di override: il gate registrato è `command-too-long`, ma il codice non consulta `overrides.json` per esso.',
+      miss: 'Nulla viene giudicato per un comando così, quindi la via d\'uscita è scrivere i comandi in uno script, leggerlo ed eseguirlo. È un gate senza override, come `secrets` e `verify-before-claiming`: la metrica registra l\'id di gate `command-too-long` e `guard-bash.mjs` non consulta `overrides.json` per esso, perché un override lascerebbe passare un comando che nessuna regola ha letto. Una voce `command-too-long` in `overrides.json` non ha alcun effetto.',
     },
     input: 'echo aaaa... (100001 characters)',
   },

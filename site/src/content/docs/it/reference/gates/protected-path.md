@@ -3,7 +3,7 @@ title: protected-path
 description: "Chiede conferma per una scrittura su workflow CI, lockfile, migrazioni applicate o configurazioni di lint, formatter e coverage, che la faccia una Write, Edit o NotebookEdit oppure un comando di shell che nomina la destinazione."
 sidebar:
   order: 15
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Chiede conferma per una scrittura su workflow CI, lockfile, migrazioni applicate o configurazioni di lint, formatter e coverage, che la faccia una Write, Edit o NotebookEdit oppure un comando di shell che nomina la destinazione.

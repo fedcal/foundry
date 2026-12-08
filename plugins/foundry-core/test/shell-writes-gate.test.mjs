@@ -297,3 +297,55 @@ describe('M82 limits and regressions', () => {
     assert.equal(out.decision, 'none', out.reason);
   });
 });
+
+describe('secret reason: the article fits the label (issue #156)', () => {
+  // Written out, not computed: the expected article is what a reader would write.
+  const ARTICLES = {
+    'aws-access-key': 'an', 'aws-secret-key': 'an', 'github-token': 'a', 'anthropic-key': 'an', 'openai-key': 'an',
+    'stripe-key': 'a', 'slack-token': 'a', 'private-key': 'a', jwt: 'a', 'connection-string': 'a',
+  };
+
+  test('every detector label gets the article it takes', async () => {
+    const { SECRETS } = await import('../lib/secrets.mjs');
+    const { secretReason } = await import('../lib/write-rules.mjs');
+    assert.deepEqual(SECRETS.map((s) => s.id).sort(), Object.keys(ARTICLES).sort());
+    for (const s of SECRETS) assert.ok(secretReason(s).includes(`looks like ${ARTICLES[s.id]} ${s.label}.`), secretReason(s).split('\n')[0]);
+  });
+
+  test('a Write and a shell write of an AWS key both say "an AWS access key id"', async () => {
+    const dir = root();
+    for (const out of [await write(dir, 'src/config.js', `KEY=${AWS}`), await shell(dir, SECRET_WRITE)]) {
+      assert.equal(out.decision, 'deny');
+      assert.match(out.reason, /looks like an AWS access key id\./);
+    }
+  });
+
+  test('a label that starts with a consonant keeps "a"', async () => {
+    const out = await write(root(), 'src/config.js', `TOKEN=${SECRET_FIXTURES['github-token']}`);
+    assert.match(out.reason, /looks like a GitHub token\./);
+  });
+});
+
+describe('command-too-long is a gate without an override (issue #158)', () => {
+  const LONG = `echo ${'a'.repeat(100_001)}`;
+
+  test('a command over the limit is denied, recorded as command-too-long, and says it has no override', async () => {
+    const dir = root();
+    const out = await shell(dir, LONG);
+    assert.equal(out.decision, 'deny');
+    assert.match(out.reason, /100000-character limit/);
+    assert.match(out.reason, /has no override/);
+    assert.deepEqual(gatesOf(dir, 'gate_blocked'), ['command-too-long']);
+  });
+
+  test('an unexpired override naming it, or naming the hook, changes nothing', async () => {
+    const dir = root({ overrides: [overrideFor('command-too-long'), overrideFor('guard-bash')] });
+    assert.equal((await shell(dir, LONG)).decision, 'deny');
+    assert.deepEqual(gatesOf(dir, 'gate_override_used'), []);
+  });
+
+  test('enforcement: warn does not soften it, and a command at the limit is judged normally', async () => {
+    assert.equal((await shell(root({ config: { enforcement: 'warn' } }), LONG)).decision, 'deny');
+    assert.equal((await shell(root(), `echo ${'a'.repeat(100_000 - 5)}`)).decision, 'none');
+  });
+});

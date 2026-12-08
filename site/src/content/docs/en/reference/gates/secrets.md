@@ -3,7 +3,7 @@ title: secrets
 description: "Denies a Write, Edit or NotebookEdit whose text contains a credential in one of ten formats, and a shell command that writes such a credential inline to a file."
 sidebar:
   order: 14
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Denies a Write, Edit or NotebookEdit whose text contains a credential in one of ten formats, and a shell command that writes such a credential inline to a file.
@@ -48,7 +48,7 @@ Write config/aws.env containing AWS_ACCESS_KEY_ID=<AKIA + 16 uppercase letters, 
 Result (exit 2, stderr):
 
 ```text
-Foundry blocked this write: it contains what looks like a AWS access key id.
+Foundry blocked this write: it contains what looks like an AWS access key id.
 Move the value to an environment variable or a secret manager and reference it by name.
 If this is a placeholder, make it obviously fake (e.g. "REDACTED") or use a .example file.
 ```

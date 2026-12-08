@@ -254,13 +254,16 @@ const command = commandField;
 if (!command) noOpinion();
 // Every rule below is linear in the command's length, and the cap bounds that length: a gate
 // that outlasts its 15 s timeout lets the call through. A longer command is not judged at all,
-// so it is denied (fail closed), with a way out that does not switch the gate off.
+// so it is denied (fail closed), with a way out that does not switch the gate off. The metric id
+// is `command-too-long`; no override is consulted for it, on purpose (issue #158): an override
+// would pass a command no rule has read.
 if (command.length > MAX_COMMAND_CHARS) {
   recordMetric(root, { kind: 'gate_blocked', gate: 'command-too-long', tool });
   decide('PreToolUse', 'deny',
     `Foundry gate \`guard-bash\` denied this command without checking it: it is ${command.length} characters long, ` +
     `above the ${MAX_COMMAND_CHARS}-character limit a gate can check inside its timeout.\n` +
-    'Write the commands to a script file, read it, and run the script instead.');
+    'Write the commands to a script file, read it, and run the script instead.\n' +
+    'This limit has no override: an override would let through a command no rule has read.');
 }
 
 const text = tool === POWERSHELL ? normalisePwsh(command) : command;

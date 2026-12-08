@@ -5085,16 +5085,30 @@ judgeable protected-path forms escalated and **0 of 22** judgeable secret forms 
       official documentation URL and a retrieved date.
 - [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix.
 
-**Measured 2026-12-07, one macOS machine, by `plugins/foundry-core/test/shell-writes.test.mjs` and
-`shell-writes-gate.test.mjs`** (boxes ticked above are the ones those runs prove):
-judgeable protected-path forms escalated **55 of 55** (baseline 0 of 55); judgeable secret forms
-denied **22 of 22** (baseline 0 of 22); Write-versus-shell parity on **68 of 68** judgeable forms
-without a secret; negative controls left alone 13 of 13; corpus 126 forms, 90 judgeable and 36
-residual. **The read-only box stays open:** the 55 read-only commands labelled before the run give
-0 escalations and 0 denials, but 2 forms added afterwards from a live false positive
-(`node -e` code reading a property named `foundry` after a parenthesis) are denied by the older
-rule `foundry-config-write`, which M82 did not change. They are recorded in the corpus as known
-false positives with a `todo` test. **The M04-matrix box stays open:** no CI leg has run.
+**Measured 2026-12-07 on the branch, and again 2026-12-08 on the tree merged after release 0.2.10
+(commit `7cd6346` plus the corpus additions), one macOS machine, by
+`node --test 'plugins/*/test/*.test.mjs'`** (2367 tests, 2366 pass, 0 fail, 1 todo; boxes ticked
+above are the ones that run proves, with `plugins/foundry-core/test/shell-writes.test.mjs` and
+`shell-writes-gate.test.mjs` printing the figures):
+corpus **126 forms**, 90 judgeable and 36 residual (box 1); judgeable protected-path forms
+escalated **55 of 55**, 100.0% (baseline 0 of 55; box 2); judgeable secret forms denied
+**22 of 22** (baseline 0 of 22; box 3); Write-versus-shell parity on **68 of 68** judgeable forms
+without a secret; negative controls left alone 13 of 13; `gates.md` EN and IT list all 36 residual
+forms and the child-process limit (box 5, two tests); `grep -rn THRIFTY_SONIC README.md site/src`
+prints nothing, exit 1 (box 6). **The read-only box stays open, at 60 of 68:** the no-decision
+corpus now holds 68 commands (57 read-only ones and 11 added on 2026-12-08 from the false
+positives of `docs/research/benchmarks/2026-12-08-measurement-quality.md`, each run before it was
+labelled). 60 give 0 escalations and 0 denials. 8 are denied by rules older than M82, with the
+same answer before and after the merge: `rm-recursive-force` on ro-059, ro-060 and ro-068 and
+`chmod-777` on ro-058 (a phrase inside a heredoc body being written to a file),
+`foundry-config-write` on ro-063 and ro-067 (a heredoc body naming `.foundry/config.json` where a
+command would) and on ro-056 and ro-057 (`node -e` code reading a property named `foundry` after
+a parenthesis). Of the 11 evidence cases, 5 get no decision (the look-alike `.foundry-src` path,
+a JavaScript string, prose that names the config file) and 6 are still blocked. M82 fixes none of
+them and breaks none: its rules judge write targets and inline content, and the older rules
+still read the whole command text. They are recorded as known false positives with a `todo` test;
+M100 (REQ-BENCH-E-002) owns the fix. **The M04-matrix box stays open:** no CI leg has run on the
+merged tree.
 
 **Owner.** Agents build and review it; the maintainer reviews the gate change and releases it.
 **If not met:** the public wording keeps the qualifier "for Write and Edit tool calls; shell writes

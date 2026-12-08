@@ -3,7 +3,7 @@
   "normalisation": "CRLF to LF before hashing; bytes otherwise exact",
   "files": {
     "hooks/connector-gate.mjs": "4a05d41b45db0e6d45d1cc74b03a8fd73a24aeef1cc004fcb00e11fda2bd1be9",
-    "hooks/guard-bash.mjs": "4e5dec0b9df5de731efcfd222e48613a5c7abcb0115728a89522f9791f5bda6f",
+    "hooks/guard-bash.mjs": "10861f057df414d1afea7711831f0f280d2a5096ed5b150314eb633e63c96de3",
     "hooks/guard-write.mjs": "5f9efb5453a776a85aee88fa0d357e1f3768a13c0c69d761c9299980727e6532",
     "hooks/hooks.json": "0bbebac2faf01f7acbc7df601f910ed8836df945b063068bdc28b3bfa55950f5",
     "hooks/lateral-inject.mjs": "4fca5d4358a5c242d51144b3639954720d5420b075b5ab97fe31860ef7882770",
@@ -40,7 +40,7 @@
     "lib/switchboard-write.mjs": "ee9f7458034b493a11ea3e9f455ccdd9dca29ef6967e176bfab786d4e910de0c",
     "lib/token-budgets.mjs": "2d3ca8874c9c953056168d1bab5b0192db759f73b5437e621c66aea01b5979fe",
     "lib/usage.mjs": "21331893219697775fc9b123aa1e7a40e39f9f78390b88c6a80a891894dadd98",
-    "lib/write-rules.mjs": "5e2affe1c70aa3073cc8a066bc3671bcf2b8b302c8ce7df0bcfc46838f9e9fe4"
+    "lib/write-rules.mjs": "2bb1bbc7cfaa45c962ff7560fd4102eb50600abb1830c7c81bae629e5ee440f4"
   },
   "entries": {
     "PostModelSwitch#0.0": "fa916b09b255b4f2041ada1a32f3028fef21f3d01772225427ef169c21c9515d",

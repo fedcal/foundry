@@ -142,9 +142,16 @@ const SECRET_ADVICE =
   'Move the value to an environment variable or a secret manager and reference it by name.\n' +
   'If this is a placeholder, make it obviously fake (e.g. "REDACTED") or use a .example file.';
 
+/**
+ * `a` or `an` before a detector label. Every label of lib/secrets.mjs that starts with a vowel
+ * letter is read with a vowel sound (AWS, Anthropic, OpenAI), and none that starts with a consonant
+ * letter is; test/shell-writes-gate.test.mjs holds the expected article of each label.
+ */
+const article = (label) => (/^[aeiou]/i.test(label) ? 'an' : 'a');
+
 /** The reason for a secret deny. `subject` says what was blocked (`this write`, a shell command). */
 export const secretReason = (detector, subject = 'this write') =>
-  `Foundry blocked ${subject}: it contains what looks like a ${detector.label}.\n${SECRET_ADVICE}`;
+  `Foundry blocked ${subject}: it contains what looks like ${article(detector.label)} ${detector.label}.\n${SECRET_ADVICE}`;
 
 /** The first protected glob one of `names` matches, or null. */
 export const protectedGlob = (globs, names) =>

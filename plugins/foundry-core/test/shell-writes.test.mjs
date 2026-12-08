@@ -21,9 +21,14 @@ import { loadCorpus, commandOf, makeRoot, runShell, outcome, mapLimit } from './
 
 const WRITES = loadCorpus('shell-writes.jsonl');
 const READONLY_ALL = loadCorpus('shell-readonly.jsonl');
-// Read-only commands a rule older than M82 is known to block: recorded and printed, never hidden.
+// Commands a rule older than M82 is known to block although nothing they name is executed or
+// written to a guarded file: recorded and printed, never hidden. Entries that carry `evidence`
+// are the false positives of docs/research/benchmarks/2026-12-08-measurement-quality.md, each
+// run before it was labelled (2026-12-08): the label is what the gate answered, not a guess.
 const KNOWN_FALSE_POSITIVES = READONLY_ALL.filter((e) => e.known_false_positive);
 const READONLY = READONLY_ALL.filter((e) => !e.known_false_positive);
+const EVIDENCE = READONLY_ALL.filter((e) => e.evidence);
+const EVIDENCE_CLASSES = ['heredoc-body', 'quoted-string', 'look-alike-path'];
 const LABELS = ['judgeable', 'residual'];
 const SHELLS = ['bash', 'powershell'];
 const PARALLEL = 8;
@@ -145,7 +150,23 @@ describe('M82 corpus: read-only commands a rule older than M82 blocks', () => {
   // access `(…).foundry` in `node -e` code as Foundry's own directory (namesSwitchboard and
   // opaqueWrite in lib/switchboard-write.mjs). The rule is not M82's: it is left as it is,
   // recorded here and reported to the maintainer.
-  test('they get no decision', { todo: 'foundry-config-write reads a JavaScript property access named foundry as the switchboard directory' }, () => {
+  test('the false positives measured on 2026-12-08 are in the corpus, and what M82 leaves blocked is printed', () => {
+    assert.ok(EVIDENCE.length >= 11, `only ${EVIDENCE.length} evidence cases`);
+    for (const cls of EVIDENCE_CLASSES) assert.ok(EVIDENCE.some((e) => e.class === cls), `no evidence case of class ${cls}`);
+    const blocked = EVIDENCE.filter((e) => got(e).decision !== 'none');
+    say(`measurement-quality evidence cases with no decision: ${EVIDENCE.length - blocked.length}/${EVIDENCE.length}`);
+    for (const e of blocked) say(`evidence case still blocked ${e.id} [${e.class}]: ${got(e).decision}/${got(e).rule}`);
+    // A label is a measurement: an unlabelled case must pass, and a labelled one must still be
+    // decided by the rule it names. When a later milestone fixes one, its label has to go.
+    for (const e of EVIDENCE) {
+      const want = e.known_false_positive || null;
+      assert.equal(got(e).decision === 'none' ? null : got(e).rule, want, `${e.id}: the label says ${want ?? 'no decision'}, the gate answered ${got(e).decision}/${got(e).rule}`);
+    }
+    // None of them is decided by the shell-write rules M82 added.
+    assert.deepEqual(blocked.filter((e) => ['protected-path', 'secret'].includes(got(e).rule)).map((e) => e.id), []);
+  });
+
+  test('they get no decision', { todo: 'rules older than M82 read never-executed text (a heredoc body, a JavaScript property access named foundry) as a command; ROADMAP M100 owns the fix' }, () => {
     const wrong = KNOWN_FALSE_POSITIVES.filter((e) => got(e).decision !== 'none');
     assert.equal(wrong.length, 0, wrong.map((e) => `${e.id} ${e.command} -> ${got(e).decision}/${got(e).rule}`).join('\n'));
   });

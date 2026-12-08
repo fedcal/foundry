@@ -7,6 +7,18 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The secret gate message used the wrong article**: "what looks like a AWS access key id". It now
+  reads "an AWS access key id", and "an" before the Anthropic and OpenAI labels (#156).
+- **`command-too-long` is stated as a gate without an override** (#158). The code never consulted
+  `overrides.json` for it, which is right: an override would let through a command no rule has
+  read. The deny message now says so, a test proves an override entry naming it changes nothing,
+  and its gate page says it in the same words as `secrets` and `verify-before-claiming`.
+- **Gate reference pages: a matcher such as `Write|Edit|NotebookEdit` broke the "Registered on"
+  table row**, because the `|` was not escaped. Pages of a gate that more than one hook applies
+  (`secrets`, `protected-path`, `unreadable-input`) now list every script and registration.
+
 ### Security
 
 - **Shell writes are judged by the rules a Write or Edit meets (M82).** Claude Code's auto and
@@ -18,13 +30,16 @@ lockstep: one release number, one tag `vX.Y.Z`.
   with no override, and a target matching `protectedPaths` escalates under `protected-path` with
   the same override. The PowerShell write cmdlets get the same rules. Measured on a corpus of 126
   forms labelled before any run, on one macOS machine: judgeable protected-path forms that escalate
-  went from 0 of 55 to 55 of 55, judgeable secret forms denied from 0 of 22 to 22 of 22, and 55
-  read-only commands get no decision. Not judged, and listed form by form in `gates.md`: 36
+  went from 0 of 55 to 55 of 55, judgeable secret forms denied from 0 of 22 to 22 of 22, and 60
+  of the 68 commands of the no-decision corpus get no decision. Not judged, and listed form by form in `gates.md`: 36
   residual forms, among them a target or content held in a variable, another program's inline code,
   and any write by a child process (`npm install`, a script, `make`). The gate now also asks about
   `rm`, `touch`, `git checkout --` and `git restore` of a protected file. Read-before-write is not
-  applied to shell writes. Known and not fixed here: the older rule `foundry-config-write` blocks a
-  read-only `node -e` whose code reads a property named `foundry` after a parenthesis.
+  applied to shell writes. Known and not fixed here: the other 8 of those 68
+  are false positives of older rules (`rm-recursive-force`, `chmod-777`, `foundry-config-write`),
+  which read never-executed text (a heredoc body being written to a file, a property named
+  `foundry` in `node -e` code) as a command. M82 leaves them as they were; 11 cases from the
+  2026-12-08 measurement are now in the corpus, 5 of which get no decision.
 
 ## [0.2.10] — 2026-12-08
 
