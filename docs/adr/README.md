@@ -13,7 +13,8 @@ supersedes the old one.
 | [0002](0002-plugin-map-coherence.md) | Draw the plugin map by owner: one plugin per recognisable department, no renames, no merges | accepted | 2026-11-29 | — |
 | [0003](0003-pack-v2.md) | Add pack.v2 as a new format and keep pack.v1 frozen and loadable | accepted | 2026-11-29 | — |
 | [0004](0004-engagement-gate.md) | Never let overrides bypass the engagement gate; allow disabling only by one explicit, reasoned, recorded key | accepted | 2026-11-29 | — |
-| [0005](0005-security-levels-as-category-decisions.md) | Set security strictness per category at one of four named levels, as decisions over the registered gates | proposed | 2026-12-08 | — |
+| [0005](0005-security-levels-as-category-decisions.md) | Set security strictness per category at one of four named levels, as decisions over the registered gates | accepted | 2026-12-08 | — |
+| [0006](0006-configuration-layers.md) | Resolve configuration from global, team and local layers; local wins unless the team locks the key | accepted | 2026-12-08 | — |
 
 ## Status values
 
@@ -37,7 +38,7 @@ Each record is the Markdown rendering of one `adr.v1` artifact
 | `adr.v1` field | Where it is in the file |
 |---|---|
 | `schema` | implicit: always `adr.v1` |
-| `producedBy` | implicit: the agent that wrote the record; these five were written by `solution-architect` |
+| `producedBy` | implicit: the agent that wrote the record; every record here was written by `solution-architect` |
 | `number` | the number before the dot in the `#` title, as an integer (`0003` → `3`) |
 | `title` | the `#` title after the number (at most 120 characters) |
 | `status` | the **Status** line |
@@ -58,11 +59,7 @@ must have one that exits 0 on the current tree.
 
 To check a record against the contract, transcribe it to JSON with the mapping above and run the
 `foundry` MCP tool `contract_validate` with `schema: "adr.v1"` and `agent: "solution-architect"`.
-Records 0001 to 0004 were validated that way on 2026-11-29, and 0005 on 2026-12-08.
-
-A record may carry sections beyond the template when one decision needs them: 0005 adds
-`## Decision detail` (the body of its decision, with the level table) and
-`## Decisions for the maintainer`. Like `## Scoring`, they have no `adr.v1` field.
+Records 0001 to 0004 were validated that way on 2026-11-29, and records 0005 and 0006 on 2026-12-08.
 
 ## How to add a record
 

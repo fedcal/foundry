@@ -61,7 +61,7 @@ possa riguardare se il compromesso sia quello giusto, e non se esista.
 | Comportamento | Ragione |
 |---|---|
 | I gate `PreToolUse` (`guard-bash`, `guard-write`, `connector-gate` e `guard-claims` in `foundry-growth`) negano una chiamata il cui input dell'hook non è leggibile, dopo che `foundry init` è stato eseguito e il gate è attivo | Falliscono in modo chiuso, perché un gate che fallisce in modo aperto non protegge nulla. Gli altri hook non esprimono opinione su un input illeggibile, così un payload malformato non blocca una sessione. Vedi gli [Hook](/foundry/it/reference/hooks/). |
-| I gate giudicano solo le scritture fatte con gli strumenti Write, Edit e NotebookEdit, finché non esce la milestone M82 | Le scritture fatte tramite Bash (`sed -i`, un heredoc, `tee`) non sono ancora giudicate dai controlli sui segreti e sui percorsi protetti. Vedi i [Limiti](/foundry/it/start/limits/). |
+| I controlli sui segreti e sui percorsi protetti giudicano le scritture fatte con gli strumenti Write, Edit e NotebookEdit, e le scritture da shell solo quando la stringa del comando nomina la destinazione e il contenuto | Un hook riceve la stringa del comando e nient'altro. Una scrittura fatta da un processo figlio (`npm install`, uno script, `make`), dal codice in linea di un altro programma o tramite una variabile non è giudicata. La regola read-before-write non si applica alle scritture da shell. Vedi i [Limiti](/foundry/it/start/limits/) e l'elenco del residuo nei [Gate](/foundry/it/concepts/gates/). |
 | I gate sono una cintura di sicurezza, non una sandbox | Cercano pattern nel testo del comando e non vedono i processi figli. Vedi i [Limiti](/foundry/it/start/limits/). |
 | Il gate `Stop` legge solo le ultime 400 righe del trascritto | Una lettura limitata a ogni turno. Una verifica molto più indietro in un turno lunghissimo può sfuggire. |
 | Il rilevamento di credenziali non ha override | Se è reale non dovrebbe stare in un file tracciato; se è un segnaposto, rendilo palesemente finto. |
@@ -74,7 +74,7 @@ La release corrente è la 0.2.10 (`version` in `plugins/foundry-core/.claude-plu
 
 | Fase | Obiettivo |
 |---|---|
-| Presa in carico | entro 3 giorni lavorativi |
+| Prima risposta | entro 7 giorni |
 | Valutazione iniziale con severità | entro 7 giorni lavorativi |
 | Correzione o mitigazione documentata per problemi alti e critici | entro 30 giorni |
 | Advisory pubblico | dopo che una correzione è disponibile |

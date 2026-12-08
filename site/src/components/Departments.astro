@@ -1,0 +1,49 @@
+---
+// Every plugin as a department, grouped, one line and a link each. Source: src/data/departments.json.
+import dep from '../data/departments.json';
+import { langOf } from '../lib/nav';
+
+const lang = langOf(Astro.locals.starlightRoute.locale);
+const lines = dep.plugins as Record<string, { en: string; it: string }>;
+// Inline `code` in the data becomes <code>; nothing else is interpreted.
+const html = (s: string) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
+---
+
+<div class="departments">
+  {
+    dep.groups.map((g) => (
+      <section>
+        <h3>{g.title[lang]}</h3>
+        <ul>
+          {g.plugins.map((p) => (
+            <li>
+              <a href={`/foundry/${lang}/plugins/${p}/`}>
+                <code>foundry-{p}</code>
+              </a>
+              <span set:html={' ' + html(lines[p][lang])} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .departments {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem 2rem;
+  }
+  h3 {
+    margin-top: 0;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  li {
+    margin-block: 0.5rem;
+  }
+</style>

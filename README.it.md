@@ -2,16 +2,16 @@
 
 # Foundry
 
-**Regole applicate, non suggerite.**
+**I reparti di una grande società di consulenza informatica, che lavorano insieme sul tuo progetto.**
 
-Foundry è un insieme di plugin per Claude Code i cui hook negano una dichiarazione di completamento non verificata, un force push e un segreto scritto con Write o Edit.
+Foundry è un framework costruito su Claude. Riproduce i reparti tecnici, economici, sociali e di altro tipo di una grande società di consulenza informatica e li fa comunicare tra loro, per sviluppare e rafforzare progetti personali. L'obiettivo è il framework che rende più forte ogni progetto.
 
 [Limiti](https://fedcal.github.io/foundry/it/start/limits/) ·
 [Documentazione](https://fedcal.github.io/foundry/it/) ·
 [Guida rapida](https://fedcal.github.io/foundry/it/start/quickstart/) ·
 [FAQ](https://fedcal.github.io/foundry/it/project/faq/) ·
 [Risoluzione dei problemi](https://fedcal.github.io/foundry/it/how-to/troubleshooting/) ·
-[Roadmap](./ROADMAP.md) ·
+[Roadmap](https://fedcal.github.io/foundry/it/project/roadmap/) ·
 [English](./README.md)
 
 [![Validate](https://github.com/fedcal/foundry/actions/workflows/validate.yml/badge.svg)](https://github.com/fedcal/foundry/actions/workflows/validate.yml)
@@ -19,9 +19,18 @@ Foundry è un insieme di plugin per Claude Code i cui hook negano una dichiarazi
 
 </div>
 
-<!-- DEMO-GIF-SLOT: nessuna registrazione esiste ancora. Inserire qui la cattura di un gate che scatta (testo alternativo: "Claude Code che nega un force push con il messaggio del gate git-push-force"). Non aggiungere un'immagine segnaposto. -->
 
 Versione 0.2.10, pre-1.0, un solo maintainer. Foundry non è [foundry-rs](https://github.com/foundry-rs/foundry), il toolkit per Ethereum.
+
+## I reparti
+
+Ogni plugin è un reparto con i propri agenti e le proprie skill; tutti condividono il kernel, `foundry-core`. Ogni plugin è stabile nel suo manifest, che descrive l'interfaccia, non un risultato misurato: la valutazione dei risultati (milestone M84) non è stata eseguita. La [pagina dei plugin](https://fedcal.github.io/foundry/it/plugins/) indica lo stato di ciascuno.
+
+- **Kernel:** `foundry-core`, i gate, i contratti tra agenti, la memoria governata e il comando `foundry`.
+- **Tecnici:** `foundry-dev` (ingegneria), `foundry-quality` (test, prestazioni, affidabilità), `foundry-ops` (pipeline, container, cloud, rilasci), `foundry-ai` (sistemi LLM), `foundry-data` (data science).
+- **Economici e di gestione:** `foundry-economics` (costi, business case, finanziamenti), `foundry-pmo` (roadmap, backlog, rischi, reportistica), `foundry-business` (una flotta di agenti gestita come attività).
+- **Sociali e di comunità:** `foundry-growth` (posizionamento, lancio, pubblico), `foundry-oss` (governance, RFC, triage, avvisi).
+- **Conoscenza e conformità:** `foundry-research` (ricerca di dominio, documentazione), `foundry-legal` (pack di conformità).
 
 ## Per chi è, e per chi non è
 
@@ -29,7 +38,7 @@ Versione 0.2.10, pre-1.0, un solo maintainer. Foundry non è [foundry-rs](https:
 
 **Non per:**
 
-- Chi usa Cursor, Codex, Gemini CLI o Copilot. Foundry è solo per Claude Code. Per altri harness usa [superpowers](https://github.com/obra/superpowers) o ECC.
+- Chi usa Cursor, Codex, Gemini CLI o Copilot. Foundry è solo per Claude Code.
 - Chi ha bisogno di una sandbox o di un controllo certificato. Gli hook sono una cintura di sicurezza: usa un container o una VM.
 - Chi vuole più di un maintainer dietro uno strumento. Foundry ne ha uno.
 - Chi vuole la prova che le sessioni producano lavoro migliore. La valutazione degli esiti è progettata e non è stata eseguita.
@@ -38,15 +47,17 @@ Foundry inoltre non trasforma il testo del tuo `CLAUDE.md` in regole: fa rispett
 
 ## I gate
 
+Regole applicate, non suggerite: così è garantito il lavoro dei reparti. I gate negano, i contratti tra agenti sono validati e la memoria è governata.
+
 | Gate | Scatta quando | Non rileva |
 |---|---|---|
 | [`verify-before-claiming`](https://fedcal.github.io/foundry/it/reference/gates/verify-before-claiming/) | Un messaggio finale contiene una frase di un elenco fisso di dichiarazioni in inglese («all tests pass», «ready to ship») e nel turno nessun comando di test, build o lint è andato a buon fine | Se i test eseguiti coprono la modifica; un semplice «Done.»; dichiarazioni in altre lingue; runner come `bazel` o `rspec` |
 | Le nove regole Bash, da [`rm-recursive-force`](https://fedcal.github.io/foundry/it/reference/gates/rm-recursive-force/) a [`git-push-force`](https://fedcal.github.io/foundry/it/reference/gates/git-push-force/) | Un comando Bash o PowerShell corrisponde nel testo a un pattern distruttivo | Indirezione tramite variabile, alias o heredoc; ciò che fa un processo figlio |
-| [`secrets`](https://fedcal.github.io/foundry/it/reference/gates/secrets/) | Il contenuto di Write, Edit o NotebookEdit corrisponde a uno di dieci formati di segreto | Un segreto in un altro formato; qualsiasi file scritto tramite Bash, finché non esce la milestone M82 |
+| [`secrets`](https://fedcal.github.io/foundry/it/reference/gates/secrets/) | Il contenuto di Write, Edit o NotebookEdit, o il contenuto che un comando di shell scrive in linea (`echo`, `printf`, un heredoc, uno script di `sed -i`), corrisponde a uno di dieci formati di segreto | Un segreto in un altro formato; il contenuto che un comando di shell prende da una variabile, da un file o da un processo figlio |
 | [`subagent-firewall`](https://fedcal.github.io/foundry/it/reference/gates/subagent-firewall/) | La risposta di un subagente supera 900 token stimati (tre volte `handoffSummaryTokenBudget`, predefinito 300) | Una risposta sotto quella soglia, per quanto lunga sembri |
 | [Validazione dei contratti](https://fedcal.github.io/foundry/it/concepts/contracts/) | `blackboard_write` riceve un artefatto che non rispetta il suo JSON Schema versionato (quindici schemi) | Se un artefatto valido è vero |
 
-Tutti i 20 gate sono elencati in [Gate](https://fedcal.github.io/foundry/it/reference/gates/). Leggi i [Limiti](https://fedcal.github.io/foundry/it/start/limits/) prima di affidarti a uno di essi: le regole Bash cercano nel testo grezzo del comando, e le modalità auto e bypassPermissions di Claude Code instradano molte modifiche tramite Bash ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta).
+Tutti i 20 gate sono elencati in [Gate](https://fedcal.github.io/foundry/it/reference/gates/). Leggi i [Limiti](https://fedcal.github.io/foundry/it/start/limits/) prima di affidarti a uno di essi: le regole Bash cercano nel testo grezzo del comando, e le modalità auto e bypassPermissions di Claude Code instradano molte modifiche tramite Bash ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta). Un file scritto tramite la shell è giudicato dalle regole dei segreti e dei percorsi protetti solo quando il comando stesso nomina la destinazione e il contenuto (`sed -i`, un heredoc, `tee`, una redirezione, `cp`, `mv`); una scrittura fatta da un processo figlio (`npm install`, uno script, `make`), dal codice in linea di un altro programma o tramite una variabile non è giudicata.
 
 ## Installazione
 
@@ -114,16 +125,16 @@ ls plugins | wc -l                      # 13 plugins
 ls -d plugins/*/agents/* | wc -l        # 81 agents
 ls -d plugins/*/skills/* | wc -l        # 84 skills
 ls plugins/foundry-core/schemas | wc -l # 15 schemas
-node --test 'plugins/*/test/*.test.mjs' # 2312 tests, 0 failures
+node --test 'plugins/*/test/*.test.mjs' # 2657 tests, 0 failures
 ```
 
-Il conteggio dei test è stato misurato il 2026-12-08 (macOS, Node v26.13.1, 16 s). La CI gira su Linux, Windows e macOS. I test che passano mostrano che i gate fanno ciò per cui sono scritti. Non mostrano che i gate migliorino gli esiti: non esiste alcuna esecuzione sugli esiti.
+Il conteggio dei test è stato misurato il 2026-12-08 (macOS, Node v26.13.1, 19 s). La CI gira su Linux, Windows e macOS. I test che passano mostrano che i gate fanno ciò per cui sono scritti. Non mostrano che i gate migliorino gli esiti: non esiste alcuna esecuzione sugli esiti.
 
 ## Requisiti
 
-- Claude Code **2.1.332**, il runtime rispetto a cui Foundry è verificato. Sono state controllate solo le versioni 2.1.247, 2.1.250, 2.1.330 e 2.1.332, quindi non si dichiara alcuna versione minima. I comandi che le skill iniettano durante il caricamento (`PreSkillShellCommand`) richiedono la 2.1.332 o successiva; le versioni precedenti li eseguono senza gate.
+- Claude Code **2.1.332**, il runtime rispetto a cui Foundry è verificato. Sono state controllate solo le versioni 2.1.247, 2.1.250, 2.1.330, 2.1.332, 2.1.337 e 2.1.339, quindi non si dichiara alcuna versione minima. I comandi che le skill iniettano durante il caricamento (`PreSkillShellCommand`) richiedono la 2.1.332 o successiva; le versioni precedenti li eseguono senza gate, e `foundry doctor` e l'avvio della sessione lo dicono (il preflight di compatibilità).
 - Node.js **22+**. Il kernel non ha dipendenze a runtime e `npm install` non serve mai per usare Foundry.
-- Facoltativo: [superpowers](https://github.com/obra/superpowers). Oggi, quando è installato, Foundry gli delega sviluppo guidato dai test, debugging sistematico e verifica del completamento, e ripiega su una checklist ridotta in sua assenza. In cambiamento: il 2026-12-08 il maintainer ha deciso di rimuovere questa dipendenza e di assorbire quelle discipline in Foundry. Nessuna versione è promessa.
+- Nessun altro plugin è richiesto. Oggi alcune skill affidano sviluppo guidato dai test, debugging sistematico e verifica del completamento a un plugin esterno quando è installato, e usano una checklist ridotta in sua assenza. Foundry sta facendo proprie quelle discipline (milestone M92 e M93): vedi [Foundry e superpowers](https://fedcal.github.io/foundry/it/project/foundry-and-superpowers/).
 
 ## Dove andare dopo
 
@@ -133,7 +144,7 @@ Il conteggio dei test è stato misurato il 2026-12-08 (macOS, Node v26.13.1, 16 
 - Verificare che cosa un gate non vede: [Limiti](https://fedcal.github.io/foundry/it/start/limits/)
 - Aggiornare un plugin installato: [Aggiornare Foundry](https://fedcal.github.io/foundry/it/start/updating/)
 - Fare una domanda rapida: [FAQ](https://fedcal.github.io/foundry/it/project/faq/)
-- Vedere che cosa è pianificato: [Roadmap](./ROADMAP.md)
+- Vedere che cosa è pianificato e a che punto è: [Roadmap](https://fedcal.github.io/foundry/it/project/roadmap/)
 - Segnalare un problema di sicurezza: [SECURITY.md](./SECURITY.md)
 
 ## Contribuire

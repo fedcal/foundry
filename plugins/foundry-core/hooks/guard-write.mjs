@@ -7,19 +7,21 @@
  *  3. read-before-write: escalate the first write to an existing file this session never read
  *     (track-read.mjs keeps the ledger). Governed by `readBeforeWrite`, overridable as
  *     `read-before-write`; a new file is never gated, and without a session id it stays silent.
+ *
+ * The secret and protected-path rules themselves live in lib/write-rules.mjs, which guard-bash
+ * applies to shell writes too (ROADMAP M82): one rule list, two gates. Read-before-write is
+ * applied here only.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, projectRoot, policyOverride, decide, noOpinion, recordMetric,
 } from '../lib/foundry.mjs';
+import { gateRuntimeBlock } from '../lib/preflight.mjs';
 import { isKnown, sessionDirName } from '../lib/read-ledger.mjs';
-import { SECRETS, DOCUMENTED_EXAMPLES } from '../lib/secrets.mjs';
-
-// Case-insensitive volumes are the default on macOS and Windows: `.GitHub/Workflows/ci.yml`
-// is the same file as `.github/workflows/ci.yml` there, so the protected-path match folds case.
-// On a case-sensitive volume of either platform this only adds prompts, never removes one.
-const FOLD_CASE = process.platform === 'darwin' || process.platform === 'win32';
+import {
+  SWITCHBOARD, writeNames, secretExempt, findSecret, secretReason, protectedGlob, protectedReason, switchboardReason,
+} from '../lib/write-rules.mjs';
 
 failClosedOnCrash('guard-write');
 const { input, problem } = await readGateInput();
@@ -65,41 +67,30 @@ const policy = gatePolicy(payloadCwd(input));
 if (!policy) noOpinion();
 const { root, cfg } = policy;
 if (cfg.enforcement === 'off') noOpinion();
+// M95: at `runtime.unsupported: "block"` a Claude Code version that does not run a protection
+// this project switched on denies every gated call (lib/preflight.mjs). `enforcement: "warn"`
+// does not soften it (fact-0009); at the default "warn" this line does nothing and starts nothing.
+const runtimeBlock = gateRuntimeBlock(policy);
+if (runtimeBlock) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'runtime-unsupported', tool: String(input.tool_name || 'Write').slice(0, 200) });
+  decide('PreToolUse', 'deny', runtimeBlock.reason);
+}
 if (unreadable) failClosed(root, 'guard-write', unreadable, input);
 if (!file) noOpinion();
-// A relative file_path is relative to the session's working directory, as the tool resolves it,
-// not to each policy root: resolving it against every base judged a different file per base
-// (re-review of fdbe3cf, L1). Absolute from here on.
-const target = path.resolve(typeof input.cwd === 'string' && input.cwd ? input.cwd : stateRoot, file);
-const rel = path.relative(root, target).replace(/\\/g, '/');
-// The file relative to EVERY governing root and to the nearest repository, as written and as
-// it really lands (through symlinks). A planted `sub/.foundry/config.json` makes `sub` the
-// nearest root, and judging paths against it alone let a write to the outer `.github/workflows/`
-// escape the outer project's protected paths.
-const bases = [...new Set([...policy.chain, stateRoot])];
-const names = [...new Set(bases.flatMap((b) => {
-  const plain = path.relative(b, target).replace(/\\/g, '/');
-  return [plain, realRelative(b, target)];
-}).filter((n) => n && !n.startsWith('..') && !path.isAbsolute(n)))];
-if (!names.length) names.push(rel);
-// The Foundry repository's own hooks quote credential shapes as test data: exempt only when the
-// path is under plugins/foundry-core/hooks/ relative to the OUTERMOST root, which a planted
-// nested `.foundry/` cannot move.
-const topRel = path.relative(policy.top, target).replace(/\\/g, '/');
+// Where the write lands, under every name a rule can match it by: relative to the session's
+// working directory as the tool resolves it, to every governing root, and through symlinks
+// (lib/write-rules.mjs, writeNames).
+const sessionCwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : stateRoot;
+const where = writeNames({ policy, stateRoot, cwd: sessionCwd, file });
+const { rel, names } = where;
 
-if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/^plugins\/foundry-core\/hooks\//.test(topRel)) {
-  for (const s of SECRETS) {
-    // Every match, not just the first: a file that opens with the documented AWS example and
-    // carries a live key further down used to be waved through on the strength of the example.
-    // `includes` rather than equality, because a pattern anchored on its key name
-    // (aws_secret_access_key = …) matches more than the credential itself.
-    const matches = [...content.matchAll(new RegExp(s.re.source, `${s.re.flags.replace('g', '')}g`))];
-    if (!matches.some((m) => !DOCUMENTED_EXAMPLES.some((example) => m[0].includes(example)))) continue;
-    recordMetric(root, { kind: 'gate_blocked', gate: `secret:${s.id}`, file: rel });
-    decide('PreToolUse', 'deny',
-      `Foundry blocked this write: it contains what looks like a ${s.label}.\n` +
-      `Move the value to an environment variable or a secret manager and reference it by name.\n` +
-      `If this is a placeholder, make it obviously fake (e.g. "REDACTED") or use a .example file.`);
+// `.example`, `.sample` and `.template` files hold placeholders: secretExempt() skips them, and
+// nothing else (no directory is exempt, issue #180).
+if (cfg.secretScan && content && !secretExempt(where)) {
+  const secret = findSecret(content);
+  if (secret) {
+    recordMetric(root, { kind: 'gate_blocked', gate: `secret:${secret.id}`, file: rel });
+    decide('PreToolUse', 'deny', secretReason(secret));
   }
 }
 
@@ -107,28 +98,20 @@ if (cfg.secretScan && content && !/\.(example|sample|template)$/.test(rel) && !/
 // rule off, approvals.json satisfies the two-person rule. Each is in DEFAULT_PROTECTED_PATHS, but a
 // project's own protectedPaths replaces that list and an override for `protected-path` would
 // silence it, so they are checked here on their own: always asked, never overridable.
-const SWITCHBOARD = /(^|[\\/])\.foundry[\\/]+(?:config|overrides|approvals)\.json$/i;
 if (names.some((n) => SWITCHBOARD.test(n)) || SWITCHBOARD.test(file)) {
   recordMetric(root, { kind: 'gate_escalated', gate: 'foundry-config', file: rel });
-  decide('PreToolUse', 'ask',
-    `\`${rel}\` is part of Foundry's own configuration, which decides whether every Foundry gate is on and what it lets through, so a change to it is always confirmed by a person.\n` +
-    'Confirm only if you asked for this change.');
+  decide('PreToolUse', 'ask', switchboardReason(rel));
 }
 
-const protectedGlobs = cfg.protectedPaths || [];
-const realRel = realRelative(root, target);
-const hit = protectedGlobs.find((g) => names.some((n) => globMatch(g, n, FOLD_CASE)));
+const hit = protectedGlob(cfg.protectedPaths, names);
 if (hit && !policyOverride(policy, 'protected-path')) {
   recordMetric(root, { kind: 'gate_escalated', gate: 'protected-path', file: rel });
-  const shown = realRel && realRel !== rel ? `\`${rel}\` (resolves to \`${realRel}\`)` : `\`${rel}\``;
-  decide('PreToolUse', 'ask',
-    `${shown} matches the protected pattern \`${hit}\`.\nChanges here affect CI, dependency integrity, applied migrations or the checks that judge the code (lint, format, coverage thresholds). Confirm this is intended.`);
+  decide('PreToolUse', 'ask', protectedReason({ ...where, hit }));
 }
 
 if (cfg.readBeforeWrite !== false && sessionDirName(input.session_id)) {
   // Relative to the session's working directory, as track-read.mjs resolves it.
-  const base = typeof input.cwd === 'string' && input.cwd ? path.resolve(input.cwd) : stateRoot;
-  const target = path.resolve(base, file);
+  const target = path.resolve(sessionCwd, file);
   let exists = false;
   try { exists = fs.statSync(target).isFile(); } catch { /* a new file is never gated */ }
   if (exists && !isKnown(stateRoot, input.session_id, target) && !policyOverride(policy, 'read-before-write')) {
@@ -139,50 +122,3 @@ if (cfg.readBeforeWrite !== false && sessionDirName(input.session_id)) {
   }
 }
 noOpinion();
-
-// Glob to RegExp, one token at a time. The earlier chain of .replace() calls rewrote the
-// double-star-slash token to `(?:.*/)?` and then ran the `*` and `?` rules over its own output,
-// producing `([^/]:.[^/]*/)` — a pattern that needs a literal colon — so every glob starting
-// with a double-star-slash, the default `**/*.lock` included, never matched anything.
-function globMatch(glob, target, foldCase = false) {
-  let re = '';
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
-    if (c === '*' && glob[i + 1] === '*' && glob[i + 2] === '/') { re += '(?:.*/)?'; i += 2; }
-    else if (c === '*' && glob[i + 1] === '*') { re += '.*'; i += 1; }
-    else if (c === '*') re += '[^/]*';
-    else if (c === '?') re += '[^/]';
-    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp(`^${re}$`, foldCase ? 'i' : '').test(target);
-}
-
-/**
- * `abs` relative to the real project root after resolving symlinks: the real path of `abs` if
- * it exists, otherwise of its nearest existing ancestor with the missing tail re-appended.
- * Null when it cannot be resolved or lands outside the project. POSIX separators.
- */
-function realRelative(rootDir, abs) {
-  let realRoot;
-  try { realRoot = fs.realpathSync.native(rootDir); } catch { return null; }
-  let cur = abs;
-  let tail = [];
-  let real = null;
-  let hops = 0;
-  while (real === null) {
-    try { real = fs.realpathSync.native(cur); } catch {
-      // A dangling symlink (`y.json -> .foundry/approvals.json` before that file exists) still
-      // says where the write lands: follow it (re-review of fdbe3cf).
-      let link = null;
-      try { if (fs.lstatSync(cur).isSymbolicLink()) link = path.resolve(path.dirname(cur), fs.readlinkSync(cur)); } catch { /* not there */ }
-      if (link && hops < 40) { hops += 1; cur = link; continue; }
-      const parent = path.dirname(cur);
-      if (parent === cur) return null;
-      tail = [path.basename(cur), ...tail];
-      cur = parent;
-    }
-  }
-  const out = path.relative(realRoot, path.join(real, ...tail));
-  if (!out || out.startsWith('..') || path.isAbsolute(out)) return null;
-  return out.replace(/\\/g, '/');
-}

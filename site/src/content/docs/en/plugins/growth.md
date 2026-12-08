@@ -1,6 +1,6 @@
 ---
 title: foundry-growth
-description: Everything around the project rather than inside it — positioning, launch, audience, fundraising narrative, personal reputation, and finding collaborators in your own field.
+description: "Everything around the project rather than inside it: positioning, launch, audience, fundraising narrative, personal reputation and finding collaborators."
 sidebar:
   order: 7.5
 last_reviewed: "2026-12-08"
@@ -167,8 +167,8 @@ from a quotation of one. A silent run means "nothing obvious", never "substantia
 
 ## Limits
 
-- `foundry doctor` reports `growth` in `config.json` as `unknown setting "growth" — Foundry reads none of it`, although
-  `guard-claims.mjs` reads `growth.claimGuard`. The key works; the doctor message is wrong for it.
+- `foundry doctor` type-checks `growth.claimGuard` (declared in `data/config-keys.json`) only while `foundry-growth` is
+  enabled. With the plugin disabled it reports `growth` as an unknown setting, because nothing reads it.
 - Search results are personalised and time-varying. A recorded crowding count is a dated
   observation, not a measurement a second run reproduces.
 - Estimating how quickly a competitor could copy a feature is work inside someone else's codebase.

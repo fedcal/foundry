@@ -12,6 +12,21 @@ const MANAGED_PREFIXES = ['phase:', 'track:', 'type:'];
 const MANAGED_EXACT = new Set(['roadmap', 'status:proposed']);
 const ID_PREFIX = /^([MEV]\d+)\b/;
 
+/** `app/github-actions`, `github-actions[bot]` and `GitHub-Actions` are one identity. */
+export function normaliseAuthor(login) {
+  return String(login ?? '').toLowerCase().replace(/^app\//, '').replace(/\[bot\]$/, '');
+}
+
+/** The identities whose issues the sync may adopt, rewrite or count: the repository owner, the Actions bot, and explicit extras. */
+export function trustedAuthors(ownerLogin, extra = []) {
+  return [...new Set([normaliseAuthor(ownerLogin), 'github-actions', ...extra.map(normaliseAuthor)].filter(Boolean))];
+}
+
+export function isTrustedAuthor(login, trusted) {
+  const who = normaliseAuthor(login);
+  return who !== '' && trusted.includes(who);
+}
+
 const COLOURS = { phase: '1D76DB', track: 'FBCA04', type: 'C5DEF5', sev: 'B60205', status: 'D4C5F9', roadmap: '5319E7' };
 
 /* ------------------------------------------------------------------ desired state */
@@ -138,7 +153,13 @@ function matchIssue(desired, existing, claimed) {
 }
 
 /** Diff desired against existing. `existing` = { milestones, labels, issues } in the normalised shape. */
-export function planSync(desired, existing) {
+export function planSync(desired, existingAll) {
+  // Only issues created by a trusted identity take part. A title, a label or the marker comment proves nothing:
+  // anyone can type them. `trusted` absent means "every author" (offline previews without author data).
+  const isTrusted = (e) => !existingAll.trusted || isTrustedAuthor(e.author, existingAll.trusted);
+  const existing = { ...existingAll, issues: existingAll.issues.filter(isTrusted) };
+  const foreign = existingAll.issues.filter((e) => !isTrusted(e) && ID_PREFIX.test(e.title))
+    .map((e) => ({ number: e.number, title: e.title, author: e.author ?? null }));
   const milestones = planMilestones(desired.milestones, existing.milestones);
   const milestoneByTitle = new Map(milestones.map((m) => [m.title, m]));
   const haveLabels = new Map(existing.labels.map((l) => [l.name.toLowerCase(), l]));
@@ -189,7 +210,7 @@ export function planSync(desired, existing) {
     .map((n) => existing.issues.find((e) => e.number === n))
     .filter((e) => e && e.state === 'open')
     .map((e) => ({ number: e.number, title: e.title }));
-  return { milestones, labels, issues, closeIssues, drift, unmapped: desired.unmapped, totals: totals(issues, labels, milestones, closeIssues) };
+  return { milestones, labels, issues, closeIssues, drift, foreign, unmapped: desired.unmapped, totals: totals(issues, labels, milestones, closeIssues) };
 }
 
 function count(list, pick) {
@@ -212,4 +233,11 @@ export function isNoop(plan) {
   const t = plan.totals;
   const changed = (o) => Object.entries(o).filter(([k]) => k !== 'unchanged' && k !== 'skip' && k !== 'absent-closed-milestone').reduce((n, [, v]) => n + v, 0);
   return changed(t.milestones) + changed(t.labels) + changed(t.issues) + t.closeExisting === 0;
+}
+
+/** Planned writes: label, milestone and issue changes plus section 5.12 close rows (a skip is not a write). */
+export function writeCount(plan) {
+  const t = plan.totals;
+  const n = (o) => Object.entries(o).filter(([k]) => !['unchanged', 'skip', 'absent-closed-milestone'].includes(k)).reduce((a, [, v]) => a + v, 0);
+  return n(t.milestones) + n(t.labels) + n(t.issues) + t.closeExisting;
 }

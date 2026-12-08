@@ -3,7 +3,7 @@ title: foundry-config
 description: "Always asks before a Write, Edit or NotebookEdit touches .foundry/config.json, overrides.json or approvals.json."
 sidebar:
   order: 17
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Always asks before a Write, Edit or NotebookEdit touches `.foundry/config.json`, `overrides.json` or `approvals.json`.
@@ -13,7 +13,7 @@ Always asks before a Write, Edit or NotebookEdit touches `.foundry/config.json`,
 | | |
 |---|---|
 | Hook script | `guard-write.mjs` |
-| Registered on | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registered on | `PreToolUse` (matcher `Write\|Edit\|NotebookEdit`, 15 s) |
 | Decision | ask at `gate` and at `warn` |
 | Override id | none |
 | Config switch | `enforcement: "off"` |

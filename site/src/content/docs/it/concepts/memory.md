@@ -1,6 +1,6 @@
 ---
 title: Memoria
-description: I quattro livelli, lo schema di un fatto, deduplicazione e catene di supersedes, scadenza invece di cancellazione e che cosa succede quando l'indice supera il budget di token.
+description: "I quattro livelli, lo schema di un fatto, deduplicazione e catene di supersedes, scadenza invece di cancellazione e cosa accade se l'indice supera il budget."
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"

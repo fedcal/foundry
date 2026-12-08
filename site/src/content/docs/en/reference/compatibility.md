@@ -11,14 +11,76 @@ last_reviewed: "2026-12-08"
 | Requirement | Version | What happens below it |
 |---|---|---|
 | Claude Code, verified | **2.1.332** | Every hook, manifest and agent field Foundry uses was checked against this binary. CI pins it |
-| Claude Code, `onFailure: "block"` | **2.1.295** | Every gate entry in `hooks.json` sets it so that a crash or timeout denies the call. Behaviour below 2.1.295 is unverified: if the runtime ignores the key, a gate that crashes or outlasts its timeout lets the call through |
-| Claude Code, `PreSkillShellCommand` | **2.1.332** | Below it the entry is ignored with a warning, the other hooks still load, and a shell command that a skill injects while loading runs with no hook (traced on 2.1.330; older versions were not traced) |
-| Claude Code, headless `ask` | measured on **2.1.337** | In `claude -p` with `default` or `dontAsk` permission mode, every `ask` from a hook (protected path, read-before-write, connector gate) is turned into a denial. `bypassPermissions` was not measured |
 | Node.js | **22 or later**, on the `node` that PATH resolves | Every hook entry runs `node` from PATH. If it cannot start, every gated call (Bash, PowerShell, Write, Edit, NotebookEdit, `mcp__*`) is blocked in every project, initialised or not; recover by disabling the plugin with `/plugin`. `foundry doctor` checks the runtime first |
 | `superpowers` | optional | Today Foundry delegates some skills to it when it is installed and degrades when it is absent. This dependency is being removed |
 
 There are no other runtime dependencies. `npm install` is never required to use Foundry: every
 executable file uses only the Node.js standard library.
+
+### Claude Code floors
+
+Some protections need a minimum Claude Code version. Foundry keeps the floors in one data file,
+checks them itself (see [the preflight](#the-preflight)), and this table is generated from it.
+
+<!-- gen:floors -->
+| Protection | Needs Claude Code | How the floor is known | What the preflight reports below it | Detail |
+|---|---|---|---|---|
+| a gate that outlasts its timeout or cannot start denies the call (`onFailure: "block"`) | **2.1.295** or later | minimum version in the hooks reference | **INACTIVE**: `foundry doctor` fails (exit 1) | Every gate entry in `hooks.json` sets it so that a crash or timeout denies the call. The hooks reference gives 2.1.295 as the first version with the key; behaviour below it was not measured, so the preflight treats it as absent: a gate that outlasts its timeout or cannot start lets the call through |
+| shell commands that a skill injects while it loads are checked by guard-bash (`PreSkillShellCommand`) | **2.1.332** or later | traced in the binary | **INACTIVE**: `foundry doctor` fails (exit 1) | Below it the entry is ignored with a warning, the other hooks still load, and a shell command that a skill injects while loading runs with no hook (traced on 2.1.330; older versions were not traced) |
+| in headless mode (`claude -p`) a gate that asks for confirmation is answered with a denial | measured on **2.1.337** | one measurement, on that version | **could-not-measure**: `foundry doctor` exits 2 | On 2.1.337, in `claude -p` with `default` or `dontAsk` permission mode, every `ask` from a hook (protected path, read-before-write, connector gate) is turned into a denial. `bypassPermissions` was not measured, and neither was any older version: below 2.1.337 the preflight reports could-not-measure, not inactive |
+
+Source: `plugins/foundry-core/data/runtime-support.json`, reviewed 2026-12-08; every floor is the one `AUTHORING.md` states, and a test fails when they differ. The newest version anything was checked on is 2.1.339: on a newer one `foundry doctor` adds a note, because a floor is a minimum, not a test of that version.
+<!-- /gen:floors -->
+
+### The preflight
+
+A protection that your Claude Code version does not run is never silently absent. Three places
+say so:
+
+- **`foundry doctor`** prints the Claude Code version it read and one line per protection:
+  `protection active`, `protection INACTIVE on Claude Code <version>` or
+  `protection could-not-measure`. It exits `1` when a protection whose flag is on is inactive, and
+  `2` when nothing failed but the version could not be read, or a protection was never measured
+  on that version. A protection the project switched off (`enforcement: "off"`) is a `note`.
+- **At session start** the `session-start` hook returns a message for you, once per session,
+  when a protection that is on is not active or not measured on your version, or when the
+  version could not be read. It names what is not checked and what to do: upgrade Claude Code
+  (`claude update`). Claude receives the same text at the top of its context on every start. The
+  hook never blocks the session. When every protection is active it says nothing, and when the
+  version could not be read it says exactly that: it never reports a protection as active on a
+  version it did not read.
+- **`runtime.unsupported`** in `.foundry/config.json` decides what else happens. `"warn"`, the
+  default, only tells. `"block"` also denies every Bash, PowerShell, file-write and MCP call, with
+  the reason, when a protection that is on is inactive or the version cannot be read. A
+  `SessionStart` hook cannot stop a session, so the block acts on the first gated call, not on
+  the start itself. `enforcement: "warn"` does not turn the denial into a prompt;
+  `enforcement: "off"` switches it off with every other gate. A person can accept the gap for a
+  while with a dated override for `runtime-unsupported` in `.foundry/overrides.json`. See
+  [Configuration](/foundry/en/reference/configuration/).
+
+**How the version is read.** The hook input has no version field and the Claude Code
+documentation names no variable for it (hooks reference and environment-variable reference, read
+2026-12-08). Measured on 2.1.339 the same day, the hooks and the tools Claude Code starts receive
+`AI_AGENT=claude-code_2-1-339_harness` (the suffix differs between hooks and tools). Foundry reads
+that first. When it is absent or has another shape, Foundry runs `claude --version` with a
+3-second budget and labels the answer "the `claude` on PATH", because that can be another
+installation than the session that is running. When neither answers, the result is
+could-not-measure.
+
+**What the preflight does not establish:**
+
+- `AI_AGENT` is not documented and was measured on 2.1.339 only. Whether an older version sets it
+  was not measured, and the older versions are the ones the floors are about. On a version that
+  does not set it, with no `claude` on PATH, you get could-not-measure, not a named gap.
+- A floor is a minimum, not a range test. Nothing here tests a version newer than the newest one
+  checked; `foundry doctor` prints a note on such a version.
+- Below the one headless measurement (2.1.337) the state is could-not-measure, so
+  `foundry doctor` exits `2` on 2.1.332 to 2.1.336 even though that range runs the other two
+  protections. An unmeasured protection is reported, and does not trigger the `block`.
+- That Claude Code shows a hook's `systemMessage` to the user is taken from the hooks reference
+  ("Warning message shown to the user"); it was not observed in an interactive terminal here.
+  That is why the same text also goes to Claude, with an instruction to tell you.
+- The data file is not covered by the hook integrity manifest, which lists scripts, not data.
 
 ### Supported Node.js lines
 
@@ -43,9 +105,11 @@ These Claude Code versions were checked. The floors above come from the document
 | 2.1.330 | The plugin loader's handling of the unknown `PreSkillShellCommand` key, traced in the binary | Recorded in the 0.2.1 changelog |
 | 2.1.332 | The 34-event hook set, against the binary and the hooks reference | 2026-11-29 |
 | 2.1.332 | `AUTHORING.md` §1 re-verified against the binary: hook event enum, hook input and output schemas (`PostToolUse` `decision: "block"` and `updatedToolOutput`), the `SessionEnd` budget function, the subagent tool deny-set (`TaskOutput` removed; `propose_skills` and `WaitForMcpServers` added), and the agent, skill and manifest fields added since 2.1.250. `claude plugin validate --strict` passed on every plugin and on the marketplace | 2026-11-30 |
+| 2.1.337 | In headless mode (`claude -p`) a hook's `ask` becomes a denial; a regular-expression matcher on `PreToolUse` fires | 2026-12-05 |
+| 2.1.339 | What a hook is given: the `SessionStart` and `UserPromptSubmit` input has no version field; the hook environment carries `AI_AGENT=claude-code_2-1-339_harness` | 2026-12-08 |
 
 The header of `AUTHORING.md` states the 2.1.332 verification date and method; 2.1.250 is the earlier baseline. Versions between and
-before these four were not checked.
+before these six were not checked.
 
 The `PreSkillShellCommand` gate, which applies `guard-bash` to commands that skills inject while
 they load, needs Claude Code **2.1.332 or later**. On older runtimes the entry is ignored with a
@@ -88,7 +152,7 @@ sampling or subscriptions.
 /help
 ```
 
-The version is shown in the header. Foundry is verified against 2.1.332.
+The version is shown in the header. Foundry is verified against 2.1.332. `foundry doctor` prints the version it read and the state of each protection on it (see [the preflight](#the-preflight)).
 
 ### Node.js
 

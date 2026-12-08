@@ -6,11 +6,11 @@
  */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { readHookInput, projectRoot, paths, config, buildIndex, listRunbooks, estimateTokens, addContext, noOpinion } from '../lib/foundry.mjs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readHookInput, projectRoot, paths, config, gatePolicy, buildIndex, listRunbooks, estimateTokens, emit, noOpinion } from '../lib/foundry.mjs';
+import { runPreflight, sessionPreflightMessage, tellOncePerSession } from '../lib/preflight.mjs';
 import { pendingCount } from '../lib/corrections.mjs';
 import { sessionOverrideLine } from '../lib/model-routing.mjs';
+import { profilesDirs } from '../lib/profiles-dir.mjs';
 
 const input = await readHookInput();
 const root = projectRoot(input.cwd);
@@ -35,13 +35,9 @@ if (pending > 0) {
   parts.push('', `## Correction candidates\n${pending} candidates pending review. Dispatch the \`memory-curator\` agent to judge them (\`foundry memory candidates\` lists them); nothing is stored as memory until it does.`);
 }
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const overrides = sessionOverrideLine({
-  root, cfg,
-  profileDirs: process.env.FOUNDRY_PROFILES_DIR
-    ? [path.resolve(process.env.FOUNDRY_PROFILES_DIR)]
-    : [path.join(HERE, '..', 'profiles'), path.join(HERE, '..', '..', '..', 'profiles'), path.join(root, 'profiles')],
-});
+// This hook only speaks in an initialised project, where the scale matrix is the shipped one:
+// never FOUNDRY_PROFILES_DIR, never the project's own profiles/ (lib/profiles-dir.mjs, issue #161).
+const overrides = sessionOverrideLine({ root, cfg, profileDirs: profilesDirs({ initialised: true }) });
 if (overrides) parts.push('', overrides);
 
 try {
@@ -53,11 +49,29 @@ try {
 
 parts.push('', 'Retrieve full facts with the `foundry` MCP tool `memory_search`. Do not read `.foundry/memory/facts/` directly.');
 
-const context = parts.join('\n');
+// M95, the compatibility preflight: which protections this project switched on do not run on
+// this Claude Code version. A SessionStart hook cannot block and this one never tries to; it
+// tells. The user is told once per session through `systemMessage` (hooks reference: "Warning
+// message shown to the user"); the model gets the same text on every start, ahead of the project
+// state and outside the truncation below, because a compaction or a clear rebuilds its context.
+// A failure of the check is itself reported: silence here would read as "protected".
+let preflightText = null;
+try {
+  const policy = gatePolicy(input.cwd);
+  preflightText = sessionPreflightMessage(runPreflight({ cfg: policy ? policy.cfg : cfg }));
+} catch (err) {
+  preflightText = `Foundry preflight: the check could not run (${err.message}), so Foundry cannot confirm that this project's protections are working on this Claude Code version.\nWhat to do: run \`foundry doctor\`.`;
+}
+const preflightBlock = preflightText
+  ? `${preflightText}\nIf the user has not been told this in this session, tell them before starting work.\n\n`
+  : '';
+
+const body = parts.join('\n');
 // buildIndex fits the index inside cfg.indexTokenBudget; truncating at a hardcoded
 // 1500 threw away more than half of what it had carefully kept, on every session.
 const budget = Number(cfg.indexTokenBudget) > 0 ? Number(cfg.indexTokenBudget) : 4000;
-if (estimateTokens(context) > budget) {
-  addContext('SessionStart', context.slice(0, budget * 4) + '\n\n(truncated to protect the session token budget)');
-}
-addContext('SessionStart', context);
+const context = preflightBlock + (estimateTokens(body) > budget
+  ? body.slice(0, budget * 4) + '\n\n(truncated to protect the session token budget)'
+  : body);
+const payload = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: context } };
+emit(preflightText && tellOncePerSession(root, input.session_id, preflightText) ? { systemMessage: preflightText, ...payload } : payload);

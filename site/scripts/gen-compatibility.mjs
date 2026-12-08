@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
  * Generates the Node.js support table of reference/compatibility.md (EN and IT) from
- * scripts/data/node-lts.json, the file CI reads to choose its Node matrix.
+ * scripts/data/node-lts.json, the file CI reads to choose its Node matrix, and the Claude Code
+ * floors table from plugins/foundry-core/data/runtime-support.json, the file the preflight reads
+ * (`foundry doctor`, the SessionStart hook, the `runtime.unsupported` block). The data file is
+ * English; the Italian wording lives here, keyed by protection id, and a missing id is an error.
  *
  *   node site/scripts/gen-compatibility.mjs           rewrite the block
  *   node site/scripts/gen-compatibility.mjs --check   exit 1 if the committed block is out of date
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { REPO, run, table } from './lib/b3.mjs';
+import { REPO, RUNTIME_SUPPORT, byVersion, run, table } from './lib/b3.mjs';
 
 const data = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts', 'data', 'node-lts.json'), 'utf8'));
 
@@ -27,8 +30,54 @@ const L = {
 
 const STATUS = { en: { maintenance: 'maintenance LTS', active: 'active LTS' }, it: { maintenance: 'LTS in manutenzione', active: 'LTS attiva' } };
 
+const F = {
+  en: {
+    head: ['Protection', 'Needs Claude Code', 'How the floor is known', 'What the preflight reports below it', 'Detail'],
+    evidence: { traced: 'traced in the binary', documented: 'minimum version in the hooks reference', measured: 'one measurement, on that version' },
+    version: (p) => (p.evidence === 'measured' ? `measured on **${p.floor}**` : `**${p.floor}** or later`),
+    state: { inactive: '**INACTIVE**: `foundry doctor` fails (exit 1)', cnm: '**could-not-measure**: `foundry doctor` exits 2' },
+    text: (p) => ({ title: p.title, below: p.below }),
+    note: (d) => `Source: \`plugins/foundry-core/data/runtime-support.json\`, reviewed ${d.reviewed}; every floor is the one \`AUTHORING.md\` states, and a test fails when they differ. The newest version anything was checked on is ${[...d.checked].sort(byVersion).pop()}: on a newer one \`foundry doctor\` adds a note, because a floor is a minimum, not a test of that version.`,
+  },
+  it: {
+    head: ['Protezione', 'Richiede Claude Code', 'Come è noto il minimo', 'Cosa riporta il preflight sotto il minimo', 'Dettaglio'],
+    evidence: { traced: 'tracciato nel binario', documented: 'versione minima nel riferimento degli hook', measured: 'una sola misura, su quella versione' },
+    version: (p) => (p.evidence === 'measured' ? `misurato su **${p.floor}**` : `**${p.floor}** o successiva`),
+    state: { inactive: '**INACTIVE**: `foundry doctor` fallisce (exit 1)', cnm: '**could-not-measure**: `foundry doctor` esce con 2' },
+    text: (p) => {
+      const t = IT_ROWS[p.id];
+      if (!t) throw new Error(`gen-compatibility: add the Italian wording for protection "${p.id}" to IT_ROWS`);
+      return t;
+    },
+    note: (d) => `Fonte: \`plugins/foundry-core/data/runtime-support.json\`, rivisto il ${d.reviewed}; ogni minimo è quello dichiarato in \`AUTHORING.md\`, e un test fallisce se differiscono. La versione più recente su cui è stato verificato qualcosa è la ${[...d.checked].sort(byVersion).pop()}: su una più recente \`foundry doctor\` aggiunge una nota, perché un minimo non è un test di quella versione.`,
+  },
+};
+const IT_ROWS = {
+  'gate-failure-deny': {
+    title: 'un gate che supera il timeout o non riesce ad avviarsi nega la chiamata (`onFailure: "block"`)',
+    below: 'Ogni voce di gate in `hooks.json` lo imposta, così un crash o un timeout nega la chiamata. Il riferimento degli hook indica la 2.1.295 come prima versione con la chiave; il comportamento sotto quella versione non è stato misurato, quindi il preflight lo considera assente: un gate che supera il timeout o non riesce ad avviarsi lascia passare la chiamata',
+  },
+  'skill-shell-command': {
+    title: 'i comandi shell che una skill inietta durante il caricamento sono controllati da guard-bash (`PreSkillShellCommand`)',
+    below: 'Sotto il minimo la voce è ignorata con un avviso, gli altri hook si caricano comunque e un comando shell che una skill inietta durante il caricamento viene eseguito senza alcun hook (tracciato sulla 2.1.330; le versioni precedenti non sono state tracciate)',
+  },
+  'headless-ask': {
+    title: 'in modalità headless (`claude -p`) un gate che chiede conferma riceve un diniego',
+    below: 'Sulla 2.1.337, in `claude -p` con modalità di permesso `default` o `dontAsk`, ogni `ask` di un hook (percorso protetto, read-before-write, connector gate) diventa un diniego. `bypassPermissions` non è stato misurato, e nemmeno alcuna versione precedente: sotto la 2.1.337 il preflight riporta could-not-measure, non inactive',
+  },
+};
+const floors = (lang) => {
+  const f = F[lang];
+  const rows = RUNTIME_SUPPORT.protections.map((p) => {
+    const t = f.text(p);
+    return [t.title, f.version(p), f.evidence[p.evidence], f.state[p.evidence === 'measured' ? 'cnm' : 'inactive'], t.below];
+  });
+  return `${table(f.head, rows)}\n\n${f.note(RUNTIME_SUPPORT)}`;
+};
+
 run({
   'reference/compatibility.md': (lang) => ({
+    floors: floors(lang),
     node: `${table(L[lang].head, data.lines.map((l) => [`\`${l.node}\``, l.codename, STATUS[lang][l.status] ?? l.status, l.eol]))}\n\n${L[lang].floor} ${L[lang].note(data)}`,
   }),
 });

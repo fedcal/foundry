@@ -19,6 +19,8 @@ import { checkNodeFloor } from './lib/node-lts.mjs';
 import { checkStatusMarkers } from './lib/status-markers.mjs';
 import { checkPacks } from './lib/pack-gate.mjs';
 import { checkLateral } from './lib/lateral-gate.mjs';
+import { loadPluginConfigKeys } from '../plugins/foundry-core/lib/plugin-config.mjs';
+import { KERNEL_CONFIG_KEYS } from '../plugins/foundry-core/lib/foundry.mjs';
 import { loadModelRules, checkModelDeclaration } from './lib/model-gate.mjs';
 import { checkIntegrity, compareToCommitted, readCommittedManifest, MANIFEST } from '../plugins/foundry-core/lib/integrity.mjs';
 
@@ -645,6 +647,10 @@ const driftGates = [
   // ROADMAP M14 (decision D3): no static lateral block in an agent; exemptions carry a reason.
   ['lateral protocol', checkLateral({ root: ROOT })],
 ];
+// Issue #164: a plugin's data/config-keys.json must load, or doctor refuses it at the user's desk.
+for (const p of loadPluginConfigKeys({ pluginsDir: PLUGINS, enabled: null, reserved: KERNEL_CONFIG_KEYS }).problems) {
+  err(p.file, `plugin config keys: ${p.message}`);
+}
 for (const [name, r] of driftGates) {
   for (const e of r.errors) errors.push(e);
   for (const u of r.unmeasured) errors.push(`${name} could not measure: ${u}`);

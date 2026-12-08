@@ -1,6 +1,6 @@
 ---
 title: foundry-data
-description: Data science and classical machine learning — exploratory analysis that reaches a verdict, baselines before models, evaluation beyond accuracy, and notebooks turned into production systems.
+description: "Data science and classical machine learning: exploratory analysis, baselines before models, evaluation beyond accuracy, and notebooks turned into production."
 sidebar:
   order: 2.2
 last_reviewed: "2026-12-08"

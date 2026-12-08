@@ -2,16 +2,16 @@
 
 # Foundry
 
-**Rules applied, not suggested.**
+**The departments of a large IT consulting company, working together on your project.**
 
-Foundry is a set of Claude Code plugins whose hooks deny an unverified completion claim, a force push and a secret written by Write or Edit.
+Foundry is a framework built on Claude. It reproduces the technical, economic, social and other departments of a large IT consulting company and makes them communicate with one another, to develop and strengthen personal projects. The aim is the framework that makes every project stronger.
 
 [Limits](https://fedcal.github.io/foundry/en/start/limits/) ·
 [Documentation](https://fedcal.github.io/foundry/en/) ·
 [Quickstart](https://fedcal.github.io/foundry/en/start/quickstart/) ·
 [FAQ](https://fedcal.github.io/foundry/en/project/faq/) ·
 [Troubleshooting](https://fedcal.github.io/foundry/en/how-to/troubleshooting/) ·
-[Roadmap](./ROADMAP.md) ·
+[Roadmap](https://fedcal.github.io/foundry/en/project/roadmap/) ·
 [Italiano](./README.it.md)
 
 [![Validate](https://github.com/fedcal/foundry/actions/workflows/validate.yml/badge.svg)](https://github.com/fedcal/foundry/actions/workflows/validate.yml)
@@ -19,9 +19,18 @@ Foundry is a set of Claude Code plugins whose hooks deny an unverified completio
 
 </div>
 
-<!-- DEMO-GIF-SLOT: no recording exists yet. Put a capture of a gate firing here (alt text: "Claude Code denying a force push with the git-push-force gate message"). Do not add a placeholder image. -->
 
 Version 0.2.10, pre-1.0, one maintainer. Foundry is not [foundry-rs](https://github.com/foundry-rs/foundry), the Ethereum toolkit.
+
+## The departments
+
+Each plugin is a department with its own agents and skills; all share the kernel, `foundry-core`. Every plugin is stable in its manifest, which describes the interface, not a measured outcome: the outcome evaluation (milestone M84) has not run. The [plugins page](https://fedcal.github.io/foundry/en/plugins/) states the status of each.
+
+- **Kernel:** `foundry-core`, the gates, the contracts between agents, governed memory and the `foundry` command.
+- **Technical:** `foundry-dev` (engineering), `foundry-quality` (testing, performance, reliability), `foundry-ops` (pipelines, containers, cloud, releases), `foundry-ai` (LLM systems), `foundry-data` (data science).
+- **Economic and management:** `foundry-economics` (costs, business cases, funding), `foundry-pmo` (roadmap, backlog, risk, reporting), `foundry-business` (an agent fleet run as a business).
+- **Social and community:** `foundry-growth` (positioning, launch, audience), `foundry-oss` (governance, RFCs, triage, advisories).
+- **Knowledge and compliance:** `foundry-research` (domain research, documentation), `foundry-legal` (compliance packs).
 
 ## Who it is for, and who it is not
 
@@ -29,7 +38,7 @@ Version 0.2.10, pre-1.0, one maintainer. Foundry is not [foundry-rs](https://git
 
 **Not for:**
 
-- Anyone who needs Cursor, Codex, Gemini CLI or Copilot. Foundry targets Claude Code only. Use [superpowers](https://github.com/obra/superpowers) or ECC for other harnesses.
+- Anyone who needs Cursor, Codex, Gemini CLI or Copilot. Foundry targets Claude Code only.
 - Anyone who needs a sandbox or a certified control. Hooks are a seatbelt: use a container or a VM.
 - Anyone who needs more than one maintainer behind a tool. Foundry has one.
 - Anyone who wants proof that sessions produce better work. The outcome evaluation is designed and has not been run.
@@ -38,15 +47,17 @@ Foundry also does not turn the text of your `CLAUDE.md` into rules: it enforces 
 
 ## The gates
 
+Rules applied, not suggested: this is how the work of the departments is guaranteed. Gates deny, contracts between agents are validated, and memory is governed.
+
 | Gate | Fires when | Does not catch |
 |---|---|---|
 | [`verify-before-claiming`](https://fedcal.github.io/foundry/en/reference/gates/verify-before-claiming/) | A final message contains one of a fixed list of English claim phrases ("all tests pass", "ready to ship") and no test, build or lint command succeeded in that turn | Whether the tests that ran cover the change; a bare "Done."; claims in other languages; runners such as `bazel` or `rspec` |
 | The nine Bash rules, from [`rm-recursive-force`](https://fedcal.github.io/foundry/en/reference/gates/rm-recursive-force/) to [`git-push-force`](https://fedcal.github.io/foundry/en/reference/gates/git-push-force/) | A Bash or PowerShell command matches a destructive pattern on its text | Indirection through a variable, an alias or a heredoc; what a child process does |
-| [`secrets`](https://fedcal.github.io/foundry/en/reference/gates/secrets/) | Write, Edit or NotebookEdit content matches one of ten secret formats | A secret in another format; any file written through Bash, until milestone M82 ships |
+| [`secrets`](https://fedcal.github.io/foundry/en/reference/gates/secrets/) | Write, Edit or NotebookEdit content, or content a shell command writes inline (`echo`, `printf`, a heredoc, a `sed -i` script), matches one of ten secret formats | A secret in another format; content a shell command takes from a variable, a file or a child process |
 | [`subagent-firewall`](https://fedcal.github.io/foundry/en/reference/gates/subagent-firewall/) | A subagent reply exceeds 900 estimated tokens (three times `handoffSummaryTokenBudget`, default 300) | A reply under that line, however long it feels |
 | [Contract validation](https://fedcal.github.io/foundry/en/concepts/contracts/) | `blackboard_write` receives an artifact that fails its versioned JSON Schema (fifteen schemas) | Whether a valid artifact is true |
 
-All 20 gates are listed under [Gates](https://fedcal.github.io/foundry/en/reference/gates/). Read the [Limits](https://fedcal.github.io/foundry/en/start/limits/) before you rely on one: the Bash rules match raw command text, and Claude Code's auto and bypassPermissions modes route many edits through Bash ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open).
+All 20 gates are listed under [Gates](https://fedcal.github.io/foundry/en/reference/gates/). Read the [Limits](https://fedcal.github.io/foundry/en/start/limits/) before you rely on one: the Bash rules match raw command text, and Claude Code's auto and bypassPermissions modes route many edits through Bash ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open). A file written through the shell is judged by the secret and protected-path rules only when the command itself names the target and the content (`sed -i`, a heredoc, `tee`, a redirection, `cp`, `mv`); a write made by a child process (`npm install`, a script, `make`), by another program's inline code or through a variable is not judged.
 
 ## Install
 
@@ -114,16 +125,16 @@ ls plugins | wc -l                      # 13 plugins
 ls -d plugins/*/agents/* | wc -l        # 81 agents
 ls -d plugins/*/skills/* | wc -l        # 84 skills
 ls plugins/foundry-core/schemas | wc -l # 15 schemas
-node --test 'plugins/*/test/*.test.mjs' # 2312 tests, 0 failures
+node --test 'plugins/*/test/*.test.mjs' # 2657 tests, 0 failures
 ```
 
-The test count was measured on 2026-12-08 (macOS, Node v26.13.1, 16 s). CI runs on Linux, Windows and macOS. Passing tests show that the gates do what they are coded to do. They do not show that the gates improve outcomes: no outcome run exists.
+The test count was measured on 2026-12-08 (macOS, Node v26.13.1, 19 s). CI runs on Linux, Windows and macOS. Passing tests show that the gates do what they are coded to do. They do not show that the gates improve outcomes: no outcome run exists.
 
 ## Requirements
 
-- Claude Code **2.1.332**, the runtime Foundry is verified against. Only 2.1.247, 2.1.250, 2.1.330 and 2.1.332 were ever checked, so no minimum version is claimed. Gating commands that skills inject while they load (`PreSkillShellCommand`) needs 2.1.332 or later; older versions run them ungated.
+- Claude Code **2.1.332**, the runtime Foundry is verified against. Only 2.1.247, 2.1.250, 2.1.330, 2.1.332, 2.1.337 and 2.1.339 were ever checked, so no minimum version is claimed. Gating commands that skills inject while they load (`PreSkillShellCommand`) needs 2.1.332 or later; older versions run them ungated, and `foundry doctor` and the session start say so (the compatibility preflight).
 - Node.js **22+**. The kernel has no runtime dependencies, and `npm install` is never required to use Foundry.
-- Optional: [superpowers](https://github.com/obra/superpowers). Today, Foundry delegates test-driven development, systematic debugging and completion verification to it when it is installed, and degrades to a reduced checklist when it is absent. Changing: the maintainer decided on 2026-12-08 to remove this dependency and absorb those disciplines into Foundry. No version is promised.
+- No other plugin is required. Today, some skills hand test-driven development, systematic debugging and completion verification to an external plugin when it is installed, and use a reduced checklist when it is absent. Foundry is taking those disciplines in as its own (milestones M92 and M93): see [Foundry and superpowers](https://fedcal.github.io/foundry/en/project/foundry-and-superpowers/).
 
 ## Where to go next
 
@@ -133,7 +144,7 @@ The test count was measured on 2026-12-08 (macOS, Node v26.13.1, 16 s). CI runs 
 - Check what a gate cannot see: [Limits](https://fedcal.github.io/foundry/en/start/limits/)
 - Update an installed plugin: [Update Foundry](https://fedcal.github.io/foundry/en/start/updating/)
 - Ask a quick question: [FAQ](https://fedcal.github.io/foundry/en/project/faq/)
-- See what is planned: [Roadmap](./ROADMAP.md)
+- See what is planned and how far it has got: [Roadmap](https://fedcal.github.io/foundry/en/project/roadmap/)
 - Report a security problem: [SECURITY.md](./SECURITY.md)
 
 ## Contributing

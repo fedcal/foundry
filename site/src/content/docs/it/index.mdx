@@ -1,10 +1,10 @@
 ---
-title: Gate applicati per Claude Code
-description: Plugin per Claude Code i cui hook fanno rispettare un insieme fisso di gate, così una dichiarazione di completamento richiede un test, una build o un lint riusciti e un passaggio di consegne fra agenti richiede un contratto valido.
+title: "Foundry: i reparti di una società di consulenza IT come framework"
+description: Foundry è un framework costruito su Claude che riproduce i reparti di una grande società di consulenza informatica e li fa lavorare insieme sul tuo progetto.
 template: splash
 hero:
-  title: Regole applicate, non suggerite.
-  tagline: Foundry è un insieme di plugin per Claude Code. I suoi hook negano una dichiarazione di completamento senza un test, una build o un lint riusciti, e rifiutano un passaggio di consegne fra agenti che non rispetta il suo schema. Gli hook sono una cintura di sicurezza, non una sandbox.
+  title: I reparti di una grande società di consulenza informatica, che lavorano insieme sul tuo progetto.
+  tagline: "Foundry è un framework costruito su Claude. Riproduce i reparti tecnici, economici, sociali e di altro tipo di una grande società di consulenza informatica e li fa comunicare tra loro, per sviluppare e rafforzare progetti personali. L'obiettivo è il framework che rende più forte ogni progetto."
   actions:
     - text: Guida rapida
       link: /foundry/it/start/quickstart/
@@ -13,6 +13,9 @@ hero:
     - text: Limiti
       link: /foundry/it/start/limits/
       variant: secondary
+    - text: Roadmap
+      link: /foundry/it/project/roadmap/
+      variant: minimal
     - text: Vedi su GitHub
       link: https://github.com/fedcal/foundry
       icon: external
@@ -20,94 +23,76 @@ hero:
 last_reviewed: "2026-12-08"
 ---
 
-import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
+import StatusLine from '../../../components/StatusLine.astro';
+import Departments from '../../../components/Departments.astro';
+import status from '../../../data/project-status.json';
 
-<Aside type="caution" title="Che cosa significa «applicate», e dove finisce">
-Foundry fa rispettare i propri gate fissi, elencati qui sotto. Non trasforma il testo del tuo
-`CLAUDE.md` in regole. Finché non esce la milestone M82, i gate sui segreti e sui percorsi protetti
-coprono solo gli strumenti Write ed Edit. Un file scritto tramite Bash (`sed -i`, un heredoc,
-`tee`) non è ancora giudicato da quei gate, e le modalità auto e bypassPermissions di Claude Code
-instradano molte modifiche proprio così
+<StatusLine />
+
+## Che cos'è Foundry
+
+Foundry è nato come framework che riproduce i reparti di una grande società di consulenza informatica
+e li fa comunicare tra loro. È costruito su Claude e integra idee di altri plugin. La visione è un obiettivo, non un risultato:
+nessun risultato è stato misurato e la valutazione dei risultati (milestone M84) non è stata eseguita.
+Leggi [Il progetto Foundry](/foundry/it/project/), la
+[missione e visione](/foundry/it/project/mission/), la [storia del progetto](/foundry/it/project/story/)
+e che cosa Foundry [non fa](/foundry/it/start/limits/).
+
+## I reparti
+
+Foundry include {status.pluginCount} plugin. Ognuno è un reparto con i propri agenti e le proprie skill, e tutti condividono il kernel,
+`foundry-core`. La [pagina dei plugin](/foundry/it/plugins/) indica lo stato di ciascuno.
+
+<Departments />
+
+## Come il lavoro è garantito
+
+Il lavoro dei reparti è soggetto a regole che girano, non a regole suggerite. Un prompt chiede; un hook
+gira a ogni chiamata di strumento o a ogni turno, che il modello ricordi o no il prompt.
+
+- **Gate.** Foundry applica {status.gates} gate, e la pagina di ciascun gate dice che cosa quel gate non intercetta. Un messaggio
+  finale che dichiara «fatto» è negato se nello stesso turno non è riuscito un test, una build o un lint.
+  Vedi [Gate](/foundry/it/reference/gates/) e [Hook](/foundry/it/reference/hooks/).
+- **Contratti tra agenti.** Un passaggio di consegne è validato contro uno JSON Schema versionato prima di
+  essere scritto, e l'errore torna all'autore. Vedi [Contratti](/foundry/it/reference/contracts/).
+- **Memoria governata.** I fatti sono salvati con un tipo e una fonte, e un indice resta dentro un budget di token.
+  Vedi [Memoria](/foundry/it/concepts/memory/).
+
+Tre fatti sono veri oggi, ciascuno ricavato con un comando:
+
+- La suite di test del repository contava {status.tests.passed} test superati e {status.tests.failed} fallimenti il {status.tests.date}
+  (`node --test 'plugins/*/test/*.test.mjs'`, {status.tests.platform}).
+- {status.roadmap.ticked} criteri di uscita su {status.roadmap.total} della [roadmap](/foundry/it/project/roadmap/) sono soddisfatti.
+- Il kernel non ha dipendenze a runtime.
+- Il numero di gate indicato sopra è letto dall'[indice dei gate](/foundry/it/reference/gates/) generato.
+
+<Aside type="caution" title="Dove finisce «applicate»">
+Foundry fa rispettare i propri gate fissi. Non trasforma il testo del tuo
+`CLAUDE.md` in regole. I gate sui segreti e sui percorsi protetti coprono gli strumenti Write ed
+Edit e, dalla milestone M82, un file scritto tramite la shell quando il comando stesso nomina la
+destinazione e il contenuto (`sed -i`, un heredoc, `tee`, una redirezione): 55 su 55 di queste
+forme su percorso protetto e 22 su 22 forme con segreto di un corpus pubblicato, misurate su una
+sola macchina macOS. Una scrittura fatta da un processo figlio (`npm install`, uno script, `make`),
+dal codice in linea di un altro programma o tramite una variabile non è giudicata, e le modalità
+auto e bypassPermissions di Claude Code instradano molte modifiche tramite la shell
 ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta).
-Leggi i [Limiti](/foundry/it/start/limits/).
+Gli hook sono una cintura di sicurezza, non una sandbox. Leggi i [Limiti](/foundry/it/start/limits/).
 </Aside>
-
-## Il problema
-
-Gli utenti di Claude Code segnalano che una regola obbligatoria in `CLAUDE.md` non sopprime in modo
-affidabile il comportamento che nomina
-([anthropics/claude-code#65961](https://github.com/anthropics/claude-code/issues/65961)). Un prompt
-chiede. Un hook gira a ogni chiamata di strumento o a ogni turno, che il modello si ricordi o no
-del prompt.
-
-## Le regole che Foundry applica
-
-<CardGrid>
-  <Card title="Verificare prima di dichiarare">
-    L'hook `Stop` `stop-verify.mjs` ([`verify-before-claiming`](/foundry/it/reference/gates/verify-before-claiming/)) nega un messaggio finale che corrisponde al pattern inglese `/\b(all tests pass|tests are passing|everything works|it works now|fixed the (bug|issue)|build (is )?(green|passing)|verified (and (working|passing)|that (it|they|everything) (works|pass(es)?))|ready to (merge|ship|deploy)|fully working|done and tested)\b/i` a meno che, nelle ultime 400 righe della trascrizione dello stesso turno, un comando Bash con la forma di un test, di una build o di un lint sia terminato senza errore. Un semplice "Done." non corrisponde, e il gate non sa se i test eseguiti coprono la modifica.
-  </Card>
-  <Card title="I passaggi rispettano un contratto">
-    `blackboard_write` valida un artefatto contro il suo JSON Schema versionato prima di scriverlo e restituisce l'errore all'autore. Un hook `PostToolUse` segnala le violazioni nei file scritti direttamente.
-  </Card>
-  <Card title="Risposte dei subagent limitate">
-    L'hook `SubagentStop` rifiuta la risposta di un subagent oltre tre volte `handoffSummaryTokenBudget` (default 300, quindi oltre 900 token stimati). Vedi [`subagent-firewall`](/foundry/it/reference/gates/subagent-firewall/).
-  </Card>
-  <Card title="Nove regole Bash">
-    `guard-bash.mjs` confronta il testo del comando con [`foundry-config-write`](/foundry/it/reference/gates/foundry-config-write/), [`rm-recursive-force`](/foundry/it/reference/gates/rm-recursive-force/), [`git-push-force`](/foundry/it/reference/gates/git-push-force/), [`git-reset-hard-remote`](/foundry/it/reference/gates/git-reset-hard-remote/), [`git-clean-force`](/foundry/it/reference/gates/git-clean-force/), [`db-drop`](/foundry/it/reference/gates/db-drop/), [`chmod-777`](/foundry/it/reference/gates/chmod-777/), [`curl-pipe-shell`](/foundry/it/reference/gates/curl-pipe-shell/), [`history-rewrite`](/foundry/it/reference/gates/history-rewrite/). Ognuna ha una deroga documentata in `.foundry/overrides.json` con motivo e data di scadenza. Giudica anche i comandi iniettati da una skill e nega un comando oltre 100000 caratteri ([`command-too-long`](/foundry/it/reference/gates/command-too-long/)).
-  </Card>
-  <Card title="Segreti">
-    `guard-write.mjs` rifiuta un Write, Edit o NotebookEdit il cui contenuto corrisponde a uno di dieci formati di segreto, senza deroga. Vedi [`secrets`](/foundry/it/reference/gates/secrets/).
-  </Card>
-  <Card title="Percorsi protetti e lettura prima della scrittura">
-    Lo stesso hook chiede conferma per una scrittura su workflow CI, lockfile, migrazioni applicate e configurazioni di lint, formatter e coverage ([`protected-path`](/foundry/it/reference/gates/protected-path/)), e per la prima scrittura su un file esistente che la sessione non ha letto ([`read-before-write`](/foundry/it/reference/gates/read-before-write/)).
-  </Card>
-  <Card title="Connettori">
-    `connector-gate.mjs` chiede conferma prima di una chiamata a un tool MCP classificato outward o irreversibile, e la nega in modalità headless. Vedi [`connector`](/foundry/it/reference/gates/connector/).
-  </Card>
-</CardGrid>
-
-## Che cosa non può fare
-
-- Non fa rispettare testo arbitrario di `CLAUDE.md`, skill o file di regole.
-- Non giudica le scritture di file fatte tramite Bash finché non esce M82.
-- Cerca pattern nel testo del comando. Una variabile, un alias o un heredoc possono eluderlo, e
-  una prosa che somiglia a un comando può attivarlo.
-- Funziona solo con Claude Code, ed è mantenuto da una sola persona.
-
-L'elenco completo, con le fonti, è nei [Limiti](/foundry/it/start/limits/).
 
 ## Che cosa è misurato e che cosa no
 
-La suite di test del repository contava 2312 test superati e 0 falliti il 2026-12-08
-(`node --test 'plugins/*/test/*.test.mjs'`, macOS). Dice che i gate fanno ciò per cui sono scritti.
-Nessuna prova sui risultati confronta una sessione con Foundry e una senza, quindi questo sito non
-afferma che Foundry produca lavoro migliore. [Perché Foundry](/foundry/it/start/why-foundry/)
-spiega il ragionamento.
+La suite di test mostra che i gate fanno ciò per cui sono codificati. Nessuna esecuzione sui risultati
+confronta una sessione con Foundry e una senza, quindi questo sito non afferma che Foundry produca
+lavoro migliore. Foundry è pre-1.0 e lo mantiene una sola persona.
 
-## Installazione
-
-{/* count-exempt */}
-Tre plugin formano la vetrina: `foundry-core` (kernel e gate), `foundry-dev` e `foundry-quality`.
-Ogni plugin tranne `foundry-core` è distribuito disabilitato, quindi abilita ciascuno dopo averlo
-installato.
+## Inizia
 
 ```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
-/plugin install foundry-dev@foundry
-/plugin enable  foundry-dev@foundry
-/plugin install foundry-quality@foundry
-/plugin enable  foundry-quality@foundry
 ```
 
-Poi esegui `node /path/to/plugins/foundry-core/bin/foundry.mjs init` nel tuo progetto. La [Guida rapida](/foundry/it/start/quickstart/) lo
-percorre passo per passo.
+Poi segui la [Guida rapida](/foundry/it/start/quickstart/), oppure apri la [panoramica della documentazione](/foundry/it/start/) per scegliere da dove entrare.
 
-## Estensioni
-
-Foundry ha altri plugin per ricerca, AI, dati, ops, gestione dei progetti, governance di business,
-economia, legale, growth e governance open source. Sono elencati in
-[Estensioni](/foundry/it/plugins/extensions/). Non è stato rimosso nulla.
-
-Foundry è un progetto open source indipendente. Non è affiliato ad Anthropic, non è approvato né
-sponsorizzato da Anthropic.
+Foundry è un progetto open source indipendente. Non è affiliato, approvato o sponsorizzato da Anthropic.

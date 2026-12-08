@@ -10,6 +10,8 @@
     "gen:check": "node scripts/run-gen.mjs --check",
     "prebuild": "npm run gen",
     "build": "astro build",
+    "postbuild": "node scripts/check-meta.mjs",
+    "refresh:tests": "node scripts/refresh-test-count.mjs",
     "check:links": "node scripts/check-links.mjs",
     "preview": "astro preview",
     "check": "astro check"

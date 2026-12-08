@@ -16,7 +16,7 @@
  *    `sed -i` / `perl -i` operands, `dd of=`, `uniq IN OUT`, the `split` prefix, `cpio -p DIR`,
  *    and the output option of sort -o, base64 -o, openssl -out, wget -O, curl -o/--output;
  *  - extraction into a directory: tar -x (-C), unzip (-d), patch (-d, -o, file operand), and git
- *    checkout/restore/apply paths, all resolved against `git -C`;
+ *    checkout/restore/rm/reset/clean/apply paths, all resolved against `git -C`;
  *  - `ln` whose SOURCE is the switchboard (a link to it is a second name for it);
  *  - a path whose directory or file name is a glob, a brace expansion (more than 8 groups or
  *    256 alternatives counts as a match), a `$'…'` string (decoded), a shell escape, or contains a
@@ -32,8 +32,9 @@
  *  - a target built only from a substitution (`> $OUT`): when the command names the switchboard.
  * Not covered: a name assembled from pieces in an interpreter (`'.fou'+'ndry'`), a script file
  * or Makefile that writes it, an archive or patch extracted at the project root whose members
- * name `.foundry/…`, and git commands that rewrite tracked files wholesale (checkout of a
- * branch, reset, stash).
+ * name `.foundry/…`, git commands that rewrite tracked files wholesale (checkout of a
+ * branch, reset, stash, `git clean` with no path), and any command that deletes or moves a
+ * directory CONTAINING `.foundry` without naming it (`rm -r` of the project root, `find . -delete`).
  * Linear in the command's length; the glob matcher is a DP over the (short) target name, the
  * tracked cwd is capped at MAX_CWD characters, and at most MAX_REALPATH distinct targets touch the
  * disk (past that, a target counts as protected).
@@ -41,14 +42,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const CD = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl', 'push-location']);
+export const CD = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl', 'push-location']);
 const PREFIX = new Set(['sudo', 'command', 'builtin', 'exec', 'nohup', 'time', 'env', 'doas',
   '{', '}', '!', 'then', 'do', 'else', 'elif', 'if', 'while', 'until']);
-const DEST_LAST = new Set(['cp', 'install', 'ln', 'rsync', 'scp', 'ditto', 'copy-item', 'cpi', 'copy', 'cpp']);
+export const DEST_LAST = new Set(['cp', 'install', 'ln', 'rsync', 'scp', 'ditto', 'copy-item', 'cpi', 'copy', 'cpp']);
 const ALL_OPERANDS = new Set(['mv', 'tee', 'touch', 'truncate', 'rm', 'unlink', 'shred', 'rmdir', 'mkdir', 'ed', 'red', 'ex',
   'move-item', 'mi', 'move', 'set-content', 'sc', 'add-content', 'ac', 'out-file', 'new-item', 'ni',
   'remove-item', 'ri', 'del', 'erase', 'clear-content', 'clc', 'rename-item', 'rni', 'ren', 'tee-object']);
-const IN_PLACE = new Set(['sed', 'gsed', 'perl']);
+export const IN_PLACE = new Set(['sed', 'gsed', 'perl']);
 // Options whose value is an output file.
 const OUTPUT_OPTION = {
   sort: ['-o', '--output'], gsort: ['-o', '--output'], base64: ['-o', '--output'], gbase64: ['-o', '--output'],
@@ -67,12 +68,21 @@ const MAX_BRACE_EXPANSIONS = 256;
 // Expanding 256 copies of a 99,000-character word is 25 MB of work for nothing: past this, judge
 // the word as a match.
 const MAX_EXPANDED_CHARS = 1_000_000;
-const QUOTED_GT = '￿';
+export const QUOTED_GT = '￿';
 // Stands for a substitution the parser cannot evaluate; matches any run of characters,
 // a leading dot included.
-const SUBST = '￾';
+export const SUBST = '￾';
 
 /* ------------------------------------------------------------------ tokenizer */
+
+// What a backslash escapes inside a double-quoted bash string.
+const DQ_ESCAPABLE = new Set(['"', '\\', '$', '`', '\n']);
+
+/**
+ * The tokenizer options to judge a command under: one reading when no backslash escape can
+ * change where a double-quoted string ends, otherwise both (see `tokenize`).
+ */
+export const quoteReadings = (cmd) => (/\\["\\$`\n]/.test(String(cmd)) ? [{ dqEscapes: false }, { dqEscapes: true }] : [{ dqEscapes: false }]);
 
 /** Decode the body of an ANSI-C `$'…'` string. */
 function decodeAnsiC(body) {
@@ -104,20 +114,43 @@ function decodeAnsiC(body) {
  * judged as commands of their own. `>|` is a redirection, not a pipe. A `>` inside quotes is
  * text (a sentinel keeps it out of the redirection parser). `$'…'` is decoded, `$''` and `$""`
  * are nothing. A `$(` or backtick inside double quotes is recorded: its command is not parsed.
+ * `meta` runs parallel to `segments` (ROADMAP M82): the separator that ended each one (`|` for
+ * a pipe), the `(` and `)` met since the segment before it, and whether it opens with a quoted
+ * string. writesSwitchboard() does not read it.
+ *
+ * `dqEscapes` reads a backslash inside double quotes as bash does: `\"`, `\\`, `\$`, `` \` `` and
+ * a backslash-newline are escapes, so `"\""` is one string holding a quote. Without it the
+ * string closed at the escaped quote and the next real quote opened another, which swallowed
+ * every redirection after it: `echo "\"" > .foundry/config.json` was read as an echo with no
+ * target. PowerShell has no such escape (`"\"` is a complete string there), and this function
+ * is not told the dialect, so callers judge BOTH readings and act on either (`quoteReadings`).
  */
-function tokenize(cmd) {
+export function tokenize(cmd, { dqEscapes = false } = {}) {
   const out = [];
   let ws = [];
   let cur = '';
   let quote = null;
   let started = false;
   let dqSubst = false;
+  const meta = [];
+  let pre = '';
+  let literal = false;
   const endWord = () => { if (started || cur) ws.push(cur); cur = ''; started = false; };
-  const endSegment = () => { endWord(); if (ws.length) out.push(ws); ws = []; };
+  const endSegment = (sep = '') => {
+    endWord();
+    if (ws.length) { out.push(ws); meta.push({ end: sep, pre, literal }); pre = ''; }
+    if (sep === '(' || sep === ')') pre += sep;
+    ws = [];
+    literal = false;
+  };
+  const openLiteral = () => { if (!ws.length && (cur === '' || cur === '@')) literal = true; };
   for (let i = 0; i < cmd.length; i += 1) {
     const ch = cmd[i];
     if (quote) {
-      if (ch === quote) quote = null;
+      if (dqEscapes && quote === '"' && ch === '\\' && DQ_ESCAPABLE.has(cmd[i + 1])) {
+        if (cmd[i + 1] !== '\n') cur += cmd[i + 1];
+        i += 1;
+      } else if (ch === quote) quote = null;
       else {
         if (quote === '"' && (ch === '`' || (ch === '$' && cmd[i + 1] === '('))) dqSubst = true;
         cur += ch === '>' ? QUOTED_GT : ch;
@@ -126,25 +159,26 @@ function tokenize(cmd) {
       // ANSI-C quoting: `\'` does not close it; an unterminated one runs to the end.
       let j = i + 2;
       while (j < cmd.length && cmd[j] !== "'") j += cmd[j] === '\\' ? 2 : 1;
+      openLiteral();
       cur += decodeAnsiC(cmd.slice(i + 2, Math.min(j, cmd.length))).replace(/>/g, QUOTED_GT);
       started = true;
       i = j;
     } else if (ch === '$' && cmd[i + 1] === '"') {
-      quote = '"'; started = true; i += 1;
+      openLiteral(); quote = '"'; started = true; i += 1;
     } else if (ch === '"' || ch === "'") {
-      quote = ch; started = true;
+      openLiteral(); quote = ch; started = true;
     } else if (ch === '\\' && i + 1 < cmd.length) {
       cur += ch + cmd[i + 1]; started = true; i += 1; // kept: spellings() reads it both ways
     } else if (ch === ';' || ch === '\n' || ch === '(' || ch === ')' || ch === '`') {
       if (ch === '(' && cur.endsWith('$')) cur += SUBST; // `> $(…)/x` keeps a target word
-      endSegment();
+      endSegment(ch);
     } else if (ch === '|') {
       if (cmd[i - 1] === '>') cur += ch;
-      else if (cmd[i + 1] === '|') { endSegment(); i += 1; } else endSegment();
+      else if (cmd[i + 1] === '|') { endSegment('||'); i += 1; } else endSegment('|');
     } else if (ch === '&') {
-      if (cmd[i + 1] === '&') { endSegment(); i += 1; }
+      if (cmd[i + 1] === '&') { endSegment('&&'); i += 1; }
       else if (cmd[i - 1] === '>' || cmd[i - 1] === '<' || cmd[i + 1] === '>') cur += ch;
-      else endSegment();
+      else endSegment('&');
     } else if (/\s/.test(ch)) {
       endWord();
     } else {
@@ -152,7 +186,7 @@ function tokenize(cmd) {
     }
   }
   endSegment();
-  return { segments: out, dqSubst };
+  return { segments: out, dqSubst, meta };
 }
 
 /* ------------------------------------------------------------------ matching */
@@ -170,7 +204,7 @@ function firstBraceGroup(s) {
 }
 
 /** Expand brace groups, or null when there are too many to judge (counts as a match). */
-function expandBraces(component) {
+export function expandBraces(component) {
   if ((component.match(/\{/g) || []).length > MAX_BRACE_GROUPS) return null;
   let list = [component];
   for (let round = 0; round <= MAX_BRACE_GROUPS; round += 1) {
@@ -197,7 +231,7 @@ function expandBraces(component) {
  * leading dot must be literal, as in bash); SUBST matches anything; letters fold case (macOS and
  * Windows file systems do). A DP over pattern x name: linear in the pattern, `name` is short.
  */
-function globCouldBe(pattern, name) {
+export function globCouldBe(pattern, name) {
   const tokens = [];
   let fixed = 0;
   for (let i = 0; i < pattern.length; i += 1) {
@@ -256,12 +290,12 @@ function isSwitchboardPath(p) {
 }
 
 /** Substitutions (`$X`, `${X}`, `$(`, backticks) become SUBST, so a path made of them is judged. */
-function withSubst(t) {
+export function withSubst(t) {
   return t.replace(/\$\{[^{}$]*\}?|\$[A-Za-z_]\w*|\$[0-9@*#?$!-]|\$(?=￾)|`[^`]*`?/g, SUBST);
 }
 
-const toPosix = (p) => String(p).replace(/\\/g, '/');
-const isAbsolute = (t) => path.posix.isAbsolute(t) || /^[A-Za-z]:\//.test(t);
+export const toPosix = (p) => String(p).replace(/\\/g, '/');
+export const isAbsolute = (t) => path.posix.isAbsolute(t) || /^[A-Za-z]:\//.test(t);
 
 /** The spellings a word can have: escapes removed (bash), or backslashes as separators (Windows). */
 function spellings(word) {
@@ -280,6 +314,16 @@ export function namesSwitchboard(text) {
   }
   return false;
 }
+
+/**
+ * Program code (the argument of `node -e`, `python3 -c`) with its property accesses named
+ * `foundry` made harmless. `(cfg || {}).foundry` and `list[0].foundry` read a property; they are
+ * not the directory. A path in such code is a string, so it follows a quote, a slash or a space,
+ * never a `)` or a `]`. Only for programs that are not shells: in `sh -c "…"` the text is shell,
+ * where `$(pwd).foundry` could be a path (issue #166).
+ */
+const withoutPropertyAccess = (code) => String(code).replace(/([)\]]\??)\.(?=foundry)/gi, '$1 ');
+const SHELL_PROGRAMS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'pwsh', 'powershell', 'cmd', 'invoke-expression', 'iex', 'start-process']);
 
 /* ------------------------------------------------------------------ resolution */
 
@@ -328,7 +372,7 @@ function realIsSwitchboard(abs, state) {
   return real === null || isSwitchboardPath(real);
 }
 
-function resolveAgainst(cwd, t) {
+export function resolveAgainst(cwd, t) {
   if (isAbsolute(t)) return path.posix.normalize(t);
   return path.posix.normalize(path.posix.join(cwd || '.', t));
 }
@@ -352,7 +396,7 @@ function isProtected(target, state, cwd = state.cwd) {
   });
 }
 
-function changeDirectory(arg, state) {
+export function changeDirectory(arg, state) {
   if (arg && /\.f/i.test(arg)) state.cdMentionedFoundry = true;
   if (!arg || arg === '-' || arg.startsWith('~') || /[$`￾]/.test(arg)) { state.cwd = null; return; }
   const a = toPosix(arg.replace(/\\(?=[^\\/])/g, ''));
@@ -372,11 +416,11 @@ function cwdPlace(state) {
 
 /* ------------------------------------------------------------------ commands */
 
-const commandName = (w) => path.posix.basename(toPosix(w)).toLowerCase().replace(/\.exe$/, '');
-const isOption = (w) => /^-{1,2}[A-Za-z]/.test(w) || /^\/[A-Za-z]$/.test(w);
+export const commandName = (w) => path.posix.basename(toPosix(w)).toLowerCase().replace(/\.exe$/, '');
+export const isOption = (w) => /^-{1,2}[A-Za-z]/.test(w) || /^\/[A-Za-z]$/.test(w);
 
 /** A segment's words split into redirection targets and the command proper. */
-function parse(ws) {
+export function parse(ws) {
   const found = [];
   const rest = [];
   for (let i = 0; i < ws.length; i += 1) {
@@ -407,7 +451,7 @@ function parse(ws) {
 }
 
 /** Values of `opts` in args: `-o x`, `-ox`, `--output x`, `--output=x`. */
-function optionValues(args, opts) {
+export function optionValues(args, opts) {
   const out = [];
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
@@ -421,7 +465,7 @@ function optionValues(args, opts) {
 }
 
 /** git: global -C, then the subcommand and its arguments. */
-function gitParts(args, state) {
+export function gitParts(args, state) {
   let cwd = state.cwd;
   let i = 0;
   while (i < args.length && args[i].startsWith('-')) {
@@ -438,7 +482,7 @@ function gitParts(args, state) {
 }
 
 /** Every (target, cwd) pair a segment names as written. */
-function writeTargets(seg, state) {
+export function writeTargets(seg, state) {
   const { name, args, operands, found } = seg;
   const list = found.map((t) => [t]);
   const add = (t, cwd) => list.push(cwd === undefined ? [t] : [t, cwd]);
@@ -486,7 +530,9 @@ function writeTargets(seg, state) {
   if (name === 'git') {
     const g = gitParts(args, state);
     if (g.sub === 'mv' && g.operands.length) add(g.operands[g.operands.length - 1], g.cwd);
-    if (['checkout', 'restore', 'rm', 'reset'].includes(g.sub)) for (const t of g.operands) add(t, g.cwd);
+    // `clean` deletes the untracked paths it is given: `git clean -fdx .foundry` (issue #169).
+    const dryRun = g.sub === 'clean' && g.rest.some((a) => a === '--dry-run' || /^-[A-Za-z]*n/.test(a));
+    if (['checkout', 'restore', 'rm', 'reset', 'clean'].includes(g.sub) && !dryRun) for (const t of g.operands) add(t, g.cwd);
     // git apply writes the paths inside the patch, below --directory when given.
     if (g.sub === 'apply') {
       // The patch's paths land below the working directory (or --directory): run inside
@@ -512,7 +558,7 @@ function opaqueWrite(seg, state) {
   if (INTERPRETERS.has(name)) {
     const fromStdin = !operands.length || operands[0] === '-';
     if (fromStdin && state.mentionsSwitchboard) return true;
-    if (args.some(namesSwitchboard)) return true;
+    if (args.some((a) => namesSwitchboard(SHELL_PROGRAMS.has(name) ? a : withoutPropertyAccess(a)))) return true;
     const place = cwdPlace(state);
     return (place === 'at' || place === 'below') && args.some((a) => SWITCHBOARD_WORD.test(a) || (place === 'at' && /[*?]/.test(a) && !isOption(a)));
   }
@@ -562,8 +608,13 @@ function clearsClaudeCodeForFoundryCli(text) {
 export function writesSwitchboard(cmd, cwd = '') {
   const text = String(cmd);
   if (clearsClaudeCodeForFoundryCli(text)) return true;
+  // Either reading of the quotes that finds a write is a write.
+  return quoteReadings(text).some((reading) => readingWritesSwitchboard(text, cwd, reading));
+}
+
+function readingWritesSwitchboard(text, cwd, reading) {
   const start = cwd ? toPosix(cwd) : '';
-  const { segments, dqSubst } = tokenize(text);
+  const { segments, dqSubst } = tokenize(text, reading);
   const state = {
     cwd: start.length > MAX_CWD ? null : start,
     cdMentionedFoundry: false,

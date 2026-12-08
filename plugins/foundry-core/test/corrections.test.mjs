@@ -64,11 +64,14 @@ describe('matching rules', () => {
     assert.deepEqual(extractCorrections("Don't use mocks. " + 'x'.repeat(5000)), []);
   });
   test('drops sentences that look like they carry a secret', () => {
-    assert.deepEqual(extractCorrections("Don't use the key sk-abcdefghijklmnopqrstuvwxyz123456 again."), []);
+    // Assembled at run time: no file of this repository holds a string a secret detector matches.
+    const key = ['sk-', 'abcdefghijklmnopqrstuvwxyz', '123456'].join('');
+    assert.deepEqual(extractCorrections(`Don't use the key ${key} again.`), []);
     assert.deepEqual(extractCorrections('Never commit password=hunter2 anywhere.'), []);
   });
   test('redacts the userinfo of any URL and keeps the correction (M09)', () => {
-    const [s] = extractCorrections("Don't use postgres://admin:hunter2@db.internal:5432/app for the tests.");
+    // The URL is assembled at run time, as every credential-shaped value in this file is.
+    const [s] = extractCorrections(`Don't use ${['postgres://admin:', 'hunter2', '@db.internal:5432/app'].join('')} for the tests.`);
     assert.equal(s, "Don't use postgres://[REDACTED]@db.internal:5432/app for the tests.");
     for (const url of [
       'redis://:s3cretpass@cache:6379', 'https://user:p%40ss@example.com/x', 'amqp://bot:pa@ss@mq/vhost',
@@ -89,11 +92,11 @@ describe('matching rules', () => {
       "Don't log access_token=abcdef123456 in the output.",
       'Never print DB_PASSWORD: hunter2hunter2 to the console.',
       "Don't commit client_secret=xyz789xyz in the repo.",
-      'Never paste sk_live_abcdefghijklmnop here again.',
-      // Assembled at runtime so the CI credential scan does not flag a fake token in source.
+      `Never paste ${['sk_', 'live_', 'abcdefghijklmnop'].join('')} here again.`,
+      // Assembled at run time: no file of this repository holds a string a secret detector matches.
       `Don't use ${'xox' + 'b'}-1234567890-abcdefghij in tests.`,
       'Never share github_pat_abcdefghijklmnopqrstuvwxyz0123456789 again.',
-      "Don't reuse eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijk anywhere.",
+      `Don't reuse ${['eyJ', 'hbGciOiJIUzI1NiJ9', '.', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', '.', 'abcdefghijk'].join('')} anywhere.`,
       'Remember that the password is hunter2 for staging.',
       "Don't use postgres://u:pa/ss@db/app in tests.",
     ]) assert.deepEqual(extractCorrections(s), [], s);
@@ -133,7 +136,7 @@ describe('prompt-context hook storage', () => {
     assert.ok(listCandidates(root).every((c) => c.sentence.length <= MAX_SENTENCE_CHARS));
   });
   test('the store redacts and screens again, and is ignored by its own .gitignore (M09)', () => {
-    const n = recordCorrections(root, ["Don't use mysql://root:toor@localhost/db here.", 'Never print token=abc123def456 again.']);
+    const n = recordCorrections(root, [`Don't use ${['mysql://root:', 'toor', '@localhost/db'].join('')} here.`, 'Never print token=abc123def456 again.']);
     assert.equal(n, 1, 'the redacted sentence is stored, the one with a key=value credential is not');
     const blob = fs.readFileSync(path.join(paths(root).scratch, 'corrections', 'candidates.jsonl'), 'utf8');
     assert.ok(!blob.includes('toor') && !blob.includes('abc123def456'), blob);

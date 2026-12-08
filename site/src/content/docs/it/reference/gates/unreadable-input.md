@@ -3,7 +3,7 @@ title: unreadable-input
 description: "Nega una chiamata il cui payload dell'hook non si può leggere."
 sidebar:
   order: 13
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Nega una chiamata il cui payload dell'hook non si può leggere.
@@ -13,7 +13,7 @@ Nega una chiamata il cui payload dell'hook non si può leggere.
 | | |
 |---|---|
 | Script dell'hook | `guard-bash.mjs`, `guard-write.mjs`, `connector-gate.mjs` |
-| Registrato su | `PreToolUse` (matcher `Bash`, 15 s); `PreToolUse` (matcher `PowerShell`, 15 s); `PreSkillShellCommand` (matcher `Bash`, 15 s); `PreSkillShellCommand` (matcher `PowerShell`, 15 s) |
+| Registrato su | `PreToolUse` (matcher `Bash`, 15 s); `PreToolUse` (matcher `PowerShell`, 15 s); `PreSkillShellCommand` (matcher `Bash`, 15 s); `PreSkillShellCommand` (matcher `PowerShell`, 15 s); `PreToolUse` (matcher `Write\|Edit\|NotebookEdit`, 15 s); `PreToolUse` (matcher `mcp__.*`, 15 s) |
 | Decisione | deny con `gate` e con `warn` |
 | Id di override | nessuno |
 | Chiave di configurazione | `enforcement: "off"` |
@@ -41,4 +41,4 @@ Claude Code sends a JSON object carrying every field this gate reads. If this se
 
 ## Cosa non intercetta
 
-Non scatta mai prima di `foundry init`, con `enforcement: "off"` o (per il gate dei connettori) con `connectors.gate: false`. `enforcement: "warn"` non lo ammorbidisce. Non esiste un id di override. Il payload di uno strumento diverso da Claude Code è fuori da ciò che i gate supportano.
+Non scatta mai prima di `foundry init`, con `enforcement: "off"` o (per il gate dei connettori) con `connectors.gate: false`. `enforcement: "warn"` non lo ammorbidisce. Non esiste un id di override. Il payload di uno strumento diverso da Claude Code è fuori da ciò che i gate supportano. Un payload illeggibile non nomina alcuna directory di lavoro, quindi il progetto viene cercato in `CLAUDE_PROJECT_DIR` e poi nella directory di lavoro del processo dell'hook. Quando nessuna delle due sta in un progetto inizializzato il gate resta in silenzio, per scelta: non si trova alcun progetto le cui regole possano valere. Dentro un progetto, o con `CLAUDE_PROJECT_DIR` che ne nomina uno, ogni payload illeggibile viene negato.

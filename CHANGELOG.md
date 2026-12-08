@@ -7,6 +7,221 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- **Compatibility preflight: no protection is silently inactive on an older Claude Code**
+  (ROADMAP M95, REQ-ECCX-032, REQ-EXT-006). Nothing used to check the Claude Code version, so
+  below 2.1.332 the checks on commands that skills inject while loading did not run and nothing
+  said so. Now:
+  - `foundry doctor` prints the Claude Code version it read and one line per protection:
+    `protection active`, `protection INACTIVE on Claude Code <version>` (exit 1) or
+    `protection could-not-measure` (exit 2). **`foundry doctor` now exits 2 when it cannot read
+    the Claude Code version**: run it inside Claude Code or with `claude` on PATH. It also exits 2
+    on 2.1.332 to 2.1.336, where the headless behaviour of `ask` was never measured.
+  - The `session-start` hook tells you once per session which enabled protections are not active
+    or not measured on your version and what to do (upgrade), and gives Claude the same text on
+    every start. It never blocks, and when the version cannot be read it says that instead of
+    implying the protections are active.
+  - New setting `runtime.unsupported`: `"warn"` (default) only tells; `"block"` also denies every
+    Bash, PowerShell, file-write and MCP call while an enabled protection is inactive or the
+    version is unreadable. `enforcement: "warn"` does not soften it; one `block` among governing
+    `.foundry/` directories wins; a dated override for `runtime-unsupported` lifts it.
+  - The floors live in one data file, `plugins/foundry-core/data/runtime-support.json`: 2.1.295
+    (`onFailure: "block"`, documented), 2.1.332 (`PreSkillShellCommand`, traced) and 2.1.337
+    (headless `ask`, one measurement). The compatibility page's floors table is generated from it.
+  - The version is read from the `AI_AGENT` variable Claude Code sets for hooks and tools
+    (measured on 2.1.339; not documented), else from `claude --version` with a 3-second budget.
+
+### Changed
+
+- **Support policy stated.** `SECURITY.md` and `SUPPORT.md` no longer carry proposal blocks: security
+  fixes land in the latest released version only, and a security report gets a first response
+  within 7 days. Everything else is best effort, with no response-time commitment.
+
+- **The prompt-context hook's threshold is configurable: `memoryRetrieval.promptMinScore` (#163).**
+  `hooks/prompt-context.mjs` passed a fixed `minScore: 3` and ignored `memoryRetrieval.minScore`.
+  Decision: the hook gets its own key, `promptMinScore`, default `3`, and still does not read
+  `minScore` (default `1`), which stays the threshold of the `memory_search` tool. Sharing one key
+  was rejected because `foundry profile` writes the effective configuration to `config.json`, so
+  most projects already carry `"minScore": 1` that nobody chose, and their hook would have dropped
+  from 3 to 1. Every existing project, configured or not, behaves exactly as before; set
+  `promptMinScore` to change what the hook injects.
+
+### Fixed
+
+- **`memory_write` no longer hands out a fact id another checkout already holds, and says where it
+  wrote (#160).** The MCP server governs the checkout a session was opened in, and a tool call does
+  not carry the caller's working directory, so a session working in a git worktree wrote facts into
+  the main checkout, numbered from its highest id, and collided with facts the worktree's branch
+  held. Now every reply names the absolute file written and the governed root with its branch. The
+  server lists the other checkouts of the repository (`git worktree list`), allocates the new id
+  above the highest fact id found in any of them, and names them in the reply together with what it
+  cannot know: which checkout the caller works in, and what a branch checked out nowhere contains.
+  A new optional `cwd` argument lets the caller say where it works; the write is refused, and
+  nothing is written, when that is another checkout. Git is asked with a 3 s limit and never
+  blocks a write. Ids stay `fact-NNNN` (fact.v1 is unchanged), so two branches never checked out
+  side by side can still both hold the same id.
+- **`FOUNDRY_PROJECT_DIR` names the same directory for the CLI and the MCP server (#159).** The CLI
+  used the value as the root; the MCP server walked up from it to the nearest `.foundry/` or
+  `.git/`, so one value could name two directories. Both now call `resolveProjectRoot()` in
+  `lib/foundry.mjs`: `FOUNDRY_PROJECT_DIR` pins the root, `CLAUDE_PROJECT_DIR` and the working
+  directory are walked up from. The plugin's `.mcp.json` now passes `CLAUDE_PROJECT_DIR` to the
+  server instead of copying it into `FOUNDRY_PROJECT_DIR`, so a session opened in a subdirectory
+  finds the governing `.foundry/` exactly as before. Changed behaviour: a `FOUNDRY_PROJECT_DIR`
+  exported in the shell that starts Claude Code now reaches the MCP server and pins its root, as it
+  always did for the CLI. A project `.mcp.json` written by `scripts/install.mjs` from an earlier
+  release still maps `FOUNDRY_PROJECT_DIR`; run the installer again to replace the entry.
+- **`product.desktop-app` is a fact of the pack vocabulary (#162).** The EU control
+  `eu-en301549-conformance` applies to web, mobile and desktop software and named
+  `product.desktop-app`, which `skills/compliance-scan/references/profile-derivation.md` derives
+  (Electron, Tauri, a native desktop build target) but `PACK-FORMAT.md` §4 did not list, so
+  `validate-assets` and `foundry packs list` warned on every run and the control could only ever
+  evaluate as unknown for a desktop product. The fact is added to §4 and to the loader vocabulary,
+  following the rule §4 itself gives for adding one; the pack is unchanged. `deployment.desktop-app`
+  stays in the vocabulary: no shipped control uses it and the profile derivation has no signal for it.
+  `validate-assets` prints no warning.
+- **`foundry doctor` no longer calls plugin-owned settings unknown (#164).** `business.*` and
+  `growth.*` in `.foundry/config.json` failed the check `every setting in config.json has the right
+  type` although the `foundry-business` and `foundry-growth` hooks read them. A plugin now declares
+  the keys it reads in `data/config-keys.json` (one namespace; each key typed `boolean`, `string`,
+  `number`, `object` or `array`), and the kernel loads the declarations of the enabled plugins
+  (`lib/plugin-config.mjs`) and type-checks those keys in doctor. The kernel names no vertical
+  plugin, a declaration cannot claim a kernel key or another plugin's namespace, a key no enabled
+  plugin declares is still an unknown setting, and so is a declared key whose plugin is disabled.
+  `validate-assets` rejects a malformed declaration. Reference: `reference/configuration`,
+  "Plugin-owned keys".
+- **`foundry usage ingest` and `foundry validate` on an input they cannot read (#157).** `usage ingest
+  <missing file>` printed a raw Node stack trace and exited 1. It now prints one `could-not-measure:`
+  line naming the file and exits 2, and creates nothing under `.foundry/` first. `foundry validate
+  <id> <file>` exited 1 both for an artifact that violates its contract and for a file it could not
+  read; a missing or unreadable file (or a directory) now exits 2, and a file that was read and is
+  not JSON stays a violation (exit 1, `INVALID against <id>: <file> is not valid JSON`). Every other
+  command that takes a path was probed with a missing path and a directory and already answered with
+  exit 2; a last-resort handler now turns any file-system error a command did not handle into the
+  same one-line exit 2 instead of a stack trace.
+- **`foundry usage ingest` no longer reports success for a file that measured nothing
+  (REQ-BENCH-E-006).** The format was chosen with `text.includes('resourceMetrics')`, so the
+  transcript of any session that had read `lib/usage.mjs` was parsed as OpenTelemetry metrics and
+  answered `Recorded 0 usage event(s)`, exit 0 (2 of 193 real transcripts in the 2026-12-08
+  benchmark). Detection is now structural (a top-level `resourceMetrics` key, or a transcript line
+  with a string `type`). OTLP metrics without a `claude_code.token.usage` data point, and a file
+  that is neither shape, exit 2 naming the file. A transcript with no usage records (a session
+  stub) still exits 0 but says `nothing was measured, nothing written` instead of `Recorded 0`.
+
+- **Documented, with tests: where an unreadable hook payload is denied.** Inside an initialised
+  project, or with `CLAUDE_PROJECT_DIR` naming one, it is denied; with no initialised project at
+  either place the gate stays silent, as every gate does before `foundry init`. The
+  `unreadable-input` page says so.
+- **The Bash rules no longer read a heredoc body as commands when the body is only written to a
+  file** (#166). `cat > notes.md <<'EOF'` with a line that says `rm -rf build`, `chmod 777` or
+  `DROP TABLE` writes that line; it runs nothing, and it was denied. The body is now left out of
+  what the nine rules read when the heredoc is attached to `cat`, `tee` or a bare redirection and
+  the whole call either only writes files, with commands that cannot run text or a file and no
+  `$( … )`, or only builds a message for `git commit -m "$(cat <<'EOF' … )"` or
+  `gh pr create --body` (both lists are on each rule's page). Everything else is judged in full, as before: a heredoc fed to `bash`,
+  `sh`, `ssh`, `python`, `node`, `psql` or any other program, piped onward, inside
+  `bash -c "$( … )"` or `eval`, or written to a script the same call runs; and any call the gate
+  cannot classify (a comment, a backtick, an assignment, a function, an expansion other than
+  `$NAME` or `${NAME}`, a delimiter that is not one plain word, an unquoted delimiter whose body
+  holds a `$`, a backtick or a backslash). Where a
+  data heredoc writes is still judged: the protected-path rule, `foundry-config-write` and the
+  secret scan read the full command. A property named `foundry` in `node -e` or `python3 -c` code
+  (`(cfg || {}).foundry`) is no longer read as Foundry's directory; code that names the
+  configuration in a string is still denied, even when it only reads it. The no-decision corpus
+  went from 60 of 68 to 68 of 68.
+- **The secret gate message used the wrong article**: "what looks like a AWS access key id". It now
+  reads "an AWS access key id", and "an" before the Anthropic and OpenAI labels (#156).
+- **`command-too-long` is stated as a gate without an override** (#158). The code never consulted
+  `overrides.json` for it, which is right: an override would let through a command no rule has
+  read. The deny message now says so, a test proves an override entry naming it changes nothing,
+  and its gate page says it in the same words as `secrets` and `verify-before-claiming`.
+- **Gate reference pages: a matcher such as `Write|Edit|NotebookEdit` broke the "Registered on"
+  table row**, because the `|` was not escaped. Pages of a gate that more than one hook applies
+  (`secrets`, `protected-path`, `unreadable-input`) now list every script and registration.
+
+### Security
+
+- **The roadmap sync trusts only issues created by the repository owner, `github-actions` or an
+  explicit `--trusted-author`.** It used to match, rewrite and count issues by the id at the start of
+  the title alone, so any GitHub account could make it adopt an issue it had opened, skip a roadmap id
+  by opening a duplicate, or fail every run with one issue titled with an unknown id. Issues by anyone
+  else that use a roadmap id are now listed under "FOREIGN ISSUES USING A ROADMAP ID (ignored)", which
+  never fails the run; the marker comment and the labels are not treated as proof.
+- **The sync has a write ceiling.** `--apply` refuses a plan of more than `--max-writes` writes (default
+  25) with exit 2 before any call, `--allow-bulk` lifts it for a deliberate bulk run, and it stops after
+  three consecutive failed writes. The `Roadmap sync` workflow passes a ceiling of 60 (the `max_writes`
+  input of a manual run overrides it) and both jobs time out after 15 minutes.
+- **The `Roadmap sync` apply job runs only on `refs/heads/main`.** A manual run on another branch no
+  longer applies that branch's roadmap and script with write access.
+- **The pull-request plan is fenced with more backticks than any run inside it**, so an issue title
+  cannot close the fence in the job summary, and a label named in `ROADMAP.md` that does not match
+  `^[A-Za-z0-9][A-Za-z0-9:._-]*$` stops the sync with exit 2 and the roadmap line.
+
+- **The hooks no longer take the scale matrix from `FOUNDRY_PROFILES_DIR` (#161).** `foundry profile`
+  ignored the variable in an initialised project, because there no caller chooses what a profile or
+  a scale is, while `hooks/connector-gate.mjs` and the `SessionStart` hook read it unconditionally.
+  An environment variable is a caller's choice that every hook of the session inherits, so a
+  `scales.json` named through it could drop the distinct-approver rule the connector gate
+  enforces under `scale: enterprise`. There is now one rule in `lib/profiles-dir.mjs`, used by the
+  CLI and both hooks: in an initialised project only the profiles shipped with the installation
+  are read; `FOUNDRY_PROFILES_DIR` and the project's own `./profiles/` apply only where no
+  `.foundry/` governs. `foundry doctor` and `foundry models audit` follow it too, so doctor
+  describes the matrix the gate uses; `models audit --scales <file>` still names a file explicitly.
+  The `SessionStart` hook also stops reading `./profiles/scales.json` of the project.
+
+- **The secret scan skips no directory** (#180). It skipped `plugins/foundry-core/hooks/` by the
+  path relative to the project, in every project, so a credential written under a directory of
+  that name was never looked at, through Write or through the shell. The exemption is removed;
+  files ending `.example`, `.sample` or `.template` and the three AWS documentation values are
+  exempt as before. Foundry's own kernel and tests assemble credential-shaped test values at run
+  time, and a test fails if a literal one comes back.
+- **`foundry-config-write` has no override any more** (#169). The Bash gate consulted
+  `overrides.json` for the rule that guards `overrides.json`, `config.json` and `approvals.json`,
+  and its deny message printed the entry to add. With that entry in place every shell write to
+  the three files got no decision, so one approved exception let a shell command add overrides
+  for the other rules or set `enforcement` to `off`. The write gate never had an override for
+  these files. The Bash gate now has none either: an entry naming `foundry-config-write` has no
+  effect, the message says so and says to change the file yourself, in an editor or in a
+  reviewed commit, and `git clean` of a path under `.foundry/` is read as the delete it is.
+  **If your `overrides.json` holds an entry for `foundry-config-write`, it stopped applying.**
+  Still not seen, with or without an override: a command that deletes or rewrites a directory
+  containing `.foundry` without naming it (`rm -r` of the project root, `git clean -fdx`,
+  `git checkout -- .`); the rule's page lists them.
+- **Four ways to hide a command behind a quote are closed.** Each got no decision, on 0.2.10 and
+  earlier as well as on the M82 branch, and each is now judged; found by reading
+  `lib/switchboard-write.mjs` and the mention-only exemption of `guard-bash.mjs`.
+  `echo "\"" > .foundry/config.json`: a `\"` inside double quotes was read as the end of the
+  string, so the next real quote opened a new one and every redirection after it was taken for
+  text. This passed `foundry-config-write`, the protected-path rule and the secret scan of a shell
+  write. `echo '\' ; rm -rf build #'`: a backslash was read as an escape inside single quotes,
+  where bash has none. `echo \' && rm -rf build && echo \'`: an escaped quote outside quotes was
+  read as opening a string. `echo "it's $(rm -rf build) it's"`: two apostrophes inside double
+  quotes were read as a single-quoted string that hid the substitution between them. The last
+  three made the mention-only exemption skip all nine Bash rules. A command with a backslash
+  escape inside double quotes is now read both ways (bash and PowerShell disagree on it) and a
+  write found by either reading is judged.
+- **Shell writes are judged by the rules a Write or Edit meets (M82).** Claude Code's auto and
+  bypassPermissions modes route many edits through Bash
+  ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open),
+  where `guard-write` never fires. `guard-bash` now finds the files a command writes and applies
+  the same rule list (`lib/write-rules.mjs`, shared by both gates): inline content (`echo`,
+  `printf`, a heredoc, a here-string, a `sed -i` script) that trips a secret detector is denied
+  with no override, and a target matching `protectedPaths` escalates under `protected-path` with
+  the same override. The PowerShell write cmdlets get the same rules. Measured on a corpus of 126
+  forms labelled before any run, on one macOS machine: judgeable protected-path forms that escalate
+  went from 0 of 55 to 55 of 55, judgeable secret forms denied from 0 of 22 to 22 of 22, and 60
+  of the 68 commands of the no-decision corpus get no decision. Not judged, and listed form by form in `gates.md`: 36
+  residual forms, among them a target or content held in a variable, another program's inline code,
+  and any write by a child process (`npm install`, a script, `make`). The gate now also asks about
+  `rm`, `touch`, `git checkout --` and `git restore` of a protected file. Read-before-write is not
+  applied to shell writes. The other 8 of those 68 were
+  false positives of older rules, which read never-executed text as a command; they are fixed in
+  this release (#166, under Fixed), and all 68 now get no decision. 11 of the 68 come from the
+  2026-12-08 measurement: 6 reproduced a block, 2 are controls, and 3 are reconstructions of two
+  recorded blocks (a look-alike `.foundry-src` path, a string in a test-corpus entry) that do not
+  reproduce them, on any version.
+
+
 ## [0.2.10] — 2026-12-08
 
 ### Added

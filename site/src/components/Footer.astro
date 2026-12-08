@@ -1,12 +1,15 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
 
+import { foundryVersion } from '../lib/nav';
+
 const lang = Astro.currentLocale === 'it' ? 'it' : 'en';
 const strings = {
   en: {
     built: 'Foundry is built and maintained by',
     license: 'Apache-2.0 licensed',
     source: 'Source on GitHub',
+    security: 'Security',
     disclaimer:
       'Foundry is an independent open source project. It is not affiliated with, endorsed by, or sponsored by Anthropic.',
   },
@@ -14,10 +17,12 @@ const strings = {
     built: 'Foundry è realizzato e mantenuto da',
     license: 'Licenza Apache-2.0',
     source: 'Codice su GitHub',
+    security: 'Sicurezza',
     disclaimer:
       'Foundry è un progetto open source indipendente. Non è affiliato, approvato o sponsorizzato da Anthropic.',
   },
 }[lang];
+const version = foundryVersion();
 ---
 
 <Default><slot /></Default>
@@ -26,6 +31,10 @@ const strings = {
   <p class="foundry-footer__main">
     {strings.built}
     <a href="https://federicocalo.dev" rel="noopener">federicocalo.dev</a>
+    <span aria-hidden="true">·</span>
+    <a href={`/foundry/${lang}/project/changelog/`}>v{version}</a>
+    <span aria-hidden="true">·</span>
+    <a href={`/foundry/${lang}/project/security/`}>{strings.security}</a>
     <span aria-hidden="true">·</span>
     <a href="https://github.com/fedcal/foundry/blob/main/LICENSE">{strings.license}</a>
     <span aria-hidden="true">·</span>

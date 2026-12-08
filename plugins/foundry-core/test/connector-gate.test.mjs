@@ -127,7 +127,7 @@ describe('connector gate', () => {
   test('an exception after classification still asks (fail closed)', (t) => {
     const plugin = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-gate-throw-'));
     t.after(() => fs.rmSync(plugin, { recursive: true, force: true }));
-    for (const d of ['lib', 'data']) fs.cpSync(path.join(CORE, d), path.join(plugin, d), { recursive: true });
+    for (const d of ['lib', 'data', 'scripts']) fs.cpSync(path.join(CORE, d), path.join(plugin, d), { recursive: true });
     fs.mkdirSync(path.join(plugin, 'hooks'));
     fs.copyFileSync(HOOK, path.join(plugin, 'hooks', 'connector-gate.mjs'));
     const scales = path.join(plugin, 'lib', 'scales.mjs');
@@ -140,7 +140,7 @@ describe('connector gate', () => {
   test('a missing table makes every connector call ask, Foundry\'s own included (item 6)', (t) => {
     const plugin = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-gate-plugin-'));
     t.after(() => fs.rmSync(plugin, { recursive: true, force: true }));
-    fs.cpSync(path.join(CORE, 'lib'), path.join(plugin, 'lib'), { recursive: true });
+    for (const d of ['lib', 'scripts']) fs.cpSync(path.join(CORE, d), path.join(plugin, d), { recursive: true });
     fs.mkdirSync(path.join(plugin, 'hooks'));
     fs.copyFileSync(HOOK, path.join(plugin, 'hooks', 'connector-gate.mjs'));
     const hook = path.join(plugin, 'hooks', 'connector-gate.mjs');
@@ -192,11 +192,16 @@ describe('connector gate under scale: enterprise (two-person rule)', () => {
   });
 
   test('an unreadable scale matrix: an unset scale asks, a set scale needs an approver', (t) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-gate-profiles-'));
-    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-    fs.writeFileSync(path.join(dir, 'scales.json'), '{ broken');
-    assert.equal(gate(project(), tool, { profiles: dir }).permissionDecision, 'ask');
-    const out = gate(project({ cfg: { scale: 'solo' } }), tool, { profiles: dir });
+    // An installation whose own bundled matrix is broken. FOUNDRY_PROFILES_DIR is not a way to
+    // hand the gate a matrix: in an initialised project it is ignored (lib/profiles-dir.mjs, #161).
+    const plugin = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-gate-install-'));
+    t.after(() => fs.rmSync(plugin, { recursive: true, force: true }));
+    for (const d of ['lib', 'data', 'hooks', 'scripts']) fs.cpSync(path.join(CORE, d), path.join(plugin, d), { recursive: true });
+    fs.mkdirSync(path.join(plugin, 'profiles'));
+    fs.writeFileSync(path.join(plugin, 'profiles', 'scales.json'), '{ broken');
+    const hook = path.join(plugin, 'hooks', 'connector-gate.mjs');
+    assert.equal(gate(project(), tool, { hook }).permissionDecision, 'ask');
+    const out = gate(project({ cfg: { scale: 'solo' } }), tool, { hook });
     assert.equal(out.permissionDecision, 'deny');
     assert.match(out.permissionDecisionReason, /could not be read, so the strictest rule applies/);
   });

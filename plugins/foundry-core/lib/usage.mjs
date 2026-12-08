@@ -142,12 +142,38 @@ export function parseTranscript(text) {
 
 function tryJson(s) { try { return JSON.parse(s); } catch { return null; } }
 
-/** Detect the format, parse, label with an optional wave/workflow, and append once per content hash. */
+const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * `otel`, `transcript` or `unknown`, decided by the SHAPE of the first record that has one: an
+ * object with its own top-level `resourceMetrics` is an OTLP export, an object with a string
+ * `type` is a transcript line. It used to be `text.includes('resourceMetrics')`, so the
+ * transcript of any session that read or edited this file was parsed as OTLP and recorded
+ * nothing (issue #157, REQ-BENCH-E-006: 2 of 193 real transcripts).
+ */
+export function detectUsageFormat(text) {
+  const whole = tryJson(text);
+  const records = whole !== null ? [whole] : text.split('\n').map((l) => (l.trim() ? tryJson(l) : null));
+  for (const r of records) {
+    if (!isRecord(r)) continue;
+    if (Object.hasOwn(r, 'resourceMetrics')) return 'otel';
+    if (typeof r.type === 'string') return 'transcript';
+  }
+  return 'unknown';
+}
+
+/**
+ * Detect the format, parse, label with an optional wave/workflow, and append once per content hash.
+ * Throws the file-system error when `file` cannot be read; the caller reports it. Returns
+ * `{ format, written, duplicate }`: `format` "unknown" or `written` 0 means nothing was recorded,
+ * and it is the caller's job to say so (a file that measured nothing is never a success line).
+ */
 export function ingestUsageFile(root, file, { wave, workflow } = {}) {
   const text = fs.readFileSync(file, 'utf8');
+  const format = detectUsageFormat(text);
+  if (format === 'unknown') return { format, written: 0, duplicate: false };
   const batch = crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
-  const events = (text.includes('resourceMetrics') ? parseOtlpMetrics(text) : parseTranscript(text));
-  const format = text.includes('resourceMetrics') ? 'otel' : 'transcript';
+  const events = format === 'otel' ? parseOtlpMetrics(text) : parseTranscript(text);
   if (readEvents(root).some((e) => e.kind === 'usage' && e.batch === batch)) {
     return { format, written: 0, duplicate: true };
   }

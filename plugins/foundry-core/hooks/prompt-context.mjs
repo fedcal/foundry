@@ -20,7 +20,9 @@ if (foundryInitialised(root)) {
   try { recordCorrections(root, extractCorrections(prompt)); } catch { /* best effort */ }
 }
 const cfg = config(root);
-const facts = searchFacts(root, prompt, { limit: Math.min(5, cfg.memoryRetrieval.maxFacts), minScore: 3 });
+// The hook's own threshold, `memoryRetrieval.promptMinScore` (default 3), not `minScore` (default
+// 1), which belongs to the memory_search tool and is already on disk in most projects (#163).
+const facts = searchFacts(root, prompt, { limit: Math.min(5, cfg.memoryRetrieval.maxFacts), minScore: cfg.memoryRetrieval.promptMinScore });
 
 const words = prompt.toLowerCase();
 const books = listRunbooks(root).filter((b) => {

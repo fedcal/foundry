@@ -3,7 +3,7 @@ title: command-too-long
 description: "Denies a Bash or PowerShell command longer than 100000 characters without checking it."
 sidebar:
   order: 11
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Denies a Bash or PowerShell command longer than 100000 characters without checking it.
@@ -35,8 +35,9 @@ Result (exit 2, stderr):
 ```text
 Foundry gate `guard-bash` denied this command without checking it: it is 100006 characters long, above the 100000-character limit a gate can check inside its timeout.
 Write the commands to a script file, read it, and run the script instead.
+This limit has no override: an override would let through a command no rule has read.
 ```
 
 ## Does not catch
 
-Nothing is judged for such a command, so the way out is to write the commands to a script file, read it, and run the script. There is no override id: the gate recorded is `command-too-long`, but the code does not consult `overrides.json` for it.
+Nothing is judged for such a command, so the way out is to write the commands to a script file, read it, and run the script. It is a gate without an override, as `secrets` and `verify-before-claiming` are: the metric records the gate id `command-too-long`, and `guard-bash.mjs` does not consult `overrides.json` for it, because an override would let through a command no rule has read. An entry naming `command-too-long` in `overrides.json` has no effect.

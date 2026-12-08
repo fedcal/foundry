@@ -1,6 +1,6 @@
 ---
 title: Controlli e copertura dei task
-description: Il runner dei controlli del kernel, il contratto check-result.v1 che scrive, la copertura dei task reali per plugin e lo stato stable o incubating che ogni plugin dichiara.
+description: "Il runner dei controlli del kernel, il contratto check-result.v1, la copertura dei task reali per plugin e lo stato stable o incubating di ogni plugin."
 sidebar:
   order: 8
 last_reviewed: "2026-12-08"

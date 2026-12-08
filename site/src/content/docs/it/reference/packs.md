@@ -1,6 +1,6 @@
 ---
 title: Pack di conformità
-description: "Ogni pack di conformità letto dal loader del kernel: ambito, fonti, numero di controlli e ogni controllo con tema, severità e predicato di applicabilità, generati dal JSON dei pack."
+description: "Ogni pack di conformità letto dal loader del kernel: ambito, fonti e ogni controllo con tema, severità e applicabilità, generati dal JSON dei pack."
 sidebar:
   order: 13
 last_reviewed: "2026-12-08"

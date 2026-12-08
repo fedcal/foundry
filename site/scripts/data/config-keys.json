@@ -35,9 +35,9 @@
     "it": "Abilita il gate `verify-before-claiming` su `Stop`."
   },
   "memoryRetrieval": {
-    "type": "object { maxFacts, minScore }",
-    "en": "Defaults for `memory_search`: `maxFacts` (positive number) and `minScore` (number >= 0).",
-    "it": "Valori predefiniti di `memory_search`: `maxFacts` (numero positivo) e `minScore` (numero >= 0)."
+    "type": "object { maxFacts, minScore, promptMinScore }",
+    "en": "`maxFacts` (positive number) caps `memory_search` hits and, as `min(5, maxFacts)`, the facts the `UserPromptSubmit` hook injects. `minScore` (number >= 0, default `1`) filters `memory_search` hits. `promptMinScore` (number >= 0, default `3`) is the score a fact needs before the hook injects it.",
+    "it": "`maxFacts` (numero positivo) limita i risultati di `memory_search` e, come `min(5, maxFacts)`, i fatti che l'hook `UserPromptSubmit` inietta. `minScore` (numero >= 0, predefinito `1`) filtra i risultati di `memory_search`. `promptMinScore` (numero >= 0, predefinito `3`) è il punteggio che un fatto deve raggiungere perché l'hook lo inietti."
   },
   "tokenBudgets": {
     "type": "object",
@@ -63,5 +63,10 @@
     "type": "{ gate, toolClasses }",
     "en": "`gate: false` switches the connector gate off; `toolClasses` maps `local`, `read`, `outward` and `irreversible` to regular expressions over full `mcp__` tool names.",
     "it": "`gate: false` disattiva il connector gate; `toolClasses` associa `local`, `read`, `outward` e `irreversible` a espressioni regolari sui nomi completi `mcp__` degli strumenti."
+  },
+  "runtime": {
+    "type": "object { unsupported: \"warn\" | \"block\" }",
+    "en": "What happens when the running Claude Code version does not run a protection this project has switched on (the [compatibility preflight](/foundry/en/reference/compatibility/#the-preflight)). `warn`, the default, tells you once per session and in `foundry doctor`. `block` also denies every Bash, PowerShell, file-write and MCP call until Claude Code is upgraded or a person records a dated override for `runtime-unsupported`; it also denies when the version cannot be read. `enforcement: \"warn\"` does not soften it; `enforcement: \"off\"` switches it off with every other gate. Across governing `.foundry/` directories one `block` wins.",
+    "it": "Cosa succede quando la versione di Claude Code in esecuzione non esegue una protezione che il progetto ha attivato (il [preflight di compatibilità](/foundry/it/reference/compatibility/#il-preflight)). `warn`, il valore predefinito, lo dice una volta per sessione e in `foundry doctor`. `block` in più nega ogni chiamata Bash, PowerShell, di scrittura file e MCP finché Claude Code non viene aggiornato o una persona non registra un override con scadenza per `runtime-unsupported`; nega anche quando la versione non può essere letta. `enforcement: \"warn\"` non lo attenua; `enforcement: \"off\"` lo spegne insieme a ogni altro gate. Tra più directory `.foundry/` che governano, un solo `block` vince."
   }
 }

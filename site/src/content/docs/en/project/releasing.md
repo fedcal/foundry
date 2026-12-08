@@ -1,6 +1,6 @@
 ---
 title: Release process
-description: How a Foundry release reaches users end to end - lockstep bump, gates, main, the release tag, per-plugin tags, the GitHub release and the smoke install - and where Anthropic's directory fits in.
+description: "How a Foundry release reaches users: lockstep bump, gates, release tag, per-plugin tags, GitHub release, smoke install, and Anthropic's directory."
 sidebar:
   order: 5
 last_reviewed: "2026-12-08"

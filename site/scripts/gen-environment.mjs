@@ -36,6 +36,7 @@ function scan() {
       const text = fs.readFileSync(file, 'utf8');
       for (const m of text.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)/g)) add(m[1], file);
       for (const m of text.matchAll(/\benv\.(CLAUDE_[A-Z0-9_]+)/g)) add(m[1], file);
+      for (const m of text.matchAll(/\benv\.(AI_AGENT)\b/g)) add(m[1], file);
       for (const m of text.matchAll(/\$\{(CLAUDE_[A-Z0-9_]+)\}/g)) add(m[1], file);
     }
   }
@@ -46,18 +47,23 @@ function scan() {
 const VARS = [
   {
     name: 'FOUNDRY_PROJECT_DIR', audience: 'user',
-    en: 'Pins the project root. The CLI uses it as the root as given (no walk-up). The MCP server and `quickstart-timing.mjs` read it too; the MCP server still walks up from it to the nearest `.foundry/` or `.git/`. Hooks do not read it.',
-    it: 'Fissa la radice del progetto. La CLI la usa così com\'è (nessuna risalita). Lo leggono anche il server MCP e `quickstart-timing.mjs`; il server MCP risale comunque fino al più vicino `.foundry/` o `.git/`. Gli hook non la leggono.',
+    en: 'Pins the project root: the CLI and the MCP server both use the value as given, with no walk-up (one resolver, `resolveProjectRoot()` in `lib/foundry.mjs`). `quickstart-timing.mjs` reads it too. Hooks do not read it. The plugin\'s `.mcp.json` does not set it: it passes `CLAUDE_PROJECT_DIR` to the server, so set this variable yourself only to name an exact directory.',
+    it: 'Fissa la radice del progetto: la CLI e il server MCP usano entrambi il valore così com\'è, senza risalita (un solo resolver, `resolveProjectRoot()` in `lib/foundry.mjs`). La legge anche `quickstart-timing.mjs`. Gli hook non la leggono. Il file `.mcp.json` del plugin non la imposta: passa al server `CLAUDE_PROJECT_DIR`, quindi imposta questa variabile solo per indicare una directory esatta.',
   },
   {
     name: 'CLAUDE_PROJECT_DIR', audience: 'runtime',
-    en: 'Set by Claude Code on every session. Where the CLI, the hooks and the MCP server start the walk-up to the nearest `.foundry/` or `.git/` when no explicit directory is given; the working directory is the fallback. `scripts/install.mjs` sets it for the `foundry` CLI it launches.',
-    it: 'Impostata da Claude Code a ogni sessione. È da dove CLI, hook e server MCP iniziano a risalire fino al più vicino `.foundry/` o `.git/` quando non è data una directory esplicita; il fallback è la directory di lavoro. `scripts/install.mjs` la imposta per la CLI `foundry` che avvia.',
+    en: 'Set by Claude Code on every session. Where the CLI, the hooks and the MCP server start the walk-up to the nearest `.foundry/` or `.git/` when no explicit directory is given; the working directory is the fallback. The plugin\'s `.mcp.json` passes it to the MCP server. `scripts/install.mjs` sets it for the `foundry` CLI it launches.',
+    it: 'Impostata da Claude Code a ogni sessione. È da dove CLI, hook e server MCP iniziano a risalire fino al più vicino `.foundry/` o `.git/` quando non è data una directory esplicita; il fallback è la directory di lavoro. Il file `.mcp.json` del plugin la passa al server MCP. `scripts/install.mjs` la imposta per la CLI `foundry` che avvia.',
+  },
+  {
+    name: 'AI_AGENT', audience: 'runtime',
+    en: 'Set by Claude Code for the hooks and tools it starts, in the form `claude-code_2-1-339_harness` (measured on 2.1.339; the variable is not in the Claude Code documentation). The compatibility preflight reads the running version from it; when it is absent or has another shape, Foundry asks `claude --version` instead. `scripts/quickstart-timing.mjs` sets it for the `foundry doctor` step, because a CI runner has no Claude Code.',
+    it: 'Impostata da Claude Code per gli hook e gli strumenti che avvia, nella forma `claude-code_2-1-339_harness` (misurato sulla 2.1.339; la variabile non è nella documentazione di Claude Code). Il preflight di compatibilità legge da qui la versione in esecuzione; quando manca o ha un\'altra forma, Foundry interroga `claude --version`. `scripts/quickstart-timing.mjs` la imposta per il passo `foundry doctor`, perché un runner di CI non ha Claude Code.',
   },
   {
     name: 'FOUNDRY_PROFILES_DIR', audience: 'user',
-    en: 'Pins the directory that holds profile JSON files and `scales.json`. Read by `foundry profile`, the `SessionStart` hook and the `connector-gate` hook. `foundry profile` ignores it in an initialised project and says so on stderr. The `guard-bash` rule `foundry-config-write` denies a `foundry profile` or `foundry uninstall` command that sets it.',
-    it: 'Fissa la directory con i file JSON dei profili e `scales.json`. La leggono `foundry profile`, l\'hook `SessionStart` e l\'hook `connector-gate`. `foundry profile` la ignora in un progetto inizializzato e lo dice su stderr. La regola `foundry-config-write` di `guard-bash` nega un comando `foundry profile` o `foundry uninstall` che la imposta.',
+    en: 'Pins the directory that holds profile JSON files and `scales.json`, but only in a project that has no governing `.foundry/`. One rule (`lib/profiles-dir.mjs`) for `foundry profile`, `foundry doctor`, `foundry models audit` and the hooks: in an initialised project the variable and the project\'s own `./profiles/` are ignored and the profiles shipped with the installation are used. `foundry profile` says so on stderr. The `SessionStart` and `connector-gate` hooks only run in an initialised project, so they never read it. The `guard-bash` rule `foundry-config-write` denies a `foundry profile` or `foundry uninstall` command that sets it.',
+    it: 'Fissa la directory con i file JSON dei profili e `scales.json`, ma solo in un progetto senza una `.foundry/` che lo governa. Una sola regola (`lib/profiles-dir.mjs`) per `foundry profile`, `foundry doctor`, `foundry models audit` e gli hook: in un progetto inizializzato la variabile e la cartella `./profiles/` del progetto vengono ignorate e si usano i profili distribuiti con l\'installazione. `foundry profile` lo dice su stderr. Gli hook `SessionStart` e `connector-gate` girano solo in un progetto inizializzato, quindi non la leggono mai. La regola `foundry-config-write` di `guard-bash` nega un comando `foundry profile` o `foundry uninstall` che la imposta.',
   },
   {
     name: 'CLAUDE_PLUGIN_ROOT', audience: 'runtime',

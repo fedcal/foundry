@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Every key of .foundry/config.json with its type, default, allowed values and the hook that reads it, and the exact message foundry doctor prints for each mistake.
+description: "Every key of .foundry/config.json with type, default, allowed values and reading hook, and the exact message foundry doctor prints for each mistake."
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"
@@ -31,12 +31,13 @@ writes them. Edit the file in your editor or in a reviewed commit.
 | `readBeforeWrite` | `boolean` | `true` | true or false | guard-write hook (read-before-write gate) |
 | `secretScan` | `boolean` | `true` | true or false | guard-write hook (secret scan of written text). Not read by guard-bash |
 | `verifyOnStop` | `boolean` | `true` | true or false | stop-verify hook |
-| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0) | `maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` only |
+| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1,"promptMinScore":3}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0), `promptMinScore` (a number >= 0) | `maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` only. `promptMinScore`: prompt-context hook only |
 | `tokenBudgets` | `object` | `{}` | `{ "<wave or workflow>": { "tokens": <positive number>, "mode": "warn", "scope": "wave"|"workflow" } }` | session-end hook (warn only) |
 | `scale` | `string` | unset (resolves to `solo`) | a scale id such as "solo", "sme" or "enterprise" | connector-gate hook; `foundry doctor`, `foundry profile --scale` |
 | `lateral` | `object` | `{"enabled":false}` | an object of the form { "enabled": true } or { "enabled": false } | lateral-inject and strike-check hooks |
 | `lateralStrike` | `string` | `"off"` | one of "off", "warn", "block" | strike-check hook |
 | `connectors` | `object` | unset (gate on, no custom tool classes) | an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } } | connector-gate hook |
+| `runtime` | `object` | `{"unsupported":"warn"}` | an object of the form { "unsupported": "warn" } or { "unsupported": "block" } | session-start hook (the preflight message); guard-bash, guard-write and connector-gate hooks (the block); `foundry doctor` |
 <!-- /gen:keys -->
 
 The `handoffSummaryTokenBudget` key limits the text a subagent may return; `indexTokenBudget` limits the
@@ -54,10 +55,16 @@ always-loaded memory index. Neither is a model context limit. See [Token account
 
 `maxFacts` caps the hits of the `memory_search` tool (when the call passes no `limit`) and, as
 `min(5, maxFacts)`, the facts the `UserPromptSubmit` hook injects. `minScore` filters `memory_search` hits.
+`promptMinScore` is the score a fact needs before the hook injects it.
 
-:::note[Known limit: the prompt hook ignores minScore]
-`hooks/prompt-context.mjs` passes a fixed `minScore: 3` to the search, so `memoryRetrieval.minScore` changes
-only the `memory_search` MCP tool. Setting it to `0` does not make the prompt hook recall more.
+:::note[Two thresholds, two keys]
+`minScore` (default `1`) belongs to the `memory_search` tool and `promptMinScore` (default `3`) to
+`hooks/prompt-context.mjs`: the tool answers a question the model asked, the hook adds context to
+every prompt, so it asks for a stronger match. The hook does not read `minScore`. `foundry profile`
+writes the effective configuration to `config.json`, so most files carry `"minScore": 1` that
+nobody chose; a hook that read it would recall at `1` instead of `3`. Lower `promptMinScore` to make
+the hook recall weaker matches (`0` injects any fact that shares a word with the prompt), raise it
+to make it quieter. A value `foundry doctor` rejects (a negative number, a string) leaves the default.
 :::
 
 ### `tokenBudgets`
@@ -90,6 +97,26 @@ back once. Neither does anything until `lateral.enabled` is `true`.
 `scale` has no default: an unset scale is reported by `foundry doctor` as a note and resolves to `solo`. An id
 that no scale defines resolves to the strictest scale, never to the default. Set it with
 `foundry profile <id> --scale solo|sme|enterprise`, which also enables the plugins that scale lists.
+
+## Plugin-owned keys
+
+A plugin that reads its own settings from `.foundry/config.json` declares them in
+`data/config-keys.json` at its root: one top-level key (its namespace) and, for each key under it, a
+type from `boolean`, `string`, `number`, `object`, `array`. `foundry doctor` loads the declarations
+of the enabled plugins and checks those keys with the kernel's own. The kernel only reports: the
+value stays in the file as written, because the plugin's hook reads it itself. A declaration cannot
+claim a kernel key or a namespace another plugin declared first; doctor fails with `every enabled
+plugin declares its config keys correctly` when one tries. A key no enabled plugin declares is an
+unknown setting, and so is a declared key whose plugin is disabled.
+
+<!-- gen:pluginKeys -->
+| Key | Type | Declared by | Read by | Message for a wrong type (probe value: `null`) |
+|---|---|---|---|---|
+| `business.actionLedger` | `boolean` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.actionLedger" must be true or false, got null — declared by foundry-business` |
+| `business.actionClasses` | `object` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.actionClasses" must be an object, got null — declared by foundry-business` |
+| `business.authorisation` | `string or object` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.authorisation" must be a string or an object, got null — declared by foundry-business` |
+| `growth.claimGuard` | `boolean` | `foundry-growth` | `hooks/guard-claims.mjs` | `config.json: "growth.claimGuard" must be true or false, got null — declared by foundry-growth` |
+<!-- /gen:pluginKeys -->
 
 ## Default protected paths
 
@@ -204,9 +231,11 @@ one of these messages per mistake. The probe value is what the generator wrote t
 | `lateral` has the wrong type (probe value: `null`) | `config.json: "lateral" must be an object of the form { "enabled": true } or { "enabled": false }, got null — using the built-in default instead` |
 | `lateralStrike` has the wrong type (probe value: `null`) | `config.json: "lateralStrike" must be one of "off", "warn", "block", got null — using the built-in default instead` |
 | `connectors` has the wrong type (probe value: `null`) | `config.json: "connectors" must be an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }, got null — using the built-in default instead` |
+| `runtime` has the wrong type (probe value: `null`) | `config.json: "runtime" must be an object of the form { "unsupported": "warn" } or { "unsupported": "block" }, got null — using the built-in default instead` |
 | an unknown key under `memoryRetrieval` | `config.json: unknown setting "memoryRetrieval.maxFact" — Foundry reads none of it` |
 | `memoryRetrieval.maxFacts` out of range (probe value: `-1`) | `config.json: "memoryRetrieval.maxFacts" must be a positive number, got -1 — using the built-in default instead` |
 | `memoryRetrieval.minScore` out of range (probe value: `-1`) | `config.json: "memoryRetrieval.minScore" must be a number >= 0, got -1 — using the built-in default instead` |
+| `memoryRetrieval.promptMinScore` out of range (probe value: `-1`) | `config.json: "memoryRetrieval.promptMinScore" must be a number >= 0, got -1 — using the built-in default instead` |
 | `tokenBudgets` is not an object | `config.json: "tokenBudgets" must be an object of { "<wave or workflow>": { "tokens": n, "mode": "warn" } }` |
 | `tokenBudgets.<name>.tokens` is missing, zero or negative | `config.json: tokenBudgets.wave1.tokens must be a positive number — entry ignored` |
 | `tokenBudgets.<name>.mode` is `"stop"` | `config.json: tokenBudgets.wave1: mode "stop" is not supported: no hook is verified to stop a running wave or workflow in interactive and headless mode (ROADMAP §4.12 question 9). Use "warn". — entry ignored` |

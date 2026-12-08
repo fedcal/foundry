@@ -22,7 +22,7 @@ const T = {
   },
   it: {
     title: 'Skill',
-    description: 'Ogni skill Foundry: il comando slash esatto con il suo argument hint, un esempio concreto, impostazioni di esecuzione e input/output, generati dai file delle skill.',
+    description: 'Ogni skill Foundry: il comando slash con il suo argument hint, un esempio, impostazioni di esecuzione e input/output, generati dai file delle skill.',
     intro: (n) => `${n} skill sono distribuite nei tredici plugin. Questa pagina è generata dal frontmatter di ogni \`plugins/<plugin>/skills/<name>/SKILL.md\` e da \`site/scripts/data/skill-examples.json\`; non modificarla a mano. Rigenerala con \`node site/scripts/gen-skills.mjs\`; la CI la esegue con \`--check\`.`,
     how: 'Una skill si invoca come `/<plugin>:<skill> <argomenti>`. Nella colonna Invocazione `<x>` è obbligatorio e `[x]` è opzionale. Le skill che non impostano `model` o `effort` li ereditano dalla sessione.',
     plug: 'Pagina del plugin', skills: 'skill',
