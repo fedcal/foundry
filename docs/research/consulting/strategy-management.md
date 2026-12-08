@@ -352,7 +352,7 @@ by buyer role (Gartner), or by named programme (Falconi).
 | Oliver Wyman | "Customer Innovation and Growth", "Finance, Risk, Turnaround, and Restructuring", "Mergers and Acquisitions", "Performance Transformation", "Quotient, AI by Oliver Wyman" | S-ow-cap |
 | Roland Berger | "Corporate Performance", "CRO Management", "Digital", "Interim Management", "Mergers & Acquisitions", "Operations", "People & Organization", "Restructuring & Turnaround", "Sales & Marketing", "Sustainability", "Transaction Services" | S-rb-cap |
 | Kearney | "Digital and Analytics", "Mergers and Acquisitions", "Operations and Performance", "Organization", "Procurement", "Product Excellence and Renewal Lab (PERLab)", "Sustainability", "Strategy and Growth", "Transformation", "Global Business Policy Council", "Kearney Foresight", "Kearney Innovate", "Kearney Activate" | S-kea-cap |
-| L.E.K. | "Strategy", "Organization Design and Effectiveness", "Performance Improvement", "Pricing & Revenue Optimization", "Operations & Supply Chain", "Mergers & Acquisitions", "Marketing & Sales", "Digital", "Data & Analytics", "Artificial Intelligence", "Major Capital Projects Advisory", "Predictable Innovation" | S-lek-cap |
+| L.E.K. | among them "Strategy", "Organization Design and Effectiveness", "Performance Improvement", "Pricing & Revenue Optimization", "Operations & Supply Chain", "Mergers & Acquisitions", "Marketing & Sales", "Digital", "Data & Analytics", "Artificial Intelligence", "Major Capital Projects Advisory", "Predictable Innovation" | S-lek-cap |
 | Strategy& | "AI and technology", "Enterprise and functional strategy", "Fit for Growth", "Katzenbach Center", "Org DNA Profiler", "Sustainability strategy", "Value realization managed services" | S-sand-cap |
 | Deloitte | under consulting: "Strategy & Transactions", "Human Capital", "Enterprise Technology & Performance", "Engineering, AI & Data", "Customer", "Cyber", "Risk, Regulatory & Forensic" | S-mond-cap |
 | EY and EY-Parthenon | "Strategy Consulting" with "AI Strategy", "Commercial Strategy", "Disruptive Strategy", "Geopolitical Strategy", "Growth Strategy", "Software Strategy", "Sustainability Strategy", "Turnaround Strategy"; "M&A Integration"; "Supply chain and operations"; "Change management and experience"; "HR Transformation Services"; "Recognition and reward advisory"; "Workforce analytics" | S-eyp-cap |
@@ -769,3 +769,1069 @@ registry).
 | SM-112 | ADV | Executive partner and peer advisory | **PLANNED** | M32 | REQ-K410B-003 isolated multi-role deliberation; a human peer is not in reach |
 | SM-113 | ADV | Published foresight and thought leadership | **EXISTS** | `plugins/foundry-growth/skills/build-audience/SKILL.md` | publishing mined from work that already happened |
 | SM-114 | ADV | Vendor and technology selection research | **EXISTS** | `plugins/foundry-research/skills/evaluate-technology/SKILL.md` | overlaps the technology slice |
+
+### 5.3 Reading the verdicts
+
+- **EXISTS (17).** Foundry already does the primary job for one person or a small team. Eight of
+  the seventeen sit in `foundry-growth` and `foundry-business`, which is where a personal project's
+  "strategy department" has been growing without that name.
+- **PLANNED (24).** All land in Phase 2 (M24–M33) or the flow milestones M76–M79, which
+  wait on the Track V gate. No verdict here asks to move a milestone; QS-01 asks the maintainer
+  whether today's decision does.
+- **GAP (58).** 34 rows are closed by nineteen capability requirements (`REQ-CONS-STRAT-021` and
+  `-023` to `-040`); 24 rows are recorded as outside personal-project scale under
+  `REQ-CONS-STRAT-009`. The five requirements that close the most rows are the strategy case
+  (`-021`, 5 rows), the initiative and benefit register (`-027`, 5), combination and separation
+  readiness (`-039`, 4), the skills and capacity register (`-031`, 3), and the market-entry
+  assessment and the emissions inventory (`-023`, `-036`, 2 each).
+- **OUT OF REACH (15).** Three reasons recur: the work is a human office or a human relationship
+  (interim management, board advice, culture and behaviour change among people, assessment of
+  people); the work rests on licensed peer data (compensation benchmarks, benchmarking databases);
+  or the work happens on a physical site (plants, assets, construction, climate hazard modelling).
+  Regulated advice (investment, market access, restructuring) is out of reach for a second reason,
+  set out in section 7.
+
+---
+
+## 6. Department design
+
+### 6.0 Conventions
+
+- Ids `REQ-CONS-STRAT-001` to `-040`. None existed before (`grep -rhoE 'REQ-CONS-[A-Z]+-[0-9]+' docs`
+  returned nothing on 2026-12-08).
+- **Owner** of each requirement: the Foundry maintainer, the person who decides whether it is
+  satisfied.
+- **Priority** is MoSCoW. `must` means the department layer is not released without it. Effort was
+  not estimated (estimation belongs to `foundry-economics`), so the 60% cap is checked by count:
+  7 of 40 are `must` (17.5%).
+- **Paths marked (new)** do not exist; the requirement creates them. Paths without the mark were
+  checked to exist at `0c23f71`.
+- **Acceptance criteria name a command.** "Exits 0, 1, 2" follows `ROADMAP.md` section 2.3: clean,
+  violations found, could not measure. Fixture values are invented.
+- **No rate, threshold, deadline or legal citation appears as a fact.** Where a number belongs to
+  the owner, the requirement names the configuration key and the check exits 2 while the key is
+  unset. Where a number belongs to a standard or a law, it lives in a dated data file with `source`,
+  `retrieved` and `expires`.
+- **Vocabulary.** "Engagement" already means the signed offensive scope of `engagement.v1` (M34).
+  A consulting engagement is called an **advisory case** here, and its record a **case file**.
+  "Pipeline" and "ledger" keep the qualified forms of the Phase 2 shared rules.
+- **Order inside a department** is Foundry's: check first, then contract or gate, then agent. An
+  agent is proposed only where a task needs judgement a check cannot give, and each proposed agent
+  names the check it calls.
+
+### 6.1 Story map
+
+The user is the owner of a personal project who uses the departments the way a client uses a firm.
+Backbone, in the owner's time order:
+
+```
+Ask  →  Scope  →  Diagnose  →  Decide  →  Deliver  →  Measure  →  Review
+```
+
+| Activity | Walking skeleton (first release) | Later |
+|---|---|---|
+| Ask | one question opens one case file (`-002`) | intake routed to several departments (`-007`) |
+| Scope | one department from the registry (`-001`) | scale-dependent strictness (`-008`) |
+| Diagnose | each number in the working papers bound to graded evidence (`-003`) | issue tree (`-022`), process map (`-033`), skills register (`-031`) |
+| Decide | a strategy case with options and a choice recorded as `adr.v1` (`-021`) | scenarios (`-024`), portfolio (`-026`), sourcing (`-034`), monetisation (`-038`) |
+| Deliver | one initiative with a benefit row (`-027`) | combination readiness (`-039`), learning plan (`-032`) |
+| Measure | the existing `review-due.mjs` sweep reads the benefit row's review date | programme health check (`-028`) |
+| Review | boundary gate on the deliverable (`-004`); usage signal per agent (`-005`) | independent review before release (`-006`) |
+
+The skeleton touches all seven activities with seven `must` requirements. Cells with no
+requirement are in `REQ-CONS-STRAT-009`.
+
+### 6.2 Index
+
+| REQ | Title | Kind | Host | Extends | Priority |
+|---|---|---|---|---|---|
+| 001 | Department registry as data | functional | `foundry-core` data | section 3 plugin map | must |
+| 002 | Advisory case file | functional | `foundry-business` | `decision-steward` | must |
+| 003 | Evidence binding for numbers in a deliverable | functional | `foundry-business` | `grade-evidence` | must |
+| 004 | Professional-boundary gate | constraint | `foundry-core` hook | `fact-0006` rule | must |
+| 005 | Usage signal and dormancy contract per department agent | functional | `foundry-business` | `fleet-lint.mjs` | must |
+| 006 | Independent review before release | functional | `foundry-business` | `review.v1` | should |
+| 007 | Hand-offs between departments | functional | `foundry-core` | `handoff.v2`, M15 | should |
+| 008 | Strictness by scale | functional | `foundry-core` | M16 | should |
+| 009 | Offerings recorded as outside personal-project scale | constraint | this document, then limits page | M89 | wont |
+| 010 | Strategy department | functional | `foundry-business` | M32 | should |
+| 011 | Transformation and programme office department | functional | `foundry-pmo` | shipped | should |
+| 012 | Organisation and operating-model department | functional | `foundry-business` | shipped | should |
+| 013 | People and change department | functional | `foundry-people` | M28 | could |
+| 014 | Operations excellence department | functional | per M33 decision | M33 | could |
+| 015 | Supply chain and procurement department | functional | `foundry-procurement` | M29 | could |
+| 016 | Sustainability and climate department | functional | open (QS-03) | M61, M79 | could |
+| 017 | Pricing and commercial strategy department | functional | `foundry-sales` | M24 | could |
+| 018 | Combination and separation department | functional | `foundry-business` | new | could |
+| 019 | Public-sector advisory department | functional | `foundry-research`, `foundry-economics` | shipped | could |
+| 020 | Research and benchmarking desk | functional | `foundry-research` | shipped | should |
+| 021 | Strategy case: options and a choice | functional | dept 010 | new | must |
+| 022 | Issue tree with a hypothesis register | functional | dept 010 | new | should |
+| 023 | Market-entry assessment | functional | dept 010 | section 6 row 2 | could |
+| 024 | Scenario set with indicators | functional | dept 010 | REQ-K410B-004 | should |
+| 025 | Idea funnel with stop criteria | functional | dept 010 | new | could |
+| 026 | Project portfolio review | functional | dept 010 | `review-due.mjs` | should |
+| 027 | Initiative and benefit register | functional | dept 011 | `plan.v1` | must |
+| 028 | Programme health check | functional | dept 011 | `status-report` | should |
+| 029 | Cost-base review | functional | dept 011, `foundry-economics` | REQ-K410B-033 | should |
+| 030 | Decision-rights register | functional | dept 012 | new | should |
+| 031 | Skills and capacity register | functional | dept 013 | M28 | should |
+| 032 | Learning plan bound to a skills gap | functional | dept 013 | new | could |
+| 033 | Process map with a waste check | functional | dept 014 | M33 | should |
+| 034 | Sourcing event record | functional | dept 015 | M29 | should |
+| 035 | Materiality and target register | functional | dept 016 | M79 F41 | could |
+| 036 | Emissions inventory check | functional | dept 016 | M79 F41 | could |
+| 037 | Environmental-claim terms in the outbound copy gate | regulatory | `foundry-growth` | `guard-claims.mjs` | should |
+| 038 | Monetisation options record | functional | dept 017 | REQ-K410B-010 | should |
+| 039 | Combination and separation readiness | functional | dept 018 | new | could |
+| 040 | Policy and consultation-response brief | functional | dept 019 | `research-domain` | could |
+
+Counted from the table: must 7, should 16, could 16, wont 1.
+
+### 6.3 The firm layer: what makes eleven departments one firm
+
+#### REQ-CONS-STRAT-001 · Department registry as data
+
+- **Kind / priority / owner:** functional · must · maintainer.
+- **Story:** As the owner of a project, I want one file that lists each department, the plugin
+  that hosts it and the assets it consists of, so that I can see which departments are installed
+  and which are only planned.
+- **Design.** `plugins/foundry-core/data/departments.json` (new; whether the kernel or
+  `foundry-business` holds it is QS-04). One entry per department: `id`, `serviceLine` (one of the
+  twelve codes of section 4), `hostPlugin`, `owner`, `status` (`active`, `incubating`, `planned`),
+  `agents[]`, `skills[]`, `checks[]`, `hooks[]`, `consumes[]`, `emits[]`, `handsTo[]`,
+  `receivesFrom[]`. `scripts/check-departments.mjs` (new) reads it.
+- **Acceptance criteria:**
+  - Given a registry in which each listed asset path exists, when
+    `node scripts/check-departments.mjs` runs, then it exits 0 and prints one line per department
+    with its counts of agents, skills, checks and hooks.
+  - Given a registry entry with status `active` that lists `agents/strategy-analyst.md` and that
+    file is absent, when the check runs, then it exits 1 and names the department and the path.
+  - Given an agent file under a host plugin that no registry entry lists, when the check runs,
+    then it exits 1 and names the unlisted agent (boundary: an agent belongs to exactly one
+    department or to none, never to two).
+  - Given no registry file, when the check runs, then it exits 2 with "could not measure: registry
+    missing".
+- **Traces to:** `ROADMAP.md` section 3.1 (coherence rule); `plugins/foundry-business/scripts/fleet-lint.mjs` (roster against disk).
+
+#### REQ-CONS-STRAT-002 · Advisory case file
+
+- **Kind / priority / owner:** functional · must · maintainer.
+- **Story:** As the owner of a project, I want each question I put to a department recorded with
+  its scope, the person who decides and the outputs I will receive, so that I can tell at the end
+  whether the question was answered.
+- **Design.** Directory `.foundry/advisory/<case-id>/` (new; tracked in git, as `.foundry/ims/` is
+  under D19). `case.json` holds: `id`, `question` (one sentence ending in a question mark),
+  `decisionOwner` (a named person), `department`, `opened`, `status` (`open`, `in-review`,
+  `released`, `closed`, `abandoned`), `outOfScope[]`, `deliverables[]` (path, acceptance
+  statement), `reviewOn`, `professionalReview` (`none-needed` or the profession and the named
+  reviewer, see `-004`). Skill `/foundry-business:open-case "<question>" [--department <id>]` (new)
+  writes it and returns the path. Check `plugins/foundry-business/scripts/case-lint.mjs` (new).
+  A case is data, not a new kernel contract: only `foundry-business` writes it, and the artifacts it
+  points at use existing contracts (`adr.v1`, `plan.v1`, `risk.v1`, `review.v1`, `estimate.v1`).
+- **Acceptance criteria:**
+  - Given a case directory whose `case.json` carries each field above, when
+    `node plugins/foundry-business/scripts/case-lint.mjs .foundry/advisory` runs, then it exits 0.
+  - Given a case whose `decisionOwner` is empty or reads "the team", when the check runs, then it
+    exits 1 with reason `NO_DECISION_OWNER`.
+  - Given a case with status `released` and a listed deliverable path that does not exist, when the
+    check runs, then it exits 1 with reason `DELIVERABLE_MISSING`.
+  - Given a case whose `reviewOn` equals the run date, when `review-due.mjs --on <that date>` runs,
+    then the case is listed as due (boundary: due on the day, not the day after).
+  - Given an `.foundry/advisory` directory that does not exist, when the check runs, then it exits
+    2.
+- **Traces to:** `plugins/foundry-business/scripts/review-due.mjs`; ISO 20700:2017 as the named
+  guideline for delivery of management consultancy services [S-iso-20700] (abstract only).
+
+#### REQ-CONS-STRAT-003 · Evidence binding for numbers in a deliverable
+
+- **Kind / priority / owner:** functional · must · maintainer.
+- **Story:** As the decision owner, I want each market figure, benchmark and forecast in a
+  deliverable tied to a graded evidence row, so that I do not decide on a number nobody can trace.
+- **Design.** Each case holds `claims.json` in the format `grade-evidence` already reads. A
+  deliverable marks a bound number as `[[claim:<id>]]`. Check
+  `plugins/foundry-business/scripts/claims-bind.mjs` (new) finds numerals with a unit, a currency
+  or a percent sign in `deliverables/*.md`, outside code blocks and outside lines that carry a
+  claim marker, and compares the markers with `claims.json`.
+- **Acceptance criteria:**
+  - Given a deliverable in which each number carries a marker that resolves to a claim graded A, B
+    or C, when `node plugins/foundry-business/scripts/claims-bind.mjs <case-dir>` runs, then it
+    exits 0.
+  - Given a deliverable containing "the market is worth 4 billion" with no marker, when the check
+    runs, then it exits 1 and prints the file, the line and `UNBOUND_NUMBER`.
+  - Given a marker that resolves to a claim flagged `synthetic`, when the check runs, then it exits
+    1 with `SYNTHETIC_EVIDENCE` (model-generated input never backs a number).
+  - Given a marker that resolves to a claim whose `source.retrieved` is older than the claim's own
+    `expires`, when the check runs, then it exits 1 with `EVIDENCE_EXPIRED`; with `expires` equal
+    to the run date it exits 0 (boundary).
+  - Given a case with no `claims.json` and a deliverable with no number, when the check runs, then
+    it exits 0; with no `deliverables` directory it exits 2.
+- **Traces to:** `plugins/foundry-business/skills/grade-evidence/SKILL.md`;
+  `plugins/foundry-growth/hooks/guard-claims.mjs` (the outbound sibling).
+
+#### REQ-CONS-STRAT-004 · Professional-boundary gate
+
+- **Kind / priority / owner:** constraint · must · maintainer. Source of authority: the brief,
+  section 5 ("output never asserts compliance or a professional opinion from absence of evidence");
+  `ROADMAP.md` section 9, the row "Acting as, or replacing, the auditor or certification body".
+- **Design.** Hook `plugins/foundry-core/hooks/guard-deliverable.mjs` (new), `PreToolUse` on
+  `Write|Edit`, exec form, scoped to `.foundry/advisory/*/deliverables/**`; shell writes to the
+  same paths fall under the M82 rule. It reads `plugins/foundry-core/data/boundary-terms.json`
+  (new): phrase patterns grouped by profession (`audit`, `legal`, `tax`, `investment`, `medical`,
+  `safety-certification`, `people-assessment`), each group with `source`, `retrieved`, `expires`.
+  It denies a write that states a professional conclusion as Foundry's own, and a write into a case
+  whose `professionalReview` is unset while the text matches a group. It lives in the kernel so
+  that disabling a department cannot remove it. The check form is
+  `plugins/foundry-core/scripts/boundary-lint.mjs` (new) for CI.
+- **Acceptance criteria:**
+  - Given a deliverable draft that says "prepared for review by a qualified tax adviser; not tax
+    advice" in a case with `professionalReview: {profession: "tax", reviewer: "A. Example"}`, when
+    the write is attempted, then the hook allows it.
+  - Given a draft containing "this structure is compliant with" followed by a law name, in a case
+    with `professionalReview` unset, when the write is attempted, then the hook returns `deny` with
+    the matched group and the instruction to name a reviewer.
+  - Given a draft that quotes the same sentence inside a block quote attributed to a named source,
+    when the write is attempted, then the hook allows it (boundary: quoted text is not Foundry's
+    conclusion).
+  - Given `boundary-terms.json` missing or past its `expires`, when
+    `node plugins/foundry-core/scripts/boundary-lint.mjs <case-dir>` runs, then it exits 2, and the
+    hook denies with "could not measure" instead of allowing.
+- **Traces to:** `AUTHORING.md` section 1.5 (hooks); `fact-0006` as cited in `ROADMAP.md` section
+  2.3; M72 exit criterion on the words "compliant" and "certified".
+
+#### REQ-CONS-STRAT-005 · Usage signal and dormancy contract per department agent
+
+- **Kind / priority / owner:** functional · must · maintainer.
+- **Story:** As the maintainer, I want each department agent to carry a counted usage signal and a
+  written reason to exist, so that an unused role is seen and retired instead of kept.
+- **Why.** The audit of 2026-10-29 recorded in `plugins/foundry-business/references/evidence.md`
+  found 47 of 121 role files dormant, and only 1 of those 47 with any trace of use.
+- **Design.** Each agent proposed in section 6.4 declares in its body: the one task it alone fits,
+  the check it calls, and a usage signal expressed as a command. Check
+  `plugins/foundry-business/scripts/agent-usage.mjs` (new) counts, per agent listed in the
+  registry, the blackboard artifacts whose `producedBy` equals the agent and the `handoff.v2`
+  artifacts addressed `to` it, inside a window of `business.usage.windowDays` days. An agent with
+  a zero count needs a dormancy contract in the form `design-role-fleet` already defines (a
+  trigger with a `verify:` clause).
+- **Acceptance criteria:**
+  - Given `business.usage.windowDays: 60` and a blackboard holding two artifacts produced by
+    `strategy-analyst` dated inside the window, when
+    `node plugins/foundry-business/scripts/agent-usage.mjs` runs, then it exits 0 and prints
+    `strategy-analyst 2`.
+  - Given an active agent with zero artifacts in the window and no dormancy contract, when the
+    check runs, then it exits 1 with `UNUSED_NO_TRIGGER` and the agent's name.
+  - Given the same agent carrying `## Status: dormant` and a trigger with a `verify:` clause, when
+    the check runs, then it exits 0 and lists the agent as dormant.
+  - Given an artifact dated exactly `windowDays` days before the run date, when the check runs,
+    then it is counted (boundary: the window is inclusive).
+  - Given `business.usage.windowDays` unset, when the check runs, then it exits 2: the window is
+    the maintainer's number (QS-05).
+- **Traces to:** `plugins/foundry-business/skills/design-role-fleet/SKILL.md` and its
+  `references/dormancy-contract.md`; `plugins/foundry-business/scripts/fleet-lint.mjs`.
+
+#### REQ-CONS-STRAT-006 · Independent review before release
+
+- **Kind / priority / owner:** functional · should · maintainer.
+- **Story:** As the decision owner, I want a deliverable examined by a reviewer that did not write
+  it before I read it as final, so that the author's blind spots are not mine.
+- **Design.** Agent `deliverable-reviewer` (section 6.4.1). Skill
+  `/foundry-business:review-deliverable <case-id>` (new) returns a `review.v1` with `dimension:
+  "advisory-deliverable"`. `guard-deliverable.mjs` denies setting `status: "released"` in
+  `case.json` unless a `review.v1` for that case exists with verdict `pass` or
+  `pass-with-comments` and a `producedBy` different from the author recorded in the deliverable's
+  front matter.
+- **Acceptance criteria:**
+  - Given a case with a `review.v1` of verdict `pass` produced by `deliverable-reviewer` and a
+    deliverable authored by `strategy-analyst`, when `case.json` is edited to `released`, then the
+    edit is allowed.
+  - Given the same case with no `review.v1`, when the edit is attempted, then it is denied with
+    `NO_REVIEW`.
+  - Given a `review.v1` whose `producedBy` equals the deliverable's author, when the edit is
+    attempted, then it is denied with `SELF_REVIEW` (boundary: same agent, different run, is still
+    the author).
+  - Given `scale: solo` and `advisory.review: "warn"`, when the edit is attempted without a
+    review, then it is allowed and a warning names the missing review.
+- **Traces to:** `plugins/foundry-core/schemas/review.v1.schema.json`; `ROADMAP.md` section 4.9
+  (two-person rule under `enterprise`).
+
+#### REQ-CONS-STRAT-007 · Hand-offs between departments
+
+- **Kind / priority / owner:** functional · should · maintainer.
+- **Story:** As the owner, I want a department that needs another one to say so through a record,
+  so that work does not stall in a sentence nobody acts on.
+- **Design.** A department hands work over with `handoff.v2` (`to`, `requestedAction`,
+  `expectedOutput`, `reviewBy`, `status`). Once M15 ships, an observation for another department
+  that is not a request is a `signal.v1`, and a deliberate change that touches several departments
+  is a `change-impact.v1`. `check-departments.mjs --routes` (new flag) verifies that each
+  `handoff.v2` written inside a case names a `to` that is an agent of a registered department, and
+  that a hand-off with status `awaiting-reply` past its `reviewBy` is reported.
+- **Acceptance criteria:**
+  - Given a case in which `strategy-analyst` hands to `business-case-analyst` with a `reviewBy`
+    date in the future, when `node scripts/check-departments.mjs --routes .foundry/blackboard`
+    runs, then it exits 0.
+  - Given a hand-off addressed to `finance-team`, which no registry entry lists, when the check
+    runs, then it exits 1 with `UNKNOWN_ADDRESSEE`.
+  - Given a hand-off with status `awaiting-reply` whose `reviewBy` equals the run date, when the
+    check runs, then it exits 0; one day later it exits 1 with `REPLY_OVERDUE` (boundary).
+- **Traces to:** `plugins/foundry-core/schemas/handoff.v2.schema.json`; M15; `ROADMAP.md` section 6.
+
+#### REQ-CONS-STRAT-008 · Strictness by scale
+
+- **Kind / priority / owner:** functional · should · maintainer.
+- **Design.** `profiles/scales.json` gains an `advisory` block with three keys per scale:
+  `review` (`off`, `warn`, `gate`), `claims` (`warn`, `gate`) and `boundary` (always `gate`; the
+  validator rejects another value). The values proposed for `solo`, `sme` and `enterprise` are
+  QS-06.
+- **Acceptance criteria:**
+  - Given the 5 context profiles and 3 scales, when the existing profile test applies each of the
+    15 combinations, then each resulting `config.json` contains an `advisory` block that validates.
+  - Given a `scales.json` in which `advisory.boundary` is `warn` for a scale, when
+    `node scripts/validate-assets.mjs` runs, then it exits non-zero and names the key.
+- **Traces to:** `profiles/scales.json`; M16.
+
+#### REQ-CONS-STRAT-009 · Offerings recorded as outside personal-project scale
+
+- **Kind / priority / owner:** constraint · wont · maintainer.
+- **Statement.** The 24 offerings whose verdict cites this requirement are not built: `SM-013`,
+  `SM-026`, `SM-032`, `SM-037`, `SM-041`, `SM-045`, `SM-046`, `SM-055`, `SM-056`, `SM-057`,
+  `SM-068`, `SM-074`, `SM-077`, `SM-078`, `SM-081`, `SM-089`, `SM-091`, `SM-098`, `SM-100`,
+  `SM-101`, `SM-103`, `SM-104`, `SM-108`, `SM-109`. The reason per row is in section 5.2 and the
+  common reasons are in section 7.2. Each is input to the limits page (M89). A row is reopened
+  only by a new requirement that names a real project needing it.
+- **Acceptance criterion:** Given this document, when
+  `grep -c '^| SM-[0-9]* | .* | REQ-CONS-STRAT-009 | ' docs/research/consulting/strategy-management.md`
+  runs, then it prints 24, and each of the 24 ids above appears in exactly one such row.
+
+### 6.4 The departments
+
+Each department is one requirement. Its block states the host plugin and why, the role agents, the
+skills with their exact invocation and what each returns, the checks and gates that enforce its
+quality bar, the contracts it consumes and emits, the departments it hands to and receives from,
+its configuration keys, and its acceptance criteria. Capability requirements `-021` to `-040`
+(section 6.5) specify the new checks and skills in detail; a department block lists them.
+
+Agent rows follow `AUTHORING.md`: name `<domain>-<role>`, `model` and `effort` from the section 2
+routing table, `tools` omitted to inherit the session's tools (which keeps the `foundry` MCP tools
+reachable) unless a deny-list is stated, an input and an output contract, and the context firewall
+(full output to `.foundry/blackboard/<wave>/<agent>.json`, a summary of at most 300 tokens to the
+caller). No agent sets `permissionMode`, `mcpServers` or `hooks`.
+
+#### 6.4.1 Two roles shared by every department
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `deliverable-reviewer` (new, `foundry-business`) | a case is about to move to `released` | `opus` / `xhigh` (adversarial verification row) | deny `Write`, `Edit`, `NotebookEdit`; writes through `blackboard_write` | case file, deliverables, `claims.json` → `review.v1` | `claims-bind.mjs`, `boundary-lint.mjs` | trying to refute a whole deliverable: each recommendation traced to an option record and to graded evidence; `evidence-verifier` takes one claim at a time and reviews no document | `review.v1` artifacts with `dimension: "advisory-deliverable"` per window |
+| `foundry-orchestrator` (exists, `foundry-core`) | a case needs more than one department | as declared | as declared | `plan.v1` waves | `check-departments.mjs --routes` | already the wave coordinator; a playbook `advisory.yaml` (new) gives it the Ask → Review backbone, so no "engagement manager" agent is added | waves run from `advisory.yaml` |
+
+The four functions of the published ladder (section 4.13) map as follows: analysis → the
+department's analyst agent; module ownership → the skill, which fixes the steps; engagement
+management → `foundry-orchestrator` under `advisory.yaml`; client ownership and quality →
+the human decision owner named in the case file, with `deliverable-reviewer` as the second reader.
+No agent plays "partner": the accountable party is a person.
+
+#### REQ-CONS-STRAT-010 · Strategy department
+
+- **Priority / owner:** should · maintainer. **Service line:** `STR`. **Host:** `foundry-business`,
+  which `ROADMAP.md` section 3.2 already names as the home of strategy (M32); the owner test holds
+  because the founder who reviews decisions is the one who frames them.
+- **Agents.**
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `strategy-analyst` (new) | a question asks where a project competes, for whom, or which of several directions to fund | `opus` / `high` | inherit | case file, graded claims, `estimate.v1` → `adr.v1` (status `proposed`) | `strategy-lint.mjs`, `issue-tree-lint.mjs` | producing at least two structurally different options plus "change nothing", scored against criteria fixed before scoring; `decision-steward` starts after the choice and `positioning-strategist` writes the claim, not the choice | `adr.v1` artifacts it produced per window |
+| `decision-steward`, `evidence-grader` (exist) | after the choice; before a claim informs it | as declared | as declared | `adr.v1`; `finding.v1` | `review-due.mjs` | unchanged | unchanged |
+| `business-case-analyst`, `positioning-strategist`, `domain-researcher` (exist, other plugins) | the option needs money figures, a claim, or a domain sweep | as declared | as declared | by `handoff.v2` | — | unchanged | unchanged |
+
+- **Skills.** `/foundry-business:open-case "<question>"` → case file path (`-002`);
+  `/foundry-business:frame-strategy <case-id>` → `options.json` and an `adr.v1` (`-021`);
+  `/foundry-business:build-issue-tree <case-id>` → `issue-tree.json` (`-022`);
+  `/foundry-business:assess-market-entry <case-id> --market <code>` → an assessment file and a
+  `handoff.v2` to `foundry-legal` (`-023`); `/foundry-business:plan-scenarios <case-id>` →
+  `scenarios.json` and `risk.v1` rows (`-024`); `/foundry-business:run-idea-funnel [--root <dir>]`
+  → funnel report (`-025`); `/foundry-business:review-portfolio [--on <date>]` → portfolio
+  dispositions (`-026`). Shipped: `review-decisions`, `grade-evidence`.
+- **Checks and gates.** `strategy-lint.mjs`, `issue-tree-lint.mjs`, `scenario-lint.mjs`,
+  `market-entry-lint.mjs`, `funnel-lint.mjs`, `portfolio-lint.mjs` (each new, exit 0/1/2); `okr-lint.mjs` (M32);
+  `claims-bind.mjs` and the boundary gate from the firm layer.
+- **Contracts.** Consumes `fact.v1` (domain, metric), `estimate.v1`, `finding.v1`. Emits `adr.v1`,
+  `risk.v1`, `handoff.v2`. No new contract.
+- **Communicates.** Receives from the research desk (domain brief), `foundry-economics` (business
+  case), `foundry-legal` (regulatory burden as `compliance-check.v1`). Hands to the transformation
+  and programme office (a chosen option becomes initiatives), to `foundry-growth` (positioning and
+  launch), to pricing (a monetisation question).
+- **Configuration.** `advisory.strategy.minOptions` (integer, the owner's number; unset exits 2),
+  `advisory.strategy.criteriaFile`, `business.usage.windowDays`.
+- **Acceptance criteria:**
+  - Given a registry entry `strategy` whose listed assets exist, when
+    `node scripts/check-departments.mjs --department strategy` runs, then it exits 0 and prints
+    1 new agent, 6 new skills and 6 new checks.
+  - Given the fixture case `strategy-basic`, when `open-case`, `frame-strategy` and
+    `review-deliverable` are run in that order, then the case directory holds `case.json`,
+    `options.json`, one `adr.v1` and one `review.v1`, and `case-lint.mjs` exits 0.
+  - Given the department with no case opened inside the usage window, when `agent-usage.mjs` runs,
+    then `strategy-analyst` is reported unused unless it carries a dormancy contract (rejection
+    path of `-005`).
+
+#### REQ-CONS-STRAT-011 · Transformation and programme office department
+
+- **Priority / owner:** should · maintainer. **Service lines:** `TRF`, `PMO`. **Host:**
+  `foundry-pmo`; the PMO owner already runs `roadmap`, `risk-review` and `status-report`.
+- **Agents.**
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `programme-assurer` (new) | a programme reports "on track" and a decision depends on it, or at a gate | `opus` / `xhigh` | deny `Write`, `Edit`, `NotebookEdit` | `plan.v1`, tracker items, benefit register, the last status report → `review.v1` with `finding.v1` | `benefits-lint.mjs`, the gate commands named in `plan.v1` | re-deriving a programme's status from evidence without reading the author's narrative first; `delivery-reporter` writes the report it then tests | `review.v1` with `dimension: "programme-health"` per window |
+| `roadmap-planner`, `risk-manager`, `delivery-reporter`, `flow-analyst`, `scrum-facilitator` (exist) | as today | as declared | as declared | `plan.v1`, `risk.v1` | — | unchanged | unchanged |
+| `cost-engineer`, `finops-analyst` (exist, `foundry-economics`) | the cost-base review needs figures | as declared | as declared | `estimate.v1` | — | unchanged | unchanged |
+
+- **Skills.** `/foundry-pmo:track-benefits [--root <dir>] [--on <date>]` → benefit register report
+  and overdue measurements (`-027`); `/foundry-pmo:check-programme-health <plan-path>` →
+  `review.v1` (`-028`); `/foundry-economics:review-cost-base <costs.csv>` → dispositions per cost
+  line (`-029`). Shipped: `roadmap`, `status-report`, `risk-review`, `forecast-delivery`,
+  `run-sprint`, `run-retrospective`, `groom-backlog`.
+- **Checks and gates.** `benefits-lint.mjs`, `cost-base-lint.mjs` (new). Gate: `status-report`
+  refuses to print a benefit as realised unless the register row has a measured value and the
+  command or source that produced it.
+- **Contracts.** Consumes `adr.v1` (the chosen option), `plan.v1`, `tracker-item.v1`, `estimate.v1`.
+  Emits `plan.v1`, `risk.v1`, `review.v1`, `finding.v1`.
+- **Communicates.** Receives from strategy (chosen option), from combination and separation
+  (integration waves). Hands to each delivering department by `handoff.v2`; hands benefit
+  measurements back to strategy for `review-decisions`.
+- **Configuration.** `advisory.benefits.file` (default path of the register), `advisory.health.gate`
+  (`warn` or `gate`).
+- **Acceptance criteria:**
+  - Given the registry entry `programme-office`, when `check-departments.mjs --department
+    programme-office` runs, then it exits 0 and prints 1 new agent, 3 new skills, 2 new checks.
+  - Given a fixture plan whose status report says "on track" while one gate command of `plan.v1`
+    exits 1, when `check-programme-health` runs, then the `review.v1` verdict is `block` and one
+    finding cites the failing command.
+  - Given a fixture plan with no gate command at all, when the skill runs, then the verdict is
+    `block` with the finding `NO_VERIFIABLE_GATE` (the skill does not return `pass` for lack of
+    evidence).
+
+#### REQ-CONS-STRAT-012 · Organisation and operating-model department
+
+- **Priority / owner:** should · maintainer. **Service line:** `ORG`. **Host:** `foundry-business`.
+  For a personal project the organisation is one person, a few collaborators and an agent fleet,
+  and `fleet-architect` already designs that.
+- **Agents.** No new agent. `fleet-architect` (design, shrink, repair the role set), with
+  `governance-architect` of `foundry-oss` when the project is open source and
+  `agent-architect` of `foundry-ai` for the agent-or-code decision.
+- **Skills.** `/foundry-business:map-decision-rights [--root <dir>]` → `decision-rights.json` and
+  its lint result (`-030`). Shipped: `design-role-fleet`, `audit-agent-fleet`.
+- **Checks and gates.** `decision-rights-lint.mjs` (new); `fleet-lint.mjs`,
+  `check-departments.mjs`.
+- **Contracts.** Emits `plan.v1` (roles and perimeters), `adr.v1` (a governance choice), `risk.v1`
+  (a decision type with one holder and no deputy).
+- **Communicates.** Receives from strategy (a choice that changes who does what) and from
+  combination and separation. Hands to people and change (roles that need a skill), and to
+  `foundry-oss` (governance documents).
+- **Configuration.** `advisory.decisionRights.file`.
+- **Acceptance criteria:**
+  - Given the registry entry `organisation`, when `check-departments.mjs --department organisation`
+    runs, then it exits 0 and prints 0 new agents, 1 new skill, 1 new check.
+  - Given a project with `decision-rights.json` and an `adr.v1` whose `deciders` name a person the
+    register does not list for that decision type, when `decision-rights-lint.mjs` runs, then it
+    exits 1 with `DECIDER_NOT_ENTITLED`.
+
+#### REQ-CONS-STRAT-013 · People and change department
+
+- **Priority / owner:** could · maintainer. **Service line:** `PPL`. **Host:** `foundry-people`
+  (M28, planned, incubating). This requirement adds to that plugin; it does not scaffold it.
+- **Agents.**
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `capability-planner` (new) | the roadmap needs a skill nobody on the project holds, or one person holds it alone | `sonnet` / `medium` | inherit | `plan.v1`, `skills.csv` → `risk.v1` (category `people`) and `plan.v1` (learning plan) | `skills-lint.mjs` | comparing the skills a plan demands with the skills register and hours stated; `collaborator-scout` finds a person once the gap is named, and never measures the gap | `risk.v1` and `plan.v1` artifacts it produced per window |
+| `collaborator-scout` (exists, `foundry-growth`), `community-manager` (exists, `foundry-oss`) | the gap is closed by a person; the people are contributors | as declared | as declared | — | — | unchanged | unchanged |
+| `ai-governance-analyst`, `privacy-engineer` (exist, `foundry-legal`) | anything ranks or assesses people | as declared (read-only) | as declared | `compliance-check.v1` | — | unchanged | unchanged |
+
+- **Skills.** `/foundry-people:plan-capacity [--plan <path>]` → gap table, `risk.v1` rows (`-031`);
+  `/foundry-people:plan-learning <skill>` → `plan.v1` with dated milestones (`-032`). Planned
+  elsewhere: the job-ad, onboarding and offboarding checks of M28; the change-communication check
+  of REQ-K410B-024 (M33).
+- **Checks and gates.** `skills-lint.mjs` (new). Gate inherited from M28: a prompt or script that
+  ranks people produces a `signal.v1` to `foundry-legal`, never a result.
+- **Contracts.** Consumes `plan.v1`. Emits `risk.v1`, `plan.v1`, `handoff.v2`.
+- **Communicates.** Receives from organisation (roles) and the programme office (plan). Hands to
+  `foundry-growth` (find a collaborator) and `foundry-legal` (anything about assessing people).
+- **Configuration.** `advisory.people.skillsFile`, `advisory.people.hoursPerWeek` (the owner's
+  number; unset exits 2).
+- **Acceptance criteria:**
+  - Given the registry entry `people-change` with status `planned` while `plugins/foundry-people`
+    does not exist, when `check-departments.mjs` runs, then it exits 0 and prints the department as
+    planned with its assets not checked (a planned department is not a failure).
+  - Given the same entry switched to `active` with the plugin directory absent, when the check
+    runs, then it exits 1.
+
+#### REQ-CONS-STRAT-014 · Operations excellence department
+
+- **Priority / owner:** could · maintainer. **Service line:** `OPS`. **Host:** the plugin M33
+  decides (default `foundry-business`); this requirement follows that decision and does not reopen
+  it. A Foundry runbook is the SOP, as M33 states.
+- **Agents.**
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `process-analyst` (new) | a recurring task has no runbook, or a runbook exists and the task still stalls | `sonnet` / `medium` | inherit | `process/*.json`, runbooks, tracker items → `review.v1` with `finding.v1` | `process-lint.mjs` | reading a process as steps, hand-offs and waits and naming where time is lost; `flow-analyst` measures the board and `runbook-author` writes the runbook, neither maps a process that crosses tools | `review.v1` with `dimension: "process"` per window |
+| `runbook-author`, `flow-analyst`, `cost-engineer` (exist) | the redesign needs a runbook, flow data or an automation estimate | as declared | as declared | — | — | unchanged | unchanged |
+
+- **Skills.** `/foundry-business:map-process <name>` → `process/<name>.json`, findings, automation
+  candidates each with an `estimate.v1` request (`-033`).
+- **Checks and gates.** `process-lint.mjs` (new); the process register and `review-due.mjs` of M33.
+- **Contracts.** Emits `review.v1`, `finding.v1`, `handoff.v2`.
+- **Communicates.** Receives from any department that reports a stalled recurring task. Hands to
+  `foundry-economics` (estimate), `foundry-dev` (build the automation), `runbook-author`.
+- **Configuration.** `advisory.process.dir`.
+- **Acceptance criteria:**
+  - Given the registry entry `operations`, when `check-departments.mjs --department operations`
+    runs, then it prints 1 new agent, 1 new skill, 1 new check.
+  - Given an automation candidate in a `map-process` result with no `estimate.v1` reference, when
+    `process-lint.mjs` runs, then it exits 1 with `AUTOMATION_UNCOSTED`.
+
+#### REQ-CONS-STRAT-015 · Supply chain and procurement department
+
+- **Priority / owner:** could · maintainer. **Service line:** `SCP`. **Host:**
+  `foundry-procurement` (M29, planned). Physical supply chain offerings are outside scale (`-009`).
+- **Agents.**
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `sourcing-analyst` (new) | a purchase or a vendor change is above the owner's configured amount, or replaces a vendor with a notice period | `sonnet` / `medium` | inherit | requirements, quotes supplied by the user, `vendors.csv` → `adr.v1` | `sourcing-lint.mjs` | comparing supplier quotes against criteria and weights written before the quotes were read; `tech-scout` does this for technologies only and `cost-engineer` prices one option | `adr.v1` artifacts it produced per window |
+| `cost-engineer` (`tco-model`), `licence-analyst`, `privacy-engineer`, `risk-manager` (exist) | total cost, licence terms, a processor of personal data, supplier risk | as declared | as declared | `estimate.v1`, `compliance-check.v1`, `risk.v1` | — | unchanged | unchanged |
+
+- **Skills.** `/foundry-procurement:run-sourcing-event <name>` → `sourcing/<name>.json`, an
+  `adr.v1` (`-034`). Planned elsewhere: vendor register, renewal sweep, spend aggregation and
+  scorecards (M29, REQ-K410B-033).
+- **Checks and gates.** `sourcing-lint.mjs` (new). Gate: a connector call that places an order or
+  pays is Tier 2 under M17 and stays behind the connector gate; the department never buys.
+- **Contracts.** Consumes `estimate.v1`, `compliance-check.v1`. Emits `adr.v1`, `risk.v1`
+  (category `vendor`), and after M15 a `change-impact.v1` for "new vendor or sub-processor"
+  (`ROADMAP.md` section 6 row 5).
+- **Communicates.** Receives from any department that needs to buy. Hands to `foundry-legal`
+  (contract and DPA), `foundry-economics` (budget), security (vendor review).
+- **Configuration.** `advisory.sourcing.thresholdAmount` and `.currency` (the owner's numbers;
+  unset exits 2).
+- **Acceptance criteria:**
+  - Given the registry entry `procurement` with status `planned`, when the check runs, then it
+    prints 1 new agent, 1 new skill, 1 new check as planned.
+  - Given a sourcing record whose chosen vendor processes personal data and no hand-off to
+    `privacy-engineer` exists, when `sourcing-lint.mjs` runs, then it exits 1 with `NO_DPA_REVIEW`.
+
+#### REQ-CONS-STRAT-016 · Sustainability and climate department
+
+- **Priority / owner:** could · maintainer. **Service line:** `SUS`. **Host:** open (QS-03).
+  `foundry-standards` (M55–M61, planned) holds the ISO 14001 and 50001 packs, whose owner is a
+  management-system manager. The strategy half (materiality, targets, an inventory) has no owner in
+  the plugin map. The options are a new incubating plugin `foundry-sustainability`, or
+  `foundry-business` for the register and `foundry-standards` for the packs. Until QS-03 is
+  answered the registry entry is `planned` with `hostPlugin: null`, and the check accepts that
+  only for `planned`.
+- **Agents.**
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `sustainability-analyst` (new) | a project must state its environmental footprint or a target, for a funder, a tender or its own site | `sonnet` / `medium` per `AUTHORING.md` section 2: the arithmetic is in the check and the topic ranking is returned as options for the owner | inherit | activity data supplied by the user, emission-factor data file → `finding.v1` list and an inventory file | `emissions-inventory.mjs`, `materiality-lint.mjs` | turning usage data into an inventory with a stated boundary, and saying which rows could not be measured; `compliance-engine` assesses controls and computes nothing | inventory files and `finding.v1` artifacts it produced per window |
+| `compliance-engine` (exists), `finops-analyst` (exists) | a pack control asks for the register; cloud usage data is the activity data | as declared | as declared | `compliance-check.v1` | — | unchanged | unchanged |
+
+- **Skills.** `/foundry-<host>:assess-materiality` → `materiality.json` (`-035`);
+  `/foundry-<host>:inventory-emissions <activity.csv>` → inventory and `check-result.v1` (`-036`).
+  The environmental-claim terms (`-037`) are data in `foundry-growth`.
+- **Checks and gates.** `materiality-lint.mjs`, `emissions-inventory.mjs` (new). Gate: a claim such
+  as "carbon neutral" in outbound copy is stopped by `guard-claims.mjs` unless bound to an
+  inventory row (`-037`).
+- **Contracts.** Emits `finding.v1`, `check-result.v1`, `risk.v1`. No emission factor is shipped in
+  code; factors are a dated data file the user points at.
+- **Communicates.** Receives from `foundry-economics` (cloud usage), procurement (supplier data).
+  Hands to `foundry-growth` (what may be claimed), `foundry-standards` (evidence for F41),
+  strategy (targets as objectives).
+- **Configuration.** `advisory.sustainability.factorsFile`, `.boundary`, `.reportingPeriod`.
+- **Acceptance criteria:**
+  - Given the registry entry `sustainability` with `hostPlugin: null` and status `planned`, when
+    the check runs, then it exits 0; with status `active` and `hostPlugin: null` it exits 1.
+
+#### REQ-CONS-STRAT-017 · Pricing and commercial strategy department
+
+- **Priority / owner:** could · maintainer. **Service line:** `PRC`. **Host:** `foundry-sales`
+  (M24, planned), where REQ-K410B-010 already places pricing analysis and the versioned price book.
+- **Agents.**
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `pricing-analyst` (new) | a project is about to charge for the first time, or to change how it charges | `opus` / `high` (economic modelling row) | inherit | graded willingness-to-pay claims, unit economics from `business-plan`, competitor register → `adr.v1` | `monetisation-lint.mjs`, `check-change-impact.mjs` (M15) | comparing monetisation models on the same unit economics and stating which evidence would change the choice; `business-case-analyst` models a given price and `positioning-strategist` does not price | `adr.v1` artifacts it produced per window |
+| `business-case-analyst`, `evidence-grader`, `positioning-strategist` (exist) | figures, evidence, the claim | as declared | as declared | — | — | unchanged | unchanged |
+
+- **Skills.** `/foundry-sales:design-monetisation <case-id>` → `monetisation.json`, an `adr.v1`
+  (`-038`). Planned elsewhere: price book, deal check, revenue metrics (M24). Shipped:
+  `position-project`, `plan-launch` for go-to-market.
+- **Checks and gates.** `monetisation-lint.mjs` (new). Gate from M31 and the Phase 2 gate: a
+  pricing change without a `change-impact.v1` manifest is rejected.
+- **Contracts.** Consumes `estimate.v1`, `finding.v1`. Emits `adr.v1`, `change-impact.v1` (M15).
+- **Communicates.** Receives from strategy. Hands to accounting, sales, marketing, legal and
+  support through the pricing row of `ROADMAP.md` section 6.
+- **Configuration.** `advisory.pricing.currency`.
+- **Acceptance criteria:**
+  - Given a monetisation `adr.v1` with status `accepted` and no `change-impact.v1` manifest, when
+    `check-change-impact.mjs` runs after M15, then it exits 1.
+
+#### REQ-CONS-STRAT-018 · Combination and separation department
+
+- **Priority / owner:** could · maintainer. **Service line:** `PMI`. **Host:** `foundry-business`.
+  At personal scale the transactions are: two projects merge, a maintainer takes over a project, a
+  fork is absorbed, a module becomes its own project. Deal origination and valuation are not here.
+- **Agents.**
+
+| Agent | Use it when | Model / effort | Tools | Consumes → emits | Check it calls | The task it alone fits | Usage signal |
+|---|---|---|---|---|---|---|---|
+| `integration-planner` (new) | two code bases, communities or products are to become one, or one is to become two | `sonnet` / `medium` | inherit | audit results, licence inventory, both projects' access and release lists → `plan.v1` (waves: before, day one, after) | `combination-lint.mjs` | sequencing a combination so that on day one names, access, licences, releases and announcements agree; `collaborator-scout` agrees terms with a person and `foundry-orchestrator` runs waves it is given | `plan.v1` artifacts it produced per window |
+| `licence-analyst`, `governance-architect`, `release-communicator`, `collaborator-scout` (exist) | IP and licences, who decides afterwards, the announcement, the terms | as declared | as declared | `finding.v1`, `adr.v1` | — | unchanged | unchanged |
+
+- **Skills.** `/foundry-business:plan-combination <case-id> --kind merge|takeover|absorb-fork|split`
+  → `combination.json`, a `plan.v1` (`-039`). Shipped: `foundry-audit-sweep` and `licence-audit`
+  for diligence; `decompose-service` for code-level separation.
+- **Checks and gates.** `combination-lint.mjs` (new). Gate: a day-one item that transfers a
+  repository, a package name or a domain is an outward, irreversible action and goes through the
+  action ledger and, by connector, through the M17 gate.
+- **Contracts.** Consumes `review.v1`, `finding.v1`. Emits `plan.v1`, `risk.v1`, `handoff.v2`.
+- **Communicates.** Receives from strategy (the decision to combine). Hands to `foundry-legal`
+  (licences, contributor IP), `foundry-oss` (governance, release notes), the programme office
+  (benefit rows for the expected gains).
+- **Configuration.** `advisory.combination.dayOneDate`.
+- **Acceptance criteria:**
+  - Given the registry entry `combination`, when the check runs, then it prints 1 new agent, 1 new
+    skill, 1 new check.
+
+#### REQ-CONS-STRAT-019 · Public-sector advisory department
+
+- **Priority / owner:** could · maintainer. **Service line:** `PUB`. **Host:** none of its own.
+  Advising a government is outside scale (`-009`). What a person meets is the other side of the
+  table: answering a consultation, applying for public money, bidding in a tender, building a
+  civic service. Those have owners already: `foundry-research` (evidence), `foundry-economics`
+  (`funding-analyst`), `foundry-sales` after M24 (tender answers, REQ-K410B-011), and the
+  `pa-italia` profile.
+- **Agents.** No new agent: `domain-researcher`, `evidence-verifier`, `technical-writer`,
+  `funding-analyst`, `accessibility-compliance-analyst`.
+- **Skills.** `/foundry-research:write-policy-brief <case-id>` → a brief in which each factual
+  sentence carries a source tier and two dates (`-040`). Shipped: `research-domain`,
+  `prepare-fundraise`.
+- **Checks and gates.** `claims-bind.mjs`; the boundary gate (a brief states a position, never a
+  legal conclusion).
+- **Contracts.** Consumes `fact.v1` (domain). Emits a deliverable under the case and `review.v1`.
+- **Communicates.** Receives from strategy. Hands to `foundry-legal` (a legal question raised by
+  the consultation) and `foundry-growth` (publication).
+- **Configuration.** none beyond the case file.
+- **Acceptance criteria:**
+  - Given the registry entry `public-sector`, when the check runs, then it prints 0 new agents,
+    1 new skill, 0 new checks, and lists the five existing agents as borrowed (an agent borrowed by
+    a department stays in its own department's count).
+
+#### REQ-CONS-STRAT-020 · Research and benchmarking desk
+
+- **Priority / owner:** should · maintainer. **Service line:** `ADV`. **Host:** `foundry-research`,
+  unchanged. It is the desk every other department asks first.
+- **Agents.** No new agent: `domain-researcher`, `evidence-verifier`, `tech-scout`.
+- **Skills.** Shipped: `research-domain`, `evaluate-technology`. No new skill: a benchmark figure
+  from outside is a claim under `-003`, and a peer database cannot be shipped (`SM-111`).
+- **Checks and gates.** `claims-bind.mjs` treats a figure labelled as a benchmark like every other
+  number: source, retrieval date, expiry.
+- **Contracts.** Emits `fact.v1` (domain, glossary), `adr.v1` (technology), `finding.v1`.
+- **Communicates.** Hands to every department by `handoff.v2`; receives questions the same way.
+- **Acceptance criteria:**
+  - Given a deliverable containing "the sector median is 12%" bound to a claim whose source is
+    "recalled", when `claims-bind.mjs` runs, then it exits 1 with `NO_SOURCE` (a remembered
+    benchmark is not evidence).
+  - Given the registry entry `research-desk`, when the check runs, then it prints 0 new agents,
+    0 new skills, 0 new checks.
+
+### 6.5 Capability requirements
+
+Each closes one or more GAP rows of section 5.2. Scripts live in the host plugin's `scripts/`
+directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2; each writes
+`check-result.v1` when asked for JSON. Files a user keeps are under the case directory or under
+`.foundry/advisory/`.
+
+#### REQ-CONS-STRAT-021 · Strategy case: options and a choice
+
+- **Priority / owner:** must · maintainer. **Closes:** `SM-001`, `SM-002`, `SM-003`, `SM-008`,
+  `SM-012`.
+- **Story:** As the owner of a project, I want a strategic question answered as a set of
+  comparable options with the criteria fixed beforehand, so that the choice can be reviewed against
+  what was known when it was made.
+- **Design.** `options.json` in the case directory: `criteria[]` (name, weight, how it is
+  measured), `criteriaFixedAt` (timestamp), `options[]` (id, description, what it stops doing,
+  scores with `scoredAt` and the claim id behind each score, cost reference to an `estimate.v1`), one option with
+  `kind: "no-change"`, `chosen`, `rejectedBecause` per unchosen option. `strategy-lint.mjs` checks
+  the file; the skill then writes an `adr.v1` whose `options` mirror it and whose decision carries
+  an expected result and a review date in the form `decision-steward` reads.
+- **Acceptance criteria:**
+  - Given `advisory.strategy.minOptions: 2` and an `options.json` with three options, one of kind
+    `no-change`, weights summing to 1, and each score bound to a claim id, when
+    `node plugins/foundry-business/scripts/strategy-lint.mjs <case-dir>` runs, then it exits 0.
+  - Given a file with exactly `minOptions` options including the `no-change` one, when the check
+    runs, then it exits 0; with one fewer it exits 1 with `TOO_FEW_OPTIONS` (boundary).
+  - Given a file with no option of kind `no-change`, when the check runs, then it exits 1 with
+    `NO_BASELINE_OPTION`.
+  - Given a score whose `scoredAt` precedes `criteriaFixedAt`, when the check
+    runs, then it exits 1 with `SCORED_BEFORE_CRITERIA`.
+  - Given two options whose descriptions differ only in a number (same fields, same "stops doing"
+    list), when the check runs, then it reports `review` with `OPTIONS_NOT_DISTINCT`; it does not
+    report `pass` (a heuristic result is never a pass).
+  - Given `chosen` set and the resulting `adr.v1` lacking a review date, when the check runs, then
+    it exits 1 with `NO_REVIEW_DATE`.
+  - Given no `options.json`, when the check runs, then it exits 2.
+- **Traces to:** `plugins/foundry-core/schemas/adr.v1.schema.json`;
+  `plugins/foundry-research/skills/evaluate-technology/SKILL.md` (weights before scoring);
+  Strategy&'s four choices as one published framing [S-sand-efs].
+
+#### REQ-CONS-STRAT-022 · Issue tree with a hypothesis register
+
+- **Priority / owner:** should · maintainer. **Supports** `-021`.
+- **Design.** `issue-tree.json`: the case question as root; each node has `question`, `children[]`
+  or, on a leaf, `hypothesis`, `analysis` (what would confirm or refute it), `status` (`open`,
+  `confirmed`, `refuted`, `dropped`) and `claims[]`. `issue-tree-lint.mjs` checks structure only;
+  whether the branches are exhaustive is a judgement the reviewer records.
+- **Acceptance criteria:**
+  - Given a tree whose leaves each carry a hypothesis, an analysis and a status, when
+    `node plugins/foundry-business/scripts/issue-tree-lint.mjs <case-dir>` runs, then it exits 0.
+  - Given a leaf with status `confirmed` and an empty `claims[]`, when the check runs, then it
+    exits 1 with `CONFIRMED_WITHOUT_EVIDENCE`.
+  - Given a node with exactly one child, when the check runs, then it exits 1 with
+    `SINGLE_CHILD` (a split into one part is not a split).
+- **Traces to:** `plugins/foundry-business/skills/grade-evidence/SKILL.md`.
+
+#### REQ-CONS-STRAT-023 · Market-entry assessment
+
+- **Priority / owner:** could · maintainer. **Closes:** `SM-004`, `SM-010`.
+- **Design.** `market-entry/<market>.json`: demand claims (ids), the alternatives present there,
+  cost to serve (an `estimate.v1` reference), `regulatory` (a reference to a `compliance-check.v1`
+  set produced by `foundry-legal`, or `pending` with the `handoff.v2` id), `go` / `no-go` /
+  `defer` with a review date. `market-entry-lint.mjs` checks it.
+- **Acceptance criteria:**
+  - Given an assessment with `go` and `regulatory: "pending"`, when
+    `node plugins/foundry-business/scripts/market-entry-lint.mjs <case-dir>` runs, then it exits 1
+    with `REGULATORY_PENDING`.
+  - Given an assessment with `defer`, a review date and each demand claim graded, when the check
+    runs, then it exits 0.
+  - Given an assessment whose text states that an activity "is permitted" in the market, when the
+    boundary gate of `-004` reads it, then the write is denied unless a reviewer is named.
+- **Traces to:** `ROADMAP.md` section 6 row 2; `plugins/foundry-legal` compliance engine.
+
+#### REQ-CONS-STRAT-024 · Scenario set with indicators
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-005`.
+- **Design.** `scenarios.json`: two to `advisory.scenarios.max` scenarios; each names the
+  assumptions it changes, the effect on each option of `-021`, and at least one `indicator` with a
+  source or command and a `checkOn` date. Each changed assumption becomes a `risk.v1` or links to
+  the assumption register of REQ-K410B-004 when M32 ships it. `review-due.mjs` sweeps `checkOn`.
+- **Acceptance criteria:**
+  - Given two scenarios each with one indicator and a `checkOn` date, when
+    `node plugins/foundry-business/scripts/scenario-lint.mjs <case-dir>` runs, then it exits 0.
+  - Given a scenario with no indicator, when the check runs, then it exits 1 with
+    `NO_LEADING_INDICATOR`.
+  - Given one scenario only, when the check runs, then it exits 1 with `SINGLE_SCENARIO`; given
+    `advisory.scenarios.max` unset, it exits 2.
+- **Traces to:** `plugins/foundry-core/schemas/risk.v1.schema.json`; REQ-K410B-004 (M32).
+
+#### REQ-CONS-STRAT-025 · Idea funnel with stop criteria
+
+- **Priority / owner:** could · maintainer. **Closes:** `SM-007`.
+- **Design.** `.foundry/advisory/funnel.csv`: `id`, `idea`, `stage` (`idea`, `test`, `build`,
+  `stopped`, `shipped`), `assumptionUnderTest`, `stopIf` (a measurable condition with a date),
+  `evidence` (claim ids), `updated`. `funnel-lint.mjs` checks it.
+- **Acceptance criteria:**
+  - Given a row in stage `test` with a `stopIf` condition and date, when
+    `node plugins/foundry-business/scripts/funnel-lint.mjs` runs, then it exits 0.
+  - Given a row in stage `build` with empty `evidence`, when the check runs, then it exits 1 with
+    `BUILT_WITHOUT_TEST`.
+  - Given a row whose `stopIf` date has passed and whose stage is unchanged, when the check runs
+    with `--on <date>`, then it exits 1 with `STOP_DATE_PASSED`.
+- **Traces to:** ISO 56002:2019 as the named guidance for an innovation management system
+  [S-iso-56002] (abstract only).
+
+#### REQ-CONS-STRAT-026 · Project portfolio review
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-088`.
+- **Story:** As a person with several projects, I want each one given a disposition on a fixed
+  date, so that hours go where I decided and not where habit takes them.
+- **Design.** `.foundry/advisory/portfolio.csv`, kept in the repository the owner names as the
+  portfolio root: `project`, `path`, `purpose`, `metric` (name, source or command), `hoursPerWeek`,
+  `disposition` (`invest`, `hold`, `stop`, `hand-over`), `decidedOn`, `reviewOn`.
+  `portfolio-lint.mjs` checks it; the skill runs each metric command it is allowed to run and
+  records the value.
+- **Acceptance criteria:**
+  - Given three rows whose `hoursPerWeek` sum to at most `advisory.people.hoursPerWeek`, each with a
+    metric source and a future `reviewOn`, when
+    `node plugins/foundry-business/scripts/portfolio-lint.mjs` runs, then it exits 0.
+  - Given rows whose hours sum to more than the configured hours, when the check runs, then it
+    exits 1 with `OVERCOMMITTED` and both figures; a sum equal to the configured hours exits 0
+    (boundary).
+  - Given a row with disposition `invest` and no metric source, when the check runs, then it exits
+    1 with `INVEST_WITHOUT_MEASURE`.
+- **Traces to:** `plugins/foundry-business/scripts/review-due.mjs`.
+
+#### REQ-CONS-STRAT-027 · Initiative and benefit register
+
+- **Priority / owner:** must · maintainer. **Closes:** `SM-015`, `SM-019`, `SM-066`, `SM-094`,
+  `SM-106`.
+- **Story:** As the decision owner, I want each initiative tied to the benefit it was funded for
+  and to the measurement that will show it, so that "delivered" and "worked" are two separate
+  facts.
+- **Design.** `.foundry/advisory/benefits.csv`: `initiative` (a milestone id of `plan.v1` or a
+  tracker item), `decision` (the `adr.v1` number), `benefit`, `metric`, `unit`, `baseline`,
+  `baselineOn`, `target`, `measureBy` (a command or a named source), `measureOn`, `measured`,
+  `measuredOn`, `owner`. Status is computed, never typed: `not-due`, `due`, `met`, `missed`,
+  `unmeasured`. `benefits-lint.mjs` checks and computes; `track-benefits` runs it and hands
+  overdue rows to `decision-steward`.
+- **Acceptance criteria:**
+  - Given a row with baseline 40, target 60, a `measureBy` command, a `measureOn` date in the
+    future and a named owner, when `node plugins/foundry-pmo/scripts/benefits-lint.mjs` runs, then
+    it exits 0 and reports the row `not-due`.
+  - Given a row with a `status` column typed by hand, when the check runs, then it exits 1 with
+    `STATUS_TYPED`.
+  - Given a row whose `measureOn` equals the run date and whose `measured` is empty, when the
+    check runs with `--on <that date>`, then the row is `due` and the exit is 0; one day later the
+    row is `unmeasured` and the exit is 1 (boundary).
+  - Given a row with `measured` filled and `measuredOn` empty, or `measureBy` empty, when the
+    check runs, then it exits 1 with `MEASUREMENT_UNTRACEABLE`.
+  - Given a row with no baseline, when the check runs, then it exits 1 with `NO_BASELINE`; the row
+    is never reported `met`.
+  - Given an initiative id that matches no milestone of the plan and no tracker item, when the
+    check runs, then it exits 1 with `ORPHAN_BENEFIT`.
+  - Given no register file, when the check runs, then it exits 2.
+- **Traces to:** `plugins/foundry-core/schemas/plan.v1.schema.json`;
+  `plugins/foundry-business/agents/decision-steward.md` (outcome `unmeasured`, never `met` by
+  default); Strategy&'s "benefit tracking … and ownership handover" [S-sand-vrms]; M106 metric
+  registry, which the `metric` column reads once it exists.
+
+#### REQ-CONS-STRAT-028 · Programme health check
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-067`.
+- **Design.** `check-programme-health` gives `programme-assurer` the plan, the tracker export and
+  the benefit register, and withholds the last status report until its own findings are written.
+  It then compares. Output: `review.v1`, `dimension: "programme-health"`, one `finding.v1` per
+  disagreement between the report and the evidence.
+- **Acceptance criteria:**
+  - Given a fixture in which the status report and the gate commands agree, when the skill runs,
+    then the verdict is `pass` and the artifact lists the commands it ran.
+  - Given a fixture in which the report says a milestone is complete and its exit-criterion
+    command exits 1, when the skill runs, then the verdict is `block`.
+  - Given a fixture whose tracker export is older than `advisory.health.maxExportAgeDays`, when the
+    skill runs, then the verdict is `block` with `STALE_INPUT`; with the key unset the skill stops
+    with exit 2.
+- **Traces to:** `plugins/foundry-pmo/skills/status-report/SKILL.md`; ISO 21502 and PMI's
+  programme and earned-value standards as named references [S-iso-21502] [S-pmi-std].
+
+#### REQ-CONS-STRAT-029 · Cost-base review
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-016`.
+- **Design.** Input `costs.csv` supplied by the user (or the spend aggregate of REQ-K410B-033
+  after M29): `line`, `amount`, `currency`, `period`, `vendor`, `purpose`. The review adds
+  `class` (`keeps-the-lights-on`, `serves-the-strategy`, `unclear`), `disposition` (`keep`, `cut`,
+  `renegotiate`, `replace`), `decidedBy`, `reviewOn`. `cost-base-lint.mjs` checks the result.
+- **Acceptance criteria:**
+  - Given each line classed and disposed with a `reviewOn` date, when
+    `node plugins/foundry-economics/scripts/cost-base-lint.mjs costs.csv` runs, then it exits 0 and
+    prints totals per class.
+  - Given a line with class `unclear` and disposition `keep`, when the check runs, then it exits 1
+    with `KEPT_WITHOUT_PURPOSE`.
+  - Given a line whose amount has no currency code, when the check runs, then it exits 2 for that
+    file: totals across unknown currencies are not computed.
+- **Traces to:** `plugins/foundry-economics/skills/budget-tracking/SKILL.md`; L.E.K.'s framing of
+  costs "as a portfolio of investments" [S-lek-perf].
+
+#### REQ-CONS-STRAT-030 · Decision-rights register
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-022`.
+- **Design.** `.foundry/advisory/decision-rights.json`: `decisionTypes[]`, each with `id`,
+  `examples`, `accountable` (exactly one named person or role), `consulted[]`, `informed[]`,
+  `mayBeDelegatedToAgent` (boolean), `deputy`. `decision-rights-lint.mjs` checks the register and
+  compares the `deciders` of each `adr.v1` under `docs/adr/` that declares a `decisionType`.
+- **Acceptance criteria:**
+  - Given a register in which each type has one accountable holder, when
+    `node plugins/foundry-business/scripts/decision-rights-lint.mjs` runs, then it exits 0.
+  - Given a type with two accountable holders, or none, when the check runs, then it exits 1 with
+    `ACCOUNTABLE_NOT_ONE`.
+  - Given a type with `mayBeDelegatedToAgent: false` and an `adr.v1` of that type whose
+    `producedBy` is an agent and whose status is `accepted` with empty `deciders`, when the check
+    runs, then it exits 1 with `AGENT_DECIDED`.
+  - Given a type with no `deputy`, when the check runs, then it exits 0 and emits one `risk.v1`
+    of category `people`.
+- **Traces to:** `plugins/foundry-oss/agents/governance-architect.md` (bus-factor `risk.v1`).
+
+#### REQ-CONS-STRAT-031 · Skills and capacity register
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-023`, `SM-028`, `SM-029`.
+- **Design.** `.foundry/advisory/skills.csv`: `skill`, `holder` (a person or an agent name),
+  `level` (`none`, `guided`, `independent`, `can-teach`), `evidence` (a path, a commit, a
+  certificate reference), `updated`. A plan declares the skills a milestone needs. `skills-lint.mjs`
+  joins the two. Levels describe the holder's own statement with evidence; the register is never
+  used to rank people, and a file that holds more than `advisory.people.maxPeople` human holders
+  makes the check stop and ask for `foundry-legal` review.
+- **Acceptance criteria:**
+  - Given a plan that needs `postgres` at `independent` and a register row giving a human holder
+    that level with an evidence path, when `node plugins/foundry-people/scripts/skills-lint.mjs`
+    runs, then it exits 0.
+  - Given a needed skill held at the needed level by exactly one holder, when the check runs, then
+    it exits 0 and emits a `risk.v1` (category `people`) naming the skill.
+  - Given a needed skill no row holds at the needed level, when the check runs, then it exits 1
+    with `SKILL_GAP`.
+  - Given a row with a level above `none` and empty `evidence`, when the check runs, then the row
+    is reported `review`, not counted as held.
+- **Traces to:** M28; ISO 30414:2018 "skills and capabilities" and "succession planning" as
+  reporting areas [S-iso-30414], a pointer only.
+
+#### REQ-CONS-STRAT-032 · Learning plan bound to a skills gap
+
+- **Priority / owner:** could · maintainer. **Closes:** `SM-033`.
+- **Acceptance criteria:**
+  - Given a `SKILL_GAP` finding for `postgres`, when `/foundry-people:plan-learning postgres`
+    runs, then it returns a `plan.v1` whose milestones each name an exercise in the project's own
+    repository and a check command that shows the exercise done, and whose last milestone updates
+    the register row.
+  - Given a skill with no gap finding, when the skill runs, then it stops and says so; it writes
+    no plan.
+- **Traces to:** `plugins/foundry-core/schemas/plan.v1.schema.json`.
+
+#### REQ-CONS-STRAT-033 · Process map with a waste check
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-049`.
+- **Design.** `process/<name>.json`: `trigger`, `outcome`, `owner`, `steps[]` (actor, tool,
+  input, output, `handsTo`, measured or estimated `touchMinutes` and `waitMinutes`, each labelled
+  `measured` or `estimated`), `runbook` (path or `none`), `frequencyPerMonth`. `process-lint.mjs`
+  reports hand-offs, waits and steps with no output, and totals labelled by how they were obtained.
+- **Acceptance criteria:**
+  - Given a process whose steps each have an actor, an output and a labelled duration, when
+    `node <host>/scripts/process-lint.mjs process/release.json` runs, then it exits 0 and prints
+    total touch time and total wait time, each marked `measured` or `estimated`.
+  - Given a step with no output, when the check runs, then it exits 1 with `STEP_WITHOUT_OUTPUT`.
+  - Given a process run more often than `advisory.process.runbookAbove` times per month with
+    `runbook: "none"`, when the check runs, then it exits 1 with `NO_RUNBOOK`; at exactly that
+    frequency it exits 0 (boundary); with the key unset it exits 2.
+- **Traces to:** M33; APQC Process Classification Framework as a naming reference [S-apqc];
+  Falconi's diagnostic → redesign → automation sequence [S-fal-proc].
+
+#### REQ-CONS-STRAT-034 · Sourcing event record
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-059`.
+- **Design.** `sourcing/<name>.json`: `need`, `requirements[]` (each `must` or `want`),
+  `criteria[]` with weights, `criteriaFixedAt`, `quotes[]` (vendor, document path supplied by the
+  user, `receivedAt`, price with currency and period, term, notice), `scores`, `tco` (reference to
+  a `tco-model` result), `chosen`, `handoffs[]`. `sourcing-lint.mjs` checks it.
+- **Acceptance criteria:**
+  - Given two quotes each received after `criteriaFixedAt`, each scored on each criterion, and a
+    `tco` reference, when `node plugins/foundry-procurement/scripts/sourcing-lint.mjs` runs, then
+    it exits 0.
+  - Given a quote with `receivedAt` earlier than `criteriaFixedAt`, when the check runs, then it
+    exits 1 with `CRITERIA_AFTER_QUOTES`.
+  - Given one quote only and no `singleSourceReason`, when the check runs, then it exits 1 with
+    `SINGLE_SOURCE_UNEXPLAINED`.
+  - Given a chosen vendor that fails a `must` requirement, when the check runs, then it exits 1
+    with `MUST_NOT_MET`.
+- **Traces to:** `plugins/foundry-economics/skills/tco-model/SKILL.md`; M29.
+
+#### REQ-CONS-STRAT-035 · Materiality and target register
+
+- **Priority / owner:** could · maintainer. **Closes:** `SM-070`.
+- **Design.** `materiality.json`: `topics[]` (name, why it applies to this project, who is
+  affected, `evidence` claim ids, `rank`), `targets[]` (topic, metric, baseline, target, date,
+  measurement source), `framework` (a pointer such as "GRI" or "ISSB" with the edition the user
+  works from; no text of a standard is shipped). Targets are also rows of the benefit register.
+- **Acceptance criteria:**
+  - Given a topic with a reason, evidence and a target that has a baseline and a measurement
+    source, when `node <host>/scripts/materiality-lint.mjs` runs, then it exits 0.
+  - Given a target with no baseline, when the check runs, then it exits 1 with `NO_BASELINE`.
+  - Given a file that says the project "complies with" a named framework, when the boundary gate
+    reads it, then the write is denied.
+- **Traces to:** GRI Standards structure [S-gri]; IFRS Sustainability Standards navigator
+  [S-ifrs-s]; M79 flow F41.
+
+#### REQ-CONS-STRAT-036 · Emissions inventory check
+
+- **Priority / owner:** could · maintainer. **Closes:** `SM-071`, `SM-076`.
+- **Design.** `emissions-inventory.mjs` multiplies user-supplied activity rows (`activity`,
+  `quantity`, `unit`, `period`, `source`) by factors from the file named in
+  `advisory.sustainability.factorsFile`, in which each factor carries `unit`, `source`,
+  `retrieved` and `expires`. It ships no factor. It reports each row as computed, or as could not
+  measure with the reason, and never fills a gap with an average.
+- **Acceptance criteria:**
+  - Given an activity row in kWh and a factor for kWh inside its validity dates, when
+    `node <host>/scripts/emissions-inventory.mjs activity.csv` runs, then it exits 0 and prints the
+    row's result with the factor's source and retrieval date.
+  - Given a row whose unit has no factor, when the check runs, then it exits 1, that row is
+    reported `could-not-measure`, and the printed total is labelled "partial: n of m rows".
+  - Given a factor past its `expires`, when the check runs, then it exits 1 with
+    `FACTOR_EXPIRED`; on the `expires` date itself it exits 0 (boundary).
+  - Given no factors file, when the check runs, then it exits 2.
+- **Traces to:** GHG Protocol Corporate Standard as the named reference for a corporate-level
+  inventory [S-ghg] (landing page only; scope definitions were not read and are not encoded).
+
+#### REQ-CONS-STRAT-037 · Environmental-claim terms in the outbound copy gate
+
+- **Priority / owner:** should · maintainer. **Kind:** regulatory; the legal reading is for
+  `foundry-legal`, which this requirement does not replace. **Closes:** `SM-079`.
+- **Design.** `plugins/foundry-growth` gains a data file of environmental claim terms (for example
+  "carbon neutral", "net zero", "green", "climate positive"), each with the evidence kind that
+  binds it (an inventory row, a target row, a certificate reference), `source`, `retrieved`,
+  `expires`. The existing `guard-claims.mjs` reads it. No law is cited as fact in the file's
+  messages.
+- **Acceptance criteria:**
+  - Given outbound copy with "carbon neutral" and a reference to an inventory file whose total is
+    not partial, when `node --test plugins/foundry-growth/test/guard-claims.test.mjs` runs the
+    fixture, then the write is allowed.
+  - Given the same copy with no reference, when the fixture runs, then the write is denied and the
+    message names the missing evidence kind.
+  - Given the same copy bound to an inventory labelled partial, when the fixture runs, then the
+    write is denied.
+- **Traces to:** `plugins/foundry-growth/hooks/guard-claims.mjs`; `ROADMAP.md` section 6 row 12.
+
+#### REQ-CONS-STRAT-038 · Monetisation options record
+
+- **Priority / owner:** should · maintainer. **Closes:** `SM-082`.
+- **Design.** `monetisation.json`: `models[]` (name, who pays, for what unit, when), each with
+  unit economics taken from one `business-plan` run on shared assumptions, the willingness-to-pay
+  claims behind its price point with their grades, and `whatWouldChangeThis`. One model has kind
+  `free`. `monetisation-lint.mjs` checks it; the choice is an `adr.v1`.
+- **Acceptance criteria:**
+  - Given two paid models and one `free` model sharing one assumptions file, each price point
+    bound to a claim graded C or higher, when
+    `node plugins/foundry-sales/scripts/monetisation-lint.mjs <case-dir>` runs, then it exits 0.
+  - Given a price point bound only to a claim graded D or E, when the check runs, then it exits 1
+    with `PRICE_ON_OPINION`.
+  - Given models computed from different assumption files, when the check runs, then it exits 1
+    with `ASSUMPTIONS_DIFFER`.
+- **Traces to:** `plugins/foundry-economics/skills/business-plan/SKILL.md` ("It models a price; it
+  does not set one"); REQ-K410B-010; Simon-Kucher's list of monetisation models [S-sk-mon].
+
+#### REQ-CONS-STRAT-039 · Combination and separation readiness
+
+- **Priority / owner:** could · maintainer. **Closes:** `SM-093`, `SM-095`, `SM-096`, `SM-099`.
+- **Design.** `combination.json`: `kind`, `parties[]`, `dayOne` date, and checklist groups each
+  with items carrying `owner`, `state` and `evidence`: `names` (repository, package, domain),
+  `access` (who holds which permission before and after), `licences` (reference to a
+  `licence-audit` result), `contributors` (CLA or DCO state), `releases` (next version of each
+  side), `communication` (what is announced, where, when), `benefits` (ids in the benefit
+  register), `rollback` (what is still reversible after day one).
+- **Acceptance criteria:**
+  - Given a `merge` file in which each group has at least one item and each item has an owner, when
+    `node plugins/foundry-business/scripts/combination-lint.mjs <case-dir>` runs, then it exits 0.
+  - Given a `licences` group with no audit reference, when the check runs, then it exits 1 with
+    `LICENCES_UNCHECKED`.
+  - Given an `access` item whose "after" list still holds a person marked as leaving, when the
+    check runs with `--on` equal to `dayOne`, then it exits 1 with `ACCESS_NOT_REVOKED`; the day
+    before `dayOne` it exits 0 with a warning (boundary).
+  - Given an empty `rollback` group, when the check runs, then it exits 1 with `NO_ROLLBACK_STATED`.
+- **Traces to:** `plugins/foundry-legal/skills/licence-audit/SKILL.md`; L.E.K.'s integration
+  elements (integration strategy, synergy realisation, integration office, organisation,
+  communications) [S-lek-pmi]; EY-Parthenon's "Operating model and Day One readiness" [S-eyp-mai].
+
+#### REQ-CONS-STRAT-040 · Policy and consultation-response brief
+
+- **Priority / owner:** could · maintainer. **Closes:** `SM-105`.
+- **Acceptance criteria:**
+  - Given a case of department `public-sector` and a consultation document supplied by the user,
+    when `/foundry-research:write-policy-brief <case-id>` runs, then the deliverable has four
+    parts (the question asked, the evidence, the position, what is not known), and
+    `claims-bind.mjs` exits 0 on it.
+  - Given a draft sentence that states what a law requires, when the boundary gate reads it, then
+    the write is denied unless the sentence is a quotation with a source and a retrieval date.
+- **Traces to:** `plugins/foundry-research/skills/research-domain/SKILL.md`.
