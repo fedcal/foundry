@@ -65,5 +65,11 @@ blocks.validate = fence([cap(['validate', 'strike.v1', 'tmp/good.json']), '', ca
 blocks.errors = fence([cap(['frobnicate']).split('\n[exit')[0].split('\n').slice(0, 2).join('\n') + '\n…\n[exit 1]', '', cap(['usage']), '', cap(['models']), '', cap(['models', 'audit']), '', cap(['uninstall'])].join('\n'), 'text');
 blocks.profile = fence(cap(['profile', 'no-such-profile']), 'text');
 
+
+// `usage ingest`: an OTLP/JSON metrics line, a transcript line, a repeat, and the measured block `tokens` prints afterwards.
+const dp = (type, n) => ({ attributes: [{ key: 'type', value: { stringValue: type } }, { key: 'session.id', value: { stringValue: 'sess-1' } }, { key: 'model', value: { stringValue: 'claude-sonnet-5' } }], asInt: String(n) });
+fs.writeFileSync(path.join(proj, 'tmp', 'metrics.jsonl'), JSON.stringify({ resourceMetrics: [{ scopeMetrics: [{ metrics: [{ name: 'claude_code.token.usage', sum: { dataPoints: [dp('input', 1200), dp('output', 340), dp('cacheRead', 9000), dp('cacheCreation', 450)] } }] }] }] }) + '\n');
+fs.writeFileSync(path.join(proj, 'tmp', 'session.jsonl'), JSON.stringify({ type: 'assistant', sessionId: 'sess-2', uuid: 'u1', message: { id: 'msg-1', model: 'claude-sonnet-5', usage: { input_tokens: 800, output_tokens: 120, cache_read_input_tokens: 4000, cache_creation_input_tokens: 0 } } }) + '\n');
+blocks.usageIngest = fence([cap(['usage', 'ingest', 'tmp/metrics.jsonl', '--wave', 'w1', '--workflow', 'delivery']), '', cap(['usage', 'ingest', 'tmp/metrics.jsonl']), '', cap(['usage', 'ingest', 'tmp/session.jsonl']), '', cap(['tokens'])].join('\n').replace(/\n\n\$ foundry tokens[\s\S]*?(Measured usage)/, '\n\n$ foundry tokens\n…\n$1'), 'text');
 run({ 'reference/cli.md': () => blocks });
 fs.rmSync(base, { recursive: true, force: true });

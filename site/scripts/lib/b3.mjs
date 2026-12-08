@@ -34,7 +34,8 @@ export function table(headers, rows) {
 /** A fenced block whose body is verbatim output. */
 export const fence = (body, lang = '') => '```' + lang + '\n' + String(body).replace(/\n+$/, '') + '\n```';
 
-const blockRe = (name) => new RegExp(`(<!-- gen:${name} -->)([\\s\\S]*?)(<!-- /gen:${name} -->)`);
+// Markdown pages mark a block with HTML comments; MDX pages cannot, so they use JSX comments.
+const blockRe = (name) => new RegExp(`(<!-- gen:${name} -->|\\{/\\* gen:${name} \\*/\\})([\\s\\S]*?)(<!-- /gen:${name} -->|\\{/\\* /gen:${name} \\*/\\})`);
 
 /**
  * pages: { 'reference/cli.md': (locale) => ({ blockName: markdown, ... }) }
