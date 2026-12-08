@@ -228,7 +228,7 @@ color: cyan
 
 **Never set `permissionMode`, `mcpServers` or `hooks` on a plugin agent.** The loader discards all
 three and warns, verbatim: *"Plugin agent file &lt;path&gt; sets &lt;key&gt;, which is ignored for plugin
-agents. Use .claude/agents/ for this level of control."* Seventy agents in this repository declared
+agents. Use .claude/agents/ for this level of control."* Seventy agents in this repository declared <!-- count-exempt -->
 a `permissionMode` and forty an `mcpServers` before this was checked — every one a promise the
 runtime never kept, and a warning on every load. `scripts/validate-assets.mjs` now rejects them.
 

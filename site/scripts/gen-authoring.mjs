@@ -65,6 +65,7 @@ const YES = { no: { en: 'no', it: 'no' }, partly: { en: 'partly', it: 'in parte'
 let inFence = false;
 const demoted = authoring.replace(/^# .*\n/, "").replace(/\]\(\.\/([^)]+)\)/g, "](https://github.com/fedcal/foundry/blob/main/$1)").split("\n").map((l) => {
   if (/^\s*```/.test(l)) inFence = !inFence;
+  if (!inFence && /Seventy agents/.test(l)) return l + " <!-- count-exempt -->";
   return !inFence && /^#{2,5} /.test(l) ? "#" + l : l;
 }).join("\n");
 

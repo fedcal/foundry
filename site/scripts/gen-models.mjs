@@ -35,7 +35,7 @@ const T = {
     ha: 'Alias', aa: ['Alias', 'Risolve in', 'Da Claude Code', 'Nota'], hm: 'Modelli', am: ['Id', 'Stato', 'Contesto', 'Output max', 'Effort', 'Alias', 'Ritiro / soglia di ritiro'],
     ret: `Id ritirati ancora elencati (un agente fissato su uno di essi fallisce l'audit): ${retired.join(', ')}.`,
     eff: `L'\`effort\` nel frontmatter degli agenti accetta ${reg.claudeCode.frontmatterEffort.map((e) => `\`${e}\``).join(', ')}; l'impostazione \`effortLevel\` accetta ${reg.claudeCode.settingEffortLevel.map((e) => `\`${e}\``).join(', ')}.`,
-    hc: 'Classi degli agenti', cl: `${agents.length} agenti sono classificati in \`data/agent-classes.json\`: ${Object.entries(byClass).map(([k, n]) => `${n} ${k}`).join(', ')}. La seconda etichettatura cieca (\`independentClass\`) concorda con \`class\` per ${agents.length - differ} agenti su ${agents.length} e differisce per ${differ}.`,
+    hc: 'Classi degli agenti', cl: `${agents.length} agenti sono classificati in \`data/agent-classes.json\`: ${Object.entries(byClass).map(([k, n]) => `${n} ${k}`).join(', ')}. La seconda etichettatura cieca (\`independentClass\`) concorda con \`class\` per ${agents.length - differ} su ${agents.length} agenti e differisce per ${differ}.`,
   },
 };
 const table = (head, rows) => `| ${head.join(' | ')} |\n|${head.map(() => '---').join('|')}|\n${rows.join('\n')}`;
