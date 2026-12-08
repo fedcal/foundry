@@ -15,6 +15,14 @@ cannot lag the file. All plugins and the marketplace move in lockstep: one relea
 
 ## [Unreleased]
 
+### Changed
+
+- **The `Roadmap sync` workflow's write ceiling is 300, up from 60** (maintainer decision, 2026-12-08), so
+  a roadmap revision that rewrites every issue body fits in one run. The `max_writes` input of a manual run
+  defaults to 300 and the workflow now rejects a value above 300 or a non-number before the script runs.
+  The run still refuses a larger plan with exit 2 and writes nothing, apply is still limited to
+  `refs/heads/main`, and the local `--max-writes` default stays 25.
+
 ## [0.3.0] — 2026-12-08
 
 ### Added
