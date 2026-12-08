@@ -53,7 +53,7 @@ This page is generated from section 7.2 of [`ROADMAP.md`](https://github.com/fed
 
 ## Architecture decision records
 
-5 of 5 records are accepted. Each record is a file in [`docs/adr/`](https://github.com/fedcal/foundry/tree/main/docs/adr); an accepted record is never edited except for its status line.
+6 of 6 records are accepted. Each record is a file in [`docs/adr/`](https://github.com/fedcal/foundry/tree/main/docs/adr); an accepted record is never edited except for its status line.
 
 | Record | Title | Status | Date | Supersedes |
 | --- | --- | --- | --- | --- |
@@ -61,6 +61,7 @@ This page is generated from section 7.2 of [`ROADMAP.md`](https://github.com/fed
 | [0002](https://github.com/fedcal/foundry/blob/main/docs/adr/0002-plugin-map-coherence.md) | Draw the plugin map by owner: one plugin per recognisable department, no renames, no merges | accepted | 2026-11-29 | — |
 | [0003](https://github.com/fedcal/foundry/blob/main/docs/adr/0003-pack-v2.md) | Add pack.v2 as a new format and keep pack.v1 frozen and loadable | accepted | 2026-11-29 | — |
 | [0004](https://github.com/fedcal/foundry/blob/main/docs/adr/0004-engagement-gate.md) | Never let overrides bypass the engagement gate; allow disabling only by one explicit, reasoned, recorded key | accepted | 2026-11-29 | — |
+| [0005](https://github.com/fedcal/foundry/blob/main/docs/adr/0005-security-levels-as-category-decisions.md) | Set security strictness per category at one of four named levels, as decisions over the registered gates | accepted | 2026-12-08 | — |
 | [0006](https://github.com/fedcal/foundry/blob/main/docs/adr/0006-configuration-layers.md) | Resolve configuration from global, team and local layers; local wins unless the team locks the key | accepted | 2026-12-08 | — |
 
 ## Open questions
