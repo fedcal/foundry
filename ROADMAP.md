@@ -8882,16 +8882,7 @@ written; this table says what replaced them.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q2 | Is `pack.v1` (a documented format, not a schema file) a "published contract" under the never-edit rule? | Treat it as one. `pack.v2` is already decided. |
 | Q5 | Where do business operations live? | Decided on evidence in M33. The default is `foundry-business`. |
-| Q7 | Does retiring `handoff.v1` count as E7's "real deprecation"? | Only if it is run through the `api-deprecation` steps (mark, announce, measure, sunset, remove) with real consumers. |
-| Q9 | Gate `WebFetch` toward targets during an engagement? | Only while an engagement is active, so ordinary research is never gated. |
-| Q10 | Support Windows for offensive tooling natively, or only through WSL? | WSL, with the gate unwrapping `wsl`. Native Windows tooling is out of scope until requested. |
-| Q11 | Must jurisdiction packs reach `lastReviewed` by a qualified professional before stable? | Yes for `critical` controls (§2.5). Others may stay with `verificationRequired`. |
-| Q13 | Where do M68–M70 sit? (revision 2b, provisional) | **Applied provisionally, correctable by the maintainer:** Phase 1, after M17 and before the Phase 1 gate, as the three targets after M17 (printed `0.2.19`–`0.2.21` when decided). They are kernel data and checks, and Phase 2 is where connectors and spend start to matter. If they should not delay the Phase 1 gate, move them to the start of Phase 2: nothing in Phase 2 depends on them. |
-| Q14 | How strong is the enforcement of token budgets and of the model policy? (revision 2b, provisional) | **Applied provisionally:** budgets `warn` by default; `stop` only if the M69 spike proves it is enforceable, and otherwise rejected by configuration validation. The model audit gates in CI (exit 1 or 2 fails the build). The adversarial-class invariant cannot be relaxed by any profile or setting. |
-| Q15 | Which proposed connectors (§4.13) join the catalogue's measure? | Accept the three already named by research-03 (HubSpot, Zendesk, QuickBooks) when their milestones start; hold Google Ads, Merchant Center, Stripe and Bing Webmaster Tools as `proposed` until a consumer check needs a live read. |
-| Q16 | Does `models.json` belong in `foundry-core` or in `foundry-economics`? | `foundry-core`: the validator and the audit read it, and the kernel cannot depend on a vertical. Prices stay in `foundry-economics`. |
 
 **Open questions (2026-12-08, after revision 2f).** Each is stated as a question. The last column
 is the planner's view if asked; it is never the maintainer's answer, and nothing is built on it.
@@ -8900,6 +8891,99 @@ from revisions 2e and 2f, and deduplicated: where several sources ask the same t
 appears once, with its sources. Sources: SP = superpowers analysis; ECCA, ECCS, ECCP, ECCX = the
 four ECC analyses; K410E, K410B = the two claude-skills analyses; MKT = competitors; BE, BP = the
 measurement and performance benchmarks; EXT = the external review.
+
+**Closed by revision 2i** (2026-12-08; the question, then what closes it). The maintainer answered
+these in an interactive session. 83 questions are closed in full (45 by a decision, D47 to D99; 38 answered
+exactly as this file proposed, so they have no decision row) and 2 in part. Where the maintainer
+gave two answers to one question in that session, the later one is the answer written here.
+
+| # | Question, as it was asked | Closed by | Answer |
+|---|---|---|---|
+| Q2 | Is `pack.v1` (a documented format, not a schema file) a "published contract" under the never-edit rule? | the maintainer | answered 2026-12-08: as proposed. `pack.v1` is a published contract and is never edited |
+| Q7 | Does retiring `handoff.v1` count as E7's "real deprecation"? | the maintainer | answered 2026-12-08: as proposed. It counts for E7 only through the full `api-deprecation` steps with real consumers |
+| Q9 | Gate `WebFetch` toward targets during an engagement? | the maintainer | answered 2026-12-08: as proposed. `WebFetch` toward targets is gated only while an engagement is active |
+| Q10 | Support Windows for offensive tooling natively, or only through WSL? | the maintainer | answered 2026-12-08: as proposed. WSL only; native Windows offensive tooling is out of scope until requested |
+| Q11 | Must jurisdiction packs reach `lastReviewed` by a qualified professional before stable? | D55 | No. No professional review is required before a pack is stable; every pack carries the "not professional advice" notice. (The maintainer first answered "every control", then reversed it.) |
+| Q13 | Where do M68–M70 sit? (revision 2b, provisional) | the maintainer | answered 2026-12-08: as proposed. M68 to M70 stay in Phase 1 |
+| Q14 | How strong is the enforcement of token budgets and of the model policy? (revision 2b, provisional) | the maintainer | answered 2026-12-08: as proposed. Budgets warn by default and stop only if the M69 spike proves it enforceable; the model audit gates CI; the adversarial-class invariant is never relaxed |
+| Q15 | Which proposed connectors (§4.13) join the catalogue's measure? | D56 | All seven join the catalogue now |
+| Q16 | Does `models.json` belong in `foundry-core` or in `foundry-economics`? | the maintainer | answered 2026-12-08: as proposed. `models.json` in `foundry-core`; prices stay in `foundry-economics` |
+| Q30 | V7 was frozen against the phrase-matching gate; M94 replaces it. Run V7 before M94, after, or both? (ECCS Q10) | the maintainer | answered 2026-12-08: as proposed. V7 runs both before and after M94, each rate labelled with the gate measured |
+| Q31 | V12's budget (≤ 1,000 eager tokens for three plugins) against the skills M93 adds: keep or revise before the first datum? | D57 | Revised: 5,000 eager tokens, configurable, measured with everything enabled (D58) |
+| Q32 | D28 says every capability. Are five supporting files of superpowers capabilities to absorb (persuasion principles, vendored vendor guidance, graphviz flowcharts, shell lint, logo rendering)? May the visual companion wait for M66? Does D28 extend to the sister plugins? (SP Q6) | D59 | Yes, all of it: the five supporting files and the sister plugins are requirements |
+| Q34 | Ship `tdd`, `design`, `debug` at `warn` until each has a measured false-block rate, then `gate` in the `team` profile? What false-block rate is acceptable? (SP Q2; ECCS Q3) | D63 | They stay at `warn` permanently and never become blocking gates |
+| Q35, in part | The small-change threshold for the design gate and the plan artifact: which measure and value, and may `solo` skip the plan or disable both human gates? (SP Q3; ECCA Q8; ECCS Q4) | D64 | At `solo`, a small change may skip both the plan and the two approval steps; the measure is changed files and contract signals. **Still open:** the value |
+| Q36 | Values carried from the source unless changed: 3 failed fixes, 5 fix rounds, escalation after round 3, repair attempt and iteration bounds; and the ones the analysis names without a value: routing corpus size, routing precision and recall, routing context cap, scenarios per asset, diagnosis output cap (SP Q11; ECCA Q11) | the maintainer | answered 2026-12-08: as proposed. The carried numbers (3 failed fixes, 5 fix rounds, escalation after round 3) are declared defaults, configurable; the others are decided before the corpus is frozen |
+| Q37 | Size of the TDD replay corpus (SP Q11) | D65 | 100 sessions |
+| Q38 | Does Foundry also need a managed layer installed by an administrator, as Claude Code has, or are team locks enough? | D76 | Yes: a managed layer is designed now |
+| Q40 | Per-hook stdin idle deadline and payload cap, and may users lower but never raise them? (ECCP Q-2) | D66 | Users may raise or lower both freely; defaults 3000 ms and 1 MiB once confirmed on three operating systems |
+| Q41 | Scan third-party plugin content by default (findings against other vendors' assets), or only with a flag? (ECCX Q8) | the maintainer | answered 2026-12-08: as proposed. Third-party plugin content is scanned by default and reported under its own source kind |
+| Q45 | Is a fixed gate set a principle or a stage? A user-authored rule format changes what "applied" means (MKT Q4) | the maintainer | answered 2026-12-08: as proposed. The fixed gate set is a stage; user-authored rules are data, evaluated deterministically |
+| Q46 | Per-regex time limit for user rules, and is a timeout on a `warn` rule silent or reported? (ECCP Q-1) | the maintainer | answered 2026-12-08: as proposed. A timeout on a `warn` rule is reported; the value follows a measurement on Windows |
+| Q47 | Are rules committed to a repository trusted on first open? They can only restrict, but their messages reach the model (ECCP Q-15) | D77 | Yes: they apply on first open, and their messages reach the model unfiltered (risk R49) |
+| Q48 | May rule packs be installed at user scope, which affects every project? (ECCA Q3) | D78 | Yes, freely |
+| Q49 | Is ledger signing with a key outside the repository in scope for 1.0, or only the hash chain? (K410B Q7) | D79 | Both: the hash chain and signing with a key outside the repository |
+| Q50 | Release provenance: an attestation in CI, a detached signature with an offline key, or both; who holds the key; and does M91 wait for it? (ECCX Q7) | D50 | A keyless attestation through the release workflow's identity; M91 waits for it |
+| Q51 | The hook latency budget per operating system and per tool call, and does M66's threshold become the budget for **all** hooks? (BP REQ-003; ECCP Q-3) | D67 | No limit in CI: latency is measured and published and never fails a build |
+| Q52 | Who is the second labeller of gate events? One labeller gives no kappa (BE §1) | the maintainer | answered 2026-12-08: as proposed. A second human, still to be found |
+| Q53 | Checkpoint threshold as a share of the turn budget (the benchmark used 70%) | the maintainer | answered 2026-12-08: as proposed. 70% of the turn budget, tuned on measured waves |
+| Q54 | Default overlap policy for parallel fan-out: `warn` or `refuse`? (SP Q11) | D68 | `refuse` |
+| Q55 | Context-pressure tiers, and should a required checkpoint ever be the default? (ECCP Q-12) | D69 | Yes: a checkpoint is required by default |
+| Q56 | Default `maxIterations` and token budget for loops per scale profile; runs per variant and the noise rule for a measured improvement (ECCS Q5, Q6) | D70 | No default `maxIterations`; whoever launches the loop sets it. The other values follow each measurement |
+| Q57 | §9 rejects "automatic skills learned from logged prompts". Are event-derived candidates reviewed by the curator outside that rejection? (ECCP Q-14) | the maintainer | answered 2026-12-08: as proposed. Event-derived candidates reviewed by the curator are outside the §9 rejection; D72 adds one automatic case |
+| Q58 | Session recap: token cap, maximum age for injection, retention (ECCP Q-7) | D71 | Saved; never injected automatically; read on request |
+| Q59 | How many distinct sessions make a pattern a candidate, and does a correction become a rule on count, on the maintainer's word, or both? (ECCP Q-5; K410E Q6) | D72 | On count: automatically after 3 identical corrections in distinct sessions |
+| Q60 | Fact-usage window and the sessions-without-recall threshold for a retirement candidate (ECCP Q-6) | D73 | None: a fact is never proposed for retirement on usage |
+| Q63 | Maximum age of `lastVerified` for skills, runbooks and data, and fail or warn on expiry? (ECCS Q2) | the maintainer | answered 2026-12-08: as proposed. An expired `lastVerified` warns first and fails after one release |
+| Q65 | Routing: suggestions per prompt, the precision and recall bar before hints are on by default, and which skills form the eager core (ECCP Q-13; K410B Q1) | the maintainer | answered 2026-12-08: as proposed. One skill hint per prompt; the precision and recall bar still needs a number |
+| Q66 | Are community stack packs acceptable for stacks outside the mission's eleven, or do those stay published limits? (ECCS Q11) | the maintainer | answered 2026-12-08: as proposed. Community stack packs are accepted once M104 ships the format; published limits until then |
+| Q68 | Is Claude Code only a permanent stance, and if not, which one or two pilot harnesses? (MKT Q1; ECCP Q-17; K410E Q5; EXT item 7) | D54 | Claude Code only, for now; M105 does not start |
+| Q70 | Which plugin owns the metric registry? (K410B Q3) | the maintainer | answered 2026-12-08: as proposed. `foundry-business` owns the metric registry |
+| Q73 | If M83's comparator arm shows the first-party example rule denies the same cases, does the headline move from the gate to the set (schemas, memory, runbooks, honest limits)? (MKT Q2) | the maintainer | answered 2026-12-08: as proposed. The claim moves to the set (contracts, memory, runbooks, honest limits); the fallback sentence is fixed before the arm runs |
+| Q75 | `memoryRetrieval.minScore`: the hook uses 3, the configuration default is 1. Which becomes the default when the hook honours the setting? | the maintainer | answered 2026-12-08: as proposed. 3 is the default (`memoryRetrieval.promptMinScore`) |
+| Q76 | The legal values the business analysis lists (its §6.3), including the Art. 50 date that differs in scope from M60's: who verifies them, and when? | the maintainer | answered 2026-12-08: as proposed. `evidence-verifier` checks every legal value at the official source before it becomes data; neither Art. 50 date is asserted until then |
+| Q77 | Who owns the quarterly competitor watch: an agent, or the maintainer? (MKT Q6) | the maintainer | answered 2026-12-08: as proposed. An agent runs the quarterly watch; the maintainer reads the diff |
+| Q78 | Do the statusline and notifications live in `foundry-office` or in the kernel CLI? (ECCP Q-19) | D82 | Both |
+| Q80 | Default significance and power for experiments, and excerpts and participants per research insight, or must each study state its own? (K410B Q5, Q6) | the maintainer | answered 2026-12-08: as proposed. Each study states its own significance, power and participant numbers; the check verifies they were declared first |
+| Q84 | Do the discipline skills live in `foundry-dev` and `foundry-quality` with gates in `foundry-core`, or in a dedicated development-workflow plugin? (SP Q1) | D60 | A dedicated plugin, `foundry-workflow`; the gates stay in the kernel |
+| Q85 | First-wave languages for review packs: the order the analysis lists, or the order Track V interviews give? (ECCA Q1) | D83 | All languages in the first wave |
+| Q86 | Confirm the items the analyses themselves declined (their appendices): cross-provider commands, payment-authority and scraping skills, personas and self-grading, composite scores, instinct export and promotion, and the others listed per analysis (ECCA Q7; ECCX Q9) | D84 | Not confirmed: every declined item enters as a requirement (M135) |
+| Q87 | Accept the name risk (R25), or a legal read first; an own domain before M91? (MKT Q3, Q5) | the maintainer | answered 2026-12-08: as proposed. A legal read on the name before the public launch (M91) |
+| Q88 | Are unattended runs inside the mission, and should Track V test the need? (K410B Q9) | D81 | Inside the mission, as a requirement with per-run pre-authorisation (M136) |
+| Q89 | HIPAA: a published limit, or a research task for the US pack? (ECCS Q12) | D85 | A research task, started now, toward a US pack |
+| Q91 | Is Conventional Commits a default for user projects, or opt-in? (ECCA Q4) | D75 | On by default for user projects; can be turned off |
+| Q92 | Does a data engineer pass the owner test for `foundry-data`, or is it a new plugin? (K410E Q10) | D86 | A new plugin; its name is Q149 |
+| Q94 | `foundry scan`, or `doctor --security`? (ECCX Q1) | D80 | Both |
+| Q95 | Accept "command text only, not a firewall" as permanent, or also document (not ship) an isolation recipe? (ECCX Q6) | the maintainer | answered 2026-12-08: as proposed. "Command text only, not a firewall" is a permanent stated limit, with a documented isolation recipe |
+| Q97 | Does Foundry's recall stay limited to its own records, given that a third-party recall plugin may be installed beside it? (ECCP Q-16; SP Q7) | D74 | No: recall also searches raw session transcripts, indexed locally only |
+| Q100 | Should the F12 to F14 limits of the business analysis (no personas, no legal advice, no personal productivity) be on the first screen or on the limits page? (K410B Q10) | the maintainer | answered 2026-12-08: as proposed for "no legal advice" and "no personal productivity", which go on the limits page; "no personas" falls with D84 |
+| Q101 | The pilot runs on a cheaper model than most measured output used. Is the full M84 run on the same model, or is the under-pricing accepted and stated? (BE §5) | D61 | The pilot and the full run both use the most capable model, at its higher cost |
+| Q103 | When ECC is installed beside Foundry and a bare command name collides, does Foundry warn only, or offer to disable the colliding command for the project? (ECCA Q5) | the maintainer | answered 2026-12-08: as proposed. Warn only, through `doctor`; never modify another plugin |
+| Q104 | `fact-0004`: supersede it (history kept) or delete it, given "remove all references"? (SP Q9) | D62 | Delete it, through the memory tooling, as a named exception |
+| Q108 | Should `foundry-graph` get an exception to the zero-dependency rule, for a parser library, through an `AUTHORING.md` change and an ADR? (its Q2) | D87 | Yes, through an `AUTHORING.md` change and an ADR; the kernel stays zero-dependency |
+| Q110 | May the kernel CLI gain a generic dispatch so that an enabled plugin serves `foundry <name> …`, or does the plugin keep its own entry point? (its Q5) | D88 | Both |
+| Q112 | Is the graph artefact untracked by default, with tracking a team choice? Tracked or not in Foundry's own repository? (its Q7) | D89 | No: tracked by default; a team may untrack it |
+| Q113 | M66's event allowlist records no file path. A live overlay of agents on the project map would need one. Acceptable, and under what allowlist? (its Q8) | D90 | Yes: the overlay is accepted, with file paths in events, local only |
+| Q114 | Is `foundry-graph` the name? Plugin names are never renamed (its Q9) | D91 | Yes |
+| Q117 | Is the blast-radius gate a category of the security-levels ADR (M97), or does it keep its own key? (its Q12) | the maintainer | answered 2026-12-08: as proposed. The blast-radius gate keeps its own key, default off, declared in M95's registry |
+| Q121 | When does M109 start: with M108, after it, or after the Track V gate? D32 puts the 29 capabilities in the roadmap and does not order them | D92 | With M107 and M108, in parallel |
+| Q122 | After D30, which plugins do V12's budget, the arms of M83 and M84 and M88's figures cover: the three D23 named, or every department the home shows? | D58 | Every plugin, enabled |
+| Q123 | After D30, which sentence do V2 (message) and V5 (substitution) test: the mission, the proof ("rules applied, not suggested"), or both? Both tests were written against the D22 sentence and neither has a datum | the maintainer | answered 2026-12-08: as proposed. V2 and V5 test both the mission sentence and the proof sentence, recorded separately |
+| Q124 | REQ-GRAPH-045 is the source's hosted product for continuous graphs. Does Foundry operate a hosted service, or does it only make continuous graphs run on the user's own machines? §9 has excluded a hosted service since revision 2 | the maintainer | answered 2026-12-08: as proposed. No hosted service: continuous graphs run inside Foundry on the user's own machines, and §9 stands. (The first answer, "yes", was corrected by the maintainer in the same session.) |
+| Q126 | REQ-GRAPH-052 names installers for sixteen other assistants, and D24 allows one or two pilot harnesses after the gate. Which governs? | the maintainer | answered 2026-12-08: as proposed. The sixteen installers stay requirements, built harness by harness later (D24, M105) |
+| Q128 | How fine is the consent D32 requires for a capability that sends: each send, each session, or once per project in a configuration layer? | the maintainer | answered 2026-12-08: as proposed. Consent once per project; the destination is shown at each send |
+| Q129 | D30's home shows all departments. Thirteen plugins exist and twelve more are planned. Are planned departments shown, marked as planned, or only what is installed today? | D93 | Shown, marked as planned, each with its milestone |
+| Q130 | Does M82 ship as the next patch, before Phase 1 closes, and is T7 widened to `guard-write` and to writes made through the shell? Accepting both pauses feature milestones (T7's response), which conflicts with "Phase 1 close-out first" (revision 2d, open item 6) | the maintainer | answered 2026-12-08: as proposed. Yes to both: M82 shipped in `0.3.0`, and T7 is widened to `guard-write` and to writes made through the shell |
+| Q131 | D39 names the departments and Phases 2–5. Does it also release multi-harness work (M105, and the installers of REQ-GRAPH-052) from the Track V gate, or does D24's limit of one or two pilot harnesses after the gate still hold? | D54 | No: D24's limit holds |
+| Q134 | D41 makes every service line a priority, and one person reviews everything. In what order is review time given when several departments are ready at once? | the maintainer | answered 2026-12-08: as proposed. First what unblocks the most downstream work, then what a tester would meet first; D53 gives the build order |
+| Q137 | `engagement.v1` is the name M34 gives the signed authorization for offensive work. The firm's word for a piece of work is also "engagement". Is the new record `mandate.v1`, or is M34's unpublished contract renamed? (operating-model Q1) | D94 | "Engagement" for the firm's work record; M34's contract is renamed (Q151) |
+| Q139 | Do the firm-layer files and the engagement office live in `foundry-core`, or in `foundry-business`, which is off by default at `solo`? Is the independent quality reviewer a kernel agent? (strategy QS-04; operating-model Q10, Q16) | the maintainer | answered 2026-12-08: as proposed. The machinery in `foundry-core`; the engagement office in `foundry-business` |
+| Q140 | Are mandate records and advisory case files tracked in git? Tracking keeps the trail and puts the request text into the history of a repository that may be public (operating-model Q13; strategy QS-09) | the maintainer | answered 2026-12-08: as proposed. Tracked by default; the owner may ignore them |
+| Q142 | Who is the named practitioner per profession, and the sector practitioner per industry, that reviews a regulated department before it leaves `incubating`? Which jurisdictions are the first entries of the reserved-acts register? Who settles the wording of the boundary notices? (finance Q9, Q12; industries Q12; operating-model Q12) | D55 | Nobody: no practitioner review is required before a regulated department leaves `incubating` |
+| Q145 | Several firms refused automated retrieval and are absent from the analyses, and the notes behind the operating-model analysis are outside the repository. Are the firms read another way, and are the notes committed? (finance Q10; technology Q11; strategy QS-11; market Q-MKT-02; industries Q1; operating-model Q17) | the maintainer | answered 2026-12-08: as proposed. The absence is accepted and stated; the notes are committed |
+| Q146 | May new agents be added to plugins that are stable, given that §2.5 forbids removing a stable asset later? Do the agents whose contract carries no verdict sign through a review device, or do their contracts change? (finance Q13; operating-model Q15) | D95 | Yes, and they enter as stable at once |
+| Q147, in part | Department questions: does tax stay inside `foundry-accounting`; who owns data engineering (Q92); how `security-lead` relates to `security-architect` and `detection-engineer` to M38; which platform family first; which command categories count as a production deploy; the hosts of customer experience, commerce and communications, and seven departments in one marketing plugin; may synthetic respondents ever be generated; is the list of fourteen industries closed; is a legal pack for the promotion of medicines and devices wanted first; does a release with no trace run block or only report; and which of two official dates of the machinery regulation is the application date, to be read by `evidence-verifier` (finance Q3; technology Q2, Q6 to Q9, Q12; market Q-MKT-04 to -06, -14, -15; industries Q6, Q7, Q11, Q14) | D97, D98, D99 | Synthetic respondents are allowed and always labelled (D97); the industry list is open (D98); tax is a plugin of its own (D99). **Still open:** the rest, answered when each milestone starts |
+| Q148 | The roadmap sync creates one issue per milestone, and the workflow's ceiling is 60 writes per run. Revision 2g's plan is reported in §11. If a plan exceeds the ceiling, is it applied in two runs, or by a deliberate bulk run? | D96 | Raised to 300 writes per run |
 
 **Closed by revision 2g-a** (the question, then the decision that answers it):
 
@@ -8935,103 +9019,46 @@ are questions, and neither is the other. Always write the letter.
 
 | # | Question | Blocks | The planner's view, if asked |
 |---|---|---|---|
-| Q30 | V7 was frozen against the phrase-matching gate; M94 replaces it. Run V7 before M94, after, or both? (ECCS Q10) | V7, M83, M94 | Both, each rate labelled with the gate it measured; decide before the first V7 datum |
-| Q31 | V12's budget (≤ 1,000 eager tokens for three plugins) against the skills M93 adds: keep or revise before the first datum? | V12, M88, M93 | Keep; route instead of loading eagerly; revise only by a §11 entry with the measured figure |
-| Q32 | D28 says every capability. Are five supporting files of superpowers capabilities to absorb (persuasion principles, vendored vendor guidance, graphviz flowcharts, shell lint, logo rendering)? May the visual companion wait for M66? Does D28 extend to the sister plugins? (SP Q6) | M93, M66 | They are not capabilities; it may wait; sister plugins are outside D28 except what M102 covers |
-| Q84 | Do the discipline skills live in `foundry-dev` and `foundry-quality` with gates in `foundry-core`, or in a dedicated development-workflow plugin? (SP Q1) | M93, §3 | The first: the coherence rule (§3.1) gives both to the application engineer |
-| Q73 | If M83's comparator arm shows the first-party example rule denies the same cases, does the headline move from the gate to the set (schemas, memory, runbooks, honest limits)? (MKT Q2) | M83, D22, V5 | Decide the fallback sentence now, before the arm runs |
-| Q101 | The pilot runs on a cheaper model than most measured output used. Is the full M84 run on the same model, or is the under-pricing accepted and stated? (BE §5) | M84 | State it in the pilot summary; price the full run from the pilot per model |
 | Q102 | Revision 2d's open items 1 and 3 to 8 are still open (printed Phase 2 targets; the unwritten "in parallel" decisions; the base branch; `CLAUDE_CODE_THRIFTY_SONIC`; M82 and T7, now Q130; the closure rule and the V9 lower bound; sources a public reader cannot open) | §11 | Unchanged from revision 2d |
-| Q103 | When ECC is installed beside Foundry and a bare command name collides, does Foundry warn only, or offer to disable the colliding command for the project? (ECCA Q5) | M103 | Warn only: `doctor` reports, and Foundry never modifies another plugin |
-| Q104 | `fact-0004`: supersede it (history kept) or delete it, given "remove all references"? (SP Q9) | M92 | Supersede: a fact is never edited or deleted by hand, and the superseded fact is the record of the reversal |
 
 *Strictness, thresholds and defaults (no number below was supplied by the maintainer).*
 
 | # | Question | Blocks | The planner's view, if asked |
 |---|---|---|---|
-| Q34 | Ship `tdd`, `design`, `debug` at `warn` until each has a measured false-block rate, then `gate` in the `team` profile? What false-block rate is acceptable? (SP Q2; ECCS Q3) | M93, M94, T18 | Yes to `warn` first; the rate needs the maintainer's number |
-| Q35 | The small-change threshold for the design gate and the plan artifact: which measure and value, and may `solo` skip the plan or disable both human gates? (SP Q3; ECCA Q8; ECCS Q4) | M93 | Changed files and contract signals; no value is given |
-| Q36 | Values carried from the source unless changed: 3 failed fixes, 5 fix rounds, escalation after round 3, repair attempt and iteration bounds; and the ones the analysis names without a value: routing corpus size, routing precision and recall, routing context cap, scenarios per asset, diagnosis output cap (SP Q11; ECCA Q11) | M93 | Keep the carried ones as defaults, labelled as carried; decide the others before the corpus is frozen |
-| Q37 | Size of the TDD replay corpus (SP Q11) | M94 | The maintainer's number; the source uses at least 50 sessions |
-| Q40 | Per-hook stdin idle deadline and payload cap, and may users lower but never raise them? (ECCP Q-2) | M95 | The source uses 3000 ms and 1 MiB; confirm on the three operating systems first |
-| Q46 | Per-regex time limit for user rules, and is a timeout on a `warn` rule silent or reported? (ECCP Q-1) | M98 | Reported; value after measuring on Windows |
-| Q51 | The hook latency budget per operating system and per tool call, and does M66's threshold become the budget for **all** hooks? (BP REQ-003; ECCP Q-3) | M100, M66 | The performance benchmark's figures, recorded as a `decision` fact before the first gated run; confirm on a Windows leg, since only macOS was measured |
-| Q52 | Who is the second labeller of gate events? One labeller gives no kappa (BE §1) | M100, M84 | A second human, as M84 already requires for its own labels |
-| Q53 | Checkpoint threshold as a share of the turn budget (the benchmark used 70%) | M101 | 70% as a starting value, tuned on the first measured waves |
-| Q54 | Default overlap policy for parallel fan-out: `warn` or `refuse`? (SP Q11) | M101 | `warn` until measured |
-| Q55 | Context-pressure tiers, and should a required checkpoint ever be the default? (ECCP Q-12) | M101 | Signal by default, never require by default |
-| Q56 | Default `maxIterations` and token budget for loops per scale profile; runs per variant and the noise rule for a measured improvement (ECCS Q5, Q6) | M101 | No value is given |
-| Q58 | Session recap: token cap, maximum age for injection, retention (ECCP Q-7) | M102 | No value is given; the cap counts against M88 |
-| Q59 | How many distinct sessions make a pattern a candidate, and does a correction become a rule on count, on the maintainer's word, or both? (ECCP Q-5; K410E Q6) | M102, M98 | The maintainer's word always; the count only suggests |
-| Q60 | Fact-usage window and the sessions-without-recall threshold for a retirement candidate (ECCP Q-6) | M102 | No value is given |
+| Q35 | The small-change threshold at `solo` (D64): which value of changed files and contract signals? (SP Q4; rest answered by D64, revision 2i) | M93 | Changed files and contract signals; no value is given |
 | Q61 | Maximum import bundle size (ECCP Q-8) | M102 | No value is given |
 | Q62 | How many shared trigger phrases are a collision, at what document frequency is a phrase generic, top-1 or top-3 routing, and scope `foundry` or `installed`? (ECCS Q1) | M103 | Measure Foundry's own catalogue first, then set the value that yields zero false collisions on it |
-| Q63 | Maximum age of `lastVerified` for skills, runbooks and data, and fail or warn on expiry? (ECCS Q2) | M103 | Warn first, fail after one release |
 | Q64 | Activation gate: minimum rate and maximum drop, on interval bounds or point estimates; a tier label at all; staleness of a measurement (K410E Q1, Q2) | M103 | Interval bounds; no tier label below a set lower bound |
-| Q65 | Routing: suggestions per prompt, the precision and recall bar before hints are on by default, and which skills form the eager core (ECCP Q-13; K410B Q1) | M103, M93 | One hint per prompt; the bar needs the maintainer's number |
-| Q75 | `memoryRetrieval.minScore`: the hook uses 3, the configuration default is 1. Which becomes the default when the hook honours the setting? | M88 | 3 as the new configuration default, so behaviour does not change; then measure |
 | Q98 | Monthly ceiling for scheduled activation runs, and API key or subscription token? (K410E Q7) | M103 | No value is given; every run prints its envelope first |
 | Q99 | Values still missing, each needed before its feature has a default: consecutive MCP failures before calls are held (ECCP Q-4); related facts per evolution candidate (ECCP Q-9); asset-health windows and the "declining" threshold (ECCP Q-10); how long an agent waits before the office notifies (ECCP Q-11); script time limit for an asset self-test (K410E Q3); sign-off round cap and which actions need a sign-off by default (K410E Q4); conventions sampling tiers (ECCS Q8); post-deploy percentile and window (ECCS Q7); a default cooling-off length (K410B Q4) | M95, M102, M103, M66, M93, M98, M32 | None is invented here |
-| Q91 | Is Conventional Commits a default for user projects, or opt-in? (ECCA Q4) | M98 | Opt-in: it is this repository's convention, which is not a reason to impose it |
 
 *Security, configuration and trust.*
 
 | # | Question | Blocks | The planner's view, if asked |
 |---|---|---|---|
-| Q38 | Does Foundry also need a managed layer installed by an administrator, as Claude Code has, or are team locks enough? | M95, ADR-0006 | Team locks first; a managed layer only if a team asks |
-| Q41 | Scan third-party plugin content by default (findings against other vendors' assets), or only with a flag? (ECCX Q8) | M96 | By default, reported under their own source kind |
 | Q42 | `finding.v2` now, with M63 pulled forward for that contract only, or a report wrapper first? Dispositions inside `review.v2` or in `finding.v2`? (ECCX Q3; SP Q12) | M96, M93, M63 | One `finding.v2` serving both needs, decided once |
-| Q45 | Is a fixed gate set a principle or a stage? A user-authored rule format changes what "applied" means (MKT Q4) | M98, D22 | A stage: rules as data keep determinism and answer the nearest alternatives |
-| Q47 | Are rules committed to a repository trusted on first open? They can only restrict, but their messages reach the model (ECCP Q-15) | M98 | Not trusted until the user accepts them once per repository |
-| Q48 | May rule packs be installed at user scope, which affects every project? (ECCA Q3) | M98 | Project scope by default; user scope only by an explicit flag |
-| Q49 | Is ledger signing with a key outside the repository in scope for 1.0, or only the hash chain? (K410B Q7) | M99 | The hash chain first |
-| Q50 | Release provenance: an attestation in CI, a detached signature with an offline key, or both; who holds the key; and does M91 wait for it? (ECCX Q7) | M99, M91 | Attestation in CI first (no key to hold); M91 waits |
 | Q93 | Keep exit codes 0, 1, 2 with detail in the report, or reserve more codes? (K410E Q8) | M96, M100 | Keep 0, 1, 2 (fact-0012) |
-| Q94 | `foundry scan`, or `doctor --security`? (ECCX Q1) | M96 | `foundry scan`, with one summary line in `doctor` |
-| Q95 | Accept "command text only, not a firewall" as permanent, or also document (not ship) an isolation recipe? (ECCX Q6) | M97, M89 | Permanent limit, plus a documented recipe |
-| Q57 | §9 rejects "automatic skills learned from logged prompts". Are event-derived candidates reviewed by the curator outside that rejection? (ECCP Q-14) | M102 | Yes: no prompts are read and nothing is installed automatically |
-| Q97 | Does Foundry's recall stay limited to its own records, given that a third-party recall plugin may be installed beside it? (ECCP Q-16; SP Q7) | M102, §9 | Its own records only; raw transcripts stay declined |
 
 *Breadth, ownership and stance.*
 
 | # | Question | Blocks | The planner's view, if asked |
 |---|---|---|---|
-| Q66 | Are community stack packs acceptable for stacks outside the mission's eleven, or do those stay published limits? (ECCS Q11) | M104 | Published limits until M104 ships the format; then packs |
 | Q67 | Default Unicode normalisation form for locale checks (ECCS Q9) | M104 | No value is given |
-| Q68 | Is Claude Code only a permanent stance, and if not, which one or two pilot harnesses? (MKT Q1; ECCP Q-17; K410E Q5; EXT item 7) | M105 | Decide by the ADR of M105, after the gate |
 | Q69 | Validity period of organisation-profile fields, by field (K410B Q2) | M106 | No value is given |
-| Q70 | Which plugin owns the metric registry? (K410B Q3) | M106 | `foundry-business` |
 | Q71 | Is a Markdown subset acceptable for offline rendering, and which constructs are required? (K410B Q12) | M106 | Yes; the constructs the shipped templates use |
-| Q76 | The legal values the business analysis lists (its §6.3), including the Art. 50 date that differs in scope from M60's: who verifies them, and when? | M39, M60, M62 | `evidence-verifier` at S1 before any becomes data; neither Art. 50 date is asserted until then |
-| Q77 | Who owns the quarterly competitor watch: an agent, or the maintainer? (MKT Q6) | M91 | An agent runs the script; the maintainer reads the diff |
-| Q78 | Do the statusline and notifications live in `foundry-office` or in the kernel CLI? (ECCP Q-19) | M66 | `foundry-office`, opt-in and outside gates |
 | Q79 | Does the competitor register belong to `foundry-marketing` or `foundry-growth`? (K410B Q11) | M25 | `foundry-growth` already reads it; decide with M25 |
-| Q80 | Default significance and power for experiments, and excerpts and participants per research insight, or must each study state its own? (K410B Q5, Q6) | M31 | Each study states its own |
 | Q81 | May M71 gain domains, changing its "25 of 25" measure? (K410B Q8) | M71 | Rows in existing domains |
-| Q85 | First-wave languages for review packs: the order the analysis lists, or the order Track V interviews give? (ECCA Q1) | M104 | Track V's data |
-| Q86 | Confirm the items the analyses themselves declined (their appendices): cross-provider commands, payment-authority and scraping skills, personas and self-grading, composite scores, instinct export and promotion, and the others listed per analysis (ECCA Q7; ECCX Q9) | §9 | Confirm; each is in the limits page input |
-| Q87 | Accept the name risk (R25), or a legal read first; an own domain before M91? (MKT Q3, Q5) | M91, R25 | A legal read before M91 |
-| Q88 | Are unattended runs inside the mission, and should Track V test the need? (K410B Q9) | §9 | Ask in the M87 interviews |
-| Q89 | HIPAA: a published limit, or a research task for the US pack? (ECCS Q12) | §9, M89 | A published limit until US healthcare research exists (D41 makes healthcare a priority; the research on `research/consulting-industries` is expected to answer this.) |
 | Q90 | Reconcile the PLANNED verdicts on M35 in the skills analysis with the security analysis before either is decided (ECCS Q13) | M35 | At the Phase 3 opening |
-| Q92 | Does a data engineer pass the owner test for `foundry-data`, or is it a new plugin? (K410E Q10) | §9 | Decide with the plugin map at the Phase 2 gate |
 | Q96 | Do over-the-air update rules join M54 or `foundry-mobile` scope? (ECCA Q10) | M54 | M54 |
-| Q100 | Should the F12 to F14 limits of the business analysis (no personas, no legal advice, no personal productivity) be on the first screen or on the limits page? (K410B Q10) | M89, M90 | The limits page |
 
 *The project-graph plugin (M107, M108, M109; questions of `graphify.md` §7).*
 
 | # | Question | Blocks | The planner's view, if asked |
 |---|---|---|---|
-| Q108 | Should `foundry-graph` get an exception to the zero-dependency rule, for a parser library, through an `AUTHORING.md` change and an ADR? (its Q2) | M107, M108 | No: three tiers instead, with the loss stated |
 | Q109 | For the token measurement: how many questions, on which repositories, what paired difference with what floor on correctness may be described as "the graph reduces tokens", and who approves the cost? (its Q4) | M107 | No wording until a run exists; the maintainer approves the printed envelope, as for M84 |
-| Q110 | May the kernel CLI gain a generic dispatch so that an enabled plugin serves `foundry <name> …`, or does the plugin keep its own entry point? (its Q5) | M107 | The plugin's own entry point first; a dispatch is a kernel change with its own review |
 | Q111 | Values for the graph keys that have none (file, graph and query budgets, impact depth, gate threshold, viewer and report limits, debounce, the fixture sizes and the time and memory budgets) (its Q6) | M107, M108 | None is invented here; criteria use test inputs |
-| Q112 | Is the graph artefact untracked by default, with tracking a team choice? Tracked or not in Foundry's own repository? (its Q7) | M107 | Untracked by default |
-| Q113 | M66's event allowlist records no file path. A live overlay of agents on the project map would need one. Acceptable, and under what allowlist? (its Q8) | M108, M66 | No live overlay until `privacy-engineer` answers; a static map only |
-| Q114 | Is `foundry-graph` the name? Plugin names are never renamed (its Q9) | M107, §3 | Decide before the first commit of the plugin |
 | Q115 | REQ-ECCA-015(b) (a token-bounded map with a drift check, in M93) and REQ-GRAPH-019 and -028 are one need. Which owns the box? (its Q10) | M93, M108 | REQ-GRAPH-019 implements it; M93's as-built inventory reads the map when the plugin is enabled and works without it |
 | Q116 | Which languages first for external indexes, and which index formats may be read? (its Q11) | M108 | An ADR from `tech-scout`; the order Track V interviews give |
-| Q117 | Is the blast-radius gate a category of the security-levels ADR (M97), or does it keep its own key? (its Q12) | M108, M97 | Its own key, default off, declared in M95's registry |
 | Q118 | Below what measured precision or recall of `matched` edges does the symbol tier ship off by default? (its Q13) | M108 | Measured and published first; the floor needs the maintainer's number |
 | Q119 | May a kernel agent (`context-broker`) name a command of an incubating plugin, or must the broker change wait until the plugin is stable? (its Q14) | M107 | It may, provided it works unchanged without the plugin, which a test asserts |
 | Q120 | Wording and place of the prior-art credit to graphify, and does `licence-analyst` review the analysis given the licence change it recorded? (its Q15) | M107, R39 | One credit on the plugin's page; the review before the first commit |
@@ -9040,37 +9067,28 @@ are questions, and neither is the other. Always write the letter.
 
 | # | Question | Blocks | The planner's view, if asked |
 |---|---|---|---|
-| Q121 | When does M109 start: with M108, after it, or after the Track V gate? D32 puts the 29 capabilities in the roadmap and does not order them | M109, §5.14.1 | After M108 for what extends it; the outward capabilities last, after M95's layers and locks exist |
-| Q122 | After D30, which plugins do V12's budget, the arms of M83 and M84 and M88's figures cover: the three D23 named, or every department the home shows? | V12, M83, M84, M88 | The three, named as a set, with a second published figure for everything enabled |
-| Q123 | After D30, which sentence do V2 (message) and V5 (substitution) test: the mission, the proof ("rules applied, not suggested"), or both? Both tests were written against the D22 sentence and neither has a datum | V2, V5 | Both, recorded separately, decided before the first interview |
-| Q124 | REQ-GRAPH-045 is the source's hosted product for continuous graphs. Does Foundry operate a hosted service, or does it only make continuous graphs run on the user's own machines? §9 has excluded a hosted service since revision 2 | M109, §9 | The user's own machines; a hosted service is a separate decision with a threat model |
 | Q125 | REQ-GRAPH-046 and -047 save answers and build lessons from them. Is entering them as memory candidates, with no store inside the graph, the capability the maintainer asked for? | M109, M102 | Yes: one memory model |
-| Q126 | REQ-GRAPH-052 names installers for sixteen other assistants, and D24 allows one or two pilot harnesses after the gate. Which governs? | M109, M105 | D24: harness by harness, on M105's matrix |
 | Q127 | REQ-GRAPH-056 (non-Latin tokenisation) needed a segmentation package in the source. Standard library only, or an exception to the zero-dependency rule? | M109, Q108 | Standard library, verified on the M04 matrix first |
-| Q128 | How fine is the consent D32 requires for a capability that sends: each send, each session, or once per project in a configuration layer? | M109 | Once per project to enable, and the destination shown at each send |
-| Q129 | D30's home shows all departments. Thirteen plugins exist and twelve more are planned. Are planned departments shown, marked as planned, or only what is installed today? | M90 | Only what the marketplace holds, each with its status marker |
-| Q130 | Does M82 ship as the next patch, before Phase 1 closes, and is T7 widened to `guard-write` and to writes made through the shell? Accepting both pauses feature milestones (T7's response), which conflicts with "Phase 1 close-out first" (revision 2d, open item 6) | M82, T7 | Yes to both: a gate bypass is a `sev:1` |
-| Q131 | D39 names the departments and Phases 2–5. Does it also release multi-harness work (M105, and the installers of REQ-GRAPH-052) from the Track V gate, or does D24's limit of one or two pilot harnesses after the gate still hold? | M105, M109, the Track V gate | D24's limit holds: a harness is not a department |
 | Q132 | The kill and pivot rules of §5.13.1 say "breadth stays closed" and "Phases 2–5 stay closed". After D39 the departments are being built. What does a kill or a pivot change for department work in flight: nothing, a pause, or a stop? | §5.13.1, T13 | A pause of new department milestones, decided before the first datum of V1 |
 | Q133 | §2.2 says a milestone that adds an agent without a check its agent calls does not pass its gate, and cites `fact-0019`, which D40 supersedes. Does that sentence still block, or is it replaced by the usage-signal rule of §2.7? | §2.2, every department milestone | It still blocks: D40 allows role agents, it does not exempt them from a check |
-| Q134 | D41 makes every service line a priority, and one person reviews everything. In what order is review time given when several departments are ready at once? | every phase, R43 | By what unblocks the most downstream work (§5.11), then by what a Track V tester would meet first |
 
 *Raised by revision 2g: the consulting-firm departments (questions of the six analyses, deduplicated).*
 
 | # | Question | Blocks | The planner's view, if asked |
 |---|---|---|---|
-| Q137 | `engagement.v1` is the name M34 gives the signed authorization for offensive work. The firm's word for a piece of work is also "engagement". Is the new record `mandate.v1`, or is M34's unpublished contract renamed? (operating-model Q1) | M110, M34 | `mandate.v1`; M34 keeps its name |
 | Q138 | **The thresholds the analyses left without a value.** The usage window and the dormancy period of a role, and when an unused role is retired (finance Q6, strategy QS-05, market Q-MKT-03, industries Q10, operating-model Q9); days before a parked handoff is overdue; which sign-offs gate at `solo`; the mode of each decision point per scale; recurrences before a cause is listed; the session-start token bound of the mandate layer (operating-model Q4 to Q8); review and claims strictness per scale, and the owner's numbers of the strategy cases (QS-06, QS-10); whether a number may be marked as not a claim (QS-07); spend tolerance, the promotion price floor, the assistant's turns before a human, the minimum responses for an experience metric (Q-MKT-08 to -11); the size of a role lens and `freshnessDays` (industries Q8, Q15) | M110 to M114 and every department | None is invented here; a check that needs one exits 2 until it is set |
-| Q139 | Do the firm-layer files and the engagement office live in `foundry-core`, or in `foundry-business`, which is off by default at `solo`? Is the independent quality reviewer a kernel agent? (strategy QS-04; operating-model Q10, Q16) | M110, M111 | Machinery in `foundry-core`; the office in `foundry-business` |
-| Q140 | Are mandate records and advisory case files tracked in git? Tracking keeps the trail and puts the request text into the history of a repository that may be public (operating-model Q13; strategy QS-09) | M110 | Tracked by default; the owner may ignore them |
 | Q141 | Where two analyses specify the same mechanism with different fields (the work record, the department registry, the independent reviewer, the professional boundary, the usage signal, the overlaps of the market analysis with others), which text becomes the requirement? (operating-model Q18; strategy QS-08, QS-12; market Q-MKT-18) | M110 to M113 | The operating-model analysis's, since the firm layer is its subject, extended with the fields the others need |
-| Q142 | Who is the named practitioner per profession, and the sector practitioner per industry, that reviews a regulated department before it leaves `incubating`? Which jurisdictions are the first entries of the reserved-acts register? Who settles the wording of the boundary notices? (finance Q9, Q12; industries Q12; operating-model Q12) | M112, M122 to M127, M132 to M134 | Track E reviewers (E1); the jurisdictions of the four first-wave legal packs |
 | Q143 | Three behaviours of the pinned Claude Code version are unobserved: what a hook's `ask` does under each permission mode, whether a command or a hook can learn the session id, and whether hook input for an MCP tool carries the calling agent's type (operating-model Q3, Q14, Q19) | M110, M111 | Three spikes, each recorded as a `constraint` fact, before the boxes that need them |
 | Q144 | Contract questions: does `workpaper.v1` wait for M63; may `brief.v1` and a journey file enter the kernel's schema directory, which `1.0.0` freezes; one new pack version for both the industry kind and M104's stack kind, or two; which carrier holds a change record, and are platform packs a pack kind? (finance Q11; market Q-MKT-07, -12; industries Q4; technology Q4, Q5) | M113, M117, M118, M128, M130, M132 | One pack version for both kinds; the other contracts decided with M63 |
-| Q145 | Several firms refused automated retrieval and are absent from the analyses, and the notes behind the operating-model analysis are outside the repository. Are the firms read another way, and are the notes committed? (finance Q10; technology Q11; strategy QS-11; market Q-MKT-02; industries Q1; operating-model Q17) | the completeness of the inventories | Accept the absence and state it; commit the notes |
-| Q146 | May new agents be added to plugins that are stable, given that §2.5 forbids removing a stable asset later? Do the agents whose contract carries no verdict sign through a review device, or do their contracts change? (finance Q13; operating-model Q15) | every department hosted by a shipped plugin; M111 | New role agents enter as incubating assets; the contract question goes to M63 |
 | Q147 | Department questions: does tax stay inside `foundry-accounting`; who owns data engineering (Q92); how `security-lead` relates to `security-architect` and `detection-engineer` to M38; which platform family first; which command categories count as a production deploy; the hosts of customer experience, commerce and communications, and seven departments in one marketing plugin; may synthetic respondents ever be generated; is the list of fourteen industries closed; is a legal pack for the promotion of medicines and devices wanted first; does a release with no trace run block or only report; and which of two official dates of the machinery regulation is the application date, to be read by `evidence-verifier` (finance Q3; technology Q2, Q6 to Q9, Q12; market Q-MKT-04 to -06, -14, -15; industries Q6, Q7, Q11, Q14) | M115 to M134 | Each is answered when its milestone starts; none is assumed |
-| Q148 | The roadmap sync creates one issue per milestone, and the workflow's ceiling is 60 writes per run. Revision 2g's plan is reported in §11. If a plan exceeds the ceiling, is it applied in two runs, or by a deliberate bulk run? | §5.12 | Two runs; the ceiling stays |
+
+*Names the answers of revision 2i left open.*
+
+| # | Question | Blocks | The planner's view, if asked |
+|---|---|---|---|
+| Q149 | What is the name of the data-engineering plugin (D86)? Plugin names are never renamed. | M115, §3.3 | No name is offered here; the maintainer's word |
+| Q150 | What is the name of the tax plugin (D99)? Plugin names are never renamed. | M123, §3.3 | No name is offered here; the maintainer's word |
+| Q151 | What is the new name of M34's signed authorization for offensive work, now that "engagement" names the firm's work record (D94)? | M34, §4.6, M110 | No name is offered here; decide before either contract is published |
 
 ### 7.3 Research unknowns carried forward
 
