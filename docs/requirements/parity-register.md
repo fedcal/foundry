@@ -68,7 +68,7 @@ Home types:
 - By home type: new milestone **172**, existing milestone extended **72**, declined (§9) **18**.
 - By priority: P0 40, P1 127, P2 95 (source priorities kept verbatim; "planner-assigned" marks the ones this revision set).
 - By id family: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27, REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-EXT 13, REQ-DOC 3, REQ-ORCH 3, REQ-BENCH-P 8, REQ-EXT-CFG 1.
-- By home: M93 25, M103 21, M96 19, §9 18, M101 17, M100 16, M94 12, M95 11, M97 11, M84 10, M66 9, M25 9, M105 8, M98 8, M102 7, M88 7, M89 6, M104 6, M92 5, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M85 2, M26 1, M33 1, M39 1, M71 1, M29 1, E1 1, E2 1.
+- By home: M93 26, M103 20, M96 19, §9 18, M101 17, M100 16, M94 12, M95 11, M97 11, M84 10, M66 9, M25 9, M105 8, M98 8, M102 7, M88 7, M89 6, M104 6, M92 5, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M85 2, M26 1, M33 1, M39 1, M71 1, M29 1, E1 1, E2 1.
 
 ## 2. Clusters
 
@@ -158,7 +158,7 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 | REQ-SP-021 | Parallel fan-out is refused when declared file sets overlap | parity/superpowers.md | P2 | CL-23 | M101 |
 | REQ-SP-022 | Worktree creation records isolation proof and a baseline test run | parity/superpowers.md | P2 | CL-23 | M101 |
 | REQ-SP-023 | Finishing a branch is a fixed, evidence-gated decision | parity/superpowers.md | P1 | CL-04 | M93 |
-| REQ-SP-024 | Discipline assets ship with behavioural pressure tests | parity/superpowers.md | P1 | CL-27 | M103 |
+| REQ-SP-024 | Discipline assets ship with behavioural pressure tests | parity/superpowers.md | P1 | CL-27 | M93 |
 | REQ-SP-025 | Rationalisations are a data file used by assets and by gates | parity/superpowers.md | P1 | CL-08 | M93 |
 | REQ-SP-026 | Session diagnosis with cited evidence and redaction | parity/superpowers.md | P2 | CL-21 | M100 |
 | REQ-SP-027 | Discipline settings live in `.foundry/config.json` with profiles | parity/superpowers.md | P0 | CL-02 | M93 |
