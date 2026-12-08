@@ -254,7 +254,7 @@ export function armContaminated(arm, init) {
   const foundry = /foundry/i.test(names);
   const superpowers = /superpowers/i.test(names);
   if (arm === 'B0') return foundry || superpowers;
-  if (arm === 'B1') return !(foundry && superpowers);
+  if (arm === 'B1') return !foundry || superpowers;
   if (arm === 'B2') return foundry || !superpowers;
   return null;
 }

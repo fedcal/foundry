@@ -23,13 +23,14 @@ export const Z_POWER_80 = 0.841621;
  */
 export const ARMS = Object.freeze({
   B0: 'plain Claude Code: no Foundry, no superpowers',
-  B1: 'Foundry kernel + foundry-dev + foundry-quality + superpowers (its declared dependency), project initialised with `foundry init`',
-  B2: 'superpowers only: separates Foundry\'s own contribution from its dependency',
+  B1: 'Foundry only: foundry-core + foundry-dev + foundry-quality, project initialised with `foundry init`; no superpowers (Foundry does not depend on it)',
+  B2: 'superpowers only: optional competitor arm, never in the default plan',
 });
 export const DEFAULT_ARMS = ['B0', 'B1'];
 export const BASELINE_ARM = 'B0';
 export const MIN_K = 3;
-export const DEFAULT_K = 5;
+// The approved 2026-12-08 pilot is B0 vs B1, dev split, k=3. M84 may raise k with --k.
+export const DEFAULT_K = 3;
 
 /**
  * Token bounds per run. ASSUMED, NOT MEASURED: no run of this suite exists. They are flags so

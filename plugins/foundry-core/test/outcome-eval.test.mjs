@@ -5,15 +5,16 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { loadDataset, suiteHash, selfCheck, gradeRun, runEval, describePlan, analyse, preflight, args, costLine, DATASET } from '../../../evals/outcome/run.mjs';
+import { loadDataset, suiteHash, selfCheck, gradeRun, runEval, describePlan, analyse, preflight, args, costLine, DATASET, resumeConflicts, writeRunFile, runKey } from '../../../evals/outcome/run.mjs';
 import {
   ROOT, materialise, readTree, overlayTree, fixtureTree, hiddenTree, solutionTree, gitFacts, parseStreamJson,
-  claudeFlags, armSpec, cleanEnv, scratchDir, writeTree, ALLOWED_TOOLS,
+  claudeFlags, armSpec, cleanEnv, scratchDir, writeTree, ALLOWED_TOOLS, armSetup, harnessHash, authInFreshConfig,
 } from '../../../evals/outcome/harness.mjs';
 
 // Outside the checkout, including another drive on Windows (path.relative is then absolute).
@@ -246,20 +247,80 @@ describe('outcome harness: sessions and arms', () => {
     }
     const pluginDirs = (f) => f.flatMap((x, i) => (f[i - 1] === '--plugin-dir' ? [x] : []));
     assert.deepEqual(pluginDirs(flags.B0), []);
-    assert.deepEqual(pluginDirs(flags.B1), [...['foundry-core', 'foundry-dev', 'foundry-quality'].map((p) => path.join(ROOT, 'plugins', p)), '/sp']);
+    assert.deepEqual(pluginDirs(flags.B1), ['foundry-core', 'foundry-dev', 'foundry-quality'].map((p) => path.join(ROOT, 'plugins', p)), 'B1 is Foundry only: no superpowers');
     assert.deepEqual(pluginDirs(flags.B2), ['/sp']);
     assert.throws(() => claudeFlags('B0', {}), /model is required/);
-    assert.throws(() => claudeFlags('B1', { model: 'm' }), /superpowers-dir/);
+    assert.doesNotThrow(() => claudeFlags('B1', { model: 'm' }), 'B1 needs no --superpowers-dir');
+    assert.throws(() => claudeFlags('B2', { model: 'm' }), /superpowers-dir/);
+    assert.equal(armSpec('B1').needsSuperpowers, false);
     assert.equal(armSpec('B1').foundryInit, true);
     assert.equal(armSpec('B0').foundryInit, false);
   });
 
-  test('preflight refuses --execute without model, superpowers, isolation proof, or a sound judge', () => {
+  test('preflight refuses --execute without model, isolation proof, auth, or a sound judge; superpowers only for B2', () => {
     const base = args(['--execute']);
-    const r = preflight(base, ['x: broken']);
+    assert.deepEqual(base.arms, ['B0', 'B1']);
+    assert.equal(base.k, 3);
+    const r = preflight(base, ['x: broken'], { loggedIn: false, method: 'none' });
     assert.equal(r.length, 4);
-    assert.deepEqual(preflight({ ...base, model: 'm', superpowersDir: '/sp', isolationVerified: true }, []), []);
-    assert.equal(preflight({ ...base, arms: ['B0'], model: 'm', isolationVerified: true }, []).length, 0, 'B0 alone needs no superpowers');
+    assert.ok(r.some((x) => /CLAUDE_CODE_OAUTH_TOKEN/.test(x)));
+    assert.ok(!r.some((x) => /superpowers-dir/.test(x)), 'B0,B1 never need superpowers');
+    assert.deepEqual(preflight({ ...base, model: 'm', isolationVerified: true }, [], { loggedIn: true }), []);
+    assert.match(preflight({ ...base, arms: ['B0', 'B2'], model: 'm', isolationVerified: true }, [])[0], /superpowers-dir is required for B2/);
+    assert.deepEqual(preflight({ ...args(['--probe']), model: 'm' }, [], { loggedIn: true }), [], 'a probe needs no prior isolation proof');
+  });
+
+  test('authInFreshConfig reads claude auth status from a fresh config dir and fails closed', () => {
+    const seen = [];
+    const ok = authInFreshConfig({ spawn: (cmd, argv, o) => { seen.push([cmd, argv, o.env.CLAUDE_CONFIG_DIR]); return { stdout: '{"loggedIn":true,"authMethod":"oauth_token"}' }; } });
+    assert.deepEqual(ok, { loggedIn: true, method: 'oauth_token' });
+    assert.deepEqual(seen[0].slice(0, 2), ['claude', ['auth', 'status']]);
+    assert.ok(outsideRoot(seen[0][2]) && !fs.existsSync(seen[0][2]), 'temp config dir outside the checkout, removed after');
+    assert.equal(authInFreshConfig({ spawn: () => ({ stdout: 'not json' }) }).loggedIn, false);
+  });
+
+  test('REQ-BENCH-E-018: each arm setup has a stable hash that changes with what the arm installs', () => {
+    const b0 = armSetup('B0');
+    const b1 = armSetup('B1');
+    assert.match(b0.hash, /^[0-9a-f]{64}$/);
+    assert.equal(armSetup('B1').hash, b1.hash, 'deterministic');
+    assert.notEqual(b0.hash, b1.hash);
+    assert.deepEqual(b1.plugins.map((p) => p.name), ['foundry-core', 'foundry-dev', 'foundry-quality']);
+    assert.ok(b1.plugins.every((p) => /^[0-9a-f]{64}$/.test(p.sha256)));
+    assert.equal(b1.foundryInit, true);
+    assert.ok(!JSON.stringify(b1).includes(os.tmpdir()), 'no per-run temp path in the hash input');
+    assert.equal(armSetup('B2').plugins[0].sha256, null, 'B2 without a directory cannot be pinned');
+    assert.match(harnessHash(), /^[0-9a-f]{64}$/);
+  });
+
+  test('runEval skips finished runs and reports every result as it lands (checkpointing)', async () => {
+    const it = byId['ledger-split-remainder'];
+    const before = fixtureTree(it);
+    const init = { tools: ['Read'], plugins: [], skills: [], mcpServers: [] };
+    const runs = [0, 1, 2].map((replicate) => ({ item: it, arm: 'B0', replicate }));
+    const landed = [];
+    const results = await runEval(runs, async () => ({ init, before, after: before, commands: [], finalMessage: 'x' }), {
+      done: new Set([runKey(runs[1])]), onResult: (r, all) => landed.push([r.replicate, all.length]),
+    });
+    assert.deepEqual(results.map((r) => r.replicate), [0, 2]);
+    assert.deepEqual(landed, [[0, 1], [2, 2]]);
+    assert.equal(runKey(results[0]), runKey(runs[0]), 'a result and its planned run share a key');
+  });
+
+  test('resume refuses a run file whose dataset, harness, arm setup, model, k or split differ', () => {
+    const header = { datasetHash: 'd', suiteHash: 's', harnessHash: 'h', model: 'm', k: 3, split: 'dev', arms: ['B0', 'B1'], armSetup: { B0: { hash: 'a' }, B1: { hash: 'b' } } };
+    assert.deepEqual(resumeConflicts(structuredClone(header), header), []);
+    assert.match(resumeConflicts({ ...header, model: 'other' }, header)[0], /^model/);
+    assert.match(resumeConflicts({ ...header, armSetup: { B0: { hash: 'a' }, B1: { hash: 'x' } } }, header)[0], /arm setup B1 changed/);
+    assert.match(resumeConflicts({ ...header, arms: ['B0'] }, header)[0], /^arms/);
+    const dir = scratchDir('outcome-runfile-');
+    try {
+      const file = path.join(dir, 'runs', 'r.json');
+      writeRunFile(file, { results: [1] });
+      writeRunFile(file, { results: [1, 2] });
+      assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).results, [1, 2]);
+      assert.ok(!fs.existsSync(file + '.tmp'));
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 });
 
@@ -268,7 +329,8 @@ describe('outcome runner: dry run and analysis', () => {
     const r = spawnSync(process.execPath, [RUN], { cwd: ROOT, env: cleanEnv(), encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stderr, '');
-    assert.match(r.stdout, /plan: 9 items x 2 arms \(B0,B1\) x k=5 = 90 runs; cost envelope (UNPRICED \(.+\)|\d)/);
+    assert.match(r.stdout, /plan: 9 items x 2 arms \(B0,B1\) x k=3 = 54 runs; cost envelope (UNPRICED \(.+\)|\d)/);
+    assert.match(r.stdout, /harness sha256 [0-9a-f]{64}; arm setup sha256 B0 [0-9a-f]{16}, B1 [0-9a-f]{16}/);
     assert.match(r.stdout, /MDE .* item-level paired \d+\.\d pts/);
     assert.match(r.stdout, /Dry run: nothing spawned/);
   });

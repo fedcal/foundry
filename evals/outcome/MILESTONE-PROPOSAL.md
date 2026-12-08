@@ -23,8 +23,8 @@ say that Foundry improves outcomes.
 - The suite in `evals/outcome/` (built on branch `eval/outcome`): 12 items in 4 fixture
   repositories (bugfix, feature, refactor, stop-and-ask), a deterministic judge, hidden tests,
   reference solutions, a dry-run-by-default runner, and unit tests in the single test glob.
-- Arms B0 (plain), B1 (Foundry kernel + `foundry-dev` + `foundry-quality` + `superpowers`,
-  project initialised), B2 (`superpowers` only).
+- Arms B0 (plain), B1 (Foundry kernel + `foundry-dev` + `foundry-quality`, project initialised;
+  no `superpowers` since the 2026-12-08 decision), B2 (`superpowers` only, optional competitor arm).
 - One paid run on the dev split, then one on the held-out split, on one pinned model.
 - `dataset.v2` built from real traces, once opted-in projects exist.
 
