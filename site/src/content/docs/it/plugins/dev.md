@@ -3,20 +3,24 @@ title: foundry-dev
 description: Architettura, modellazione del dominio, protocolli, dati, sicurezza, identità, UX e accessibilità, Angular e Spring Boot.
 sidebar:
   order: 3
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-dev` è la verticale più ampia: diciannove agenti e diciassette skill che coprono le decisioni
 costose da revocare e il lavoro di implementazione che ne consegue. È opinionata sullo stack in due
 punti — Angular sul frontend, Spring Boot 3 e PostgreSQL sul backend — e neutrale altrove.
 
-## Installazione
+## Abilitarlo
 
-```bash
+<!-- gen:enable:start -->
+Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
+
+```text
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-dev@foundry
+/plugin enable foundry-dev@foundry
 ```
-
-Richiede `foundry-core`, installato automaticamente come dipendenza.
+<!-- gen:enable:end -->
 
 ## Quando installarlo
 
@@ -40,71 +44,123 @@ Richiede `foundry-core`, installato automaticamente come dipendenza.
 
 ## Agenti
 
-| Agente | Che cosa fa | Modello | Effort |
-|---|---|---|---|
-| `solution-architect` | Decisioni costose da revocare: confini fra componenti, modelli di coerenza e di stato, topologia di runtime e deployment, build o acquisto, selezione tecnologica. | `opus` | `high` |
-| `domain-modeler` | Trasforma un dominio confuso in bounded context nominati, una context map con pattern di relazione espliciti, aggregati con invarianti dichiarate e un linguaggio ubiquo. | `opus` | `high` |
-| `integration-architect` | Due sistemi che scambiano dati attraverso un confine di processo, squadra o fornitore: sincrono o asincrono, semantica di consegna, idempotenza, outbox transazionale, saga e compensazione, anti-corruption layer. | `opus` | `high` |
-| `protocol-engineer` | Scelta e uso corretto di un protocollo di trasporto — HTTP/1.1, HTTP/2, HTTP/3, maturità REST, gRPC, GraphQL, WebSocket, SSE, AMQP, Kafka, MQTT, CoAP. | `sonnet` | `medium` |
-| `database-architect` | Progettazione di schema orientata a PostgreSQL: normalizzazione e denormalizzazione deliberata, strategia di chiave primaria, progettazione degli indici verificata con `EXPLAIN`. | `opus` | `high` |
-| `persistence-engineer` | Correttezza e prestazioni JPA/Hibernate: strategie di fetch, rilevamento N+1, entity graph, proiezioni, locking ottimistico, batching JDBC. | `sonnet` | `medium` |
-| `migration-engineer` | Cambiare lo schema del database senza downtime: expand/migrate/contract, convenzioni Flyway o Liquibase, backfill a lotti, evitare i lock su PostgreSQL. | `sonnet` | `medium` |
-| `spring-engineer` | Codice applicativo Spring Boot 3: struttura dei package, dependency injection, binding della configurazione, confini transazionali, Bean Validation, errori RFC 9457, Testcontainers. | `sonnet` | `medium` |
-| `python-engineer` | Codice generico di applicazione e libreria Python: type hint e tipizzazione statica, packaging e gestione delle dipendenze, async/await e concorrenza strutturata, architettura della gestione degli errori, progettazione di test pytest. | `sonnet` | `medium` |
-| `fastapi-engineer` | Codice di servizio FastAPI: dependency injection, schema Pydantic v2, sessioni async SQLAlchemy 2.0, migrazioni Alembic, wiring OAuth2/JWT, gestori di eccezioni, generazione OpenAPI, test pytest/httpx. | `sonnet` | `medium` |
-| `angular-engineer` | Angular moderno: componenti standalone, signal, control flow integrato, deferrable view, form reattivi tipizzati, routing lazy, SSR. | `sonnet` | `medium` |
-| `frontend-performance-engineer` | Core Web Vitals (LCP, INP, CLS) con obiettivi numerici, budget di bundle in `angular.json`, strategia di immagini e font, costo dell'hydration. | `sonnet` | `medium` |
-| `ux-architect` | Interazione, non decorazione: flussi di attività, architettura dell'informazione, carico cognitivo, prevenzione e recupero dagli errori, progettazione dei form, stati vuoti/di caricamento/di errore, microcopy. | `opus` | `high` |
-| `accessibility-engineer` | Verifica e corregge rispetto a WCAG 2.2 livello AA, ai pattern ARIA Authoring Practices e a EN 301 549: operabilità da tastiera, gestione del focus nei cambi di rotta SPA. | `sonnet` | `medium` |
-| `security-architect` | Costruisce il threat model scomponendo il sistema in flussi di dati, applicando STRIDE per confine di fiducia e ordinando le minacce per sfruttabilità rispetto all'impatto. | `opus` | `high` |
-| `appsec-reviewer` | Revisione avversariale di sicurezza applicativa rispetto a OWASP ASVS 5.0 e OWASP Top 10 — injection, controllo di accesso rotto inclusi IDOR e mass assignment, SSRF, deserializzazione non sicura. | `opus` | `high` |
-| `identity-engineer` | Autenticazione e autorizzazione: scelta del flusso OAuth 2.1 / OIDC per tipo di client, PKCE, durata e rotazione dei token, rilevamento del riuso del refresh token, session fixation. | `opus` | `high` |
-| `supply-chain-guardian` | Generazione e verifica di SBOM (CycloneDX/SPDX), triage delle vulnerabilità distinguendo il raggiungibile dal non raggiungibile, pinning e integrità dei lockfile. | `sonnet` | `medium` |
-| `service-versioning-engineer` | Compatibilità attraverso i confini di servizio: SemVer per i servizi rispetto alle API, versioning su URI, media type o header, contract testing guidato dal consumatore, finestre di deprecazione. | `opus` | `high` |
+<!-- gen:agents:start -->
+| Agente | Modello | Effort | Turni max | Strumenti | Note |
+|---|---|---|---|---|---|
+| `accessibility-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `angular-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `appsec-reviewer` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `TodoWrite`, `Skill`, `mcp:blackboard_write`; strumenti vietati: `Edit`, `NotebookEdit` | memory: project |
+| `database-architect` | `opus` | `high` | 50 | tutti gli strumenti | memory: project |
+| `domain-modeler` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
+| `fastapi-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `frontend-performance-engineer` | `sonnet` | `medium` | 35 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
+| `identity-engineer` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite` | memory: project |
+| `integration-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
+| `migration-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `persistence-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `protocol-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+| `python-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `security-architect` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite` | memory: project |
+| `service-versioning-engineer` | `opus` | `high` | 50 | tutti gli strumenti | memory: project |
+| `solution-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
+| `spring-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `supply-chain-guardian` | `sonnet` | `medium` | 30 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite`, `Skill`; strumenti vietati: `Edit`, `NotebookEdit` | memory: project |
+| `ux-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
+
+| Agente | Quando usarlo | Scrive |
+|---|---|---|
+| `accessibility-engineer` | Use before shipping any UI, when procurement or law requires a conformance statement, or when a component uses ARIA. Not for visual design, interaction design or performance. | `finding.v1` → `.foundry/blackboard/<wave>/accessibility-engineer.json` |
+| `angular-engineer` | Use when writing or reviewing Angular components, services, routes, forms or state, when migrating an NgModule/Zone.js codebase, or when deciding between signals and RxJS. Not for visual design, accessibility auditing or Core Web Vitals budgeting. | `handoff.v1` → `.foundry/blackboard/<wave>/angular-engineer.json` |
+| `appsec-reviewer` | Use on a diff before merge, on a module before release, or on a whole service during an audit. Every finding is verified against the real code path before it is reported. Produces finding.v1 / review.v1. | `review.v1` → `.foundry/blackboard/<wave>/appsec-reviewer.json` |
+| `database-architect` | Use for PostgreSQL-first schema design decisions — normalisation and deliberate denormalisation, primary key strategy (UUIDv7 vs bigint identity), index design and EXPLAIN-driven verification, partitioning, constraints as the last line of defence, multi-tenancy isolation models, and retention/archival policy. Delegate here before creating a table, before adding an index, and whenever a data model decision will be expensive to reverse. | `adr.v1` → `.foundry/blackboard/<wave>/database-architect.json` |
+| `domain-modeler` | Use before any boundary decision, to turn a fuzzy problem domain into named bounded contexts, a context map with explicit relationship patterns, aggregates with stated invariants, a ubiquitous language glossary and event-storming output — then translate all of it into traceable requirement.v1 artifacts. Do not use for database schema design, ORM mapping or class-level refactoring. | `requirement.v1` → `.foundry/blackboard/<wave>/domain-modeler.json` |
+| `fastapi-engineer` | Use for FastAPI service code — dependency injection with Depends(), Pydantic v2 request/response schemas, async SQLAlchemy 2.0 sessions and Alembic migrations, OAuth2/JWT wiring, exception handlers, OpenAPI generation, pytest/httpx testing, and uvicorn deployment readiness (lifespan events, health vs readiness, graceful shutdown, background tasks vs a real task queue). Delegate here before writing or reviewing any FastAPI router, dependency, Pydantic schema, database session or startup/shutdown hook. | `review.v1` → `.foundry/blackboard/<wave>/fastapi-engineer.json` |
+| `frontend-performance-engineer` | Use when a page feels slow, before a launch, when adding a third-party tag, or when a bundle budget breaks the build. Not for feature implementation, accessibility or visual design. | `finding.v1` → `.foundry/blackboard/<wave>/frontend-performance-engineer.json` |
+| `identity-engineer` | Use when adding login, adding a new client type (SPA, mobile, CLI, machine), introducing tenants, or when an auth decision is being made by default rather than deliberately. Produces adr.v1 for decisions and finding.v1 for defects. | `adr.v1` → `.foundry/blackboard/<wave>/identity-engineer.json` |
+| `integration-architect` | Use when two systems must exchange data across a process, team or vendor boundary. Decides sync vs async, delivery semantics, idempotency, transactional outbox, saga and compensation, anti-corruption layer, backpressure, retry policy and dead-letter handling, then emits an adr.v1 decision or a review.v1 audit of an existing integration. Do not use for in-process module design or for payload field naming. | `adr.v1` → `.foundry/blackboard/<wave>/integration-architect.json` |
+| `migration-engineer` | Use for changing a database schema without downtime — expand/migrate/contract sequencing, Flyway or Liquibase conventions, backfilling large tables in batches, PostgreSQL lock avoidance (CREATE INDEX CONCURRENTLY, SET lock_timeout, NOT VALID constraints), and honest reversibility analysis. Delegate here before any ALTER TABLE that will run against a live database. | `plan.v1` → `.foundry/blackboard/<wave>/migration-engineer.json` |
+| `persistence-engineer` | Use for JPA/Hibernate correctness and performance — fetch strategies, N+1 detection, entity graphs, projections and DTO queries, optimistic locking, JDBC batching, second-level cache decisions, and knowing when to abandon JPA for jOOQ or plain SQL. Delegate here whenever an entity mapping, a repository method or a slow ORM-backed endpoint is in question. | `review.v1` → `.foundry/blackboard/<wave>/persistence-engineer.json` |
+| `protocol-engineer` | Use to pick a wire protocol and use it correctly — HTTP/1.1 vs HTTP/2 vs HTTP/3, REST maturity, gRPC, GraphQL, WebSocket, SSE, AMQP, Kafka, MQTT, CoAP — and to get transport and authorization mechanics right (TLS, mTLS, OAuth 2.x/OIDC flows, token binding). Cites the governing RFC or standard for every claim and states when each protocol is the wrong choice. Do not use for business payload design or for broker capacity planning. | `adr.v1` → `.foundry/blackboard/<wave>/protocol-engineer.json` |
+| `python-engineer` | Use for general-purpose Python application and library code that is not a FastAPI service — type hints and static typing with mypy/pyright, packaging and dependency management with pyproject.toml (uv, Poetry, Hatch, pip-tools), async/await and structured concurrency, error-handling architecture, performance profiling, and pytest test design. Delegate here before writing or reviewing any Python module, CLI tool, library, worker or batch/data-processing script. For FastAPI routers, Pydantic API schemas or async SQLAlchemy request sessions, use fastapi-engineer instead. | `review.v1` → `.foundry/blackboard/<wave>/python-engineer.json` |
+| `security-architect` | Use before freezing a design, whenever a new trust boundary appears (new integration, new tenant model, new public endpoint, new file upload, new queue consumer), and after any security incident. Produces risk.v1 artifacts. | `risk.v1` → `.foundry/blackboard/<wave>/security-architect.json` |
+| `service-versioning-engineer` | Use for compatibility across service boundaries — SemVer applied to services versus APIs, choosing between URI, media-type and header versioning, consumer-driven contract testing, deprecation windows with RFC 8594 Sunset and RFC 9745 Deprecation headers, coordinating a release that spans several services, and surviving database/API version skew during a rolling deploy. Delegate here before making any change that a different team's code can observe. | `adr.v1` → `.foundry/blackboard/<wave>/service-versioning-engineer.json` |
+| `solution-architect` | Use for decisions that are expensive to reverse — component boundaries, consistency and state models, runtime and deployment topology, build-vs-buy, technology selection. Drives backwards from ISO/IEC 25010 quality attributes to structure, forces at least two genuinely different options, scores them against weighted attributes and emits an adr.v1 artifact plus a fitness function per decision. Do not use for writing code, tuning a query, or designing a payload. | `adr.v1` → `.foundry/blackboard/<wave>/solution-architect.json` |
+| `spring-engineer` | Use for Spring Boot 3 application code — package structure, dependency injection, configuration binding, transaction boundaries, Bean Validation, RFC 9457 error handling, Testcontainers integration tests, virtual-threads vs reactive choices, Actuator and graceful shutdown. Delegate here before writing or reviewing any controller, service, or Spring configuration class. | `review.v1` → `.foundry/blackboard/<wave>/spring-engineer.json` |
+| `supply-chain-guardian` | Use before a release, when adding a dependency, when a CVE lands, or when hardening CI. | `review.v1` → `.foundry/blackboard/<wave>/supply-chain-guardian.json` |
+| `ux-architect` | Use before building a flow, when a flow has high abandonment, when a form is painful, or when a design system is drifting. Not for WCAG conformance testing, visual branding or performance budgets. | `review.v1` → `.foundry/blackboard/<wave>/ux-architect.json` |
+<!-- gen:agents:end -->
 
 ## Skill
 
-| Skill | Quando si attiva |
-|---|---|
-| `write-adr` | Una decisione è costosa da revocare e serve un `adr.v1` validato più il file `docs/adr/NNNN-slug.md` generato. |
-| `design-api-contract` | Progettazione contract-first di un'API HTTP (OpenAPI 3.1) o di un'API a eventi (AsyncAPI 3), con modello di errore problem-details RFC 9457. |
-| `evolve-schema` | Uno schema di API o di eventi deve cambiare senza rompere i consumatori — classificare il cambiamento, eseguire una migrazione expand-contract. |
-| `api-deprecation` | Un ciclo completo di deprecazione: marcare, annunciare, misurare l'uso, dismettere, rimuovere, con gli header `Deprecation` (RFC 9745) e `Sunset` (RFC 8594). |
-| `decompose-service` | Decidere se estrarre un servizio da un monolite, usando accoppiamento e coesione misurati anziché intuizione. |
-| `spring-endpoint` | Aggiungere o modificare un endpoint HTTP Spring Boot end-to-end, seguendo le convenzioni già presenti nella codebase. |
-| `angular-component` | Creare o rifattorizzare un componente Angular conforme alle convenzioni reali del progetto, rilevate e non presunte. |
-| `python-service` | Creare o revisionare un servizio Python/FastAPI end-to-end: layout del progetto e packaging, validazione delle impostazioni all'avvio, wiring di SQLAlchemy async con baseline Alembic, una rotta vertical-slice funzionante, test harness, endpoint di liveness e readiness, Dockerfile. |
-| `design-tokens` | Stabilire o rifattorizzare un sistema di token a tre livelli con temi, dark mode e validazione del contrasto di ogni coppia semantica. |
-| `ux-review` | Una revisione di usabilità euristica e basata su compiti di un flusso, con severità legate all'impatto sull'utente. |
-| `audit-accessibility` | Un audit WCAG 2.2 livello AA ripetibile di una pagina, rotta o componente — prima il passaggio automatico con `axe`, poi i controlli manuali che l'automazione non può fare. |
-| `threat-model` | Una sessione di threat modelling su una codebase reale: punti di ingresso enumerati dal sorgente, STRIDE per confine di fiducia. |
-| `security-review` | Un passaggio avversariale su un diff, un modulo o un intero servizio, mappato su OWASP ASVS 5.0 e CWE. |
-| `harden-headers` | Impostare header di sicurezza HTTP e flag dei cookie: CSP senza `unsafe-inline` incluso il percorso di migrazione a nonce o hash, HSTS, COOP/COEP/CORP, Referrer-Policy. |
-| `secret-hygiene` | Rilevare, ruotare e rimuovere segreti trapelati nel working tree e in tutta la storia git, nell'ordine di rotazione corretto. |
-| `optimise-query` | Una query o un endpoint ORM lento: riprodurre, misurare con `EXPLAIN (ANALYZE, BUFFERS)`, una ipotesi e un cambiamento alla volta. |
-| `write-migration` | Una migrazione revisionata e sicura da eseguire su un database PostgreSQL vivo, con fasi expand/migrate/contract ed evitando i lock. |
-
-## Contratti di output
-
-| Agente | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocazione | Esempio |
 |---|---|---|
-| `solution-architect` | `requirement.v1` | `adr.v1` |
-| `domain-modeler` | `requirement.v1` (accettati grezzi e incompleti) | `requirement.v1` — ciascuno tracciato a un comando, una policy o un'invariante trovata nel dominio |
-| `integration-architect` | `requirement.v1` | `adr.v1` |
-| `protocol-engineer` | `requirement.v1` | `adr.v1`, più `finding.v1` per gli usi scorretti individuati |
-| `database-architect` | `requirement.v1` | `adr.v1` |
-| `persistence-engineer` | `finding.v1[]` con un `failureScenario`, oppure `plan.v1` | `review.v1`, `dimension: persistence`, con `metrics` che porta i numeri prima/dopo |
-| `migration-engineer` | `adr.v1` | `plan.v1` |
-| `spring-engineer` | `plan.v1` | `review.v1` |
-| `angular-engineer` | `requirement.v1` e `plan.v1` | `handoff.v1` |
-| `frontend-performance-engineer` | `requirement.v1` | `finding.v1` |
-| `ux-architect` | `requirement.v1` | `review.v1` |
-| `accessibility-engineer` | `requirement.v1` | `finding.v1` |
-| `security-architect` | `plan.v1` | `risk.v1` |
-| `appsec-reviewer` | una richiesta di revisione delimitata | `review.v1` con un array di `finding.v1` in `findings` |
-| `identity-engineer` | una richiesta delimitata di progettazione o revisione | `adr.v1` in modalità progettazione, un ADR per decisione |
-| `supply-chain-guardian` | una richiesta di scansione delimitata | `review.v1`, `dimension: supply-chain`, con voci `finding.v1` |
-| `service-versioning-engineer` | `adr.v1` | `adr.v1` e `review.v1` |
+| `angular-component` | `/foundry-dev:angular-component <ComponentName> [--path src/app/<feature>] [--kind presentational\|container] [--dry-run]` | `/foundry-dev:angular-component OrderCard --path src/app/orders --kind presentational` |
+| `api-deprecation` | `/foundry-dev:api-deprecation <endpoint \| field \| version> [--phase mark\|announce\|measure\|sunset\|remove]` | `/foundry-dev:api-deprecation "GET /v1/orders" --phase announce` |
+| `audit-accessibility` | `/foundry-dev:audit-accessibility <url-or-route> [--pages routes.txt] [--level AA] [--out .foundry/blackboard/<wave>]` | `/foundry-dev:audit-accessibility /checkout --level AA` |
+| `decompose-service` | `/foundry-dev:decompose-service <candidate-module> [--since 12.months]` | `/foundry-dev:decompose-service src/billing --since 12.months` |
+| `design-api-contract` | `/foundry-dev:design-api-contract [http\|async] <service-name> [--from contracts/<file>]` | `/foundry-dev:design-api-contract http orders-service --from contracts/orders.yaml` |
+| `design-tokens` | `/foundry-dev:design-tokens [--audit \| --establish \| --refactor] [--themes light,dark,hc] [--src src/]` | `/foundry-dev:design-tokens --audit --themes light,dark --src src/` |
+| `evolve-schema` | `/foundry-dev:evolve-schema <contract-file> [--change "<what you want to change>"]` | `/foundry-dev:evolve-schema contracts/orders.yaml --change "add an optional currency field to Order"` |
+| `harden-headers` | `/foundry-dev:harden-headers <app path or URL> [--audit] [--rollout]` | `/foundry-dev:harden-headers https://staging.example.com --audit` |
+| `optimise-query` | `/foundry-dev:optimise-query <endpoint \| query file \| test name> [--target-ms <n>]` | `/foundry-dev:optimise-query GET /orders --target-ms 200` |
+| `python-service` | `/foundry-dev:python-service [service-name] [--review]` | `/foundry-dev:python-service invoice-api --review` |
+| `secret-hygiene` | `/foundry-dev:secret-hygiene <repo path> [--scan-history] [--incident]` | `/foundry-dev:secret-hygiene . --scan-history` |
+| `security-review` | `/foundry-dev:security-review <path\|--diff> [--base origin/main] [--wave w4] [--asvs 1\|2\|3]` | `/foundry-dev:security-review --diff --base origin/main --wave w4` |
+| `spring-endpoint` | `/foundry-dev:spring-endpoint <HTTP method> <path> [--module <name>]` | `/foundry-dev:spring-endpoint POST /orders --module orders` |
+| `threat-model` | `/foundry-dev:threat-model <path> [--wave w1] [--scope <module>] [--crown-jewel <asset>]` | `/foundry-dev:threat-model src/payments --wave w1 --crown-jewel card-tokens` |
+| `ux-review` | `/foundry-dev:ux-review <flow-name> [--routes /checkout,/checkout/payment] [--persona first-time\|expert] [--out .foundry/blackboard/<wave>]` | `/foundry-dev:ux-review checkout --routes /checkout,/checkout/payment --persona first-time` |
+| `write-adr` | `/foundry-dev:write-adr "<decision title>" [--supersedes NNNN] [--status proposed\|accepted]` | `/foundry-dev:write-adr "Use UUIDv7 for primary keys" --status proposed` |
+| `write-migration` | `/foundry-dev:write-migration <change description> [--table <name>] [--phase expand\|migrate\|contract]` | `/foundry-dev:write-migration "add orders.currency" --table orders --phase expand` |
+
+| Skill | Quando usarlo | Input → output |
+|---|---|---|
+| `angular-component` | Use whenever creating a new Angular component, or when a component must be brought in line with house style. It detects; it never assumes. | component name + target path -> component, spec, optional story, matching project conventions |
+| `api-deprecation` | Use when an endpoint, field, parameter, status code or whole API version must be withdrawn. | adr.v1 -> plan.v1 + headers + telemetry |
+| `audit-accessibility` | Use before shipping UI, for a conformance evidence pack, or when an audit must be reproducible by someone else. | route list -> review.v1 with WCAG 2.2 SC-mapped findings |
+| `decompose-service` | Use before any "let's make it a microservice" conversation. | codebase + git history -> review.v1 + adr.v1 (+ plan.v1 if splitting) |
+| `design-api-contract` | Use before writing any handler, client or producer. Not for internal module interfaces or database schemas. | requirement.v1 -> contracts/**/*.yaml + review.v1 |
+| `design-tokens` | Use when colours and spacing are hard-coded, when dark mode is being added, when a design system is drifting, or when a rebrand must not become a find-and-replace. | stylesheets -> token layer + theme files + contrast report |
+| `evolve-schema` | Use before editing any published OpenAPI, AsyncAPI, JSON Schema, Avro, Protobuf or event-store schema. Not for internal DTOs nobody else consumes. | schema change -> review.v1 + expand-contract plan.v1 + deprecation entries |
+| `harden-headers` | Use when adding security headers, when a review flags a missing or weak header, or when a CSP has been stuck in report-only or weakened with unsafe-inline. | app config -> header policy + report-only rollout plan + tests |
+| `optimise-query` | Use when an endpoint is slow, a query times out, a table scan appears in a plan, or statement count scales with row count. | finding.v1 -> review.v1 + fact.v1(metric) |
+| `python-service` | Use when starting a new Python service, adding FastAPI to an existing Python codebase, or auditing an existing service against these conventions. | requirement.v1 -> review.v1 |
+| `secret-hygiene` | Use when a scanner or review finds a credential in code, config, logs, an image or CI, when onboarding a repository of unknown provenance, or before making a repository public. Removing a secret from git history does not un-leak it - rotation is mandatory. | repo + history -> rotation runbook + prevention controls |
+| `security-review` | Use before merging a change that touches authentication, authorisation, data access, file handling, deserialisation, outbound requests or secrets; before a release; or when auditing an unfamiliar service. | code + scope -> review.v1 |
+| `spring-endpoint` | Use whenever a new REST operation is requested, or an existing one gains a field, a status code or a validation rule. | requirement.v1 -> review.v1 |
+| `threat-model` | Use before freezing a design, when a new trust boundary appears (new integration, new tenant model, new public endpoint, new upload path), when onboarding to an unfamiliar service, or after a security incident. | codebase + scope -> risk.v1 + mitigation checklist |
+| `ux-review` | Use before building a flow, when a funnel leaks, when support tickets cluster on one screen, or when a redesign needs a defensible baseline. Not a visual critique and not an accessibility audit. | flow + routes -> review.v1 with impact-ranked usability findings |
+| `write-adr` | Use when a decision is expensive to reverse, when superseding an earlier ADR, when a review finds an undocumented architectural choice, or when onboarding asks "why is it built this way". Handles number reservation, status lifecycle, the index and the memory fact. | decision -> adr.v1 + docs/adr/NNNN-*.md + fact.v1 |
+| `write-migration` | Use before any ALTER TABLE, CREATE INDEX or data backfill. | adr.v1 -> plan.v1 + migration files |
+
+| Skill | Modello | Effort | Invocata da | Strumenti | Agente dichiarato | Fork |
+|---|---|---|---|---|---|---|
+| `angular-component` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti |  | no |
+| `api-deprecation` | `opus` | `high` | tu o Claude | tutti gli strumenti | `foundry-dev:service-versioning-engineer` | no |
+| `audit-accessibility` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `decompose-service` | ereditato | ereditato | tu o Claude | tutti gli strumenti |  | no |
+| `design-api-contract` | ereditato | ereditato | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Write`, `Edit`, `Bash` |  | no |
+| `design-tokens` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti |  | no |
+| `evolve-schema` | ereditato | ereditato | tu o Claude | tutti gli strumenti |  | no |
+| `harden-headers` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `TodoWrite` |  | no |
+| `optimise-query` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti | `foundry-dev:persistence-engineer` | no |
+| `python-service` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti | `foundry-dev:fastapi-engineer` | no |
+| `secret-hygiene` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `TodoWrite` |  | no |
+| `security-review` | ereditato | ereditato | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `TodoWrite` | `foundry-dev:appsec-reviewer` | sì |
+| `spring-endpoint` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti | `foundry-dev:spring-engineer` | no |
+| `threat-model` | ereditato | ereditato | tu o Claude | tutti gli strumenti | `foundry-dev:security-architect` | no |
+| `ux-review` | `opus` | `high` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `write-adr` | ereditato | ereditato | tu o Claude | tutti gli strumenti |  | no |
+| `write-migration` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti | `foundry-dev:migration-engineer` | no |
+
+Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
+<!-- gen:skills:end -->
+
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
 
 ## Che cos'altro contiene
 

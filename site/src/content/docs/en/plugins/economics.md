@@ -3,7 +3,7 @@ title: foundry-economics
 description: Project cost engineering, TCO and business cases, cloud FinOps, AI and token spend control, grant funding.
 sidebar:
   order: 7
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-economics` puts numbers on decisions: what work will cost, what a system costs to run,
@@ -12,13 +12,17 @@ what running the AI itself costs, and whether the thing is worth building at all
 Every estimate it produces is a three-point range with the assumptions written down, because a
 single number presented without assumptions is a guess wearing a suit.
 
-## Install
+## Enable it
 
-```bash
+<!-- gen:enable:start -->
+Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
+
+```text
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-economics@foundry
+/plugin enable foundry-economics@foundry
 ```
-
-Requires `foundry-core`, which is installed automatically as a dependency.
+<!-- gen:enable:end -->
 
 ## When to install it
 
@@ -39,48 +43,72 @@ Requires `foundry-core`, which is installed automatically as a dependency.
 
 ## Agents
 
-| Agent | What it does | Model | Effort |
-|---|---|---|---|
-| `cost-engineer` | Project cost engineering: decomposes work, produces three-point estimates and answers "how much", "how long", "what is the TCO", "build or buy". | `opus` | `high` |
-| `business-case-analyst` | Business case and financial plan: whether to build something, break-even, the numbers a funding or board paper needs. | `opus` | `high` |
-| `finops-analyst` | Cloud and infrastructure run-cost analysis: why spend is up, what a request costs, whether reserved capacity is worth buying. | `opus` | `high` |
-| `funding-analyst` | Grants and public funding mechanics: grant budgets, structuring a project for a public call, timesheets and evidence, milestone reporting. | `opus` | `high` |
-| `ai-cost-controller` | The cost of running AI itself: what Claude Code is costing, which model an agent should use, prompt-cache economics, token budgets per workflow. | `sonnet` | `medium` |
+<!-- gen:agents:start -->
+| Agent | Model | Effort | Max turns | Tools | Notes |
+|---|---|---|---|---|---|
+| `ai-cost-controller` | `sonnet` | `medium` | 20 | all tools | memory: project |
+| `business-case-analyst` | `opus` | `high` | 35 | all tools | memory: project |
+| `cost-engineer` | `opus` | `high` | 30 | all tools | memory: project |
+| `finops-analyst` | `opus` | `high` | 30 | all tools | memory: project |
+| `funding-analyst` | `opus` | `high` | 30 | all tools | memory: project |
+
+| Agent | Use it when | Writes |
+|---|---|---|
+| `ai-cost-controller` | Use when asked "what is Claude Code costing us", "which model should this agent use", "is prompt caching worth it", "what token budget should this workflow get", or "is the Foundry memory system paying for itself". Attributes token spend per session, per feature and per agent from real metrics, treats model choice as an economic decision, computes cache break-even, and measures the memory system's saving. Reads prices only from pricing.json — never from memory. | `estimate.v1` → `.foundry/blackboard/<wave>/ai-cost-controller.json` |
+| `business-case-analyst` | Use when deciding whether to build something, when a funding or board paper needs numbers, or when asked "is this worth it", "when do we break even", "what is the NPV", "what does a customer cost us to acquire and what are they worth". Builds P&L projection, cash flow, break-even, unit economics (CAC, LTV, payback, contribution margin), NPV/IRR at a stated discount rate, scenarios and a sensitivity table — and names the assumption that would most change the conclusion if wrong. | `estimate.v1` → `.foundry/blackboard/<wave>/business-case-analyst.json` |
+| `cost-engineer` | Use when someone asks "how much will this cost", "how long will this take", "what is the TCO", "are we on budget", or wants a build-vs-buy number. Decomposes work into costed items, runs three-point PERT with explicit ranges, applies a reference-class sanity check against the project's own history, prices cost of delay, models multi-year TCO, and tracks consumption against budget with earned-value maths. Produces estimate.v1. | `estimate.v1` → `.foundry/blackboard/<wave>/cost-engineer.json` |
+| `finops-analyst` | Use when the bill is rising, when someone asks "why is our cloud spend up", "what does a request cost us", "should we buy reserved capacity", "can we cut this environment", or when cost per tenant is needed for pricing. Builds unit economics, identifies the real cost drivers per service class, evaluates commitment vs on-demand, detects waste, sets up tagging and showback, and prices the operational risk that each saving buys. | `estimate.v1` → `.foundry/blackboard/<wave>/finops-analyst.json` |
+| `funding-analyst` | Use when preparing a grant budget, structuring a project for a public call, setting up timesheets and evidence, planning milestone reporting, preparing for audit, or assessing whether work plausibly meets an R&D-type definition. Covers eligible vs ineligible cost structure, co-funding and aid intensity, audit trail and record retention. States the general principles and the questions to ask — never the current rates, thresholds or deadlines of any specific programme. | `compliance-check.v1` → `.foundry/blackboard/<wave>/funding-analyst.json` |
+<!-- gen:agents:end -->
 
 ## Skills
 
-| Skill | When it fires |
-|---|---|
-| `estimate-project` | A structured estimation session: decompose the work, collect three-point ranges, compute PERT expected value and p50/p80/p95, sanity-check. |
-| `tco-model` | A multi-year total cost of ownership model over a stated horizon, with discounting and the cost lines teams routinely forget. |
-| `business-plan` | A financial plan: P&L projection, cash flow, break-even, unit economics, NPV/IRR at a stated discount rate, with scenarios and a sensitivity table. |
-| `ai-spend-report` | A report of AI and token spend from real metrics — per-agent and per-feature attribution, retry waste, prompt-cache economics, token budgets. |
-| `budget-tracking` | Setting up and running budget-versus-actual tracking with earned-value variance analysis, forecast at completion, and an agreed escalation threshold. `setup` once, `review --period YYYY-MM` thereafter. |
-
-`tco-model` and `business-plan` take an explicit `--horizon` and `--rate`, so the discount rate is
-a stated input rather than a hidden assumption.
-
-## Output contracts
-
-| Agent | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocation | Example |
 |---|---|---|
-| `cost-engineer` | `plan.v1` | `estimate.v1` |
-| `business-case-analyst` | `estimate.v1` | `estimate.v1` |
-| `finops-analyst` | `estimate.v1` | `estimate.v1` |
-| `funding-analyst` | `estimate.v1` | `compliance-check.v1` — funding-programme obligations assessed as controls |
-| `ai-cost-controller` | `estimate.v1`, optionally, plus the project's own instrumentation | `estimate.v1`, one item per attribution unit (feature, agent or workflow) |
+| `ai-spend-report` | `/foundry-economics:ai-spend-report [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--model <id>]` | `/foundry-economics:ai-spend-report --since 2026-11-01 --until 2026-11-30` |
+| `budget-tracking` | `/foundry-economics:budget-tracking [setup\|review] [--period YYYY-MM]` | `/foundry-economics:budget-tracking review --period 2026-11` |
+| `business-plan` | `/foundry-economics:business-plan [venture or product name] [--horizon 5] [--rate 0.12]` | `/foundry-economics:business-plan "Acme Invoicing" --horizon 5 --rate 0.12` |
+| `estimate-project` | `/foundry-economics:estimate-project [scope or path to plan.v1] [--class order-of-magnitude\|budgetary\|definitive]` | `/foundry-economics:estimate-project docs/scope.md --class budgetary` |
+| `tco-model` | `/foundry-economics:tco-model [system or option name] [--horizon 5] [--rate 0.08]` | `/foundry-economics:tco-model "self-hosted Postgres" --horizon 5 --rate 0.08` |
 
-`estimate.v1` requires `scope`, at least one `items` entry with `optimistic`, `likely` and
-`pessimistic`, and at least one `assumptions` entry. An estimate with no stated assumptions cannot
-be written to the blackboard — the schema rejects it.
+| Skill | Use it when | Input → output |
+|---|---|---|
+| `ai-spend-report` | Use when asked what Claude Code is costing, which agent is expensive, whether a model downgrade is safe, or whether the memory system pays for itself. Reads prices only from pricing.json and reports token counts with no money when it is absent. | events.jsonl + pricing.json -> estimate.v1 |
+| `budget-tracking` | Use when a project has a budget and someone must know whether it will hold, when a monthly cost review is due, when a variance needs explaining, or when a re-baseline is being proposed. Turns a one-off estimate into a control instrument. | estimate.v1 -> estimate.v1 + risk.v1 |
+| `business-plan` | Use for build-or-not decisions, board and funding papers, new product lines, and any argument that ends in "it will pay for itself". | estimate.v1 -> estimate.v1 + risk.v1 |
+| `estimate-project` | Use when asked how much something will cost or how long it will take, when a plan needs numbers before commitment, or when an existing estimate must be re-baselined. | plan.v1 -> estimate.v1 |
+| `tco-model` | Use for build-vs-buy decisions, vendor comparisons, architecture choices with different run-cost profiles, and any time someone quotes a build cost as if it were the cost. | estimate.v1 -> estimate.v1 |
+
+| Skill | Model | Effort | Invoked by | Tools | Declared agent | Forks |
+|---|---|---|---|---|---|---|
+| `ai-spend-report` | `sonnet` | `medium` | you or Claude | all tools | `foundry-economics:ai-cost-controller` | yes |
+| `budget-tracking` | `opus` | `high` | you or Claude | all tools | `foundry-economics:cost-engineer` | no |
+| `business-plan` | `opus` | `high` | you or Claude | all tools | `foundry-economics:business-case-analyst` | no |
+| `estimate-project` | `opus` | `high` | you or Claude | all tools | `foundry-economics:cost-engineer` | no |
+| `tco-model` | `opus` | `high` | you or Claude | all tools | `foundry-economics:cost-engineer` | no |
+
+Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
+<!-- gen:skills:end -->
+
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
 
 ## The AI-cost loop
 
-`ai-cost-controller` and `ai-spend-report` read what `foundry-core` records. Every
-`memory_search`, `memory_write`, `blackboard_write`, gate block, subagent return and session end
-is appended to `.foundry/metrics/events.jsonl`, and the `token_report` MCP tool and the
-`foundry tokens` command summarise it. That makes "which agent is expensive" a measurement rather
-than an opinion.
+`ai-cost-controller` and `ai-spend-report` read what `foundry-core` records in
+`.foundry/metrics/events.jsonl`. The kernel appends one line per event, with these kinds:
+`memory_search`, `memory_write`, `blackboard_write`, `contract_valid`, `contract_violation`,
+`gate_blocked`, `gate_escalated`, `gate_override_used`, `subagent_return`, `strike_trace`,
+`model_switch`, `usage` and `session_end`. The `token_report` MCP tool and `foundry tokens`
+summarise them; `foundry usage ingest <file>` adds measured counts (the `usage` kind).
+
+Prices never come from the model's memory. The agent looks for `.foundry/economics/pricing.json`,
+then `pricing.json` in the project root. When neither exists it reports token counts only and marks
+every monetary value `<<UNPRICED>>` until you create the file.
 
 ## Limits
 

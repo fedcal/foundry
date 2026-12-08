@@ -3,7 +3,7 @@ title: foundry-growth
 description: Tutto ciò che sta attorno al progetto invece che dentro — posizionamento, lancio, pubblico, narrativa per i finanziatori, reputazione personale e ricerca di collaboratori nel proprio settore.
 sidebar:
   order: 7.5
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 Costruire la cosa è la parte che Foundry copriva già. `foundry-growth` copre il resto: decidere per
@@ -18,13 +18,17 @@ taglio di assegno di un fondo, la scadenza di un accelleratore, un benchmark di 
 repository. Ogni fatto del genere viene recuperato a runtime dalla sua fonte e marcato con la data
 del controllo, oppure non compare.
 
-## Installazione
+## Abilitarlo
 
-```bash
+<!-- gen:enable:start -->
+Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
+
+```text
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-growth@foundry
+/plugin enable foundry-growth@foundry
 ```
-
-Richiede `foundry-core`, installato automaticamente come dipendenza.
+<!-- gen:enable:end -->
 
 ## Quando installarlo
 
@@ -58,64 +62,117 @@ Richiede `foundry-core`, installato automaticamente come dipendenza.
 
 ## Agenti
 
-| Agente | Cosa fa | Modello | Sforzo |
-|---|---|---|---|
-| `positioning-strategist` | Stabilisce per chi è il progetto e che cosa afferma, prima che una qualsiasi copy, landing page, lancio o pitch ne erediti la risposta. Alternative reali valutate incluso il non fare nulla e il farlo a mano, non-obiettivi espliciti, un nome verificato contro i registri vivi e non a memoria, e una passata finale che riconduce ogni parola di superiorità a un artefatto di prova, o la taglia. | `sonnet` | `medium` |
-| `launch-strategist` | Gate di prontezza che devono passare prima che una data possa esistere, canali scelti da dove il pubblico già sta con le regole correnti di ciascuno recuperate al momento del lancio, successo definito in numeri concordati prima, il protocollo delle prime ore, e una lettura onesta di un lancio andato a vuoto: canale sbagliato, posizionamento sbagliato e assenza di domanda sono tre correzioni diverse. | `sonnet` | `medium` |
-| `audience-builder` | Attenzione sostenuta invece di un picco di un giorno: un backlog editoriale estratto da lavoro già avvenuto, una cadenza dimensionata sulle ore che hai davvero, metriche che dichiarano a quale domanda ciascuna può e non può rispondere, e gli asset che continuano a rendere dopo che il post è scorso via. | `sonnet` | `medium` |
-| `fundraising-strategist` | Parte dal se tu debba raccogliere denaro, e da chi. I tipi di finanziamento e ciò che ciascuno pretende davvero, la prontezza valutata come prove che esistono e non come racconto, la presentazione come argomento e non come template, la data room, la sequenza di contatto, e le prove generali delle domande che ti faranno — inclusa «perché finora non ha funzionato». | `opus` | `high` |
-| `personal-brand-strategist` | Per chi trova l'autopromozione sgradevole: descrivere accuratamente il lavoro reale è documentazione, non promozione. Un audit riproducibile di ciò che uno sconosciuto trova oggi, il portfolio come prova verificabile, la scrittura pubblica e le CFP, e la passata di verifica in cui tutto ciò che un lettore non può controllare viene tagliato. | `sonnet` | `medium` |
-| `collaborator-scout` | Nomina la lacuna e ciò che offri in cambio prima di avvicinare chiunque. Candidati ricavati da artefatti pubblici invece che da un elenco di piattaforme, contatto che si guadagna una risposta, la conversazione sulla compatibilità comprese le domande scomode, una prova circoscritta con una fine definita, e i termini — proprietà, credito, diritti di decisione, uscita — stabiliti prima che il lavoro cominci. | `sonnet` | `medium` |
+<!-- gen:agents:start -->
+| Agente | Modello | Effort | Turni max | Strumenti | Note |
+|---|---|---|---|---|---|
+| `audience-builder` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+| `collaborator-scout` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+| `fundraising-strategist` | `opus` | `high` | 35 | tutti gli strumenti | memory: project |
+| `launch-strategist` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `personal-brand-strategist` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `positioning-strategist` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+
+| Agente | Quando usarlo | Scrive |
+|---|---|---|
+| `audience-builder` | Use when a project needs recurring attention over months, when a publishing schedule was set and then missed, when someone proposes a daily posting cadence, or when nobody can say which metric would prove the publishing is working. Do not use for launch timing, positioning, the in-repository contributor funnel, or the legal specifics of consent. | `plan.v1` → `.foundry/blackboard/<wave>/audience-builder.json` |
+| `collaborator-scout` | Use when a project needs a co-founder, co-maintainer, co-author, contractor or research partner, when a collaboration is stalling on unstated expectations, or when someone is about to send outreach. Do not use for the contributor funnel inside a repository, for a project's governance model, for contracts or IP assignment, or for compensation modelling. | `plan.v1` → `.foundry/blackboard/<wave>/collaborator-scout.json` |
+| `fundraising-strategist` | Use when someone asks whether to raise, how much, from whom, what to put in a deck or data room, how to reach investors, or why a round is not converting. Never names a fund, cheque size, valuation or deadline from memory. Do not use to build the financial model, to run grant administration, or to rule on securities, solicitation or data-protection law. | `review.v1` → `.foundry/blackboard/<wave>/fundraising-strategist.json` |
+| `launch-strategist` | Use when a project, release, paper, product or side project is about to be shown to people outside the team, or when a previous launch landed flat and the cause is disputed. Do not use to write the positioning, to produce revenue or cost projections, or to run the contributor funnel inside the repository. | `plan.v1` → `.foundry/blackboard/<wave>/launch-strategist.json` |
+| `personal-brand-strategist` | Use when someone needs to be taken seriously by employers, collaborators, funders or conference committees, when a profile or portfolio no longer matches the work, before applying or submitting a talk, or when self-promotion feels dishonest and the honest version needs writing. Do not use to position a project rather than a person, to write the CV or bio prose itself, to build a contact list or send outreach, or to make a claim survive scrutiny that the evidence does not support. | `review.v1` → `.foundry/blackboard/<wave>/personal-brand-strategist.json` |
+| `positioning-strategist` | Use before a landing page, a launch plan, a README rewrite, a pitch deck or a funding narrative is written, when two people on the project describe it differently, or when the current description would be equally true of three competitors. Do not use to write the copy itself, to pick channels, or to produce financial projections. | `adr.v1` → `.foundry/blackboard/<wave>/positioning-strategist.json` |
+<!-- gen:agents:end -->
 
 ## Skill
 
-| Skill | Quando scatta |
-|---|---|
-| `position-project` | Prima che vengano scritte una landing page, un lancio o un pitch; quando la descrizione attuale potrebbe descrivere altri tre progetti; quando nessuno dà la stessa risposta a «per chi è». Legge prima il repository per trovare che cosa il progetto fa davvero rispetto a ciò che il suo autore dice che faccia. Produce `docs/growth/positioning.md`. |
-| `plan-launch` | Quando si discute una data di lancio, o quando un lancio precedente è andato a vuoto. Esegue per primo un gate di prontezza eseguibile contro il repository, ed è disposto a concludere «non pronto, rimanda». Produce `docs/growth/launch-plan.md` e un `plan.v1`. |
-| `build-audience` | Quando il progetto è stato rilasciato ma nessuno sa che esiste, o quando la pubblicazione è stata sporadica. Estrae dal repository il materiale che già esiste e dimensiona la cadenza su un numero dichiarato di ore a settimana. Produce `docs/growth/audience-plan.md`. |
-| `prepare-fundraise` | Prima di avvicinare qualsiasi finanziatore, quando si sta valutando un bando, o quando una presentazione non è mai stata messa alla prova. Comincia da «ti conviene raccogliere?» e può rispondere di no. Produce `docs/growth/fundraising/` con valutazione di prontezza, narrativa, struttura della presentazione, indice delle prove e checklist della data room. |
-| `audit-personal-brand` | Prima di una ricerca di lavoro, di un round, di una proposta per una conferenza o di un approccio di collaborazione; quando ciò che uno sconosciuto trova non corrisponde a ciò che sai davvero fare. Produce `docs/growth/personal-brand.md` con un insieme piccolo e prioritizzato di azioni, non quaranta compiti. |
-| `find-collaborators` | Quando il progetto è diventato troppo grande per una persona sola, quando manca una competenza, o quando una collaborazione precedente è finita male. Produce `docs/growth/collaborators.md`. |
-
-## Contratti di output
-
-| Agente | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocazione | Esempio |
 |---|---|---|
-| `positioning-strategist` | `requirement.v1` | `adr.v1` |
-| `launch-strategist` | `adr.v1` | `plan.v1` |
-| `audience-builder` | `plan.v1` | `plan.v1` |
-| `fundraising-strategist` | `requirement.v1` | `review.v1` |
-| `personal-brand-strategist` | `requirement.v1` | `review.v1` |
-| `collaborator-scout` | `requirement.v1` | `plan.v1` |
+| `audit-personal-brand` | `/foundry-growth:audit-personal-brand [--for hiring\|clients\|collaborators\|speaking]` | `/foundry-growth:audit-personal-brand --for speaking` |
+| `build-audience` | `/foundry-growth:build-audience [--hours-per-week N] [--horizon 12w] [--no-list]` | `/foundry-growth:build-audience --hours-per-week 4 --horizon 12w` |
+| `find-collaborators` | `/foundry-growth:find-collaborators [--gap skill\|capacity\|credibility\|access] [--trial]` | `/foundry-growth:find-collaborators --gap capacity --trial` |
+| `plan-launch` | `/foundry-growth:plan-launch [--date YYYY-MM-DD] [--channel <name>,<name>]` | `/foundry-growth:plan-launch --date 2027-02-10 --channel hackernews,devto` |
+| `position-project` | `/foundry-growth:position-project [--against <alternative>] [--audience <segment>]` | `/foundry-growth:position-project --against "a shell script" --audience "solo maintainers"` |
+| `prepare-fundraise` | `/foundry-growth:prepare-fundraise [--type grant\|angel\|vc\|sponsorship\|bootstrap]` | `/foundry-growth:prepare-fundraise --type grant` |
 
-Il posizionamento è un `adr.v1` perché è una decisione con alternative e conseguenze, e perché
-tutto ciò che sta a valle lo eredita: il lancio lo legge, il pitch lo cita, il contatto ci si
-appoggia. Riaprire un posizionamento sostituisce l'ADR precedente invece di modificarlo.
+| Skill | Quando usarlo | Input → output |
+|---|---|---|
+| `audit-personal-brand` | Use before a job search, a funding round, a CFP submission or a collaboration approach, when what a stranger finds no longer matches what you can do, or when your best work is invisible. Produces docs/growth/personal-brand.md. | requirement.v1 -> review.v1 + docs/growth/personal-brand.md |
+| `build-audience` | Use when a project has shipped and nobody knows it exists, when publishing started and then stopped, when someone asks what to write about, or when nobody can say which number would prove the publishing is working. Produces docs/growth/audience-plan.md and plan.v1. | adr.v1 (positioning) -> plan.v1 + docs/growth/audience-plan.md |
+| `find-collaborators` | Use when a project has outgrown one person, when a needed skill is missing, when looking for a co-founder, co-maintainer, co-author or research partner, before sending any outreach, or when a previous collaboration ended badly and the next one must not. Produces docs/growth/collaborators.md. Refuses scraped lists and mass identical messages, and hands contracts, IP assignment and employment classification to foundry-legal. | requirement.v1 -> plan.v1 + docs/growth/collaborators.md |
+| `plan-launch` | Use when a launch date is being discussed, before anything is announced publicly, after a previous launch landed flat, or when someone asks where to post this. Produces docs/growth/launch-plan.md and plan.v1. Concludes "not ready, postpone" when the gate is red. | adr.v1 (positioning) -> plan.v1 + docs/growth/launch-plan.md |
+| `position-project` | Use before a landing page, launch, pitch or README rewrite, when the current description would fit three other projects, or when two people on the team answer "who is this for" differently. Produces docs/growth/positioning.md and an adr.v1. | repository + requirement.v1 -> adr.v1 + docs/growth/positioning.md |
+| `prepare-fundraise` | Use before approaching any funder, when a grant call or programme is being considered, when a deck exists but has never been stress-tested, or when someone asks "are we ready to raise". Produces docs/growth/fundraising/. | requirement.v1 -> review.v1 + docs/growth/fundraising/ |
+
+| Skill | Modello | Effort | Invocata da | Strumenti | Agente dichiarato | Fork |
+|---|---|---|---|---|---|---|
+| `audit-personal-brand` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `WebSearch`, `mcp:blackboard_write`, `mcp:contract_validate`, `mcp:memory_search`, `mcp:memory_write` | `foundry-growth:personal-brand-strategist` | no |
+| `build-audience` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `WebSearch`, `mcp:blackboard_write`, `mcp:contract_validate`, `mcp:memory_search`, `mcp:memory_write`, `mcp:runbook_list`, `mcp:runbook_get` | `foundry-growth:audience-builder` | no |
+| `find-collaborators` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti | `foundry-growth:collaborator-scout` | no |
+| `plan-launch` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti | `foundry-growth:launch-strategist` | no |
+| `position-project` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti | `foundry-growth:positioning-strategist` | no |
+| `prepare-fundraise` | `opus` | `high` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `WebSearch`, `mcp:blackboard_write`, `mcp:contract_validate`, `mcp:memory_search` | `foundry-growth:fundraising-strategist` | no |
+
+Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
+<!-- gen:skills:end -->
+
+## Hook
+
+<!-- gen:hooks:start -->
+| Evento | Matcher | Script | Timeout | In caso di errore | Cosa fa |
+|---|---|---|---|---|---|
+| `PreToolUse` | `Write\|Edit` | `guard-claims.mjs` | 10 s | `block` | Chiede conferma prima di scrivere testo in uscita con un'affermazione senza fonte; nega solo quando non riesce a leggere il proprio input. |
+<!-- gen:hooks:end -->
 
 ## Il gate sulle affermazioni
 
-Questo verticale porta un hook proprio, come fa `foundry-business`. `guard-claims.mjs` gira su `PreToolUse` per `Write`
-ed `Edit`, e chiede conferma — non blocca mai — quando la copy destinata all'esterno contiene un
-rischio di insostenibilità: una percentuale, un moltiplicatore, una cifra in denaro o un conteggio
-di utenti senza una fonte accanto; un superlativo non qualificato; credibilità presa in prestito
-(`trusted by`, `as seen in`, un blocco di testimonianze); urgenza fabbricata; o una previsione
-scritta con la grammatica di un fatto. Il motivo cita i frammenti esatti e dice che cosa renderebbe
-pubblicabile ciascuno.
+`hooks/guard-claims.mjs` (id del gate `growth-claim-substantiation`) gira su `PreToolUse` per `Write` e
+`Edit`. Un riscontro sul *contenuto* del testo è sempre un `ask`, mai un diniego: una percentuale, un
+multiplo, una cifra in denaro o un numero di utenti senza fonte accanto; un superlativo non
+qualificato; credibilità presa in prestito (`trusted by`, `as seen in`, un blocco di testimonianze);
+urgenza fabbricata; o una previsione scritta con la grammatica di un fatto. Il prompt cita i
+frammenti esatti e dice cosa li renderebbe pubblicabili.
 
-Legge solo prosa sotto un percorso destinato all'esterno — `growth/`, `marketing/`, `launch/`,
-`pitch/`, `press/`, `fundraising/` e simili — quindi codice, test e documentazione non lo attivano
-mai. Resta silenzioso finché `foundry init` non è stato eseguito, rispetta `enforcement: "off"` e
-`{"growth": {"claimGuard": false}}`, e può essere sospeso da un override in
-`.foundry/overrides.json` che porti una scadenza. Un override senza scadenza viene ignorato, per la
-stessa regola del kernel che governa ogni gate di Foundry.
+**Nega in un solo caso**: quando non riesce a leggere il proprio input (stdin vuoto o non
+interpretabile, un payload senza `tool_name`, `tool_input` o `file_path`, o una scrittura il cui nuovo
+testo manca) oppure quando va in errore. Esce allora con `2` e il motivo su stderr, così un harness
+che invia un payload inatteso non passa senza controllo.
 
-È un filo teso lessicale, non un verificatore di fatti: non sa distinguere un «40% più veloce» vero
-da uno falso, solo che accanto non c'è nulla che dica da dove venga il numero. Un'esecuzione
-silenziosa significa «niente di evidente», mai «sostanziato».
+**Ambito.** Solo file di prosa (`.md`, `.mdx`, `.markdown`, `.txt`, `.html`, `.htm`, `.rst`, `.adoc`,
+`.tex`) in uscita, cioè uno tra:
+
+- un segmento di percorso nella costante `OUTBOUND_DIR`: `growth`, `marketing`, `launch`, `pitch`, `press`,
+  `deck`, `decks`, `campaign`, `campaigns`, `outreach`, `landing`, `fundraising`, `brand`;
+- un nome di file che corrisponde a `OUTBOUND_FILE`: `landing-page`, `launch-post`, `press-release`,
+  `pitch`, `one-pager`, `announcement`, `testimonial`, `prospectus`, `sales-copy`, `ad-copy`,
+  `positioning`, `personal-brand`, `investor-update`.
+
+`EXCLUDED_PATH` esclude `node_modules`, `.git`, `.foundry`, `plugins`, `scripts`, `site`, `dist`, `build`,
+`coverage`, `vendor`, `test`, `tests`, `__tests__`, `spec`, `fixtures`, `snapshots` e `examples`. README,
+documentazione, CONTRIBUTING e ADR non corrispondono mai.
+
+**Per spegnerlo** (basta uno di questi):
+
+- `enforcement: "off"` in `.foundry/config.json`;
+- `{"growth": {"claimGuard": false}}` in `.foundry/config.json`;
+- un override a tempo in `.foundry/overrides.json`. Una voce senza `expires` viene ignorata.
+
+```json
+{"overrides":[{"gate":"growth-claim-substantiation","reason":"citato come controesempio","expires":"2026-12-31"}]}
+```
+
+Il gate tace finché `foundry init` non ha creato `.foundry/`.
+
+**Cosa non intercetta.** È un tripwire lessicale su cinque pattern di superficie, non un
+fact-checker: non distingue un "40% più veloce" vero da uno falso, solo che accanto non c'è la fonte
+del numero. Non controlla l'aritmetica (è `foundry-economics`), non dà pareri legali (è
+`foundry-legal`), non può verificare il consenso di un elenco di contatti e non distingue
+un'affermazione dalla sua citazione. Un'esecuzione silenziosa significa "niente di evidente", mai
+"documentato".
 
 ## Limiti
 
+- `foundry doctor` segnala `growth` in `config.json` come `unknown setting "growth" — Foundry reads none of it`, anche se
+  `guard-claims.mjs` legge `growth.claimGuard`. La chiave funziona; il messaggio di doctor è sbagliato per essa.
 - I risultati di ricerca sono personalizzati e variabili nel tempo. Un conteggio di affollamento
   registrato è un'osservazione datata, non una misura che una seconda esecuzione riproduce.
 - Stimare quanto in fretta un concorrente potrebbe copiare una funzionalità è lavoro dentro il
