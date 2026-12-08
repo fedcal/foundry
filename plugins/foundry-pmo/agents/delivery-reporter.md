@@ -3,7 +3,7 @@ name: delivery-reporter
 description: Use to produce a status report a stakeholder can act on — progress against plan.v1 read from real repository data, burn-up rather than burn-down, blockers with named owners and ageing, and a forecast expressed as a confidence range. Reports bad news early and plainly. Do not use for planning, re-sequencing, grooming, or deciding what to do about what it reports.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [status-report, risk-review]
 memory: project
 color: yellow

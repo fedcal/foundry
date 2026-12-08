@@ -1,9 +1,9 @@
 ---
-title: Contracts
+title: Contracts between agents
 description: The fifteen versioned schemas agents hand each other, how a validation failure reaches the agent that caused it, how to read a JSON-pointer error, and why a published version is never edited.
 sidebar:
   order: 4
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 When one agent hands another a paragraph of prose, the receiver has to interpret it, and any
@@ -56,6 +56,7 @@ They live in `plugins/foundry-core/schemas/` as JSON Schema 2020-12, named
 | `fact.v1` | One atomic durable project fact, as a blackboard artifact | `id` (`^fact-[0-9]{4,}$`), `type`, `scope`, `title` (≤80), `body` (≤900), `confidence`, `source`, `created` |
 | `finding.v1` | A defect, gap or risk found by an audit, review or research agent | `id`, `severity`, `title` (≤120), `summary` (≤600), `failureScenario`, `confidence` |
 | `handoff.v1` | What one wave passes to the next | `wave`, `status`, `artifacts` (**at least 1**), `summary` (≤1200 characters) |
+| `handoff.v2` | What one agent passes to the next, with an addressee; supersedes `handoff.v1`, which stays valid | `to`, `wave`, `status`, `artifacts`, `summary` |
 | `plan.v1` | A wave-based plan with explicit gates, produced before implementation | `goal`, `waves` |
 | `requirement.v1` | A traceable requirement with acceptance criteria as verifiable behaviour | `id`, `kind`, `title`, `acceptanceCriteria`, `priority` |
 | `review.v1` | The outcome of a review pass, findings ranked by severity | `target`, `dimension`, `verdict`, `findings`, `summary` |
@@ -173,8 +174,7 @@ version as their output contract; runs are rerun months later and expected to be
 
 The practical rules:
 
-- **Additive and non-breaking** — a new optional property, a widened `maxLength`, a new enum value
-  that nothing rejects — may go into `v1`.
+- **Additive and non-breaking** — a new optional property or a widened `maxLength` — may go into `v1`. A new enum value goes into `v2`, as `AUTHORING.md` §4 says: a consumer that rejects unknown values breaks on it.
 - **Anything that could invalidate an existing artifact** — a new `required` field, a narrowed enum,
   a tightened `pattern`, a removed property — is `v2`.
 - Version lives in the filename, so `v1` and `v2` coexist in the schema directory and both resolve.

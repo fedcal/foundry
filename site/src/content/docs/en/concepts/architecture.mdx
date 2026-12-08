@@ -3,7 +3,7 @@ title: Architecture
 description: One kernel and twelve verticals, why every vertical declares a dependency on the kernel, and what actually lives in each directory.
 sidebar:
   order: 1
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 import { FileTree, Aside } from '@astrojs/starlight/components';
@@ -50,14 +50,14 @@ working against the old kernel.
 
 | Plugin | Agents | Skills | Focus |
 |---|---|---|---|
-| `foundry-core` | 4 | 7 | Orchestration, memory curation, context brokering, runbook authoring — plus the mechanism everything else runs on |
+| `foundry-core` | 4 | 8 | Orchestration, memory curation, context brokering, runbook authoring — plus the mechanism everything else runs on |
 | `foundry-research` | 5 | 5 | Domain research, technology evaluation, evidence verification, documentation engineering |
 | `foundry-ai` | 4 | 4 | Retrieval pipelines measured on labelled query sets, LLM evaluation suites, agent and tool architecture, prompt engineering |
 | `foundry-data` | 4 | 4 | Exploratory analysis with a verdict, baselines before models, evaluation beyond accuracy, notebook-to-production MLOps |
 | `foundry-dev` | 19 | 17 | Architecture, domain modelling, protocols, integrations, identity, security, supply chain, UX and accessibility, Angular, Spring Boot, databases and migrations, API versioning |
 | `foundry-quality` | 6 | 5 | Test strategy, contract and E2E testing, performance, observability, SRE practice |
 | `foundry-ops` | 6 | 5 | GitHub Actions, containers, Kubernetes, Terraform, cloud and PaaS targets, release engineering |
-| `foundry-pmo` | 6 | 6 | Roadmap, backlog, requirements, risk, GitHub operations, delivery reporting |
+| `foundry-pmo` | 10 | 12 | Roadmap, backlog, requirements, risk, GitHub operations, delivery reporting |
 | `foundry-business` | 3 | 4 | Role design with falsifiable dormancy, a machine-written ledger of outward and irreversible actions, decisions driven to their measured outcome, A-E evidence grading |
 | `foundry-economics` | 5 | 5 | Project cost engineering, FinOps, AI spend control, business cases, funding |
 | `foundry-legal` | 5 | 4 | Compliance engine plus five jurisdiction packs: `global-baseline`, `eu`, `it`, `north-america`, `uk-apac-latam` |
@@ -80,12 +80,12 @@ four exist for work.
   - lib/
     - foundry.mjs The whole kernel: paths, config, memory, index, validator, token estimate, hook plumbing
   - bin/
-    - foundry.mjs CLI — `init`, `doctor`, `memory`, `tokens`, `runbooks`, `validate`, `profile`
+    - foundry.mjs CLI — `init`, `doctor`, `memory`, `tokens`, `usage ingest`, `models audit`, `gates report`, `packs`, `runbooks`, `validate`, `profile`, `uninstall`, `repair`
   - mcp/
     - server.mjs stdio JSON-RPC server exposing nine tools and three resource kinds
   - .mcp.json Registers the server under the name `foundry`
   - hooks/
-    - hooks.json Fourteen hook scripts across ten events
+    - hooks.json Fourteen hook scripts across eleven events
     - session-start.mjs
     - prompt-context.mjs
     - guard-bash.mjs
@@ -95,7 +95,7 @@ four exist for work.
     - stop-verify.mjs
     - precompact-persist.mjs
     - session-end.mjs
-  - schemas/ Fourteen JSON Schema 2020-12 contracts, versioned by filename
+  - schemas/ Fifteen JSON Schema 2020-12 contracts, versioned by filename
   - agents/ foundry-orchestrator, memory-curator, context-broker, runbook-author
   - skills/ orchestrate, memory, token-budget, runbook, contracts, handoff, foundry-init
   - workflows/ feature-delivery.js, audit-sweep.js, compliance-sweep.js

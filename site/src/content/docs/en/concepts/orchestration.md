@@ -3,7 +3,7 @@ title: Orchestration
 description: Three execution mechanisms and when each is right, waves and gates, the three-level nesting limit, SendMessage, the context firewall and worktree isolation.
 sidebar:
   order: 5
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 Orchestration costs real tokens: a plan, a dispatch prompt per agent, a synthesis pass. Pay it only
@@ -48,7 +48,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/fanout.mjs" \
 
 `--items` takes a file or `-` for stdin. `{{item}}` and `{{index}}` are substituted into the
 prompt. `--dry-run` prints the commands without running them, `--model` and `--mcp-config` are
-passed through, and the process exits non-zero if any item failed.
+passed through, and the process exits 1 if any item failed; `--concurrency` defaults to 4 and the output is `{ items, failures, results }`. Step by step: [Run a headless fan-out](/foundry/en/how-to/run-headless-fanout/).
 
 :::caution[It needs an authenticated CLI]
 Each item is a real `claude -p` process, so `claude` must be on `PATH` and authenticated — in CI
@@ -84,7 +84,7 @@ A **gate** is the condition for advancing. It has two parts:
 2. The wave's own exit criteria from `plan.v1`, which the schema describes as machine-checkable —
    a count, a threshold, a command that must pass, not "looks good".
 
-If a gate fails twice, the run stops and escalates to the user with what failed, what was tried,
+The orchestrator's own instructions say that if a gate fails twice, the run stops and escalates (no hook enforces this count) to the user with what failed, what was tried,
 and the two or three options available. Silently lowering the bar is the failure mode gates exist
 to prevent.
 
@@ -133,7 +133,7 @@ The `SubagentStop` hook measures the returned message and denies anything over t
 `handoffSummaryTokenBudget` — 900 tokens by default — with instructions to write the full output to
 the blackboard and reply with the path, a summary within budget, and any blocking question.
 
-It runs only at `enforcement: gate`. See [Gates](/foundry/en/concepts/gates/) for the full matrix.
+It runs at `enforcement: gate` and `warn`, and not at `off`. The orchestrator returns `handoff.v2`. See [Gates](/foundry/en/concepts/gates/) for the full matrix.
 
 ## Worktree isolation for concurrent writers
 

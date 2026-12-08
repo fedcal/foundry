@@ -3,34 +3,40 @@ title: Hook e gate
 description: Ogni hook di Foundry — evento, matcher, che cosa blocca, il messaggio esatto che restituisce e il percorso di override documentato.
 sidebar:
   order: 3
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
-`foundry-core` registra quattordici script di hook su dieci eventi in `plugins/foundry-core/hooks/hooks.json`. Tutti usano la
-*forma exec* degli hook (`command` + `args`, mai una pipeline di shell), così girano senza modifiche
-su Linux, macOS e Windows.
+<!-- gen:summary -->
+`foundry-core` registra 14 script di hook su 11 eventi in `plugins/foundry-core/hooks/hooks.json`, in 17 voci (`guard-bash.mjs` è registrato quattro volte: `Bash` e `PowerShell`, ciascuno su `PreToolUse` e `PreSkillShellCommand`). Ogni voce che imposta `onFailure: "block"` è un gate: `guard-bash.mjs`, `guard-write.mjs`, `connector-gate.mjs`.
+<!-- /gen:summary -->
+
+Tutte le voci usano la *forma exec* degli hook (`command` + `args`, mai una pipeline di shell), così girano senza modifiche su Linux, macOS e Windows.
 
 Cinque di essi possono bloccare. Gli altri iniettano contesto o registrano una metrica.
 
 ## Tutti gli hook
 
-| Evento | Matcher | Script | Timeout | Bloccante |
+<!-- gen:events -->
+| Evento | Matcher | Script | Timeout | `onFailure` |
 |---|---|---|---|---|
-| `SessionStart` | `startup\|resume\|clear` | `session-start.mjs` | 15 s | no |
-| `UserPromptSubmit` | — | `prompt-context.mjs` | 20 s | no |
-| `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | **sì** |
-| `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | **sì** (solo deny) |
-| `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | **sì** |
-| `PreToolUse` | `mcp__.*` | `connector-gate.mjs` | 15 s | **sì** (ask; deny sotto `enterprise` senza approvatore) |
-| `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | no |
-| `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | no |
-| `SubagentStart` | — | `lateral-inject.mjs` | 10 s | no; non invia nulla se `lateral.enabled` non è `true` |
-| `SubagentStop` | — | `subagent-firewall.mjs` | 15 s | **sì** |
-| `SubagentStop` | — | `strike-check.mjs` | 10 s | solo con `lateralStrike: "block"`; distribuito a `"off"` |
-| `Stop` | — | `stop-verify.mjs` | 25 s | **sì** |
-| `PreCompact` | — | `precompact-persist.mjs` | 20 s | no |
-| `SessionEnd` | — | `session-end.mjs` | 5 s | no |
-| `PostModelSwitch` | — | `model-switch.mjs` | 5 s | no |
+| `SessionStart` | `startup\|resume\|clear\|compact\|fork` | `session-start.mjs` | 15 s | — |
+| `UserPromptSubmit` | tutti | `prompt-context.mjs` | 20 s | — |
+| `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | `block` |
+| `PreToolUse` | `PowerShell` | `guard-bash.mjs` | 15 s | `block` |
+| `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | `block` |
+| `PreToolUse` | `mcp__.*` | `connector-gate.mjs` | 15 s | `block` |
+| `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | `block` |
+| `PreSkillShellCommand` | `PowerShell` | `guard-bash.mjs` | 15 s | `block` |
+| `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s | — |
+| `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s | — |
+| `SubagentStart` | tutti | `lateral-inject.mjs` | 10 s | — |
+| `SubagentStop` | tutti | `subagent-firewall.mjs` | 15 s | — |
+| `SubagentStop` | tutti | `strike-check.mjs` | 10 s | — |
+| `Stop` | tutti | `stop-verify.mjs` | 25 s | — |
+| `PreCompact` | tutti | `precompact-persist.mjs` | 20 s | — |
+| `SessionEnd` | tutti | `session-end.mjs` | 5 s | — |
+| `PostModelSwitch` | tutti | `model-switch.mjs` | 5 s | — |
+<!-- /gen:events -->
 
 Ogni guardia legge `.foundry/config.json`. Quando `enforcement` è `off`, ogni guardia restituisce
 subito nessuna opinione. Quando è `warn`, `guard-bash` degrada il diniego a un `ask` su
@@ -104,21 +110,21 @@ senza essere letti: scrivili in un file di script ed esegui lo script.
 Il secondo evento conta perché `PreToolUse` non scatta mai per un comando che una skill inietta
 mentre viene caricata (`` !`cmd` `` in uno `SKILL.md`). Senza di esso, un comando distruttivo dentro
 qualsiasi skill di terze parti installata aggirerebbe tutte le regole qui sotto. L'evento esiste da
-Claude Code 2.1.332; nelle versioni precedenti i comandi iniettati girano senza controlli. Vengono
-controllati solo i comandi eseguiti dallo strumento `Bash`: i comandi iniettati che su Windows
-passano per `PowerShell` oggi non sono sorvegliati da Foundry.
+Claude Code 2.1.332; nelle versioni precedenti i comandi iniettati girano senza controlli. Vengono controllati sia i comandi dello strumento `Bash` sia quelli dello strumento `PowerShell`: le voci con matcher `PowerShell` eseguono lo stesso script, che normalizza la sintassi PowerShell prima di applicare le regole (e aggiunge equivalenti specifici di PowerShell per alcune).
 
-| Id regola | Blocca | Perché |
+<!-- gen:rules -->
+| Id regola | Motivo mostrato al modello | Pagina del gate |
 |---|---|---|
-| `foundry-config-write` | una scrittura la cui destinazione è `.foundry/` stessa o uno dei tre file direttamente al suo interno (`config.json`, `overrides.json`, `approvals.json`); nient'altro sotto `.foundry/` (memoria, runbook, blackboard, scratch). Le destinazioni sono risolte dalla cartella di lavoro della sessione, seguendo i `cd` ovunque nel comando e i link simbolici sul disco. Scritture riconosciute: redirezioni (`>`, `>>`, `>|`, `>!`, `&>`, `<>`), `tee`, destinazioni di `cp`/`mv`/`install`/`ln`/`rsync`/`ditto`/`git mv`, `sed -i`, `dd of=`, `sort -o`, `uniq`, `split`, `cpio -p`, `base64 -o`, `openssl -out`, `wget -O`, `curl -o`, `tar -x`/`-C`, `unzip -d`, `patch`, `git checkout`/`restore`/`apply --directory` (anche con `git -C`), `ed`/`ex`, cmdlet PowerShell di scrittura; `ln` la cui sorgente è `.foundry/` o uno di questi file; glob, espansione delle graffe, stringhe `$'…'` e sostituzioni che potrebbero comporne il nome. Un interprete è negato quando un argomento nomina questi file, o quando riceve lo script da stdin o da un heredoc in un comando che li nomina. Controllata anche per `echo`. Le letture (`jq . .foundry/config.json`, `git diff … > f`) passano | Scrive la configurazione di Foundry, che decide se ogni guardia è attiva e che cosa lascia passare. Modificala tu, in un editor o in un commit revisionato. |
-| `rm-recursive-force` | `rm -rf` in qualsiasi ordine di flag | Cancellazione ricorsiva forzata. Cancella percorsi specifici, o spostali prima in una directory di scratch. |
-| `git-push-force` | `git push --force` o `-f` (ma non `--force-with-lease`) | Il force push riscrive storia condivisa. Usa `--force-with-lease`, e mai sul branch predefinito. |
-| `git-reset-hard-remote` | `git reset --hard origin/…` o `upstream/…` | Scarta ogni commit locale e ogni modifica in corso. Prima fai stash o crea un branch. |
-| `git-clean-force` | `git clean` con `-d`, `-f` o `-x` | Cancella file non tracciati e ignorati, inclusi i file `.env`. Elencali prima con `git clean -n`. |
-| `db-drop` | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE TABLE` | Modifica distruttiva di schema. Passa da una migrazione revisionata. |
-| `chmod-777` | `chmod 777` | Permessi scrivibili da chiunque. Concedi il modo più stretto che funzioni. |
-| `curl-pipe-shell` | `curl … \| sh` o `wget … \| bash`, con o senza `sudo` | Esegue codice che nessuno ha letto: un download inviato in pipe a una shell o a un interprete, oppure (PowerShell) un comando codificato che non si può decodificare. Scarica o decodifica, leggi, poi esegui. |
-| `history-rewrite` | `git filter-branch`, `git filter-repo`, `bfg` | Riscrive l'intera storia del repository. Coordinati prima con ogni collaboratore. |
+| `foundry-config-write` | Writes Foundry's own configuration (.foundry/config.json, overrides.json or approvals.json, or the .foundry directory itself), which decides whether every gate is on and what it lets through. Change it yourself, in an editor or in a reviewed commit. | [pagina del gate](/foundry/it/reference/gates/foundry-config-write/) |
+| `rm-recursive-force` | Recursive forced delete. Delete specific paths, or move them to a scratch directory first. | [pagina del gate](/foundry/it/reference/gates/rm-recursive-force/) |
+| `git-push-force` | Force push rewrites shared history. Use --force-with-lease, and never on the default branch. | [pagina del gate](/foundry/it/reference/gates/git-push-force/) |
+| `git-reset-hard-remote` | Discards every local commit and working change down to that ref. Stash or branch first. | [pagina del gate](/foundry/it/reference/gates/git-reset-hard-remote/) |
+| `git-clean-force` | Deletes untracked and ignored files, including .env files. List them with `git clean -n` first. | [pagina del gate](/foundry/it/reference/gates/git-clean-force/) |
+| `db-drop` | Destructive schema change. Route it through a reviewed migration. | [pagina del gate](/foundry/it/reference/gates/db-drop/) |
+| `chmod-777` | World-writable permissions. Grant the narrowest mode that works. | [pagina del gate](/foundry/it/reference/gates/chmod-777/) |
+| `curl-pipe-shell` | Executes code nobody has read: a download piped into a shell or evaluator, or (PowerShell) an encoded command that cannot be decoded. Download or decode it, read it, then run it. | [pagina del gate](/foundry/it/reference/gates/curl-pipe-shell/) |
+| `history-rewrite` | Rewrites the whole repository history. Coordinate with every collaborator first. | [pagina del gate](/foundry/it/reference/gates/history-rewrite/) |
+<!-- /gen:rules -->
 
 Il messaggio ha sempre la stessa forma:
 
@@ -150,16 +156,22 @@ Attivo solo quando `secretScan` è `true`. I file che terminano in `.example`, `
 `.template` sono esclusi, così come tutto ciò che sta sotto `foundry-core/hooks/` (che contiene i
 pattern stessi).
 
-| Id regola | Rileva |
-|---|---|
-| `aws-access-key` | AWS access key id (`AKIA…`) |
-| `github-token` | Token GitHub (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) |
-| `anthropic-key` | Chiave API Anthropic (`sk-ant-…`) |
-| `openai-key` | Chiave API in stile OpenAI (`sk-…`) |
-| `slack-token` | Token Slack (`xoxb-`, `xoxa-`, `xoxp-`, `xoxr-`, `xoxs-`) |
-| `private-key` | Blocco `-----BEGIN … PRIVATE KEY-----` |
-| `jwt` | JWT (`eyJ….….…`) |
-| `connection-string` | URL di database con password in linea |
+<!-- gen:secrets -->
+| Id rilevatore | Rileva | Pattern |
+|---|---|---|
+| `aws-access-key` | AWS access key id | `\bAKIA[0-9A-Z]{16}\b` |
+| `aws-secret-key` | AWS secret access key | `\baws_secret_access_key\s*[:=]\s*["']?[A-Za-z0-9/+=]{40,}` |
+| `github-token` | GitHub token | `\b(?:gh[pousr]_[A-Za-z0-9]{36,}\|github_pat_[A-Za-z0-9_]{40,})\b` |
+| `anthropic-key` | Anthropic API key | `\bsk-ant-[A-Za-z0-9_-]{20,}\b` |
+| `openai-key` | OpenAI-style API key | `\bsk-(?:(?:proj\|svcacct\|admin)-[A-Za-z0-9_-]{20,}\|[A-Za-z0-9]{32,})\b` |
+| `stripe-key` | Stripe secret key | `\b(?:sk\|rk)_(?:live\|test)_[A-Za-z0-9]{16,}\b` |
+| `slack-token` | Slack token | `\bxox[baprs]-[A-Za-z0-9-]{10,}\b` |
+| `private-key` | private key block | `-----BEGIN (RSA \|EC \|OPENSSH \|PGP )?PRIVATE KEY-----` |
+| `jwt` | JWT | `\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b` |
+| `connection-string` | database URL with inline password | `\b(postgres(ql)?\|mysql\|mongodb(\+srv)?):\/\/[^\s:@/]+:[^\s:@/]+@` |
+
+Valori ammessi per corrispondenza esatta in qualunque percorso (`DOCUMENTED_EXAMPLES`): `AKIAIOSFODNN7EXAMPLE`, `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY`, `AKIAI44QH8DHBEXAMPLE`.
+<!-- /gen:secrets -->
 
 ```
 Foundry blocked this write: it contains what looks like a GitHub token.
@@ -173,8 +185,7 @@ in un file `.example`; se è reale, non dovrebbe stare in un file tracciato.
 ### Percorsi protetti — escalation
 
 I percorsi che corrispondono a `config.protectedPaths` vengono escalati all'utente invece di essere
-negati. Predefiniti: `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**`,
-`**/.foundry/config.json`, `**/.foundry/overrides.json`, `**/.foundry/approvals.json`. Per questi tre
+negati. I predefiniti sono l'elenco completo in [Configurazione](/foundry/it/reference/configuration/#percorsi-protetti-predefiniti): workflow di CI, lockfile, migrazioni applicate, configurazioni di lint, formatter e soglie di copertura, e la plancia di Foundry stessa. Questi tre file di Foundry
 file di Foundry la conferma è sempre richiesta, anche quando i `protectedPaths` del progetto non li
 elencano o è attivo un override `protected-path`: decidono se ogni guardia è attiva e che cosa lascia
 passare.
@@ -304,13 +315,13 @@ Le violazioni vengono registrate come metrica `contract_violation`; un artefatto
 
 ### `SessionStart`
 
-Matcher `startup|resume|clear`. Non fa nulla se `.foundry/` non esiste. Altrimenti inietta, in
+Matcher `startup|resume|clear|compact|fork`. Non fa nulla se `.foundry/` non esiste. Altrimenti inietta, in
 quest'ordine: l'indice di memoria; l'elenco dei runbook con i loro trigger e l'istruzione di
 seguirli anziché improvvisare; il branch git, il numero di file non committati e l'ultimo commit; e
 una riga finale che dice al modello di recuperare i fatti completi con `memory_search` invece di
 leggere `.foundry/memory/facts/`.
 
-Se il contesto assemblato supera circa 1500 token viene troncato a 6000 caratteri con
+Se il contesto assemblato supera `indexTokenBudget` (4000 token per impostazione predefinita) viene troncato a `indexTokenBudget * 4` caratteri (16000 per impostazione predefinita) con
 `(truncated to protect the session token budget)` in coda.
 
 ### `UserPromptSubmit`
@@ -329,7 +340,7 @@ These are recorded project facts. If the request contradicts one, say so before 
 - `deploy-production` — Deploy to production. Follow it; do not improvise an alternative path.
 ```
 
-È basato su parole chiave e offline per scelta, perché il timeout di `UserPromptSubmit` è di 30
+È basato su parole chiave e offline per scelta, perché il timeout di `UserPromptSubmit` è di 20
 secondi e ogni prompt lo paga.
 
 ### `PreCompact`
@@ -374,6 +385,31 @@ stampa nulla. Non afferma nulla sulla cache del prompt.
 
 ---
 
+## Cosa legge e scrive ogni script
+
+I percorsi sono relativi alla radice del progetto. "Metrica" significa una riga aggiunta a
+`.foundry/metrics/events.jsonl` (ignorato da git, ruotato in `events.1.jsonl` al limite di dimensione); la
+scrittura di una metrica non fa mai fallire un hook.
+
+| Script | Legge | Scrive |
+|---|---|---|
+| `session-start.mjs` | `.foundry/memory/INDEX.md`, i runbook, il numero di candidati di correzione, `profiles/scales.json` (per la riga di override del modello), branch, stato e ultimo commit di `git` | `INDEX.md` solo se manca; contesto su stdout |
+| `prompt-context.mjs` | il prompt (ignorato sotto i 12 caratteri), i fatti di memoria, i trigger dei runbook | candidati di correzione in `.foundry/scratch/corrections/candidates.jsonl` (solo la frase corrispondente); contesto su stdout |
+| `guard-bash.mjs` | il comando, `.foundry/config.json` e `overrides.json` di ogni `.foundry/` che governa | metriche `gate_blocked`, `gate_override_used` |
+| `guard-write.mjs` | il testo scritto, il percorso di destinazione, `.foundry/config.json` e `overrides.json`, il registro di lettura della sessione | metriche `gate_blocked`, `gate_escalated`, `gate_override_used` |
+| `connector-gate.mjs` | il nome dello strumento MCP (mai il suo input), `data/outward-tools.json`, `profiles/scales.json`, `.foundry/approvals.json` | metriche `gate_escalated`, `gate_blocked` |
+| `validate-contract.mjs` | il `.json` scritto sotto `.foundry/blackboard/` | metriche `contract_valid`, `contract_violation` |
+| `track-read.mjs` | il percorso nell'input dello strumento | `.foundry/scratch/<sessione>/read-ledger.txt`: uno sha256 del percorso normalizzato, nessun contenuto, nessun percorso |
+| `lateral-inject.mjs` | `data/lateral-pilot.json`, la scheda del protocollo | contesto su stdout; nulla se `lateral.enabled` non è `true` |
+| `subagent-firewall.mjs` | l'ultimo messaggio del subagente | metrica `subagent_return` (agente, token stimati) |
+| `strike-check.mjs` | l'ultimo messaggio del subagente, `data/lateral-pilot.json` | metrica `strike_trace` |
+| `stop-verify.mjs` | le ultime 400 righe del trascritto | metrica `gate_blocked` (`verify-before-claiming`) |
+| `precompact-persist.mjs` | niente | testo semplice su stdout, passato al riassuntore della compattazione |
+| `session-end.mjs` | gli eventi d'uso in `.foundry/metrics/`, `tokenBudgets` | metrica `session_end`, con `budgetWarnings` se un budget è superato; lo stesso avviso su stderr |
+| `model-switch.mjs` | il payload di `PostModelSwitch` | metrica `model_switch` |
+
+Con `enforcement: "off"`, o prima di `foundry init`, gli hook bloccanti non esprimono alcun parere e non scrivono nulla.
+
 ## Override
 
 I gate basati su regole leggono `.foundry/overrides.json`, creato da `foundry init`:
@@ -397,7 +433,7 @@ I gate basati su regole leggono `.foundry/overrides.json`, creato da `foundry in
 - La scrittura di `overrides.json` chiede sempre conferma su Write ed Edit, ed è negata dalla shell
   da `foundry-config-write`.
 
-Id di gate sovrascrivibili: le otto regole Bash, e `protected-path`.
+Id di gate sovrascrivibili: le nove regole Bash, `protected-path` e `read-before-write`.
 
 Non sovrascrivibili per singola regola: il rilevamento di credenziali (correggi il valore), il
 firewall di contesto (alza `handoffSummaryTokenBudget`) e `verify-before-claiming` (imposta

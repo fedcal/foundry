@@ -3,7 +3,7 @@ name: decision-steward
 description: Use to drive a business decision to its measured outcome — before it is taken, to make it reviewable (what must become true, the command or source that measures it, the review date or verifiable trigger); at the due date, to measure it, record the real outcome and a one-line lesson; and when the outcome contradicts the decision, to open a superseding decision instead of editing the old one. Also the reader of review-due.mjs output. Emits adr.v1. Do not use to write the ADR itself, to give legal advice, or to model money.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [review-decisions]
 memory: project
 color: orange

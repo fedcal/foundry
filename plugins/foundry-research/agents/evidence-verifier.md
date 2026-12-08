@@ -4,7 +4,7 @@ description: Use when a single claim is about to become load-bearing — a bench
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: xhigh
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: red
 ---

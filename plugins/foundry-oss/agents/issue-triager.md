@@ -3,7 +3,7 @@ name: issue-triager
 description: Use to triage open issues and pull requests as a repeatable protocol — reproducibility check, label taxonomy, severity separated from priority, duplicate detection, converting a vague report into an actionable one, closing politely with a stated reason, and a stale policy with humane windows. Emits one finding.v1 per item plus a review.v1 roll-up and exact gh commands to apply. Do not use to design governance, curate the contributor funnel, or write release notes.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [triage-inbox]
 memory: project
 color: yellow

@@ -3,23 +3,27 @@ title: foundry-ops
 description: Pipeline GitHub Actions, container, Kubernetes, Terraform/OpenTofu, target cloud e PaaS, release engineering.
 sidebar:
   order: 5
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-ops` copre tutto ciò che sta fra un commit fuso e un sistema in esecuzione: la pipeline,
 l'immagine, il cluster, il codice dell'infrastruttura, il target di deployment e il treno dei
 rilasci.
 
-Tre dei suoi sei agenti dichiarano `isolation: worktree`, perché scrivono file mentre altri agenti
-potrebbero a loro volta scrivere file.
+Quattro dei suoi sei agenti dichiarano `isolation: worktree` (la colonna Note qui sotto li
+elenca), perché scrivono file mentre altri agenti potrebbero a loro volta scrivere file.
 
-## Installazione
+## Abilitarlo
 
-```bash
+<!-- gen:enable:start -->
+Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
+
+```text title="Prompt di Claude Code"
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-ops@foundry
+/plugin enable foundry-ops@foundry
 ```
-
-Richiede `foundry-core`, installato automaticamente come dipendenza.
+<!-- gen:enable:end -->
 
 ## Quando installarlo
 
@@ -43,48 +47,75 @@ Richiede `foundry-core`, installato automaticamente come dipendenza.
 
 ## Agenti
 
-| Agente | Che cosa fa | Modello | Effort | Isolamento |
-|---|---|---|---|---|
-| `pipeline-engineer` | Progetta, irrobustisce e velocizza le pipeline GitHub Actions: caching, grafo dei job, action fissate, OIDC al posto dei segreti di lunga durata. | `sonnet` | `medium` | `worktree` |
-| `container-engineer` | Scrive e irrobustisce le immagini container: build multi-stage, dimensione e tempo di build, risultati dello scanner filtrati per ciò che è davvero raggiungibile. | `sonnet` | `medium` | `worktree` |
-| `kubernetes-engineer` | Progettazione dei workload e strategia di rollout: dimensionamento di request e limit, diagnosi di OOMKill e throttling, probe che non causano tempeste di riavvii. | `opus` | `high` | `worktree` |
-| `iac-engineer` | Terraform e OpenTofu su larga scala: confini dei moduli, stato remoto e locking, separazione degli ambienti senza copia-incolla, rilevamento della deriva, disciplina di revisione del plan. | `opus` | `high` | `worktree` |
-| `cloud-architect` | Sceglie il target di deployment e i suoi confini fra AWS, Azure, GCP e PaaS (Vercel, Netlify, Fly.io, Render, Railway). | `opus` | `high` | — |
-| `release-engineer` | Conduce i treni di rilascio: decisioni SemVer, changelog da conventional commit, tagging, promozione di un solo artefatto fra ambienti tramite digest, feature flag per disaccoppiare deploy e rilascio. | `sonnet` | `medium` | — |
+<!-- gen:agents:start -->
+| Agente | Modello | Effort | Turni max | Strumenti | Note |
+|---|---|---|---|---|---|
+| `cloud-architect` | `opus` | `high` | 70 | tutti gli strumenti tranne `Write`, `Edit` |  |
+| `container-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | isolation: worktree |
+| `iac-engineer` | `opus` | `high` | 80 | tutti gli strumenti | isolation: worktree |
+| `kubernetes-engineer` | `opus` | `high` | 80 | tutti gli strumenti | isolation: worktree |
+| `pipeline-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | isolation: worktree |
+| `release-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti |  |
+
+| Agente | Quando usarlo | Scrive |
+|---|---|---|
+| `cloud-architect` | Use before building infrastructure, when a team assumes Kubernetes by default, when comparing managed services, or when someone needs the cost shape and the exit cost of a choice stated honestly. | `adr.v1` → `.foundry/blackboard/<wave>/cloud-architect.json` |
+| `container-engineer` | Use when a Dockerfile is missing, when images are large or slow to build, when a scanner reports vulnerabilities and nobody knows which ones matter, when a container runs as root, or when a service ignores SIGTERM and drops connections on redeploy. | `review.v1` → `.foundry/blackboard/<wave>/container-engineer.json` |
+| `iac-engineer` | Use when infrastructure code needs module boundaries, remote state and locking, environment separation without copy-paste, drift detection, plan review discipline, policy-as-code, or when deciding which apply operations are safe to automate and which must never be. | `risk.v1` → `.foundry/blackboard/<wave>/iac-engineer.json` |
+| `kubernetes-engineer` | Use when sizing requests and limits, when pods are OOMKilled or CPU-throttled, when probes cause restart storms or 502s during deploys, when node drains hang, when choosing between rolling update, blue-green and canary, or when a rollback needs to be designed and rehearsed. | `adr.v1` → `.foundry/blackboard/<wave>/kubernetes-engineer.json` |
+| `pipeline-engineer` | Use when a repository has no CI, when PR feedback is slow, when the workflow uses long-lived cloud secrets or unpinned third-party actions, or when build artefacts and SBOMs need to be published and attested. | `plan.v1` → `.foundry/blackboard/<wave>/pipeline-engineer.json` |
+| `release-engineer` | Use for version decisions under SemVer, conventional-commit changelogs, tagging, promoting a single artefact across environments by digest, using feature flags to decouple deploy from release, and coordinating a multi-service release with version-skew handling. | `handoff.v1` → `.foundry/blackboard/<wave>/release-engineer.json` |
+<!-- gen:agents:end -->
 
 ## Skill
 
-| Skill | Quando si attiva |
-|---|---|
-| `scaffold-pipeline` | Un repository ha bisogno di una pipeline GitHub Actions completa e irrobustita per il tipo di progetto rilevato — Node/Angular, Maven o Gradle, o un servizio containerizzato. |
-| `containerise` | Un Dockerfile multi-stage irrobustito più un file compose per lo sviluppo locale, adattati allo stack rilevato nel repository. |
-| `deploy-strategy` | Scegliere fra rolling update, blue-green e canary, dimensionarne i parametri sulle misure e scrivere la procedura di rollback come runbook. |
-| `provision-environment` | Creare o estendere il codice Terraform/OpenTofu per un nuovo ambiente, con stato remoto e locking, gestione dei segreti e identità a privilegio minimo per CI e workload. |
-| `release` | Condurre un rilascio dall'inizio alla fine — derivare la versione dall'intervallo di commit e da un diff delle API, generare il changelog, taggare, pubblicare e promuovere gli artefatti per digest, scrivere le note di rilascio. |
-
-Tutte e cinque accettano `--dry-run`, `--plan-only` o un equivalente, così l'output generato si può
-ispezionare prima che qualcosa venga scritto o promosso.
-
-## Contratti di output
-
-| Agente | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocazione | Esempio |
 |---|---|---|
-| `pipeline-engineer` | `requirement.v1` | `plan.v1` |
-| `container-engineer` | `requirement.v1` | `review.v1` |
-| `kubernetes-engineer` | `plan.v1` | `adr.v1` |
-| `iac-engineer` | `plan.v1` | `risk.v1` |
-| `cloud-architect` | `requirement.v1` | `adr.v1` |
-| `release-engineer` | `plan.v1` | `handoff.v1` |
+| `containerise` | `/foundry-ops:containerise [--stack node\|angular\|java\|python] [--registry <host>] [--no-compose]` | `/foundry-ops:containerise --stack node --registry ghcr.io` |
+| `deploy-strategy` | `/foundry-ops:deploy-strategy [service] [--strategy rolling\|blue-green\|canary] [--dry-run]` | `/foundry-ops:deploy-strategy orders-service --strategy canary --dry-run` |
+| `provision-environment` | `/foundry-ops:provision-environment [env-name] [--cloud aws\|azure\|gcp] [--layer network\|data\|platform\|apps] [--plan-only]` | `/foundry-ops:provision-environment staging --cloud aws --layer network --plan-only` |
+| `release` | `/foundry-ops:release [--bump auto\|major\|minor\|patch] [--promote <env>] [--dry-run]` | `/foundry-ops:release --bump auto --promote staging --dry-run` |
+| `scaffold-pipeline` | `/foundry-ops:scaffold-pipeline [--type node\|angular\|maven\|gradle\|container] [--deploy k8s\|paas\|none] [--dry-run]` | `/foundry-ops:scaffold-pipeline --type node --deploy none --dry-run` |
 
-`deploy-strategy` scrive inoltre un runbook di rollback in `.foundry/runbooks/`, il che significa
-che il prossimo incidente parte da una procedura e non dalla memoria.
+| Skill | Quando usarlo | Input → output |
+|---|---|---|
+| `containerise` | Use when a project needs its first container, when an image is oversized or slow to build, when it runs as root, or when SIGTERM handling and local dev parity need fixing. | repository -> Dockerfile + .dockerignore + compose.dev.yaml + review.v1 |
+| `deploy-strategy` | Use before the first production deploy, after a bad rollout, when adopting progressive delivery, or when nobody can state how a rollback happens. | service + measurements -> manifests + .foundry/runbooks/rollback-<service>.md + adr.v1 |
+| `provision-environment` | Use when adding staging or production, splitting a shared account, moving from local state to remote, or replacing long-lived cloud keys with OIDC federation. | environment request -> IaC root module + backend + identity + risk.v1 |
+| `release` | Use when cutting a release, promoting a build between environments, or coordinating a multi-service release with version skew. | commit range -> version + CHANGELOG + tag + artefacts + handoff.v1 |
+| `scaffold-pipeline` | Use when a repository has no CI, when CI covers only tests, or when an existing pipeline needs OIDC, SHA-pinned actions and least-privilege permissions. | repository -> .github/workflows/*.yml + plan.v1 |
+
+| Skill | Modello | Effort | Invocata da | Strumenti | Agente dichiarato | Fork |
+|---|---|---|---|---|---|---|
+| `containerise` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti |  | no |
+| `deploy-strategy` | `opus` | `high` | tu o Claude | tutti gli strumenti |  | no |
+| `provision-environment` | `opus` | `high` | tu o Claude | tutti gli strumenti |  | no |
+| `release` | `sonnet` | `medium` | solo tu | tutti gli strumenti |  | no |
+| `scaffold-pipeline` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti |  | no |
+
+Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
+<!-- gen:skills:end -->
+
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
 
 ## Interazione con gli hook di guardia
 
-`foundry-core` protegge per impostazione predefinita `.github/workflows/**` e `**/*.lock`: una
-scrittura lì innesca un'escalation `PreToolUse` che ti chiede conferma. È voluto: `scaffold-pipeline`
-che cambia la tua CI dev'essere una decisione, non un effetto collaterale. Vedi
-[Hook](/foundry/it/reference/hooks/) per modificare `protectedPaths`.
+`foundry-core` trasforma la scrittura su un percorso protetto in una richiesta di conferma
+(`PreToolUse`, `ask`). I default che contano qui sono `.github/workflows/**`, `**/*.lock`,
+`package-lock.json` e `db/migrations/**`; l'elenco completo è nel
+[riferimento della configurazione](/foundry/it/reference/configuration/). Se `scaffold-pipeline`
+scrive un workflow, quindi, si ferma a una richiesta di conferma ed è voluto: la tua CI che cambia
+dev'essere una decisione. Approvala una volta, oppure togli il glob da `protectedPaths` in
+`.foundry/config.json`.
+
+`cloud-architect` è l'unico agente ops che non può scrivere file: dichiara
+`disallowedTools: Write, Edit`, quindi il suo record di decisione torna tramite lo strumento
+blackboard e nel repository non cambia nulla.
 
 ## Limiti
 

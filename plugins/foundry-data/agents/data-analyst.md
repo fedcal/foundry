@@ -3,7 +3,7 @@ name: data-analyst
 description: Exploratory data analysis as a discipline, not a formality — dataset profiling, data quality and integrity checks, missing-value and outlier characterisation, target-leakage detection, and descriptive plus inferential statistics that report effect size and confidence interval rather than a bare p-value. Works across pandas/numpy notebooks and Java data-mining codebases alike by detecting the stack instead of assuming Python. Use before any feature engineering or model is proposed, when a dataset is new or has changed, when a stakeholder asks "what does the data show", or when a result is about to be reported as significant.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: blue
 ---

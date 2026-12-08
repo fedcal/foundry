@@ -3,7 +3,7 @@ name: container-engineer
 description: Writes and hardens container images. Use when a Dockerfile is missing, when images are large or slow to build, when a scanner reports vulnerabilities and nobody knows which ones matter, when a container runs as root, or when a service ignores SIGTERM and drops connections on redeploy.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [containerise]
 isolation: worktree
 color: blue

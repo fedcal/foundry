@@ -5,6 +5,7 @@
  * each arm. Nothing here is run by CI except through the unit tests, which never spawn `claude`.
  */
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -186,9 +187,57 @@ export const FOUNDRY_PLUGINS = ['foundry-core', 'foundry-dev', 'foundry-quality'
 export function armSpec(arm, { superpowersDir = null, pluginRoot = path.join(ROOT, 'plugins') } = {}) {
   const foundry = FOUNDRY_PLUGINS.map((p) => path.join(pluginRoot, p));
   if (arm === 'B0') return { pluginDirs: [], foundryInit: false };
-  if (arm === 'B1') return { pluginDirs: [...foundry, superpowersDir], foundryInit: true, needsSuperpowers: true };
+  if (arm === 'B1') return { pluginDirs: foundry, foundryInit: true, needsSuperpowers: false };
   if (arm === 'B2') return { pluginDirs: [superpowersDir], foundryInit: false, needsSuperpowers: true };
   throw new Error(`unknown arm ${arm}`);
+}
+
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+
+/** One hash over a directory tree, path by path (SKIP_DIRS excluded), so a plugin's exact content is pinned. */
+export function treeHash(dir) {
+  const tree = readTree(dir);
+  return sha256(Object.keys(tree).sort().map((f) => `${f}\n${sha256(tree[f])}\n`).join(''));
+}
+
+/** The files that decide how a run is set up and graded; the suite hash does not cover them. */
+export const HARNESS_FILES = ['harness.mjs', 'lib.mjs', 'judge.mjs', 'run.mjs'];
+export function harnessHash() {
+  return sha256(HARNESS_FILES.map((f) => `${f}\n${sha256(fs.readFileSync(path.join(HERE, f), 'utf8'))}\n`).join(''));
+}
+
+/**
+ * REQ-BENCH-E-018: what an arm installs and passes, with its hash. Plugin content is hashed from
+ * the directories the runner copies, and argv is recorded with placeholders for the per-run temp
+ * paths and the model, so two runs share an arm hash only if they share the arm's whole setup.
+ */
+export function armSetup(arm, { superpowersDir = null } = {}) {
+  const spec = armSpec(arm, { superpowersDir, pluginRoot: '<plugins>' });
+  const plugins = [
+    ...(spec.foundryInit ? FOUNDRY_PLUGINS.map((p) => ({ name: p, sha256: treeHash(path.join(ROOT, 'plugins', p)) })) : []),
+    ...(spec.needsSuperpowers ? [{ name: 'superpowers', sha256: superpowersDir ? treeHash(superpowersDir) : null }] : []),
+  ];
+  const flags = claudeFlags(arm, { model: '<model>', superpowersDir: spec.needsSuperpowers ? '<superpowers>' : null, pluginRoot: '<plugins>' });
+  const setup = { arm, plugins, foundryInit: spec.foundryInit, flags };
+  return { ...setup, hash: sha256(JSON.stringify(setup)) };
+}
+
+/**
+ * Whether `claude` is authenticated inside a fresh CLAUDE_CONFIG_DIR, the way every run starts.
+ * `claude auth status` makes no model call. A fresh config dir has no stored login, so this is
+ * true only with CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) or ANTHROPIC_API_KEY exported.
+ */
+export function authInFreshConfig({ spawn = spawnSync } = {}) {
+  const dir = scratchDir('outcome-auth-');
+  try {
+    const r = spawn('claude', ['auth', 'status'], { env: { ...cleanEnv(), CLAUDE_CONFIG_DIR: dir }, encoding: 'utf8', timeout: 30000 });
+    const j = JSON.parse(String(r.stdout ?? ''));
+    return { loggedIn: j.loggedIn === true, method: j.authMethod ?? 'unknown' };
+  } catch {
+    return { loggedIn: false, method: 'unknown (claude auth status failed or printed no JSON)' };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 export function claudeFlags(arm, { model, superpowersDir = null, maxTurns = MAX_TURNS, pluginRoot } = {}) {

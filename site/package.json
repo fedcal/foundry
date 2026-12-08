@@ -6,7 +6,11 @@
   "description": "Documentation site for Foundry for Claude Code",
   "scripts": {
     "dev": "astro dev",
+    "gen": "node scripts/run-gen.mjs",
+    "gen:check": "node scripts/run-gen.mjs --check",
+    "prebuild": "npm run gen",
     "build": "astro build",
+    "check:links": "node scripts/check-links.mjs",
     "preview": "astro preview",
     "check": "astro check"
   },

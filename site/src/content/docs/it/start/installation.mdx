@@ -3,7 +3,7 @@ title: Installare Foundry
 description: Requisiti, installazione dal marketplace, singoli plugin, profili e come leggere un foundry doctor che fallisce.
 sidebar:
   order: 1
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -32,13 +32,13 @@ cosa.
 
 1. Aggiungi il marketplace, da dentro una sessione di Claude Code:
 
-   ```bash
+   ```text title="Prompt di Claude Code"
    /plugin marketplace add fedcal/foundry
    ```
 
 2. Installa il kernel. Ogni altro plugin dichiara una dipendenza da esso, quindi non è facoltativo:
 
-   ```bash
+   ```text title="Prompt di Claude Code"
    /plugin install foundry-core@foundry
    ```
 
@@ -56,7 +56,7 @@ Aggiungi solo i verticali che servono. Ognuno dichiara
 `dependencies: [{ "name": "foundry-core" }]`, quindi installarne uno da solo tira comunque dentro
 il kernel.
 
-```bash
+```text title="Prompt di Claude Code"
 /plugin install foundry-research@foundry    # ricerca di dominio, valutazione tecnologica, documentazione
 /plugin install foundry-dev@foundry         # architettura, protocolli, sicurezza, UX/a11y, Angular, Spring, dati
 /plugin install foundry-quality@foundry     # strategia di test, contract ed E2E, performance, observability, SRE
@@ -75,7 +75,7 @@ Installare un verticale non basta: ognuno è distribuito con `defaultEnabled: fa
 dei suoi agenti e delle sue skill viene caricato finché non lo abiliti. Esegui `/plugin enable` per
 ogni verticale installato:
 
-```bash
+```text title="Prompt di Claude Code"
 /plugin enable foundry-dev@foundry
 ```
 
@@ -191,28 +191,42 @@ Quando un plugin ha un aggiornamento disponibile, riscarica e applicalo in quest
 
 ## Verificare con `foundry doctor`
 
-Eseguilo dalla radice del progetto, dopo `foundry init`. Esegue undici controlli sullo stato e altri quattro su integrità degli hook, salute MCP, coesistenza degli hook e file di regole, ed esce con codice
-`1` se anche uno solo fallisce (`2` se nessuno fallisce ma uno non è misurabile).
+Eseguilo dalla radice del progetto, dopo `foundry init`. Stampa una riga per controllo (19 nella cattura qui sotto; il numero dipende da scala, server MCP e plugin installati) ed esce con `1` se un controllo fallisce, `2` se nessuno fallisce ma uno non è misurabile, `0` altrimenti.
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" doctor   # oppure semplicemente: foundry doctor
 ```
 
-```
+```text
+  ok   node runtime v26.13.1 on PATH (Node 22 is the tested floor)
+         /usr/local/bin/node — the gate hooks run this binary; if `node` cannot start, every gated call is blocked: disable the plugin with /plugin to recover
   ok   .foundry state directory exists
          /home/me/acme-api/.foundry
-  ok   config.json present
+  ok   config.json present and parses as JSON
+  ok   every setting in config.json has the right type
   ok   enforcement level is valid ("gate")
-  ok   9 active facts (0 expired or superseded)
-  ok   index within budget (~142/4000 tokens)
+ note  scale: not set; resolves to "solo" (run `foundry profile <id> --scale solo|sme|enterprise`)
+  ok   adversarial-verification: opus/xhigh; no scale override can change it
+  ok   0 active facts (0 expired or superseded)
+  ok   index within budget (~49/4000 tokens)
   ok   no duplicate fact titles
   ok   every decision and risk records its reasoning
   ok   0 runbooks, all mutating ones document rollback
   ok   no expired gate overrides still in the file
-  ok   every blackboard artifact validates against its contract
+  ok   no blackboard artifacts to validate (0 checked — nothing was measured)
+  ok   hook integrity: match (foundry-core: 37 files, 17 entries)
+  ok   MCP server "foundry" answers: 9 tools
+         memory_search, memory_write, memory_index, runbook_list, runbook_get, contract_validate, blackboard_write, blackboard_read, token_report
+  ok   connector tiers: Tier 1 available through 1 healthy server(s); 0 Tier 2 tool(s), each gated with ask
+         foundry: Tier 1 reads 0, local 9, Tier 2 outward 0, irreversible 0
+  ok   no hook event overlaps another plugin or settings layer (0 other plugins read)
+  ok   no rule files found (looked in /home/me/.claude/rules, /home/me/acme-api/.claude/rules)
 
 All checks passed.
 ```
+
+Catturato su un progetto nuovo con una home vuota (percorsi abbreviati; versione di Node e percorsi sul tuo sistema saranno diversi). Il codice di uscita era `0`. Una riga `note` non cambia mai il codice di uscita. Per ogni riga che Foundry può stampare e la sua correzione vedi [Risolvere un errore di Foundry](/foundry/it/how-to/troubleshooting/).
+
 
 La quarta riga è informativa e passa sempre: esiste per mostrare a colpo d'occhio la divisione fra
 fatti attivi e fatti scaduti o superati.
@@ -225,12 +239,12 @@ fatti attivi e fatti scaduti o superati.
 | Gli hook non scattano mai, `/mcp` non elenca `foundry` | La sessione è iniziata prima dell'installazione del plugin | Riavvia Claude Code oppure esegui `/reload-plugins` |
 | `foundry: command not found` | La `bin/` del plugin non è sul PATH di questa shell | Chiama `node <radice-plugin>/bin/foundry.mjs` |
 | ` FAIL  .foundry state directory exists` | Il progetto non è mai stato inizializzato | Esegui `foundry init` |
-| ` FAIL  enforcement level is valid` | `.foundry/config.json` contiene un valore diverso da `gate`, `warn` o `off` | Correggi il valore: il kernel ripiega sui default interni solo quando il file non è proprio interpretabile |
+| ` FAIL  enforcement level is valid` | `.foundry/config.json` contiene un valore diverso da `gate`, `warn` o `off` | Correggi il valore. Un tipo sbagliato o una chiave sconosciuta non ferma le altre impostazioni: ogni chiave errata ripiega da sola sul suo default, e `foundry doctor` la nomina sotto `every setting in config.json has the right type` |
 | ` FAIL  index within budget` | Più fatti di quanti il budget dell'indice ne ammetta | Consolida i fatti troppo stretti, o falli scadere; vedi `foundry memory prune`. Alzare `indexTokenBudget` tassa ogni sessione futura |
 | ` FAIL  every decision and risk records its reasoning` | Un fatto `decision` o `risk` non ha la riga `**Why:**` | Riscrivi il fatto con `memory_write`: il controllo cerca letteralmente quella stringa |
 | ` FAIL  no expired gate overrides still in the file` | `.foundry/overrides.json` contiene ancora una voce con `expires` passato | Elimina la voce. Vedi [Gate](/foundry/it/concepts/gates/) |
 | ` FAIL  every blackboard artifact validates against its contract` | Un artefatto sotto `.foundry/blackboard/` non soddisfa il suo schema | Esegui `foundry validate <id-schema> <file>` per vedere le violazioni riga per riga |
-| `No profiles directory found.` | `foundry profile` cerca `profiles/` tre livelli sopra `bin/`; il layout installato non la contiene | Esegui il comando da un checkout del repository Foundry |
+| `No profiles directory found next to this installation.` | Nessuno dei quattro posti in cui `foundry profile` cerca esiste: `$FOUNDRY_PROFILES_DIR`, `profiles/` del plugin, `profiles/` del checkout, `./profiles` | Imposta `FOUNDRY_PROFILES_DIR`, esegui da un checkout, oppure crea `./profiles/` in un progetto che non ha eseguito `foundry init`. Vedi [Profili](/foundry/it/start/profiles/) |
 
 ## Prossimo passo
 

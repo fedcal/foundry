@@ -2,7 +2,7 @@
 title: Publish a Foundry release to GitHub and Pages
 trigger: publish, release, pubblicare, deploy docs, ship foundry, tag a version
 owner: maintainer
-lastVerified: 2026-11-29
+lastVerified: 2026-12-05
 risk: high
 ---
 
@@ -39,6 +39,9 @@ Each must be independently confirmed before step 1.
 6. The CI credential scan is clean. Run the exact command from the `secrets` job of
    `.github/workflows/validate.yml` against the staged tree, not an approximation of it — a
    different pattern set proves nothing about whether the push goes red.
+7. For a subsequent release: `node scripts/release-tags.mjs --check` exits 0 (every `plugin.json`
+   version, the marketplace `metadata.version` and a `## [X.Y.Z]` CHANGELOG section agree). It also
+   runs in `Validate`. Exit 1 names the offending file; exit 2 means nothing could be read.
 
 ## Steps
 
@@ -132,7 +135,7 @@ In a Claude Code session, in a scratch directory:
 /plugin install foundry-core@foundry
 ```
 
-Expected: the marketplace lists twelve plugins and `foundry-core` installs. **This is the only step
+Expected: the marketplace lists thirteen plugins and `foundry-core` installs. **This is the only step
 that proves the artifact works for a user**, and it is the step most likely to be skipped.
 
 ## Rollback
@@ -143,7 +146,9 @@ that proves the artifact works for a user**, and it is the step most likely to b
 | 3 | `gh repo delete "$REPO"` (asks for confirmation) |
 | 4 | Nothing reliable. The content is public. |
 | 5 | `gh api -X DELETE "repos/$REPO/pages"` |
-| 8 | `gh release delete "$VERSION"`, `git push --delete origin "$VERSION"` |
+| 8 | `gh release delete "$VERSION"`, `git push --delete origin "$VERSION"` (first release only; see the next row for any release users may have fetched) |
+| Per-plugin tags (subsequent releases) | Do not delete or move them: dependency ranges and pinned users resolve against them. Withdraw a bad release by publishing the next patch (the script creates its tags) and say in the changelog which version is withdrawn. A tag on the wrong commit makes `release-tags.mjs --create` and the workflow fail on purpose. |
+| Failed `smoke-install` | The tag already exists. Fix forward with the next patch; do not retag. |
 
 **Point of no return: step 4.** Once pushed, assume the content is permanent — forks, clones,
 caches and archives all copy it within minutes. A secret pushed here must be rotated, not deleted.
@@ -209,6 +214,26 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   when the tree starts using something newer. A red `Validate` on `main` blocks tagging.
 - **`git branch -d` skips branches checked out in a worktree** (marked `+` in `git branch`).
   Remove the worktree first (`git worktree remove`) or leave the branch.
+- **A released changelog bullet reappears under the new version** (hit twice: 0.2.5 and 0.2.9).
+  A bullet that was already released (0.2.9: the M16 "Scale profiles" entry) and was edited later
+  on the integration branch looks new after `main` is merged in, so the cut script files it under
+  `[X]`. Symptom: the new section repeats a line that an earlier `[A.B.C]` section already
+  carries. Fix: before tagging, compare the new `[X]` section with every earlier released section
+  and delete each bullet already released from `CHANGELOG.md`, then run `npm run gen` in `site/`
+  (the two site changelog pages are generated from it, never edited by hand).
+  The release notes are cut from this section, so a missed duplicate is published as news.
+- **A macOS Node 22 leg failed only because Node could not write the coverage report; every test
+  had passed.** Symptom: red leg with `# fail 0` in the log. Fix: `gh run rerun <id> --failed`, not
+  a code change. Coverage is measured on Linux only, so this leg is never the evidence of a real
+  regression. Read the log first; rerun only when it shows `# fail 0`.
+- **Subprocess-spawning tests flaked at a 500 ms wall budget** (runners took 540-660 ms). The
+  budget is 3 s. When adding a test that spawns a process, do not tighten it back.
+- **Windows CLI output prints `.foundry\config.json`.** A test that matches a printed path must
+  accept both separators (`/` and `\`); a test written against the POSIX form fails only on the
+  Windows leg.
+- **Windows checkout converted files to CRLF.** `.gitattributes` forces LF for everything except the
+  fixtures that must stay CRLF. A new fixture that depends on CRLF needs its own exception there,
+  or the Windows leg reads LF and fails.
 
 ## Definition of done
 
@@ -216,8 +241,23 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
 - `$PAGES_URL/`, `$PAGES_URL/en/` and `$PAGES_URL/it/` all return 200. The bare `$PAGES_URL/`
   is the one advertised as the repository homepage and is the one a static-site generator is
   most likely to leave unbuilt — check it first, not last.
-- `/plugin marketplace add fedcal/foundry` lists twelve plugins in a real session.
+- `/plugin marketplace add fedcal/foundry` lists thirteen plugins in a real session.
+- For a subsequent release: the `Release` workflow is green (verify, plugin-tags, release,
+  smoke-install), and `git ls-remote --tags origin '*--vX.Y.Z'` lists thirteen tags, each on the
+  commit of `vX.Y.Z`.
 - The release exists with notes, and `CHANGELOG.md` matches the tag.
+- The roadmap sync is green: the `Roadmap sync` workflow passed for the last commit that touched
+  `ROADMAP.md`, and `node scripts/github-roadmap-sync.mjs` exits 0 (no drift between GitHub and the
+  roadmap). See `sync-roadmap-to-github`.
+- For a subsequent release: the new `[X]` section holds no bullet that an earlier released section
+  already carries in `CHANGELOG.md`; `npm run gen:check` in `site/` is clean (the two site
+  changelog pages are generated from `CHANGELOG.md`); the GitHub release notes contain
+  only that section.
+- `$PAGES_URL/`, `/en/` and `/it/` return 200, and the raw `marketplace.json` on `main` shows
+  version `X`.
+- `main` has been fast-forwarded or merged back into the integration branch and pushed.
+- The release report lists what shipped (see "Authorization" below); a green CI alone is not a
+  report.
 
 ## Subsequent releases (repository already exists)
 
@@ -235,6 +275,38 @@ apply once `fedcal/foundry` exists. Use this section for every release after `v0
   so it is valid for every `0.2.x` and must change only with a minor release.
 - `0.2.0` predates lockstep: at its commit the verticals are still `0.1.1`. That is a fact of the
   history, not something to rewrite.
+
+### Authorization (maintainer decision, 2026-12-06)
+
+The maintainer authorized releases once CI is green, without a per-release confirmation. Any
+confirmation step in this runbook is satisfied by that standing authorization. It does not waive
+the gates: CI must be green on the PR and on `main` before the tag. The release report must still
+list what shipped (version, the `[X]` changelog bullets, tag, release URL).
+
+### Flow used for 0.2.4-0.2.9
+
+Performed for every release in the 2026-12-05 session:
+
+1. `git worktree add .claude/worktrees/rel-X -b release/X <integration-ref>`, then merge `main`
+   into it.
+2. Cut the changelog: move the "Unreleased" section of `CHANGELOG.md` into `## [X] — DATE`. The
+   two site changelog pages (`site/src/content/docs/{en,it}/project/changelog.md`) are generated
+   from `CHANGELOG.md` by `site/scripts/gen-changelog.mjs`; run `npm run gen` in `site/` and commit
+   the result, or `npm run gen:check` (and the `Documentation` workflow) fails. The path of the
+   script that did the cut in 0.2.4-0.2.9 is not in the record; there is none under `scripts/`.
+3. Remove duplicates already released (see the Known trap on reappearing bullets).
+4. Bump the version in all 13 `plugins/*/.claude-plugin/plugin.json` and
+   `.claude-plugin/marketplace.json`; update the "Foundry is at" line in both `security.md` pages
+   (EN, IT) and `ROADMAP.md` lines 3 and 27.
+5. Run the three gates (`validate-assets`, `node --test 'plugins/*/test/*.test.mjs'`, site build).
+6. Open a PR and wait for CI: 3 OS x Node 22/24/26.
+7. `git merge --ff-only` the release branch into `main` and push; wait for `Validate` and
+   `Documentation` on `main`.
+8. `git tag -a vX -m "Foundry vX"`, push the tag, `gh release create vX` with notes extracted by
+   the awk command in step 5 below (only the `[X]` section).
+9. Verify `$PAGES_URL/`, `/en/`, `/it/` return 200 and the raw `marketplace.json` on `main` shows
+   the version.
+10. Fast-forward or merge `main` back into the integration branch and push.
 
 ### Lockstep bump checklist
 
@@ -292,7 +364,23 @@ apply once `fedcal/foundry` exists. Use this section for every release after `v0
    ```
 
    Never move or delete a pushed tag; withdraw a bad release with the next patch.
-5. **Release**, with notes from **that version's CHANGELOG section only**. `--notes-file
+
+   **Per-plugin tags and release (automated since 2026-12-07).** Pushing `vX.Y.Z` starts
+   `.github/workflows/release.yml`, which runs: `verify` (annotated tag, `release-tags.mjs --check
+   --tag`, commit is an ancestor of `origin/main`, a successful `Validate` run on that commit);
+   `plugin-tags` (the thirteen annotated `<plugin>--vX.Y.Z` tags on the same commit, pushed; a tag
+   on another commit fails the run); `release` (creates the GitHub release if absent, notes from the
+   `[X.Y.Z]` section only, fails if empty); `smoke-install` (pinned Claude Code, empty
+   `CLAUDE_CONFIG_DIR`, `marketplace add fedcal/foundry#vX.Y.Z`, install `foundry-core` and
+   `foundry-dev`, `plugin list --json` must report X.Y.Z for both). Re-running is idempotent. To
+   re-run: `gh workflow run release.yml -f version=vX.Y.Z`. Why the per-plugin tags: a dependency
+   range (`foundry-core ^0.2.0` in twelve plugins) resolves against git tags `<plugin>--v<version>`
+   on the repository hosting the plugin; for relative-path sources that is this repository
+   (https://code.claude.com/docs/en/plugins/dependencies, retrieved 2026-12-07). Manual fallback,
+   from the tagged commit: `node scripts/release-tags.mjs --create --push --commit <sha>`
+   (`--dry-run` first). The workflow file only exists from the first release that contains it, so
+   it cannot run for a tag older than that.
+5. **Release** (done by the workflow above; manual fallback), with notes from **that version's CHANGELOG section only**. `--notes-file
    CHANGELOG.md` publishes the whole file and is a trap:
 
    ```bash
@@ -324,6 +412,18 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
 
 ## Changelog
 
+- 2026-12-07 - Marketplace publication made a checked part of the release. Added
+  `scripts/release-tags.mjs` (`--check` gate, also in `Validate`; `--create [--push]` for the
+  thirteen `<plugin>--vX.Y.Z` tags, never moving one), `.github/workflows/release.yml` (verify,
+  plugin tags, release notes from one section, smoke install), a rollback row, and the guides
+  `start/updating` and `project/releasing` (EN, IT). Fixed "twelve plugins" to thirteen in step 9
+  and the Definition of done. Executed by the lead on 2026-12-07: the retroactive 0.2.9 per-plugin
+  tags (thirteen `<plugin>--v0.2.9`, on `fd2d38d`). Verified locally: marketplace add, install and
+  `plugin list --json` work with no login in an empty `CLAUDE_CONFIG_DIR` on Claude Code 2.1.332,
+  against `fedcal/foundry#v0.2.9`. Not yet executed: the workflow itself (it first runs on the next
+  `vX.Y.Z` tag). Traps: a short SHA makes `gh run list --commit` return nothing, so the workflow
+  uses the full SHA; `claude plugin validate plugins/foundry-core --strict` fails on `bin/` (claude.ai
+  refuses it), which only matters for Anthropic's directory; no tag ruleset exists yet.
 - 2026-08-27 — Written while preparing the 0.1.0 release. `lastVerified` stays `null` until the
   steps have actually been executed end to end.
 - 2026-08-27 — Added four traps found while writing the documentation site against the source:
@@ -381,3 +481,12 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
     (0.2.8 failed 24 tests on this).
   - Release PRs are the only place the Validate matrix runs before `main`: a push to a non-main branch
     does not trigger it. Open the PR, wait for every leg, then fast-forward.
+- 2026-12-06 - Revised from the record of releases 0.2.4-0.2.9 (executed 2026-12-05;
+  the `lastVerified` frontmatter edit to 2026-12-05 was refused by the permission layer and is
+  still 2026-11-29: update it by hand). Added the release flow as performed, the standing
+  authorization (maintainer, 2026-12-06: release once CI is green, report still lists what shipped),
+  and five traps: already-released changelog bullets reappearing (0.2.5 and 0.2.9), macOS Node 22
+  coverage-write failure fixed by `gh run rerun <id> --failed`, the 3 s budget for subprocess
+  tests, Windows `\` path separators in printed output, and CRLF checkout conversion governed by
+  `.gitattributes`. Definition of done extended. The changelog cut script's path was not in the
+  record and is left to be filled in.

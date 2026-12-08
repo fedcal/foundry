@@ -3,7 +3,7 @@ name: release-engineer
 description: Runs release trains. Use for version decisions under SemVer, conventional-commit changelogs, tagging, promoting a single artefact across environments by digest, using feature flags to decouple deploy from release, and coordinating a multi-service release with version-skew handling.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [release]
 color: green
 ---

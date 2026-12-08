@@ -1,9 +1,9 @@
 ---
-title: Contracts
+title: Contract schemas
 description: The fifteen versioned JSON Schemas agents use to hand work to each other, with required fields and a valid example for each.
 sidebar:
   order: 4
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 Agents do not hand each other prose. They hand each other JSON that validates against a schema, and
@@ -27,7 +27,7 @@ silently ignored one.
 Validate anything at any time:
 
 ```bash
-foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
+node plugins/foundry-core/bin/foundry.mjs validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 ```
 
 ## The fifteen contracts
@@ -597,25 +597,6 @@ codes otherwise. Evidence excerpts are capped at
 }
 ```
 
-## Adding a contract
-
-1. Add `<noun>.v<major>.schema.json` to `plugins/foundry-core/schemas/`, JSON Schema 2020-12, with
-   `additionalProperties: false` and `schema`/`producedBy` required.
-2. Reference it from the agent's `## Output contract` section verbatim.
-3. It becomes available to `foundry validate`, `contract_validate`, `blackboard_write` and the
-   `PostToolUse` validator automatically — all four enumerate the directory rather than a list.
-
-Never edit a `.v1` file in a way that rejects a previously valid artifact. Add `.v2`.
-
-## Limits
-
-- The validator implements a **subset** of JSON Schema 2020-12 sufficient for these contracts. It
-  is not a general-purpose validator; assume support for the keywords actually used here.
-- `format: "date"` is documentation, not necessarily enforcement. Do not rely on the schema to
-  reject a malformed date.
-- `plan.v1.gate` and `review.v1.metrics` are free-form objects. Their contents are conventions
-  between agents, not validated structure.
-
 ## `strike.v1`
 
 The trace of one "Scan wide, strike narrow" pass (`plugins/foundry-core/references/lateral-strike.md`). The protocol is an opt-in M13 pilot, off by default, and no eval has measured it yet. Required: `schema`, `producedBy`, `mode` (`skip` or `scan`), `class`, `why`. The cross-field rules (a scan has 3 or more angles, 2 at `effort: medium`; a cross-domain angle has `carriesOver` and `breaks`; `chosen` indexes a real angle) live in `lib/strike.mjs` `strikeProblems()`, because the validator implements no conditional keyword.
@@ -630,3 +611,360 @@ The trace of one "Scan wide, strike narrow" pass (`plugins/foundry-core/referenc
   "why": "single lookup of a recorded fact"
 }
 ```
+
+## Adding a contract
+
+1. Add `<noun>.v<major>.schema.json` to `plugins/foundry-core/schemas/`, JSON Schema 2020-12, with
+   `additionalProperties: false` and `schema`/`producedBy` required.
+2. Reference it from the agent's `## Output contract` section verbatim.
+3. It becomes available to `foundry validate`, `contract_validate`, `blackboard_write` and the
+   `PostToolUse` validator automatically — all four enumerate the directory rather than a list.
+
+Never edit a `.v1` file in a way that rejects a previously valid artifact. Add `.v2`.
+
+## Field reference
+
+Generated from `plugins/foundry-core/schemas/*.schema.json` by `site/scripts/gen-contracts.mjs`. Every
+schema in this directory is listed; `handoff.v1` stays valid next to `handoff.v2`.
+
+<!-- gen:index -->
+| Contract | File | Required fields | Fields |
+|---|---|---|---|
+| `adr.v1` | `schemas/adr.v1.schema.json` | `schema`, `producedBy`, `number`, `title`, `status`, `date`, `context`, `options`, `decision` | 13 |
+| `check-result.v1` | `schemas/check-result.v1.schema.json` | `schema`, `producedBy`, `checkId`, `plugin`, `kind`, `target`, `status`, `exitCode`, `reason`, `evidence`, `startedAt`, `finishedAt`, `durationMs`, `tool` | 20 |
+| `compliance-check.v1` | `schemas/compliance-check.v1.schema.json` | `schema`, `producedBy`, `controlId`, `jurisdiction`, `instrument`, `requirement`, `status`, `rationale`, `assessedOn`, `disclaimer` | 13 |
+| `estimate.v1` | `schemas/estimate.v1.schema.json` | `schema`, `producedBy`, `scope`, `items`, `assumptions` | 9 |
+| `fact.v1` | `schemas/fact.v1.schema.json` | `schema`, `producedBy`, `id`, `type`, `scope`, `title`, `body`, `confidence`, `source`, `created` | 14 |
+| `finding.v1` | `schemas/finding.v1.schema.json` | `schema`, `producedBy`, `id`, `severity`, `title`, `summary`, `failureScenario`, `confidence` | 15 |
+| `handoff.v1` | `schemas/handoff.v1.schema.json` | `schema`, `producedBy`, `wave`, `status`, `artifacts`, `summary` | 9 |
+| `handoff.v2` | `schemas/handoff.v2.schema.json` | `schema`, `producedBy`, `to`, `wave`, `status`, `artifacts`, `summary` | 17 |
+| `pack.v2` | `schemas/pack.v2.schema.json` | `schema`, `pack`, `controls` | 7 |
+| `plan.v1` | `schemas/plan.v1.schema.json` | `schema`, `producedBy`, `goal`, `waves` | 6 |
+| `requirement.v1` | `schemas/requirement.v1.schema.json` | `schema`, `producedBy`, `id`, `kind`, `title`, `acceptanceCriteria`, `priority` | 10 |
+| `review.v1` | `schemas/review.v1.schema.json` | `schema`, `producedBy`, `target`, `dimension`, `verdict`, `findings`, `summary` | 8 |
+| `risk.v1` | `schemas/risk.v1.schema.json` | `schema`, `producedBy`, `id`, `title`, `category`, `probability`, `impactEur`, `mitigation`, `owner`, `status` | 14 |
+| `strike.v1` | `schemas/strike.v1.schema.json` | `schema`, `producedBy`, `mode`, `class`, `why` | 13 |
+| `tracker-item.v1` | `schemas/tracker-item.v1.schema.json` | `schema`, `producedBy`, `provider`, `sourceId`, `title`, `type`, `state`, `nativeState` | 21 |
+<!-- /gen:index -->
+
+<!-- gen:fields -->
+### `adr.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "adr.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `number` | `integer` | yes | 1–∞ |
+| `title` | `string` | yes | length 0–120 |
+| `status` | `string` | yes | `proposed` \| `accepted` \| `rejected` \| `deprecated` \| `superseded` |
+| `date` | `string` | yes | format date |
+| `deciders` | `array<string>` | no | — |
+| `context` | `string` | yes | — |
+| `drivers` | `array<string>` | no | — |
+| `options` | `array<object>` | yes | items 2–∞ |
+| `decision` | `string` | yes | — |
+| `consequences` | `object` | no | — |
+| `supersedes` | `integer\|null` | no | — |
+
+### `check-result.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "check-result.v1"` | yes | — |
+| `producedBy` | `string` | yes | length 1–∞ |
+| `checkId` | `string` | yes | pattern `^[a-z0-9][a-z0-9-]*$`; length 0–80 |
+| `plugin` | `string` | yes | pattern `^[a-z0-9][a-z0-9-]*$`; length 0–80 |
+| `kind` | `string` | yes | `script` \| `glob` \| `regex` \| `json-path` |
+| `target` | `string` | yes | length 1–300 |
+| `args` | `array<string>` | no | — |
+| `heuristic` | `boolean` | no | — |
+| `status` | `string` | yes | `pass` \| `review` \| `fail` \| `could-not-measure` |
+| `exitCode` | `integer\|null` | yes | — |
+| `signal` | `string\|null` | no | — |
+| `reason` | `string\|null` | yes | `null` \| `heuristic` \| `exit-2` \| `unexpected-exit-code` \| `crash` \| `timeout` \| `signal` \| `output-overflow` \| `spawn-error` \| `script-missing` \| `unsupported-kind` \| `invalid-spec` |
+| `reasonDetail` | `string` | no | length 0–600 |
+| `evidence` | `array<object>` | yes | — |
+| `startedAt` | `string` | yes | format date-time |
+| `finishedAt` | `string` | yes | format date-time |
+| `durationMs` | `integer` | yes | 0–∞ |
+| `timeoutMs` | `integer` | no | 1–∞ |
+| `tool` | `object` | yes | — |
+| `runtime` | `object` | no | — |
+
+### `compliance-check.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "compliance-check.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `controlId` | `string` | yes | — |
+| `jurisdiction` | `string` | yes | — |
+| `instrument` | `string` | yes | — |
+| `requirement` | `string` | yes | — |
+| `status` | `string` | yes | `compliant` \| `partial` \| `non-compliant` \| `not-applicable` \| `undetermined` |
+| `rationale` | `string` | yes | — |
+| `gap` | `string` | no | — |
+| `remediation` | `string` | no | — |
+| `evidence` | `array<object>` | no | — |
+| `assessedOn` | `string` | yes | format date |
+| `disclaimer` | `const "Automated technical assessment. Not legal advice."` | yes | — |
+
+### `estimate.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "estimate.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `scope` | `string` | yes | — |
+| `currency` | `string` | no | — |
+| `items` | `array<object>` | yes | items 1–∞ |
+| `expected` | `number` | no | — |
+| `confidenceInterval` | `object` | no | — |
+| `assumptions` | `array<string>` | yes | items 1–∞ |
+| `excluded` | `array<string>` | no | — |
+
+### `fact.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "fact.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `id` | `string` | yes | pattern `^fact-[0-9]{4,}$` |
+| `type` | `string` | yes | `decision` \| `constraint` \| `convention` \| `domain` \| `risk` \| `metric` \| `glossary` |
+| `scope` | `string` | yes | — |
+| `title` | `string` | yes | length 0–80 |
+| `body` | `string` | yes | length 0–900 |
+| `tags` | `array<string>` | no | — |
+| `confidence` | `string` | yes | `high` \| `medium` \| `low` |
+| `source` | `string` | yes | — |
+| `created` | `string` | yes | format date |
+| `expires` | `string\|null` | no | format date |
+| `supersedes` | `string\|null` | no | — |
+| `links` | `array<string>` | no | — |
+
+### `finding.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "finding.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `id` | `string` | yes | — |
+| `severity` | `string` | yes | `critical` \| `high` \| `medium` \| `low` \| `info` |
+| `category` | `string` | no | — |
+| `title` | `string` | yes | length 0–120 |
+| `summary` | `string` | yes | length 0–600 |
+| `failureScenario` | `string` | yes | — |
+| `location` | `object` | no | — |
+| `standard` | `string` | no | — |
+| `remediation` | `string` | no | — |
+| `effortHours` | `number` | no | 0–∞ |
+| `confidence` | `string` | yes | `high` \| `medium` \| `low` |
+| `verdict` | `string` | no | `confirmed` \| `plausible` \| `refuted` |
+| `evidence` | `array<object>` | no | — |
+
+### `handoff.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "handoff.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `wave` | `string` | yes | — |
+| `status` | `string` | yes | `complete` \| `partial` \| `blocked` |
+| `artifacts` | `array<object>` | yes | items 1–∞ |
+| `summary` | `string` | yes | length 0–1200 |
+| `openQuestions` | `array<string>` | no | — |
+| `blockedBy` | `array<string>` | no | — |
+| `tokensSpent` | `integer` | no | — |
+
+### `handoff.v2` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "handoff.v2"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `to` | `array<string>` | yes | items 1–∞ |
+| `cc` | `array<string>` | no | — |
+| `wave` | `string` | yes | — |
+| `unit` | `string` | no | — |
+| `status` | `string` | yes | `complete` \| `partial` \| `awaiting-reply` \| `blocked` \| `in-progress` |
+| `inReplyTo` | `string\|null` | no | — |
+| `reviewBy` | `string` | no | format date |
+| `requestedAction` | `string` | no | — |
+| `expectedOutput` | `string` | no | — |
+| `assumptions` | `array<string>` | no | — |
+| `artifacts` | `array<object>` | yes | items 1–∞ |
+| `summary` | `string` | yes | length 0–1200 |
+| `openQuestions` | `array<string>` | no | — |
+| `blockedBy` | `array<string>` | no | — |
+| `tokensSpent` | `integer` | no | — |
+
+### `pack.v2` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "pack.v2"` | yes | — |
+| `pack` | `object` | yes | — |
+| `controls` | `array<object>` | yes | — |
+| `subdivisions` | `array<object>` | no | — |
+| `data` | `object` | no | — |
+| `changes` | `array<object>` | no | — |
+| `rateTableSource` | `object` | no | — |
+
+### `plan.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "plan.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `goal` | `string` | yes | — |
+| `waves` | `array<object>` | yes | items 1–∞ |
+| `rollback` | `string` | no | — |
+| `outOfScope` | `array<string>` | no | — |
+
+### `requirement.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "requirement.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `id` | `string` | yes | — |
+| `kind` | `string` | yes | `functional` \| `non-functional` \| `constraint` \| `regulatory` |
+| `title` | `string` | yes | length 0–120 |
+| `userStory` | `string` | no | — |
+| `acceptanceCriteria` | `array<object>` | yes | items 1–∞ |
+| `priority` | `string` | yes | `must` \| `should` \| `could` \| `wont` |
+| `tracesTo` | `array<string>` | no | — |
+| `owner` | `string` | no | — |
+
+### `review.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "review.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `target` | `string` | yes | — |
+| `dimension` | `string` | yes | — |
+| `verdict` | `string` | yes | `pass` \| `pass-with-comments` \| `block` |
+| `findings` | `array<$ref https://fedcal.github.io/foundry/schemas/finding.v1.schema.json>` | yes | — |
+| `metrics` | `object` | no | — |
+| `summary` | `string` | yes | length 0–900 |
+
+### `risk.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "risk.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `id` | `string` | yes | — |
+| `title` | `string` | yes | length 0–120 |
+| `category` | `string` | yes | `technical` \| `schedule` \| `cost` \| `security` \| `compliance` \| `operational` \| `vendor` \| `people` |
+| `probability` | `number` | yes | 0–1 |
+| `impactEur` | `number` | yes | 0–∞ |
+| `exposureEur` | `number` | no | 0–∞ |
+| `detection` | `string` | no | — |
+| `mitigation` | `string` | yes | — |
+| `contingency` | `string` | no | — |
+| `owner` | `string` | yes | — |
+| `reviewBy` | `string` | no | format date |
+| `status` | `string` | yes | `open` \| `mitigating` \| `accepted` \| `closed` |
+
+### `strike.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "strike.v1"` | yes | — |
+| `producedBy` | `string` | yes | length 1–120 |
+| `agent` | `string` | no | pattern `^[a-z0-9][a-z0-9-]*$`; length 0–80 |
+| `effort` | `any` | no | `low` \| `medium` \| `high` \| `xhigh` \| `max` |
+| `mode` | `any` | yes | `skip` \| `scan` |
+| `class` | `any` | yes | `clear` \| `complicated` \| `complex` \| `chaotic` \| `unsure` |
+| `why` | `string` | yes | length 1–300 |
+| `reframe` | `string` | no | length 1–600 |
+| `angles` | `array<object>` | no | items 0–6 |
+| `chosen` | `integer` | no | 0–∞ |
+| `rejected` | `array<object>` | no | items 0–6 |
+| `invertChecks` | `array<object>` | no | items 0–5 |
+| `reScans` | `integer` | no | 0–1 |
+
+### `tracker-item.v1` fields
+
+additional properties rejected.
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `schema` | `const "tracker-item.v1"` | yes | — |
+| `producedBy` | `string` | yes | — |
+| `provider` | `string` | yes | `github` \| `jira` \| `linear` \| `gitlab` |
+| `sourceId` | `string` | yes | — |
+| `sourceUrl` | `string` | no | — |
+| `title` | `string` | yes | length 0–200 |
+| `type` | `string` | yes | `epic` \| `story` \| `task` \| `bug` \| `spike` \| `chore` \| `unmapped` |
+| `nativeType` | `string` | no | — |
+| `state` | `string` | yes | `triage` \| `ready` \| `in-progress` \| `in-review` \| `blocked` \| `done` \| `cancelled` \| `unmapped` |
+| `nativeState` | `string` | yes | — |
+| `assignees` | `array<string>` | no | — |
+| `labels` | `array<string>` | no | — |
+| `estimate` | `object` | no | — |
+| `parent` | `string` | no | — |
+| `sprint` | `object` | no | — |
+| `createdAt` | `string` | no | format date-time |
+| `updatedAt` | `string` | no | format date-time |
+| `closedAt` | `string` | no | format date-time |
+| `flow` | `object` | no | — |
+| `blockedBy` | `array<string>` | no | — |
+| `tracesTo` | `array<string>` | no | — |
+<!-- /gen:fields -->
+
+## What the validator checks
+
+The validator in `lib/foundry.mjs` implements a subset of JSON Schema 2020-12. It **rejects a schema that uses
+any other keyword** (`oneOf`, `allOf`, `not`, `uniqueItems`, `if`, tuple `items` and so on) instead of ignoring it,
+so a contract can never validate more than it claims to. Only `additionalProperties: false` is implemented, not a
+subschema there.
+
+<!-- gen:keywords -->
+16 keywords: `$ref`, `type`, `const`, `enum`, `required`, `properties`, `additionalProperties`, `items`, `minItems`, `maxItems`, `minLength`, `maxLength`, `pattern`, `format`, `minimum`, `maximum`.
+<!-- /gen:keywords -->
+
+<!-- gen:formats -->
+Formats enforced: `date`, `date-time`, `uri`. A `format` not in this list is not checked.
+<!-- /gen:formats -->
+
+A malformed `date`, `date-time` or `uri` is therefore rejected with `is not a valid <format>`. `date` requires
+`YYYY-MM-DD` and a parseable date; `uri` only requires a scheme followed by a colon.
+
+## Limits
+
+- `plan.v1.gate` and `review.v1.metrics` are free-form objects. Their contents are conventions between agents,
+  not validated structure.
+- Cross-field rules are not expressible. `strike.v1` keeps its own in `lib/strike.mjs` `strikeProblems()`.
+- `foundry validate` exits `1` both for an invalid artifact and for a file it cannot read; the message
+  (`INVALID against <id>:` or `Cannot read <path>: ...`) tells them apart.

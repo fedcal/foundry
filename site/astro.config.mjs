@@ -8,12 +8,17 @@ export default defineConfig({
   site: 'https://fedcal.github.io',
   base: '/foundry',
   trailingSlash: 'ignore',
+  // The explanation/ page moved into concepts/ (one Diataxis quadrant, one sidebar group).
+  redirects: {
+    '/en/explanation/task-coverage': '/foundry/en/concepts/task-coverage/',
+    '/it/explanation/task-coverage': '/foundry/it/concepts/task-coverage/',
+  },
   integrations: [
     starlight({
       title: 'Foundry',
-      tagline: 'The senior-engineering stack for Claude Code',
+      tagline: 'Rules applied, not suggested',
       description:
-        'Agents, skills, hooks, MCP, governed memory and deployment practice for Claude Code — packaged as an installable plugin marketplace.',
+        'Claude Code plugins whose hooks enforce a fixed set of gates: a completion claim needs a passing test, build or lint run, and a handoff between agents needs a valid contract.',
       logo: { src: './src/assets/mark.svg', replacesTitle: false },
       favicon: '/favicon.svg',
       social: [
@@ -21,10 +26,22 @@ export default defineConfig({
         { icon: 'external', label: 'federicocalo.dev', href: 'https://federicocalo.dev' },
       ],
       editLink: { baseUrl: 'https://github.com/fedcal/foundry/edit/main/site/' },
+      routeMiddleware: './src/routeData.ts',
       lastUpdated: true,
       pagination: true,
       customCss: ['./src/styles/foundry.css'],
-      components: { Footer: './src/components/Footer.astro' },
+      components: {
+        Footer: './src/components/Footer.astro',
+        // Hides the language switcher on the 404 page, where it would link to pages that do not exist.
+        LanguageSelect: './src/components/LanguageSelect.astro',
+      },
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://fedcal.github.io/foundry/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Foundry logo mark and the line "Rules applied, not suggested"' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://fedcal.github.io/foundry/og.png' } },
+      ],
       defaultLocale: 'en',
       locales: {
         en: { label: 'English', lang: 'en' },
@@ -35,6 +52,16 @@ export default defineConfig({
           label: 'Start here',
           translations: { it: 'Per iniziare' },
           items: [{ autogenerate: { directory: 'start' } }],
+        },
+        {
+          label: 'Tutorials',
+          translations: { it: 'Tutorial' },
+          items: [{ autogenerate: { directory: 'tutorials' } }],
+        },
+        {
+          label: 'How-to guides',
+          translations: { it: 'Guide operative' },
+          items: [{ autogenerate: { directory: 'how-to' } }],
         },
         {
           label: 'Concepts',

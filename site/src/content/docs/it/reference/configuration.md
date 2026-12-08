@@ -1,0 +1,219 @@
+---
+title: Configurazione
+description: Ogni chiave di .foundry/config.json con tipo, valore predefinito, valori ammessi e hook che la legge, più il messaggio esatto che foundry doctor stampa per ogni errore.
+sidebar:
+  order: 2
+last_reviewed: "2026-12-08"
+---
+
+`.foundry/config.json` è l'unico file di configurazione che Foundry legge. Lo crea [`foundry init`](/foundry/it/reference/cli/#foundry-init).
+Ogni chiave è facoltativa: una chiave mancante assume il valore predefinito della tabella qui sotto.
+
+Le tabelle di questa pagina sono generate da `plugins/foundry-core/lib/foundry.mjs` con
+`site/scripts/gen-configuration.mjs`. Esegui `node site/scripts/gen-configuration.mjs --check` per verificare
+che coincidano ancora con il codice.
+
+:::caution[Claude Code chiede conferma prima di scrivere questo file]
+Una scrittura su `.foundry/config.json`, `overrides.json` o `approvals.json` da una sessione di Claude Code
+è sempre confermata da una persona, e la regola `foundry-config-write` di `guard-bash` nega un comando di
+shell che li scrive. Modifica il file nel tuo editor o in un commit rivisto.
+:::
+
+## Chiavi
+
+<!-- gen:keys -->
+| Chiave | Tipo | Predefinito | Valori ammessi | Letta da |
+|---|---|---|---|---|
+| `indexTokenBudget` | `number` | `4000` | a positive number | hook session-start (dimensione dell'indice); `foundry doctor`, `foundry tokens`; `token_report` |
+| `handoffSummaryTokenBudget` | `number` | `300` | a positive number | hook subagent-firewall (limite rigido); testo di risposta di `blackboard_write` |
+| `enforcement` | `string` | `"gate"` | one of "gate", "warn", "off" | ogni hook bloccante |
+| `protectedPaths` | `string[]` | 41 globs, [elenco sotto](#percorsi-protetti-predefiniti) | an array of glob strings (note the plural: ["**/*.lock"], not "**/*.lock") | hook guard-write (gate protected-path) |
+| `readBeforeWrite` | `boolean` | `true` | true or false | hook guard-write (gate read-before-write) |
+| `secretScan` | `boolean` | `true` | true or false | hook guard-write (scansione dei segreti nel testo scritto). Non letta da guard-bash |
+| `verifyOnStop` | `boolean` | `true` | true or false | hook stop-verify |
+| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0) | `maxFacts`: hook prompt-context, `memory_search`. `minScore`: solo `memory_search` |
+| `tokenBudgets` | `object` | `{}` | `{ "<wave or workflow>": { "tokens": <positive number>, "mode": "warn", "scope": "wave"|"workflow" } }` | hook session-end (solo avviso) |
+| `scale` | `string` | non impostata (si risolve in `solo`) | a scale id such as "solo", "sme" or "enterprise" | hook connector-gate; `foundry doctor`, `foundry profile --scale` |
+| `lateral` | `object` | `{"enabled":false}` | an object of the form { "enabled": true } or { "enabled": false } | hook lateral-inject e strike-check |
+| `lateralStrike` | `string` | `"off"` | one of "off", "warn", "block" | hook strike-check |
+| `connectors` | `object` | non impostata (gate attivo, nessuna classe di strumenti) | an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } } | hook connector-gate |
+<!-- /gen:keys -->
+
+`handoffSummaryTokenBudget` limita il testo che un subagente può restituire; `indexTokenBudget` limita
+l'indice di memoria sempre caricato. Nessuno dei due è un limite di contesto del modello. Vedi
+[Contabilità dei token](/foundry/it/reference/token-accounting/).
+
+### `enforcement`
+
+| Valore | Effetto |
+|---|---|
+| `"gate"` (predefinito) | Ogni hook bloccante agisce: `guard-bash` nega, `guard-write` nega o chiede, `connector-gate` chiede, `subagent-firewall` e `stop-verify` bloccano. |
+| `"warn"` | Cambia solo `guard-bash`: una regola che negherebbe il comando chiede invece conferma. Un comando iniettato da una skill durante il caricamento non può chiedere, quindi viene comunque negato. In `guard-write` il rilevamento dei segreti continua a negare e i gate sui percorsi continuano a chiedere. |
+| `"off"` | Ogni hook bloccante non esprime alcun parere. `foundry uninstall --apply` lo richiede (vedi la [CLI](/foundry/it/reference/cli/#foundry-uninstall-e-foundry-repair)). |
+
+### `memoryRetrieval`
+
+`maxFacts` limita i risultati dello strumento `memory_search` (quando la chiamata non passa `limit`) e, come
+`min(5, maxFacts)`, i fatti che l'hook `UserPromptSubmit` inietta. `minScore` filtra i risultati di `memory_search`.
+
+:::note[Limite noto: l'hook del prompt ignora minScore]
+`hooks/prompt-context.mjs` passa alla ricerca un `minScore: 3` fisso, quindi `memoryRetrieval.minScore` cambia
+solo lo strumento MCP `memory_search`. Impostarlo a `0` non fa richiamare più fatti all'hook del prompt.
+:::
+
+### `tokenBudgets`
+
+Ogni voce nomina una wave o un workflow e dà un tetto di token. L'hook `SessionEnd` confronta l'uso misurato
+(da [`foundry usage ingest`](/foundry/it/reference/token-accounting/#ingestione)) con il tetto e scrive un campo
+`budgetWarnings` sul proprio evento di telemetria. Un budget non ferma mai una wave: `"mode": "stop"` viene
+rifiutato perché nessun hook è verificato nel fermare una wave in corso.
+
+```json
+{ "tokenBudgets": { "audit-2026-12": { "tokens": 400000, "mode": "warn", "scope": "wave" } } }
+```
+
+### `connectors`
+
+`connectors.gate: false` spegne il gate dei connettori Tier 2; l'unica altra cosa che lo spegne è
+`enforcement: "off"`. `connectors.toolClasses` associa una classe (`local`, `read`, `outward`, `irreversible`)
+a espressioni regolari sui nomi completi `mcp__<server>__<tool>`. Un nome che corrisponde a `read` o `local`
+non viene chiesto; un nome che nessuna tabella conosce è trattato come `outward`.
+
+### `lateral` e `lateralStrike`
+
+Il protocollo "scan wide, strike narrow" è opt-in. `lateral.enabled: true` fa sì che l'hook `SubagentStart`
+inietti la scheda del protocollo negli agenti pilota. `lateralStrike` governa il controllo di traccia di
+`SubagentStop`: `"off"` (predefinito) non fa nulla, `"warn"` avvisa il subagente che manca una riga `STRIKE:`,
+`"block"` lo rimanda indietro una volta. Nessuno dei due fa nulla finché `lateral.enabled` non è `true`.
+
+### `scale`
+
+`scale` non ha un valore predefinito: una scala non impostata è segnalata da `foundry doctor` come nota e si
+risolve in `solo`. Un id che nessuna scala definisce si risolve nella scala più rigida, mai nel predefinito.
+Impostala con `foundry profile <id> --scale solo|sme|enterprise`, che abilita anche i plugin elencati da quella scala.
+
+## Percorsi protetti predefiniti
+
+`protectedPaths` sostituisce questo elenco quando lo imposti, quindi copia le voci da mantenere. I tre file
+`.foundry/` richiedono conferma a prescindere dall'elenco. I glob supportano `*` (dentro un segmento),
+`**` (attraverso i segmenti) e `?`. Non c'è espansione delle graffe: scrivi un glob per riga. Su macOS e
+Windows il confronto ignora le maiuscole.
+
+<!-- gen:protected -->
+```
+.github/workflows/**
+**/*.lock
+package-lock.json
+db/migrations/**
+**/.foundry/config.json
+**/.foundry/overrides.json
+**/.foundry/approvals.json
+**/.eslintrc
+**/.eslintrc.*
+**/eslint.config.*
+**/.stylelintrc
+**/.stylelintrc.*
+**/stylelint.config.*
+**/ruff.toml
+**/.ruff.toml
+**/.flake8
+**/.pylintrc
+**/.golangci.yml
+**/.golangci.yaml
+**/.golangci.toml
+**/clippy.toml
+**/.clippy.toml
+**/.prettierrc
+**/.prettierrc.*
+**/prettier.config.*
+**/biome.json
+**/biome.jsonc
+**/.editorconfig
+**/rustfmt.toml
+**/.rustfmt.toml
+**/.clang-format
+**/.nycrc
+**/.nycrc.*
+**/.c8rc
+**/.c8rc.*
+**/.coveragerc
+**/codecov.yml
+**/.codecov.yml
+**/jest.config.*
+**/vitest.config.*
+**/karma.conf.*
+```
+<!-- /gen:protected -->
+
+## Cosa scrive `foundry init`
+
+<!-- gen:init -->
+```json
+{
+  "enforcement": "gate",
+  "indexTokenBudget": 4000,
+  "handoffSummaryTokenBudget": 300,
+  "secretScan": true,
+  "verifyOnStop": true,
+  "protectedPaths": [
+    "<the globs listed below>"
+  ]
+}
+```
+<!-- /gen:init -->
+
+## Quando si applicano più directory `.foundry/`
+
+Un gate non legge un solo file di configurazione. Legge ogni `.foundry/` dalla directory di lavoro fino alla
+directory più esterna che contiene un `.git` (senza alcun `.git` sopra, solo il `.foundry/` più vicino). L'unione
+non indebolisce mai un gate:
+
+| Impostazione | Valore unito |
+|---|---|
+| `enforcement` | il voto più rigido (`gate` su `warn` su `off`); un `.foundry/` senza `config.json` vota `gate` |
+| `secretScan`, `readBeforeWrite`, `connectors.gate` | attiva a meno che ogni configurazione la spenga |
+| `protectedPaths` | l'unione di tutti gli elenchi |
+| `connectors.toolClasses.outward` e `.irreversible` | l'unione |
+| `connectors.toolClasses.read` e `.local` | solo i pattern che ogni configurazione elenca |
+| `scale` | il valore, se tutte le configurazioni concordano; altrimenti un id che nessuna scala definisce, che si risolve nella più rigida |
+| override e approvazioni | una voce conta solo se ogni `.foundry/` che governa la ha attiva |
+
+Un `.foundry/` piantato in una sottodirectory non può quindi allentare il progetto sopra di essa.
+
+## Errori che `foundry doctor` segnala
+
+Un valore del tipo sbagliato viene rifiutato e si usa il predefinito, così un errore di battitura non disarma
+mai un gate. `foundry doctor` stampa il controllo `every setting in config.json has the right type` e, sotto,
+un messaggio per ogni errore. Il valore di prova è quello che il generatore ha scritto per ottenere il messaggio.
+
+<!-- gen:messages -->
+| Situazione | Messaggio esatto |
+|---|---|
+| `.foundry/config.json` non esiste | `config.json missing — running on built-in defaults; run `foundry init`` |
+| il file non è JSON valido | `config.json is not valid JSON — every setting in it is being ignored` |
+| il file contiene un valore JSON che non è un oggetto | `config.json must contain a JSON object, not array — every setting in it is being ignored` |
+| una chiave che Foundry non legge | `config.json: unknown setting "protectedPath" — Foundry reads none of it` |
+| `indexTokenBudget` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "indexTokenBudget" must be a positive number, got null — using the built-in default instead` |
+| `handoffSummaryTokenBudget` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "handoffSummaryTokenBudget" must be a positive number, got null — using the built-in default instead` |
+| `enforcement` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "enforcement" must be one of "gate", "warn", "off", got null — using the built-in default instead` |
+| `protectedPaths` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "protectedPaths" must be an array of glob strings (note the plural: ["**/*.lock"], not "**/*.lock"), got null — using the built-in default instead` |
+| `readBeforeWrite` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "readBeforeWrite" must be true or false, got null — using the built-in default instead` |
+| `secretScan` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "secretScan" must be true or false, got null — using the built-in default instead` |
+| `verifyOnStop` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "verifyOnStop" must be true or false, got null — using the built-in default instead` |
+| `memoryRetrieval` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "memoryRetrieval" must be an object, got null — using the built-in default instead` |
+| `scale` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "scale" must be a scale id such as "solo", "sme" or "enterprise", got null — using the built-in default instead` |
+| `lateral` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "lateral" must be an object of the form { "enabled": true } or { "enabled": false }, got null — using the built-in default instead` |
+| `lateralStrike` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "lateralStrike" must be one of "off", "warn", "block", got null — using the built-in default instead` |
+| `connectors` ha il tipo sbagliato (valore di prova: `null`) | `config.json: "connectors" must be an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }, got null — using the built-in default instead` |
+| una chiave sconosciuta sotto `memoryRetrieval` | `config.json: unknown setting "memoryRetrieval.maxFact" — Foundry reads none of it` |
+| `memoryRetrieval.maxFacts` fuori intervallo (valore di prova: `-1`) | `config.json: "memoryRetrieval.maxFacts" must be a positive number, got -1 — using the built-in default instead` |
+| `memoryRetrieval.minScore` fuori intervallo (valore di prova: `-1`) | `config.json: "memoryRetrieval.minScore" must be a number >= 0, got -1 — using the built-in default instead` |
+| `tokenBudgets` non è un oggetto | `config.json: "tokenBudgets" must be an object of { "<wave or workflow>": { "tokens": n, "mode": "warn" } }` |
+| `tokenBudgets.<name>.tokens` manca, è zero o è negativo | `config.json: tokenBudgets.wave1.tokens must be a positive number — entry ignored` |
+| `tokenBudgets.<name>.mode` vale `"stop"` | `config.json: tokenBudgets.wave1: mode "stop" is not supported: no hook is verified to stop a running wave or workflow in interactive and headless mode (ROADMAP §4.12 question 9). Use "warn". — entry ignored` |
+| `tokenBudgets.<name>.mode` ha un altro valore (prova: `"x"`) | `config.json: tokenBudgets.wave1: mode must be "warn", got "x" — entry ignored` |
+| `tokenBudgets.<name>.scope` non è `wave` né `workflow` | `config.json: tokenBudgets.wave1.scope must be "wave" or "workflow" — entry ignored` |
+<!-- /gen:messages -->
+
+Le chiavi sconosciute restano nel file ma non vengono mai lette. Una chiave che inizia con `_` è per
+convenzione un commento e non viene né letta né segnalata.

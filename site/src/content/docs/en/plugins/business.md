@@ -3,7 +3,7 @@ title: foundry-business
 description: Governance for a business run as an agent fleet. Role design with falsifiable dormancy, a machine-written action ledger, decisions checked against their measured outcome, and graded evidence.
 sidebar:
   order: 10
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-business` is the governance layer for a business run as an agent fleet. It ships
@@ -35,15 +35,17 @@ measure", which is never reported as a pass.
 The public ecosystem was also surveyed in the same evidence file. Its figures are not quoted here,
 because they were not independently verified.
 
-## Install
+## Enable it
 
-```bash
+<!-- gen:enable:start -->
+Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
+
+```text title="Claude Code prompt"
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-business@foundry
+/plugin enable foundry-business@foundry
 ```
-
-Requires `foundry-core`, which is installed automatically as a dependency. The plugin ships with
-`defaultEnabled` set to `false`, like every vertical except `foundry-core`. Its hook does nothing
-until `foundry init` has run (see below).
+<!-- gen:enable:end -->
 
 ## When to install it
 
@@ -73,38 +75,58 @@ until `foundry init` has run (see below).
 
 ## Agents
 
-| Agent | What it does | Model | Effort |
-|---|---|---|---|
-| `fleet-architect` | Decides which roles exist, and argues against adding them. Derives each role from an artifact it produces, gives it a write perimeter, an escalation target and a status, and gives every dormant role a trigger with a `verify:` clause. Emits `plan.v1`. Does not hire people, orchestrate waves or write role files. | `opus` | `high` |
-| `evidence-grader` | Grades each business claim A to E before it can inform a decision. Marks model-generated or simulated input `synthetic`, which never receives a grade and never enters an evidence list. Says `unknown` when nothing supports or refutes a claim. Emits `finding.v1`. Does not collect evidence, run statistics or conduct interviews. | `sonnet` | `medium` |
-| `decision-steward` | Drives a decision to its measured outcome. Before the decision, makes it reviewable. At the due date, runs the command its expected result names, records the real outcome and one lesson. When the outcome contradicts the decision, opens a superseding one rather than editing the old. Emits `adr.v1`. Does not write the ADR itself, and gives no legal or financial opinion. | `opus` | `high` |
+<!-- gen:agents:start -->
+| Agent | Model | Effort | Max turns | Tools | Notes |
+|---|---|---|---|---|---|
+| `decision-steward` | `opus` | `high` | 80 | all tools | memory: project |
+| `evidence-grader` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `fleet-architect` | `opus` | `high` | 80 | all tools | memory: project |
 
-Each agent file ends with a "what this agent deliberately does not cover" section. The limits
-above are taken from those sections.
+| Agent | Use it when | Writes |
+|---|---|---|
+| `decision-steward` | Use to drive a business decision to its measured outcome — before it is taken, to make it reviewable (what must become true, the command or source that measures it, the review date or verifiable trigger); at the due date, to measure it, record the real outcome and a one-line lesson; and when the outcome contradicts the decision, to open a superseding decision instead of editing the old one. Also the reader of review-due.mjs output. Emits adr.v1. Do not use to write the ADR itself, to give legal advice, or to model money. | `adr.v1` → `.foundry/blackboard/<wave>/decision-steward.json` |
+| `evidence-grader` | Use before a business claim is allowed to inform a decision — a market-size figure, a customer-demand statement, an interview quote, a competitor assertion, a survey result. Grades the evidence behind each claim A to E, marks model-generated or simulated input as synthetic (which can never carry a grade or enter an evidence list), and says "unknown" when nothing supports or refutes the claim. Emits finding.v1. Do not use to substantiate outbound marketing copy, to run statistics, or to conduct interviews. | `finding.v1` → `.foundry/blackboard/<wave>/evidence-grader.json` |
+| `fleet-architect` | Use to design, shrink or repair the set of agent roles that runs a project's business functions — deriving each role from work that exists (an artifact, a recurring task, a named owner), giving it a write perimeter and an escalation target, and giving every dormant role a falsifiable wake-up trigger. Also use when a fleet has grown past what anyone launches, when a roster disagrees with the files on disk, or before adding a role. Emits plan.v1. Do not use to hire people, to orchestrate a wave, or to write the role files themselves. | `plan.v1` → `.foundry/blackboard/<wave>/fleet-architect.json` |
+<!-- gen:agents:end -->
 
 ## Skills
 
-| Skill | When it fires |
-|---|---|
-| `design-role-fleet` | Before adding, splitting or merging roles, when a business function has no owner, or when a proposed role cannot name the artifact it will produce this month. Returns a roster table and a `plan.v1` implementation plan. It writes no role file. |
-| `audit-agent-fleet` | When you inherit or review a set of role files, before adding roles, or after a protocol change, to measure drift. Runs both scripts, reports each drift class with its denominator, and marks what it could not measure as `UNKNOWN`. Read-only by intent: the report is returned in the conversation. |
-| `review-decisions` | The recurring pass over decisions whose `reviewOn` date has passed, and before a decision is cited as settled. Each overdue item is closed, renewed with a dated reason, or superseded. It writes nothing without a measurement. |
-| `grade-evidence` | Before a claim about market size, demand, competitors or pricing is used to decide anything. Takes a `claims.json` file and returns one grade table in the conversation. Synthetic items are excluded, and `UNKNOWN` is kept as its own category. |
-
-## Output contracts
-
-| Agent or skill | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocation | Example |
 |---|---|---|
-| `fleet-architect` | `plan.v1`, or a prose brief | `plan.v1` |
-| `evidence-grader` | a claim list, or `finding.v1` | `finding.v1`, one artifact per claim |
-| `decision-steward` | `adr.v1` | `adr.v1`, and one `memory_write` fact per closed review |
-| `design-role-fleet` | an inventory of business functions | roster table in the conversation, and a `plan.v1` through `blackboard_write` |
-| `audit-agent-fleet` | an agents directory and a project root | report in the conversation |
-| `review-decisions` | the list produced by `review-due.mjs` | review lines in the decision files under `docs/adr`, and facts through `memory_write` |
-| `grade-evidence` | `claims.json` | grade table in the conversation, not an artifact |
+| `audit-agent-fleet` | `/foundry-business:audit-agent-fleet [<agents-dir>...] [--roster <file>] [--root <project>] [--names <file>]` | `/foundry-business:audit-agent-fleet .claude/agents --roster fleet-roster.json --root .` |
+| `design-role-fleet` | `/foundry-business:design-role-fleet [--wave <id>] [--functions <file>]` | `/foundry-business:design-role-fleet --wave w1 --functions functions.json` |
+| `grade-evidence` | `/foundry-business:grade-evidence <claims.json>` | `/foundry-business:grade-evidence claims.json` |
+| `review-decisions` | `/foundry-business:review-decisions [--root <project>] [--on YYYY-MM-DD]` | `/foundry-business:review-decisions --root . --on 2026-12-08` |
 
-The action ledger has no contract. Its rows have no schema under `schemas/`, and their format is
-fixed by the header comment of the hook itself.
+| Skill | Use it when | Input → output |
+|---|---|---|
+| `audit-agent-fleet` | Use when you inherit or review a multi-agent setup, before adding roles, after a protocol change to check how many files still carry the old rule, or on a schedule. Not for permission rules, hooks or MCP configuration (use foundry-core audit-agent-surface), application code, or designing new roles (use design-role-fleet). | agent definitions + parked items -> measured drift report |
+| `design-role-fleet` | Use before adding, splitting or merging roles in a multi-agent setup, when a business function has no owner, or when a proposed role cannot name the artifact it will produce this month. Not for writing role files, hiring people, orchestrating waves or auditing an existing fleet (use audit-agent-fleet). | work inventory -> plan.v1 (roles, perimeters, dormancy) |
+| `grade-evidence` | Use before a claim about market size, demand, competitors or a pricing assumption is used to decide anything, when an evidence list is being assembled or reviewed, or when a claim's source is unclear. Not for substantiating outbound marketing copy (the foundry-growth guard-claims hook), statistical analysis (foundry-data) or running interviews. | claims.json -> grade table with UNKNOWN and exclusions |
+| `review-decisions` | Use on a weekly schedule, when review-due reports overdue items, or before a decision is cited as settled. Writes nothing without a measurement. Not for authoring architecture decisions (foundry-dev write-adr), legal conclusions (foundry-legal) or financial verification (foundry-economics). | docs/adr + parked items -> measured outcomes and dispositions |
+
+| Skill | Model | Effort | Invoked by | Tools | Declared agent | Forks |
+|---|---|---|---|---|---|---|
+| `audit-agent-fleet` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`; Disallowed tools: `Write`, `Edit` |  | no |
+| `design-role-fleet` | `opus` | `high` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `mcp:blackboard_write`; Disallowed tools: `Write`, `Edit` |  | no |
+| `grade-evidence` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`; Disallowed tools: `Write`, `Edit` |  | no |
+| `review-decisions` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `mcp:memory_write` |  | no |
+
+Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
+<!-- gen:skills:end -->
+
+## Hooks
+
+<!-- gen:hooks:start -->
+| Event | Matcher | Script | Timeout | On failure | What it does |
+|---|---|---|---|---|---|
+| `PostToolUse` | `Bash\|Write\|Edit\|WebFetch` | `action-ledger.mjs` | 10 s |  | Appends one ledger row for each outward or irreversible action; records only, never gates, never prints. |
+| `PostToolUse` | `mcp__.*` | `action-ledger.mjs` | 10 s |  | Appends one ledger row for each outward or irreversible action; records only, never gates, never prints. |
+| `PostToolUseFailure` | `Bash\|Write\|Edit\|WebFetch` | `action-ledger.mjs` | 10 s |  | Appends one ledger row for each outward or irreversible action; records only, never gates, never prints. |
+| `PostToolUseFailure` | `mcp__.*` | `action-ledger.mjs` | 10 s |  | Appends one ledger row for each outward or irreversible action; records only, never gates, never prints. |
+| `PreSkillShellCommand` | `Bash\|PowerShell` | `action-ledger.mjs` | 10 s |  | Appends one ledger row for each outward or irreversible action; records only, never gates, never prints. |
+<!-- gen:hooks:end -->
 
 ## The action ledger
 
@@ -164,6 +186,11 @@ The hook reads `.foundry/config.json`, the same file the kernel reads. It uses t
   }
 }
 ```
+
+**`foundry doctor` reports these keys as unknown.** `business` is not in the kernel's list of settings, so
+`foundry doctor` prints `FAIL  every setting in config.json has the right type` with
+`config.json: unknown setting "business" — Foundry reads none of it`, although this hook does read it. The
+message is wrong for this plugin, the key does work, and the FAIL will make `foundry doctor` exit 1.
 
 ### When it is silent
 
@@ -249,6 +276,31 @@ Parked items with no usable date are listed as undated. They are not overdue, an
 exit code only with `--fail-undated`. Failing every project that has an old blocked artifact would
 get the script switched off.
 
+## The claims file
+
+`/foundry-business:grade-evidence <claims.json>` reads a JSON object with a non-empty `claims` array. Each claim has
+`id`, `claim` and an `evidence` array; each evidence item has `kind`, `ref`, `date` and `excerpt`.
+
+```json
+{
+  "claims": [
+    {
+      "id": "C-01",
+      "claim": "Median checkout abandonment is 38%",
+      "evidence": [
+        { "kind": "observed", "ref": "sqlite3 analytics.db \"select ...\"", "date": "2026-10-20", "excerpt": "0.38 (n=4310)" }
+      ]
+    }
+  ]
+}
+```
+
+`kind` is one of `observed`, `account`, `intent`, `opinion`, `supposition` or `synthetic`; any other value is
+`unclassified` and an item without `date` is `undated`. Neither is graded. `synthetic` items are excluded.
+The skill is read-only (`disallowed-tools: Write Edit`) and returns the grade table in the conversation.
+Its input check exits `0` when every item is classified and dated, `1` when some are not, and `2` when the
+file is unreadable or has no `claims`.
+
 ## Not a memory tier
 
 `.foundry/audit/actions.jsonl` is an audit trail. It is not a fifth memory tier, and it does not
@@ -263,8 +315,9 @@ as a memory an agent can rely on.
 
 - The hook reads the command text, not its effect. `./deploy.sh` is routine until you add it to
   `business.actionClasses`. The absence of a row is not evidence that nothing outward happened.
-- It sees calls made through `Bash`, `Write`, `Edit` and `WebFetch`. An MCP tool that posts to
-  Slack or opens an issue is not in the ledger.
+- It sees calls made through `Bash`, `Write`, `Edit` and `WebFetch`, and MCP tools (`mcp__.*`), the last
+  classified by tool name alone. A connector the classification table does not know is treated as outward; a
+  `local` or `read` connector call is not recorded.
 - `foundry init` adds `.foundry/scratch/`, `.foundry/metrics/` and `.foundry/blackboard/` to
   `.gitignore`, but not `.foundry/audit/`. The ledger is therefore committed unless you ignore
   it. Redaction is best-effort. Keep secrets off command lines, and decide about the ledger before

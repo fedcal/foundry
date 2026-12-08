@@ -3,7 +3,7 @@ title: Security
 description: What is in scope for a Foundry security report, what is not, and how to report it.
 sidebar:
   order: 2
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 [`SECURITY.md`](https://github.com/fedcal/foundry/blob/main/SECURITY.md) in the repository is the
@@ -59,15 +59,29 @@ be about whether the trade-off is right, rather than about whether it exists.
 
 | Behaviour | Reason |
 |---|---|
-| A hook that cannot read its input returns *no opinion* rather than denying | A malformed payload must not deadlock a session. The failure mode is permissive by choice. |
+| The `PreToolUse` gates (`guard-bash`, `guard-write`, `connector-gate`, and `guard-claims` in `foundry-growth`) deny a call whose hook input is unreadable, once `foundry init` has run and the gate is on | They fail closed, because a gate that fails open protects nothing. Other hooks give *no opinion* on unreadable input, so a malformed payload does not stop a session. See [Hooks](/foundry/en/reference/hooks/). |
+| The gates judge writes made by the Write, Edit and NotebookEdit tools only, until milestone M82 ships | Writes made through Bash (`sed -i`, a heredoc, `tee`) are not yet judged by the secret and protected-path checks. See [Limits](/foundry/en/start/limits/). |
+| The gates are a seatbelt, not a sandbox | They match patterns on command text and cannot see child processes. See [Limits](/foundry/en/start/limits/). |
 | The `Stop` gate reads only the last 400 transcript lines | A bounded read on every turn. Verification much earlier in a very long turn may be missed. |
+| The `Stop` gate abstains when the transcript cannot be read | It never blocks on missing evidence: `stop-verify.mjs` gives no opinion if it cannot open `transcript_path`. |
 | Credential detection has no override | If it is real, it should not be in a tracked file; if it is a placeholder, make it obviously fake. |
 | Protected paths escalate rather than deny | Editing CI or a lockfile is legitimate; doing it unnoticed is not. |
 | `.foundry/metrics/` is gitignored | Event logs record queries and gate reasons and stay on the machine that produced them. |
 
+## Current release and response targets
+
+The current release is 0.2.10 (`version` in `plugins/foundry-core/.claude-plugin/plugin.json`; all thirteen plugins share it). `SECURITY.md` states no list of supported versions: fixes land on the current release only. It states these targets, which it calls honest targets and not a contractual SLA:
+
+| Stage | Target |
+|---|---|
+| Acknowledgement | within 3 working days |
+| Initial assessment with a severity | within 7 working days |
+| Fix or documented mitigation for high and critical issues | within 30 days |
+| Public advisory | after a fix is available |
+
 ## Supported versions
 
-Foundry is at **0.2.9**. Fixes land on the current release; there is no long-term-support branch.
+Fixes land on the current release; there is no long-term-support branch.
 
 ## Disclosure
 

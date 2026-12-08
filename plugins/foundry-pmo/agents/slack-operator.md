@@ -3,7 +3,7 @@ name: slack-operator
 description: Use to make Slack a working surface for delivery rather than a notification dump — channel taxonomy and naming, which events deserve a message and which do not, incident channel protocol, thread discipline, Block Kit message design, app scopes and least privilege, and retention and export implications. Diagnoses alert fatigue by measuring what fraction of posted messages were ever acted on. Use when wiring a tracker, pipeline or alerting system into Slack, when a channel has become unreadable, or before granting a bot token. Do not use to write application code, to decide what to build, or as a general chat client.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [slack-workflow]
 memory: project
 color: orange

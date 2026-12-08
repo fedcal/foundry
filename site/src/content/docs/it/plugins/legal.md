@@ -3,7 +3,7 @@ title: foundry-legal
 description: Un motore di conformità guidato da pacchetti di giurisdizione, più analisi di privacy, governance dell'AI, conformità di accessibilità e licenze.
 sidebar:
   order: 8
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 :::caution[Valutazione tecnica automatica. Non è consulenza legale.]
@@ -17,13 +17,17 @@ della protezione dei dati. Ogni pacchetto in questo repository ha `lastReviewed:
 giudizio sta negli agenti. Aggiungere un Paese significa lasciar cadere un file JSON in `packs/` —
 nessuna modifica ad agenti, skill o codice.
 
-## Installazione
+## Abilitarlo
 
-```bash
+<!-- gen:enable:start -->
+Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
+
+```text title="Prompt di Claude Code"
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-legal@foundry
+/plugin enable foundry-legal@foundry
 ```
-
-Richiede `foundry-core`, installato automaticamente come dipendenza.
+<!-- gen:enable:end -->
 
 ## Quando installarlo
 
@@ -49,60 +53,82 @@ Richiede `foundry-core`, installato automaticamente come dipendenza.
 
 ## Agenti
 
-| Agente | Che cosa fa | Modello | Effort |
-|---|---|---|---|
-| `compliance-engine` | Determina quali pacchetti si applicano dal profilo di progetto, valuta il predicato `appliesWhen` di ogni controllo ed emette un `compliance-check.v1` per controllo. | `opus` | `high` |
-| `privacy-engineer` | Protezione dei dati fin dalla progettazione nel codice: traccia dove i dati personali entrano, fluiscono, sono conservati, replicati, registrati e cancellati; mappa ogni finalità su una base giuridica. | `opus` | `high` |
-| `ai-governance-analyst` | Classifica il sistema di AI e il ruolo dell'organizzazione (fornitore, deployer, integratore), determina gli obblighi di trasparenza e informativa, verifica la supervisione umana. | `opus` | `high` |
-| `accessibility-compliance-analyst` | Il lato legale dell'accessibilità: il perimetro di una dichiarazione di conformità, che cosa si possa onestamente dichiarare con le evidenze disponibili, la stesura della dichiarazione. | `opus` | `high` |
-| `licence-analyst` | Igiene di licenze open source e proprietà intellettuale: inventario delle licenze delle dipendenze, compatibilità fra termini permissivi, copyleft debole, copyleft forte e copyleft di rete. | `opus` | `high` |
+<!-- gen:agents:start -->
+| Agente | Modello | Effort | Turni max | Strumenti | Note |
+|---|---|---|---|---|---|
+| `accessibility-compliance-analyst` | `opus` | `high` | 90 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `ai-governance-analyst` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `compliance-engine` | `opus` | `high` | 120 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `licence-analyst` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `privacy-engineer` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+
+| Agente | Quando usarlo | Scrive |
+|---|---|---|
+| `accessibility-compliance-analyst` | Use for the legal side of accessibility as distinct from technical testing — determine the scope of a conformance claim, decide what may honestly be claimed from the evidence available, draft accessibility statements and conformance reports for procurement (EN 301 549, Section 508 style reports), map WCAG success criteria to the instruments that reference them, and identify where a claim would overstate what was tested. Use before publishing an accessibility statement, before answering a tender accessibility section, or when a complaint or enforcement contact arrives. Do not use to run an accessibility audit, to fix markup, or to substitute for testing with disabled users. | `compliance-check.v1` → `.foundry/blackboard/<wave>/accessibility-compliance-analyst.json` |
+| `ai-governance-analyst` | Use to govern AI features inside a product — classify the system and the organisation's role (provider, deployer, integrator), determine transparency and disclosure duties, verify human oversight is real rather than nominal, check data governance for training data and prompts, confirm evaluation and monitoring records exist and are current, and assemble the documentation trail a regulator, an enterprise customer or an insurer will ask for. Use before shipping an AI feature, before answering an AI section in a security questionnaire, or when an AI output causes a complaint. Do not use to evaluate model quality, to tune prompts, or to decide whether a system is legally high-risk. | `compliance-check.v1` → `.foundry/blackboard/<wave>/ai-governance-analyst.json` |
+| `compliance-engine` | Use to assess a codebase against jurisdiction packs and emit one compliance-check.v1 per control. Determines which packs apply from project characteristics, evaluates each control's appliesWhen predicate against a project profile, gathers evidence from the repository, and returns compliant/partial/non-compliant/not-applicable/undetermined with citable evidence. Use when someone asks "are we GDPR/AI Act/SOC 2/WCAG compliant", before a security questionnaire, before a tender, or after a material architecture change. Do not use to draft contracts, to give legal advice, or to decide whether a legal threshold is met. | `compliance-check.v1` → `.foundry/blackboard/<wave>/compliance-engine.json` |
+| `licence-analyst` | Use for open-source licence and IP hygiene — build the dependency licence inventory, reason about compatibility between permissive, weak copyleft, strong copyleft and network copyleft terms, determine which obligations are actually triggered by how the software is conveyed (distributed binary, container image, SaaS, embedded device), produce attribution and NOTICE output, use the SBOM as evidence, and check contributor IP through CLA or DCO. Use before a release, before a funding or acquisition diligence, when adding a dependency with an unfamiliar licence, or when a customer asks for a licence report. Do not use to opine on infringement, to interpret a licence in a dispute, or to choose a licence for a business. | `compliance-check.v1` → `.foundry/blackboard/<wave>/licence-analyst.json` |
+| `privacy-engineer` | Use for data protection by design in the code, not on paper — trace where personal data enters, flows, is stored, replicated, logged and deleted; map each purpose to a lawful basis; check that retention and erasure are executed by a mechanism rather than described in a document; verify subject-rights endpoints for access, erasure and portability actually cover every store; check consent capture and withdrawal, legitimate interest assessments, international transfers and logging that leaks personal data. Use before a launch that touches personal data, when writing a DPIA, or when a data subject request cannot be fulfilled. Do not use to draft a privacy policy for publication or to decide whether a legal basis is legally sound. | `compliance-check.v1` → `.foundry/blackboard/<wave>/privacy-engineer.json` |
+<!-- gen:agents:end -->
 
 ## Skill
 
-| Skill | Quando si attiva |
-|---|---|
-| `compliance-scan` | Si esegue una valutazione di conformità sui pacchetti di giurisdizione. Determina quali pacchetti si applicano dal profilo di progetto — dati trattati, utenti, settore, geografia di deployment. |
-| `privacy-review` | Una revisione di protezione dei dati a livello di codice: dove entrano i dati personali, come fluiscono, dove sono conservati e replicati, dove finiscono nei log, e se vengano davvero cancellati. Gira attraverso `privacy-engineer`. |
-| `licence-audit` | Costruzione dell'inventario delle licenze delle dipendenze dall'albero transitivo risolto e dall'artefatto distribuito, e determinazione di quali obblighi siano davvero attivati dal modo in cui il software viene distribuito. Gira attraverso `licence-analyst`. |
-| `accessibility-statement` | Produzione di una dichiarazione di conformità e di accessibilità a partire da evidenze reali di audit, rifiutando di dichiarare più di quanto le evidenze sostengano. Gira attraverso `accessibility-compliance-analyst`. |
+<!-- gen:skills:start -->
+| Skill | Invocazione | Esempio |
+|---|---|---|
+| `accessibility-statement` | `/foundry-legal:accessibility-statement [--instrument en301549\|section508\|wcag] [--scope path-or-url-pattern] [--audit-existing]` | `/foundry-legal:accessibility-statement --instrument en301549 --scope https://example.com/app/*` |
+| `compliance-scan` | `/foundry-legal:compliance-scan [--packs eu,it,global-baseline] [--profile path] [--theme privacy\|ai\|accessibility\|licensing] [--dry-run]` | `/foundry-legal:compliance-scan --packs eu,it,global-baseline --theme privacy` |
+| `licence-audit` | `/foundry-legal:licence-audit [--conveyance saas\|binary\|container\|onprem\|library] [--notice-only] [--fail-on copyleft\|unknown]` | `/foundry-legal:licence-audit --conveyance saas --fail-on copyleft` |
+| `privacy-review` | `/foundry-legal:privacy-review [path] [--flow entry\|storage\|logs\|deletion\|rights\|transfers] [--store-inventory-only]` | `/foundry-legal:privacy-review src --flow deletion` |
 
-`compliance-scan` gira attraverso l'agente `compliance-engine` in un contesto separato
-(`context: fork`, `agent: compliance-engine`, `model: opus`, `effort: high`) e accetta:
+| Skill | Quando usarlo | Input → output |
+|---|---|---|
+| `accessibility-statement` | Use before publishing or refreshing a statement, before a tender accessibility section, or after an accessibility complaint. Not legal advice. | audit evidence -> conformance claim + accessibility statement draft |
+| `compliance-scan` | Use when asked whether a project is compliant with GDPR, the EU AI Act, SOC 2, WCAG or any packaged framework, before a tender or a security questionnaire, or after a material architecture change. Not legal advice. | project + packs/*.json -> compliance-check.v1[] + gap report |
+| `licence-audit` | Use before a release, before funding or acquisition diligence, when adding a dependency with an unfamiliar licence, or when a customer asks for a licence report. Not legal advice. | lockfiles + artefact -> SBOM + licence inventory + conflicts + NOTICE draft |
+| `privacy-review` | Use before launching a feature that touches personal data, when writing or updating a DPIA, when a data subject request cannot be fulfilled, or when preparing a record of processing activities. Not legal advice. | codebase -> store inventory + data flow map + compliance-check.v1[] |
 
-```
-/foundry-legal:compliance-scan [--packs eu,it,global-baseline] [--profile path]
-                               [--theme privacy|ai|accessibility|licensing] [--dry-run]
-```
+| Skill | Modello | Effort | Invocata da | Strumenti | Agente dichiarato | Fork |
+|---|---|---|---|---|---|---|
+| `accessibility-statement` | `opus` | `high` | tu o Claude | Strumenti vietati: `Write`, `Edit`, `NotebookEdit` | `foundry-legal:accessibility-compliance-analyst` | sì |
+| `compliance-scan` | `opus` | `high` | tu o Claude | Strumenti vietati: `Write`, `Edit`, `NotebookEdit` | `foundry-legal:compliance-engine` | sì |
+| `licence-audit` | `opus` | `high` | tu o Claude | Strumenti vietati: `Write`, `Edit`, `NotebookEdit` | `foundry-legal:licence-analyst` | sì |
+| `privacy-review` | `opus` | `high` | tu o Claude | Strumenti vietati: `Write`, `Edit`, `NotebookEdit` | `foundry-legal:privacy-engineer` | sì |
 
-`--dry-run` valida i pacchetti stessi: unicità di `controlId`, enum di `theme` e `severity`, e
-qualsiasi fatto di profilo referenziato da un pacchetto ma assente dal vocabolario pubblicato.
+Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
+<!-- gen:skills:end -->
 
-Le tre skill tematiche accettano tutte un argomento di restrizione, così una revisione ha un <!-- count-exempt -->
-perimetro delimitato:
-`privacy-review [--flow entry|storage|logs|deletion|rights|transfers]`,
-`licence-audit [--conveyance saas|binary|container|onprem|library] [--fail-on copyleft|unknown]`,
-`accessibility-statement [--instrument en301549|section508|wcag] [--scope <percorso-o-pattern-url>]`.
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
+
+## Flag delle skill da conoscere
+
+`compliance-scan` fa fork nell'agente `compliance-engine` (`context: fork`). `--dry-run` valida i pack stessi:
+unicità di `controlId`, enum di `theme` e `severity`, ed ogni fatto di profilo citato da un pack che non è nel vocabolario
+pubblicato. `--packs` prende id di pack (`eu,it,global-baseline`), `--profile` un file di profilo del progetto.
+`accessibility-statement --audit-existing` valuta una dichiarazione già esistente invece di redigerne una;
+`licence-audit --notice-only` produce solo l'output di attribuzione e NOTICE. Gli argument hint esatti sono nella tabella Skill qui sopra.
 
 ## Pacchetti di giurisdizione
 
-| Id pacchetto | Nome | Controlli |
-|---|---|---|
-| `global-baseline` | Base globale (standard e framework, non legge) | 40 |
-| `eu` | Unione europea | 39 |
-| `it` | Italia (strato nazionale sopra `eu.json`) | 16 |
-| `north-america` | Stati Uniti e Canada | 26 |
-| `uk-apac-latam` | Regno Unito, Asia-Pacifico e America Latina | 26 |
+Sono distribuiti cinque pack, 147 controlli in tutto. L'elenco, l'ambito di ciascun pack, il numero di controlli e ogni
+controllo con tema, severità e predicato di applicabilità sono nel
+[riferimento generato dei pack di conformità](/foundry/it/reference/packs/). Per elencare ciò che il loader del kernel
+ha davvero letto, esegui `node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" packs list`.
 
-Il pacchetto italiano è uno strato nazionale sopra quello europeo e copre strumenti come il Codice
-Privacy (D.Lgs. 196/2003), i provvedimenti del Garante, la Legge 4/2004 (Stanca) e le linee guida
-AgID sull'accessibilità, il Codice dell'Amministrazione Digitale (D.Lgs. 82/2005), il Codice dei
-contratti pubblici (D.Lgs. 36/2023) e il recepimento italiano della direttiva NIS2 vigilato da ACN.
+Il pack italiano è uno strato nazionale sopra il pack UE e copre strumenti come il Codice Privacy (D.Lgs. 196/2003), i
+provvedimenti del Garante, la Legge 4/2004 (Stanca) e le linee guida AgID sull'accessibilità, il Codice
+dell'Amministrazione Digitale (D.Lgs. 82/2005), il Codice dei contratti pubblici (D.Lgs. 36/2023) e il recepimento
+italiano della NIS2 vigilato dall'ACN.
 
 ### Formato del pacchetto
 
 I pacchetti sono letti dal loader del kernel in `foundry-core` (`foundry packs`), quindi qualunque
 plugin abilitato può distribuirne. Due formati si caricano fianco a fianco (ADR-0003): `pack.v1`,
-congelato, e `pack.v2` (`packs/PACK-FORMAT.v2.md`), che aggiunge `kind` (`jurisdiction`, `tax`,
+il formato di un file di pack senza marcatore `schema` (non esiste un file JSON Schema `pack.v1`; lo definiscono il loader e `packs/PACK-FORMAT.md`), e `pack.v2` (`packs/PACK-FORMAT.v2.md`), che aggiunge `kind` (`jurisdiction`, `tax`,
 `standard`), una catena `parent`, `subdivisions`, edizioni, forza normativa (`guidance` non produce mai
 `non-compliant`), responsabili, corrispondenze con fonte, `checks[]` eseguibili, ambito
 dell'evidenza, `data` per i validatori, `changes` datati e un puntatore `rateTableSource`. Nessun
@@ -146,22 +172,11 @@ tre valori possibili: `true`, `false` e `"unknown"`. Ciò che manca dal profilo 
 "Unknown" non viene mai ridotto a "false". Quella riduzione è il modo più comune in cui uno
 strumento di conformità automatico produce una risposta sbagliata con sicurezza.
 
-## Contratti di output
+## Output secondari
 
-| Agente | Input | Output |
-|---|---|---|
-| `compliance-engine` | `handoff.v1` e `requirement.v1` | `compliance-check.v1`, un artefatto per controllo, scritto come array |
-| `privacy-engineer` | `compliance-check.v1` | `compliance-check.v1` per controllo di privacy, più `finding.v1` per i difetti a livello di codice |
-| `ai-governance-analyst` | `compliance-check.v1` | `compliance-check.v1` per controllo relativo all'AI |
-| `accessibility-compliance-analyst` | `compliance-check.v1` | `compliance-check.v1` per controllo di accessibilità |
-| `licence-analyst` | `compliance-check.v1` | `compliance-check.v1` per controllo di licenza |
-
-`compliance-check.v1` richiede un campo `disclaimer` il cui unico valore ammesso è la costante
-`"Automated technical assessment. Not legal advice."`. Lo schema rende la clausola non rimovibile:
-un artefatto che ne è privo non valida.
-
-Richiede inoltre uno `status` fra `compliant`, `partial`, `non-compliant`, `not-applicable`,
-`undetermined` — e una `rationale` per quello scelto.
+`compliance-engine` scrive anche un `risk.v1` (`category: "compliance"`) per ogni controllo valutato `non-compliant` con severità
+`critical` o `high`, e un `handoff.v1`. `accessibility-statement` genera un `risk.v1` quando una dichiarazione sovrastima la
+conformità. Il contratto primario di ogni agente legal è `compliance-check.v1`, elencato nella tabella Agenti.
 
 ## Aggiungere una giurisdizione
 

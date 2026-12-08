@@ -3,7 +3,7 @@ name: evidence-grader
 description: Use before a business claim is allowed to inform a decision — a market-size figure, a customer-demand statement, an interview quote, a competitor assertion, a survey result. Grades the evidence behind each claim A to E, marks model-generated or simulated input as synthetic (which can never carry a grade or enter an evidence list), and says "unknown" when nothing supports or refutes the claim. Emits finding.v1. Do not use to substantiate outbound marketing copy, to run statistics, or to conduct interviews.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [grade-evidence]
 memory: project
 color: yellow

@@ -3,7 +3,7 @@ title: Shared parsers
 description: The standard-library parsers in foundry-core/lib/parse that domain checks share, their result convention and what each one refuses to guess.
 sidebar:
   order: 7
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 `plugins/foundry-core/lib/parse/` holds the parsers that domain checks share. Each one is written
@@ -105,3 +105,40 @@ The standard library has no holiday data, so the holiday file is supplied by the
 the file is complete for. A query outside that range is `could-not-measure`, because silently
 treating an uncovered year as all business days would be wrong. Dates are handled in UTC.
 `businessDaysBetween(from, to)` counts the days in `(from, to]`.
+
+<!-- gen:parsers:start -->
+
+## Public exports
+
+| Module | Exports |
+|---|---|
+| `result.mjs` | `COULD_NOT_MEASURE`, `ok`, `cnm`, `guard`, `dict` |
+| `text.mjs` | `MAX_INPUT_BYTES`, `decodeText`, `normalizeNewlines`, `readLines` |
+| `csv.mjs` | `parseCsv` |
+| `ini.mjs` | `parseIni` |
+| `properties.mjs` | `parseProperties` |
+| `yaml.mjs` | `parseYaml` |
+| `xml.mjs` | `tokenizeXml`, `parsePlist`, `decodeEntities` |
+| `pbxproj.mjs` | `tokenizePbxproj`, `parsePbxproj` |
+| `sshd.mjs` | `parseSshdText`, `loadSshdConfig`, `effectiveSshd`, `matchApplies`, `firstArg`, `ACCUMULATING`, `MAX_INCLUDE_DEPTH` |
+| `cidr.mjs` | `parseIp`, `parseCidr`, `formatIp`, `formatCidr`, `cidrContains`, `cidrOverlaps`, `cidrSize`, `parseCidrList` |
+| `calendar.mjs` | `parseHolidays`, `createCalendar`, `toDay`, `fromDay` |
+
+## Reason codes
+
+The literal reason codes passed to `cnm()`, per module. A few more are built at run time (for example `unterminated-<type>` in `csv.mjs`) or come from `decodeText`; 41 module and code pairs are listed (38 distinct codes). `MAX_INPUT_BYTES` is `16 * 1024 * 1024` (16 MiB), exported from `text.mjs`.
+
+| Module | Reason codes |
+|---|---|
+| `calendar.mjs` | `bad-count`, `bad-covers`, `bad-date`, `bad-range`, `uncovered-year` |
+| `cidr.mjs` | `bad-address`, `bad-prefix`, `invalid-input` |
+| `csv.mjs` | `ragged-row`, `stray-quote`, `text-after-quote`, `unterminated-quote` |
+| `ini.mjs` | `bad-line`, `bad-section` |
+| `pbxproj.mjs` | `bad-character`, `bad-pbxproj`, `unterminated-comment`, `unterminated-string` |
+| `properties.mjs` | `bad-unicode-escape` |
+| `result.mjs` | `internal-error` |
+| `sshd.mjs` | `bad-include`, `bad-match`, `include-cycle`, `include-too-deep`, `invalid-input`, `missing-argument`, `unreadable-file`, `unterminated-quote` |
+| `text.mjs` | `binary-input`, `binary-plist`, `invalid-encoding`, `invalid-input`, `too-large` |
+| `xml.mjs` | `bad-attribute`, `bad-plist`, `bad-tag`, `not-a-plist`, `unknown-entity`, `unterminated-attribute`, `unterminated-doctype`, `unterminated-tag` |
+
+<!-- gen:parsers:end -->

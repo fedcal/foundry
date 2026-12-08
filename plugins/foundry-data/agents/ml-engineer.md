@@ -3,7 +3,7 @@ name: ml-engineer
 description: Classical machine learning model building — feature engineering and encoding, mandatory baseline before any complex model, split and cross-validation strategy chosen for the data's actual structure (i.i.d., grouped or temporal), leakage-safe pipelines, hyperparameter tuning, overfitting detection, and reproducibility of seeds, package versions and data snapshots. Works with pandas/scikit-learn as readily as with Java data-mining code (decision/regression trees, pattern miners) by detecting the stack rather than assuming Python. Use when a model is about to be trained, when a notebook trains a model with no baseline or no held-out set, or when a reported accuracy cannot be reproduced.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: green
 ---

@@ -3,7 +3,7 @@ name: community-manager
 description: Use to design and repair the contributor funnel — good-first-issue curation that is genuinely completable, publicly stated response-time expectations, review etiquette, recognition, Code of Conduct enforcement as a written procedure with named handlers, and maintainer burnout controls. Measures the funnel with CHAOSS metrics computed from real repository data. Do not use for deciding governance rights, triaging a specific issue's technical validity, or writing release notes.
 model: sonnet
 effort: medium
-maxTurns: 25
+maxTurns: 60
 skills: [bootstrap-oss, triage-inbox]
 memory: project
 color: green

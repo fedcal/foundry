@@ -3,7 +3,7 @@ name: angular-engineer
 description: Implements and refactors Angular application code using the modern stack — standalone components, signals, the built-in control flow, deferrable views, typed reactive forms, lazy routing, SSR/hydration and zoneless change detection. Use when writing or reviewing Angular components, services, routes, forms or state, when migrating an NgModule/Zone.js codebase, or when deciding between signals and RxJS. Not for visual design, accessibility auditing or Core Web Vitals budgeting.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 skills: [angular-component]
 memory: project
 color: red

@@ -3,7 +3,7 @@ title: Contribuire
 description: L'asticella di qualità per un asset Foundry e i tre controlli da eseguire in locale prima di aprire una pull request.
 sidebar:
   order: 1
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 I contributi sono benvenuti. Due documenti li governano:
@@ -28,7 +28,9 @@ cd site && npm ci && npm run build                  # the documentation site
 |---|---|
 | `validate-assets.mjs` | Una voce di marketplace senza directory di plugin, un `plugin.json` il cui nome non corrisponde alla directory, frontmatter di agente o skill mancante, un `model` o un `effort` fuori dall'enum ammesso, un corpo di `SKILL.md` oltre le 500 righe, e testo italiano finito dentro un asset. |
 | `node --test` | Regressioni nel kernel: risoluzione dei percorsi, archivio di memoria, generatore dell'indice, validatore JSON Schema, contabilità dei token. |
-| `npm run build` | Link interni rotti, frontmatter non valido, e qualunque pagina che non compili. |
+| `npm run build` | Frontmatter non valido e qualunque pagina che non compili. Non controlla i link. |
+| `npm run gen:check` (in `site/`) | Una pagina generata (changelog, profili, risoluzione errori) diversa da ciò che produce il suo generatore. Correggi con `npm run gen`. |
+| `npm run check:links` (in `site/`, dopo la build) | Link e ancore interni rotti nel sito costruito; exit 1 in caso di errore. |
 
 Solo il terzo richiede `npm`. I primi due usano la libreria standard di Node.js, perché Foundry
 stesso ha zero dipendenze a runtime e la sua toolchain si tiene alla stessa regola.
@@ -58,9 +60,9 @@ di partenza.
 
 | Regola | Conseguenza se violata |
 |---|---|
-| Solo inglese dentro i plugin | `validate-assets.mjs` fallisce sui marcatori italiani |
+| Solo inglese dentro i plugin | `validate-assets.mjs` avvisa sui marcatori italiani (exit 0); fallisce solo con `--strict`, che la CI non passa |
 | Nessun contenuto di terze parti incorporato | PR respinta; tutto qui è lavoro originale Apache-2.0 |
-| Non duplicare mai `superpowers` | PR respinta; invocalo invece |
+| Non dipendere da `superpowers` | PR respinta. Foundry sta rimuovendo la propria dipendenza (decisione del 2026-12-08); i nuovi asset non devono aggiungerne |
 | Zero dipendenze a runtime | PR respinta; solo libreria standard |
 | Hook multipiattaforma, solo forma exec | PR respinta; niente pipeline di shell |
 | Non modificare mai uno schema `*.v1` in modo rompente | Aggiungi `*.v2` |
@@ -88,6 +90,10 @@ instrada tutto il resto.
 Usa il template delle giurisdizioni per un pacchetto di conformità: chiede, controllo per controllo,
 se la citazione è stata confermata su un testo ufficiale — la domanda che decide se
 `unverifiedCitation` resta `true`.
+
+Il repository include cinque file sotto `.github/ISSUE_TEMPLATE/`: `bug.yml`, `asset.yml` (proposta di asset), `jurisdiction.yml` (proposta di pack di giurisdizione), `tester-feedback.yml` (riscontro di chi prova Foundry) e `config.yml`, che instrada tutto il resto.
+
+Codici di uscita attesi dei tre controlli locali: `node scripts/validate-assets.mjs` esce con `0` se pulito (gli avvisi, compresi i marcatori italiani, escono comunque con `0`; solo `--strict` fallisce) e con un codice diverso da zero su un errore; `node --test` esce con `0` se ogni test passa e con `1` altrimenti; `npm run build` esce con `0` e stampa `Complete`. `npm run gen:check` e `npm run check:links` escono con `1` su una deriva o un link rotto.
 
 ## Licenza
 

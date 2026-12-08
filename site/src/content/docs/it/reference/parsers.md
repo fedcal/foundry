@@ -3,7 +3,7 @@ title: Parser condivisi
 description: I parser della libreria standard in foundry-core/lib/parse che i controlli di dominio condividono, la convenzione sui risultati e ciò che ciascuno rifiuta di indovinare.
 sidebar:
   order: 7
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 `plugins/foundry-core/lib/parse/` contiene i parser che i controlli di dominio condividono. Ognuno è
@@ -111,3 +111,40 @@ dichiara per quali anni il file è completo. Una richiesta fuori da quell'interv
 `could-not-measure`, perché trattare in silenzio un anno non coperto come fatto solo di giorni
 lavorativi sarebbe sbagliato. Le date sono gestite in UTC. `businessDaysBetween(from, to)` conta i
 giorni in `(from, to]`.
+
+<!-- gen:parsers:start -->
+
+## Esportazioni pubbliche
+
+| Modulo | Esportazioni |
+|---|---|
+| `result.mjs` | `COULD_NOT_MEASURE`, `ok`, `cnm`, `guard`, `dict` |
+| `text.mjs` | `MAX_INPUT_BYTES`, `decodeText`, `normalizeNewlines`, `readLines` |
+| `csv.mjs` | `parseCsv` |
+| `ini.mjs` | `parseIni` |
+| `properties.mjs` | `parseProperties` |
+| `yaml.mjs` | `parseYaml` |
+| `xml.mjs` | `tokenizeXml`, `parsePlist`, `decodeEntities` |
+| `pbxproj.mjs` | `tokenizePbxproj`, `parsePbxproj` |
+| `sshd.mjs` | `parseSshdText`, `loadSshdConfig`, `effectiveSshd`, `matchApplies`, `firstArg`, `ACCUMULATING`, `MAX_INCLUDE_DEPTH` |
+| `cidr.mjs` | `parseIp`, `parseCidr`, `formatIp`, `formatCidr`, `cidrContains`, `cidrOverlaps`, `cidrSize`, `parseCidrList` |
+| `calendar.mjs` | `parseHolidays`, `createCalendar`, `toDay`, `fromDay` |
+
+## Codici di motivo
+
+I codici di motivo letterali passati a `cnm()`, per modulo. Qualche altro è costruito a runtime (per esempio `unterminated-<tipo>` in `csv.mjs`) o arriva da `decodeText`; le coppie modulo-codice elencate sono 41 (38 codici distinti). `MAX_INPUT_BYTES` vale `16 * 1024 * 1024` (16 MiB), esportato da `text.mjs`.
+
+| Modulo | Codici di motivo |
+|---|---|
+| `calendar.mjs` | `bad-count`, `bad-covers`, `bad-date`, `bad-range`, `uncovered-year` |
+| `cidr.mjs` | `bad-address`, `bad-prefix`, `invalid-input` |
+| `csv.mjs` | `ragged-row`, `stray-quote`, `text-after-quote`, `unterminated-quote` |
+| `ini.mjs` | `bad-line`, `bad-section` |
+| `pbxproj.mjs` | `bad-character`, `bad-pbxproj`, `unterminated-comment`, `unterminated-string` |
+| `properties.mjs` | `bad-unicode-escape` |
+| `result.mjs` | `internal-error` |
+| `sshd.mjs` | `bad-include`, `bad-match`, `include-cycle`, `include-too-deep`, `invalid-input`, `missing-argument`, `unreadable-file`, `unterminated-quote` |
+| `text.mjs` | `binary-input`, `binary-plist`, `invalid-encoding`, `invalid-input`, `too-large` |
+| `xml.mjs` | `bad-attribute`, `bad-plist`, `bad-tag`, `not-a-plist`, `unknown-entity`, `unterminated-attribute`, `unterminated-doctype`, `unterminated-tag` |
+
+<!-- gen:parsers:end -->

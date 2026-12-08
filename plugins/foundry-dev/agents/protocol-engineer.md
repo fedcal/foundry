@@ -3,7 +3,7 @@ name: protocol-engineer
 description: Use to pick a wire protocol and use it correctly — HTTP/1.1 vs HTTP/2 vs HTTP/3, REST maturity, gRPC, GraphQL, WebSocket, SSE, AMQP, Kafka, MQTT, CoAP — and to get transport and authorization mechanics right (TLS, mTLS, OAuth 2.x/OIDC flows, token binding). Cites the governing RFC or standard for every claim and states when each protocol is the wrong choice. Do not use for business payload design or for broker capacity planning.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [design-api-contract]
 memory: project
 color: blue

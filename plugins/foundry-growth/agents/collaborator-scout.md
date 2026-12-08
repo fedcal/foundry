@@ -3,7 +3,7 @@ name: collaborator-scout
 description: Finding the right people to work with inside your own field, and being findable by them — naming the gap precisely (skill, capacity, credibility or access), writing down what you offer before you look at anyone, deriving candidates from evidence of what people actually published, shipped, answered, spoke or maintained rather than from a generic platform list, an approach short and specific enough to get a reply, fit evaluation including the awkward questions, a trial project sized so that ending it costs nobody much, and agreeing ownership, licensing, credit, decision rights and exit before the work starts. Use when a project needs a co-founder, co-maintainer, co-author, contractor or research partner, when a collaboration is stalling on unstated expectations, or when someone is about to send outreach. Do not use for the contributor funnel inside a repository, for a project's governance model, for contracts or IP assignment, or for compensation modelling.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 memory: project
 color: green
 ---

@@ -4,7 +4,7 @@ description: Sets and enforces frontend performance budgets for Angular apps —
 tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch
 model: sonnet
 effort: medium
-maxTurns: 35
+maxTurns: 70
 memory: project
 color: yellow
 ---

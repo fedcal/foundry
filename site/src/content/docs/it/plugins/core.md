@@ -3,7 +3,7 @@ title: foundry-core
 description: Il kernel — memoria governata, contratti di I/O, hook di guardia, il server MCP di Foundry e la CLI foundry.
 sidebar:
   order: 1
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry-core` è l'unico plugin obbligatorio. Ogni altro plugin Foundry dichiara
@@ -15,14 +15,16 @@ livelli di memoria, i quindici schemi JSON che gli agenti si passano, gli hook c
 affermazioni non verificate e i ritorni sovradimensionati dei subagent, il server MCP che rende
 economico il recupero della memoria, e la riga di comando `foundry`.
 
-## Installazione
+## Abilitarlo
 
-```bash
+<!-- gen:enable:start -->
+Installalo con le due righe qui sotto. `foundry-core` ha `defaultEnabled: true`, quindi `/plugin enable` non serve; poi riavvia Claude Code o esegui `/reload-plugins`.
+
+```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
 ```
-
-`foundry-core` è l'unico plugin con `defaultEnabled: true`.
+<!-- gen:enable:end -->
 
 ## Quando installarlo
 
@@ -41,49 +43,97 @@ deliberato e non installando `full`.
 
 ## Agenti
 
-| Agente | Che cosa fa | Modello | Effort |
-|---|---|---|---|
-| `foundry-orchestrator` | Pianifica ed esegue lavoro multi-agente a ondate seguendo un playbook, applica il gate contrattuale fra un'ondata e l'altra e mantiene piccolo il contesto del chiamante. | `opus` | `high` |
-| `context-broker` | Cerca in memoria, runbook, ADR e codebase, poi restituisce un briefing di al massimo 300 token invece di riversare file. | `haiku` | `low` |
-| `memory-curator` | Estrae i fatti durevoli da una sessione, li deduplica, ritira ciò che non è più vero e tiene l'indice dentro il suo budget di token. | `haiku` | `low` |
-| `runbook-author` | Scrive e revisiona i runbook operativi dopo un lavoro destinato a ripetersi — deploy, incidenti, migrazioni, rilasci. | `sonnet` | `medium` |
+<!-- gen:agents:start -->
+| Agente | Modello | Effort | Turni max | Strumenti | Note |
+|---|---|---|---|---|---|
+| `context-broker` | `haiku` | `low` | 60 | tutti gli strumenti |  |
+| `foundry-orchestrator` | `opus` | `high` | 120 | tutti gli strumenti | memory: project |
+| `memory-curator` | `haiku` | `low` | 60 | tutti gli strumenti | memory: project |
+| `runbook-author` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+
+| Agente | Quando usarlo | Scrive |
+|---|---|---|
+| `context-broker` | Use before planning or implementing when you would otherwise read many files to orient yourself. | `handoff.v2` → `.foundry/blackboard/context/context-broker.json` |
+| `foundry-orchestrator` | Use when a task needs more than one specialist, when work can be parallelised across independent areas, or when the user asks for a full delivery, audit or research cycle. Coordinates specialists, enforces contracts between waves and keeps the parent context small. | `handoff.v2` → `.foundry/blackboard/<wave>/orchestrator.json` |
+| `memory-curator` | Use at the end of a working session, before compaction, or when the memory index has grown past its budget. The caller must extract the candidates first; this agent cannot see the session. | `fact.v1` tramite `memory_write` |
+| `runbook-author` | Use immediately after finishing a task that was error-prone or that someone will have to repeat, and whenever an existing runbook proved wrong or incomplete. Put the commands actually run, their output and the failed attempts into the dispatch prompt; this agent cannot see the session. | `.foundry/runbooks/<slug>.md` |
+<!-- gen:agents:end -->
 
 ## Skill
 
-| Skill | Quando si attiva |
-|---|---|
-| `foundry-init` | Il progetto non ha ancora una directory `.foundry/`, `foundry doctor` segnala stato mancante, o l'utente chiede di configurare Foundry qui. Invocabile solo dall'utente (`disable-model-invocation: true`). |
-| `memory` | È appena stata stabilita una decisione o un vincolo, serve sapere che cosa era stato deciso prima, o l'indice supera il suo budget. |
-| `orchestrate` | Un compito richiede più specialisti in parallelo con gate fra le fasi, o l'utente chiede di parallelizzare o di eseguire un ciclo completo. |
-| `runbook` | Prima di qualunque attività ricorrente o soggetta a errori, e subito dopo averne conclusa una che qualcuno dovrà ripetere. |
-| `contracts` | Si scrive sulla blackboard, arriva un errore di validazione contrattuale, o si progetta l'output di un nuovo agente. |
-| `handoff` | Si conclude un compito delegato, si chiude un'ondata, o si sospende un lavoro che riprenderà qualcun altro. |
-| `token-budget` | Una sessione sembra costosa, si sta per iniziare un lavoro lungo, o l'utente chiede del costo o della pressione sul contesto. |
-| `audit-agent-surface` | Prima di affidare a una macchina un lavoro autonomo, dopo aver installato un plugin o un server MCP, quando la modalità dei permessi è stata allentata, o come controllo periodico. Sola lettura, salvo `--fix`. |
-
-## Contratti di output
-
-| Agente | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocazione | Esempio |
 |---|---|---|
-| `foundry-orchestrator` | `plan.v1` | `handoff.v1` |
-| `context-broker` | compito o domanda in linguaggio naturale | `handoff.v1` in `.foundry/blackboard/context/context-broker.json` più un briefing di al massimo 300 token |
-| `memory-curator` | trascritto di sessione più la memoria esistente letta via MCP | voci `fact.v1` scritte tramite `memory_write`, poi indice ricostruito; restituisce un conteggio, non un elenco |
-| `runbook-author` | il trascritto del lavoro appena svolto, più il runbook esistente se lo si sta rivedendo | un file markdown in `.foundry/runbooks/<slug>.md` |
+| `audit-agent-surface` | `/foundry-core:audit-agent-surface [--scope user\|project\|all] [--fix] [--json]` | `/foundry-core:audit-agent-surface --scope project --json` |
+| `contracts` | `/foundry-core:contracts list \| validate <schema> <path> \| new <name>` | `/foundry-core:contracts validate adr.v1 .foundry/blackboard/w1/solution-architect.json` |
+| `foundry-init` | `/foundry-core:foundry-init [profile]` | `/foundry-core:foundry-init angular-spring-enterprise` |
+| `handoff` | `/foundry-core:handoff` (nessun argomento) | `/foundry-core:handoff` |
+| `memory` | `/foundry-core:memory capture \| recall <query> \| prune \| index` | `/foundry-core:memory recall retry policy` |
+| `orchestrate` | `/foundry-core:orchestrate [playbook] [goal]` | `/foundry-core:orchestrate feature-delivery "add CSV export to the orders page"` |
+| `runbook` | `/foundry-core:runbook list \| get <slug> \| write <slug>` | `/foundry-core:runbook get publish-release` |
+| `token-budget` | `/foundry-core:token-budget [report \| plan \| audit]` | `/foundry-core:token-budget report` |
+
+| Skill | Quando usarlo | Input → output |
+|---|---|---|
+| `audit-agent-surface` | Use before trusting a machine with autonomous work, after installing a plugin or MCP server from anywhere, when permission mode has been loosened, or as a periodic check. Not for auditing application code, dependencies or infrastructure. | agent configuration -> finding.v1[] + review.v1 |
+| `contracts` | Use when writing to the blackboard, when a contract validation error appears, or when designing a new agent's output. | artifact -> validation result |
+| `foundry-init` | Use when a project has no .foundry directory yet, when `foundry doctor` reports missing state, or when the user asks to set up Foundry here. | project -> .foundry state |
+| `handoff` | Use when finishing a delegated task, ending a wave, or pausing work that someone else will resume. | work -> handoff.v2 |
+| `memory` | Use when a decision or constraint has just been established, when you need to know what was decided before, or when the memory index exceeds its token budget. | session -> fact.v1 |
+| `orchestrate` | Use when a task needs several specialists working in parallel with gates between stages, or when the user asks to orchestrate, fan out, or run a full cycle. | goal -> plan.v1 -> handoff.v2 per wave |
+| `runbook` | Use BEFORE starting any recurring or error-prone task (deploy, release, migration, incident, audit), and immediately AFTER finishing one that someone will repeat. | procedure -> .foundry/runbooks/<slug>.md |
+| `token-budget` | Use when a session feels expensive, before starting long work, or when the user asks about cost, token usage or context pressure. | project -> token report |
+
+| Skill | Modello | Effort | Invocata da | Strumenti | Agente dichiarato | Fork |
+|---|---|---|---|---|---|---|
+| `audit-agent-surface` | `sonnet` | `medium` | tu o Claude | tutti gli strumenti |  | no |
+| `contracts` | `haiku` | `low` | tu o Claude | tutti gli strumenti |  | no |
+| `foundry-init` | ereditato | ereditato | solo tu | tutti gli strumenti |  | no |
+| `handoff` | `haiku` | `low` | tu o Claude | tutti gli strumenti |  | no |
+| `memory` | ereditato | ereditato | tu o Claude | tutti gli strumenti |  | no |
+| `orchestrate` | ereditato | ereditato | tu o Claude | tutti gli strumenti |  | no |
+| `runbook` | ereditato | ereditato | tu o Claude | tutti gli strumenti |  | no |
+| `token-budget` | `haiku` | `low` | tu o Claude | tutti gli strumenti |  | no |
+
+Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
+<!-- gen:skills:end -->
+
+`audit-agent-surface` è di sola lettura per impostazione predefinita: `--fix` stampa le modifiche esatte che propone e non ne applica nessuna senza la tua approvazione. `foundry-init` è invocabile solo da te.
+
+## Hook
+
+<!-- gen:hooks:start -->
+| Evento | Matcher | Script | Timeout | In caso di errore | Cosa fa |
+|---|---|---|---|---|---|
+| `SessionStart` | `startup\|resume\|clear\|compact\|fork` | `session-start.mjs` | 15 s |  | Inietta l'indice di memoria, l'elenco dei runbook, il numero di candidati di correzione in attesa, gli override di modello attivi e branch, file modificati e ultimo commit. |
+| `UserPromptSubmit` | (ogni occorrenza) | `prompt-context.mjs` | 20 s |  | Recupera solo i fatti che corrispondono al prompt e segnala il runbook il cui trigger corrisponde; basato su parole chiave e offline. |
+| `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | `block` | Blocca i comandi che distruggono lavoro o storia; ogni blocco nomina la regola e la via d'uscita documentata. |
+| `PreToolUse` | `PowerShell` | `guard-bash.mjs` | 15 s | `block` | Blocca i comandi che distruggono lavoro o storia; ogni blocco nomina la regola e la via d'uscita documentata. |
+| `PreToolUse` | `Write\|Edit\|NotebookEdit` | `guard-write.mjs` | 15 s | `block` | Tre gate sulle scritture: nega le credenziali scritte in file tracciati, chiede conferma sui percorsi protetti, chiede conferma alla prima scrittura su un file esistente che la sessione non ha mai letto. |
+| `PreToolUse` | `mcp__.*` | `connector-gate.mjs` | 15 s | `block` | Chiede conferma prima di uno strumento MCP che `data/outward-tools.json` classifica `outward` o `irreversible`; un nome non presente nella tabella conta come outward. |
+| `PreSkillShellCommand` | `Bash` | `guard-bash.mjs` | 15 s | `block` | Blocca i comandi che distruggono lavoro o storia; ogni blocco nomina la regola e la via d'uscita documentata. |
+| `PreSkillShellCommand` | `PowerShell` | `guard-bash.mjs` | 15 s | `block` | Blocca i comandi che distruggono lavoro o storia; ogni blocco nomina la regola e la via d'uscita documentata. |
+| `PostToolUse` | `Write\|Edit` | `validate-contract.mjs` | 20 s |  | Valida un file scritto sotto `.foundry/blackboard/` rispetto al suo contratto e riporta gli errori all'agente. |
+| `PostToolUse` | `Read\|Grep\|Write\|Edit\|NotebookEdit` | `track-read.mjs` | 10 s |  | Registra quali file la sessione ha letto o scritto, per il gate read-before-write. Non stampa nulla e non blocca mai. |
+| `SubagentStart` | (ogni occorrenza) | `lateral-inject.mjs` | 10 s |  | Inietta la card "Scan wide, strike narrow" nei subagent pilota quando `lateral.enabled` è `true`; altrimenti tace. |
+| `SubagentStop` | (ogni occorrenza) | `subagent-firewall.mjs` | 15 s |  | Misura il riepilogo restituito da un subagent e lo rimanda a scrivere un artefatto quando è troppo lungo. |
+| `SubagentStop` | (ogni occorrenza) | `strike-check.mjs` | 10 s |  | Verifica che un agente pilota chiuda la risposta con una riga `STRIKE:`; non fa nulla con `lateralStrike: "off"`. |
+| `Stop` | (ogni occorrenza) | `stop-verify.mjs` | 25 s |  | Nega un turno che dichiara il lavoro finito o funzionante quando in quel turno nessun comando di verifica è terminato con successo. |
+| `PreCompact` | (ogni occorrenza) | `precompact-persist.mjs` | 20 s |  | Orienta il riassunto di compattazione a conservare ciò che la sessione ha imparato; non blocca. |
+| `SessionEnd` | (ogni occorrenza) | `session-end.mjs` | 5 s |  | Registra una riga di telemetria in locale; nessuna rete. |
+| `PostModelSwitch` | (ogni occorrenza) | `model-switch.mjs` | 5 s |  | Registra una metrica `model_switch`; non blocca e non stampa mai. |
+<!-- gen:hooks:end -->
 
 ## Che cos'altro contiene
 
 ### Contratti
 
-Quattordici file JSON Schema 2020-12 in `plugins/foundry-core/schemas/`: `fact.v1`, `finding.v1`,
-`adr.v1`, `plan.v1`, `requirement.v1`, `risk.v1`, `estimate.v1`, `compliance-check.v1`,
-`review.v1`, `handoff.v1`, `handoff.v2`, `tracker-item.v1`, `check-result.v1`, `pack.v2`, `strike.v1`. L'elenco completo dei campi è in
+Quindici file JSON Schema 2020-12 in `plugins/foundry-core/schemas/`: `adr.v1`, `check-result.v1`,
+`compliance-check.v1`, `estimate.v1`, `fact.v1`, `finding.v1`, `handoff.v1`, `handoff.v2`, `pack.v2`,
+`plan.v1`, `requirement.v1`, `review.v1`, `risk.v1`, `strike.v1` e `tracker-item.v1`. Gli agenti
+`context-broker` e `foundry-orchestrator` restituiscono `handoff.v2`; gli altri agenti del core
+scrivono voci `fact.v1` o un file di runbook. L'elenco dei campi è in
 [Contratti](/foundry/it/reference/contracts/).
-
-### Hook
-
-Quattordici script di hook collegati tramite `hooks/hooks.json` su dieci eventi: `SessionStart`, `UserPromptSubmit`,
-`PreToolUse` (Bash e Write/Edit/NotebookEdit), `PostToolUse`, `SubagentStart`, `SubagentStop`, `Stop`,
-`PreCompact`, `SessionEnd` e `PostModelSwitch`. Vedi [Hook](/foundry/it/reference/hooks/).
 
 ### Server MCP
 
@@ -93,8 +143,9 @@ protocollo `2025-06-18`, zero dipendenze. Nove strumenti e un elenco di risorse.
 
 ### CLI
 
-`bin/foundry.mjs`, disponibile su PATH come `foundry` una volta installato il plugin. Vedi
-[CLI](/foundry/it/reference/cli/).
+`bin/foundry.mjs`. Claude Code mette la directory `bin/` del plugin su PATH ma non crea alcuno shim,
+quindi il comando è `foundry.mjs`, non `foundry`: chiamalo come
+`node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs"`. Vedi [CLI](/foundry/it/reference/cli/).
 
 ### Workflow
 
@@ -133,18 +184,29 @@ Il playbook di audit esegue `evidence-verifier` per ogni risultato con `opus`/`x
 
 ## Configurazione
 
-`foundry init` scrive `.foundry/config.json`. I valori predefiniti, come implementati in
-`plugins/foundry-core/lib/foundry.mjs`:
+`foundry init` scrive `.foundry/config.json`. Il kernel legge le chiavi qui sotto; un valore del tipo
+sbagliato viene ignorato a favore del default e segnalato da `foundry doctor`, e una chiave sconosciuta
+viene conservata ma segnalata come `unknown setting`. La tabella è generata da `readConfig()` in
+`plugins/foundry-core/lib/foundry.mjs`. Messaggi e override sono nel
+[riferimento della configurazione](/foundry/it/reference/configuration/).
 
-| Chiave | Predefinito | Effetto |
-|---|---|---|
-| `enforcement` | `gate` | `gate` blocca, `warn` degrada i dinieghi a una richiesta all'utente, `off` disattiva del tutto le guardie. |
-| `indexTokenBudget` | `4000` | Tetto rigido su `.foundry/memory/INDEX.md`; i fatti oltre budget vengono omessi dall'indice, non cancellati. |
-| `handoffSummaryTokenBudget` | `300` | Obiettivo per il riassunto restituito da un subagent. Il gate `SubagentStop` nega al triplo di questo valore. |
-| `secretScan` | `true` | Attiva i pattern di credenziali nella guardia in scrittura. |
-| `verifyOnStop` | `true` | Attiva il gate `verify-before-claiming`. |
-| `protectedPaths` | `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**` | Le scritture qui vengono escalate all'utente. |
-| `memoryRetrieval` | `{ maxFacts: 8, minScore: 1 }` | Predefiniti per `memory_search`. |
+<!-- gen:config:start -->
+| Chiave | Tipo | Default | Effetto |
+|---|---|---|---|
+| `indexTokenBudget` | positive number | `4000` | Tetto di `.foundry/memory/INDEX.md`. I fatti oltre il budget restano fuori dall'indice, non vengono cancellati. |
+| `handoffSummaryTokenBudget` | positive number | `300` | Dimensione obiettivo del riepilogo restituito da un subagent, letta dal firewall di contesto. |
+| `enforcement` | "gate" \| "warn" \| "off" | `"gate"` | `gate` blocca; `warn` trasforma i blocchi in una richiesta all'utente; `off` disattiva ogni hook di guardia, il firewall dei subagent e il connector gate. |
+| `protectedPaths` | array of glob strings | 41 glob | Le scritture su un percorso corrispondente chiedono conferma all'utente. L'elenco predefinito contiene workflow CI, lockfile, migrazioni applicate, i file di configurazione di Foundry e le configurazioni di lint, formatter e soglie di coverage. |
+| `readBeforeWrite` | boolean | `true` | Chiede conferma alla prima scrittura su un file esistente che la sessione non ha mai letto. |
+| `secretScan` | boolean | `true` | Nega le scritture che mettono un pattern di credenziale in un file tracciato. |
+| `verifyOnStop` | boolean | `true` | Abilita il gate `verify-before-claiming` su `Stop`. |
+| `memoryRetrieval` | object { maxFacts, minScore } | `{"maxFacts":8,"minScore":1}` | Valori predefiniti di `memory_search`: `maxFacts` (numero positivo) e `minScore` (numero >= 0). |
+| `tokenBudgets` | object | `{}` | Budget di token per workflow. Una voce con `mode: "stop"` viene rifiutata con un messaggio. |
+| `lateral` | { "enabled": boolean } | `{"enabled":false}` | Attiva la card "Scan wide, strike narrow" iniettata nei subagent pilota. |
+| `lateralStrike` | "off" \| "warn" \| "block" | `"off"` | Cosa fa `strike-check` quando la risposta di un agente pilota non ha la riga `STRIKE:`. |
+| `scale` | scale id | — | L'asse di scala (`solo`, `sme`, `enterprise`; vedi `profiles/scales.json`). Nessun default: una scala non impostata viene segnalata da `foundry doctor`, mai inventata. |
+| `connectors` | { gate, toolClasses } | `{}` | `gate: false` disattiva il connector gate; `toolClasses` associa `local`, `read`, `outward` e `irreversible` a espressioni regolari sui nomi completi `mcp__` degli strumenti. |
+<!-- gen:config:end -->
 
 ## Limiti
 

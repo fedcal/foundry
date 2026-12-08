@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+/**
+ * Generates the tables of reference/environment.md (EN and IT).
+ *
+ * The set of variable names is derived from the code: every `process.env.X`, `env.CLAUDE_*` and
+ * `${CLAUDE_*}` macro outside the test directories. The generator fails if the code reads a name
+ * this file does not describe, or if a described name is no longer read in the file listed for it.
+ * Only the one-line meanings below are written by hand.
+ *
+ *   node site/scripts/gen-environment.mjs           rewrite the blocks
+ *   node site/scripts/gen-environment.mjs --check   exit 1 if a committed block is out of date
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { REPO, run, table } from './lib/b3.mjs';
+
+const GLOBS = ['plugins', 'scripts'];
+const SKIP = new Set(['test', 'node_modules', 'data']);
+
+function walk(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP.has(e.name)) continue;
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) walk(full, out);
+    else if (/\.(mjs|json)$/.test(e.name) && !/(package-lock|integrity)\.json$/.test(e.name)) out.push(full);
+  }
+  return out;
+}
+
+/** name -> sorted repo-relative files that read it */
+function scan() {
+  const found = new Map();
+  const add = (name, file) => found.set(name, new Set([...(found.get(name) ?? []), path.relative(REPO, file).split(path.sep).join('/')]));
+  for (const g of GLOBS) {
+    for (const file of walk(path.join(REPO, g))) {
+      const text = fs.readFileSync(file, 'utf8');
+      for (const m of text.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)/g)) add(m[1], file);
+      for (const m of text.matchAll(/\benv\.(CLAUDE_[A-Z0-9_]+)/g)) add(m[1], file);
+      for (const m of text.matchAll(/\$\{(CLAUDE_[A-Z0-9_]+)\}/g)) add(m[1], file);
+    }
+  }
+  return found;
+}
+
+/** audience: user = you may set it; runtime = Claude Code sets it for Foundry; internal = repository tooling only */
+const VARS = [
+  {
+    name: 'FOUNDRY_PROJECT_DIR', audience: 'user',
+    en: 'Pins the project root. The CLI uses it as the root as given (no walk-up). The MCP server and `quickstart-timing.mjs` read it too; the MCP server still walks up from it to the nearest `.foundry/` or `.git/`. Hooks do not read it.',
+    it: 'Fissa la radice del progetto. La CLI la usa così com\'è (nessuna risalita). Lo leggono anche il server MCP e `quickstart-timing.mjs`; il server MCP risale comunque fino al più vicino `.foundry/` o `.git/`. Gli hook non la leggono.',
+  },
+  {
+    name: 'CLAUDE_PROJECT_DIR', audience: 'runtime',
+    en: 'Set by Claude Code on every session. Where the CLI, the hooks and the MCP server start the walk-up to the nearest `.foundry/` or `.git/` when no explicit directory is given; the working directory is the fallback. `scripts/install.mjs` sets it for the `foundry` CLI it launches.',
+    it: 'Impostata da Claude Code a ogni sessione. È da dove CLI, hook e server MCP iniziano a risalire fino al più vicino `.foundry/` o `.git/` quando non è data una directory esplicita; il fallback è la directory di lavoro. `scripts/install.mjs` la imposta per la CLI `foundry` che avvia.',
+  },
+  {
+    name: 'FOUNDRY_PROFILES_DIR', audience: 'user',
+    en: 'Pins the directory that holds profile JSON files and `scales.json`. Read by `foundry profile`, the `SessionStart` hook and the `connector-gate` hook. `foundry profile` ignores it in an initialised project and says so on stderr. The `guard-bash` rule `foundry-config-write` denies a `foundry profile` or `foundry uninstall` command that sets it.',
+    it: 'Fissa la directory con i file JSON dei profili e `scales.json`. La leggono `foundry profile`, l\'hook `SessionStart` e l\'hook `connector-gate`. `foundry profile` la ignora in un progetto inizializzato e lo dice su stderr. La regola `foundry-config-write` di `guard-bash` nega un comando `foundry profile` o `foundry uninstall` che la imposta.',
+  },
+  {
+    name: 'CLAUDE_PLUGIN_ROOT', audience: 'runtime',
+    en: 'Absolute path of the installed plugin. Claude Code expands `${CLAUDE_PLUGIN_ROOT}` in `hooks.json` and `.mcp.json`; the installer and `foundry doctor` (MCP probe) expand it the same way when they run those entries themselves.',
+    it: 'Percorso assoluto del plugin installato. Claude Code espande `${CLAUDE_PLUGIN_ROOT}` in `hooks.json` e `.mcp.json`; l\'installer e `foundry doctor` (sonda MCP) lo espandono allo stesso modo quando eseguono loro quelle voci.',
+  },
+  {
+    name: 'CLAUDE_PLUGIN_DATA', audience: 'runtime',
+    en: 'Per-plugin data directory that Claude Code provides to installed plugins. In a local-mode install `scripts/install.mjs` resolves it to `.foundry/plugin-data/<plugin>`.',
+    it: 'Directory dati per plugin che Claude Code fornisce ai plugin installati. In un\'installazione locale `scripts/install.mjs` la risolve in `.foundry/plugin-data/<plugin>`.',
+  },
+  {
+    name: 'CLAUDE_SKILL_DIR', audience: 'runtime',
+    en: 'Macro `${CLAUDE_SKILL_DIR}` in skill prose. `scripts/validate-assets.mjs` checks that the file it points at exists. No Foundry code reads it as a variable.',
+    it: 'Macro `${CLAUDE_SKILL_DIR}` nella prosa delle skill. `scripts/validate-assets.mjs` verifica che il file indicato esista. Nessun codice Foundry la legge come variabile.',
+  },
+  {
+    name: 'CLAUDE_CODE_SUBAGENT_MODEL', audience: 'runtime',
+    en: 'A Claude Code setting that `foundry models audit` and the `SessionStart` hook read from the process environment and from the `env` block of settings files, to report a session-level model override. Foundry does not set it.',
+    it: 'Impostazione di Claude Code che `foundry models audit` e l\'hook `SessionStart` leggono dall\'ambiente del processo e dal blocco `env` dei file di impostazioni, per segnalare un override di modello a livello di sessione. Foundry non la imposta.',
+  },
+  {
+    name: 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', audience: 'runtime',
+    en: 'Same readers as `CLAUDE_CODE_SUBAGENT_MODEL`. When set with a model, every subagent uses that model and the per-agent `model:` field is ignored; the audit prints a note saying so.',
+    it: 'Stessi lettori di `CLAUDE_CODE_SUBAGENT_MODEL`. Se impostata insieme a un modello, ogni subagente usa quel modello e il campo `model:` per agente viene ignorato; l\'audit stampa una nota in merito.',
+  },
+  {
+    name: 'CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS', audience: 'runtime',
+    en: 'A Claude Code setting for the shared `SessionEnd` budget (1.5 s when unset). Only `scripts/validate-assets.mjs` mentions it, in a warning when a plugin declares a longer `SessionEnd` timeout.',
+    it: 'Impostazione di Claude Code per il budget condiviso di `SessionEnd` (1,5 s se non impostata). La cita solo `scripts/validate-assets.mjs`, in un avviso quando un plugin dichiara un timeout `SessionEnd` più lungo.',
+  },
+  {
+    name: 'FOUNDRY_WAVE', audience: 'user',
+    en: 'Read only by a command inside the `run-sprint` skill (`process.env.FOUNDRY_WAVE || \'current\'`) to name the wave directory. No hook or CLI code reads it.',
+    it: 'Letta solo da un comando nella skill `run-sprint` (`process.env.FOUNDRY_WAVE || \'current\'`) per nominare la directory della wave. Nessun codice di hook o CLI la legge.',
+  },
+  {
+    name: 'FOUNDRY_LIB_URL', audience: 'internal',
+    en: '`scripts/quickstart-timing.mjs` passes the file URL of `lib/foundry.mjs` to its own child process. Repository tooling; not for users.',
+    it: '`scripts/quickstart-timing.mjs` passa l\'URL del file `lib/foundry.mjs` al proprio processo figlio. Strumento del repository; non per gli utenti.',
+  },
+  {
+    name: 'GITHUB_STEP_SUMMARY', audience: 'internal',
+    en: 'GitHub Actions file that `scripts/quickstart-timing.mjs` appends its table to when set.',
+    it: 'File di GitHub Actions a cui `scripts/quickstart-timing.mjs` aggiunge la propria tabella, se impostato.',
+  },
+  {
+    name: 'RUNNER_OS', audience: 'internal',
+    en: 'GitHub Actions runner name used by `scripts/quickstart-timing.mjs` to label its table; falls back to `os.type()`.',
+    it: 'Nome del runner di GitHub Actions usato da `scripts/quickstart-timing.mjs` per etichettare la tabella; ripiega su `os.type()`.',
+  },
+];
+
+const found = scan();
+const described = new Set(VARS.map((v) => v.name));
+for (const [name, files] of found) {
+  if (!described.has(name)) throw new Error(`gen-environment: the code reads ${name} (${[...files].join(', ')}) but the page does not describe it`);
+}
+for (const v of VARS) {
+  const files = found.get(v.name);
+  // CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS appears in a comment string, FOUNDRY_WAVE in a skill: check by text.
+  if (files) { v.files = [...files].sort(); continue; }
+  const hit = [];
+  for (const g of ['plugins', 'scripts']) {
+    for (const file of walk(path.join(REPO, g))) if (fs.readFileSync(file, 'utf8').includes(v.name)) hit.push(path.relative(REPO, file).split(path.sep).join('/'));
+  }
+  const md = [];
+  const skillDir = path.join(REPO, 'plugins');
+  const scanMd = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'node_modules') scanMd(f); } else if (e.name.endsWith('.md') && fs.readFileSync(f, 'utf8').includes(v.name)) md.push(path.relative(REPO, f).split(path.sep).join('/')); } };
+  scanMd(skillDir);
+  v.files = [...new Set([...hit, ...md])].sort();
+  if (!v.files.length) throw new Error(`gen-environment: ${v.name} appears nowhere in the code`);
+}
+
+const H = {
+  en: { name: 'Variable', who: 'Who sets it', read: 'Where it is read', means: 'What it does', user: 'you', runtime: 'Claude Code', internal: 'repository CI and scripts' },
+  it: { name: 'Variabile', who: 'Chi la imposta', read: 'Dove viene letta', means: 'Cosa fa', user: 'tu', runtime: 'Claude Code', internal: 'CI e script del repository' },
+};
+const fmtFiles = (fs_) => fs_.map((f) => `\`${f}\``).join('<br>');
+
+function tableFor(aud, lang) {
+  const h = H[lang];
+  return table([h.name, h.who, h.read, h.means],
+    VARS.filter((v) => v.audience === aud).map((v) => [`\`${v.name}\``, h[aud], fmtFiles(v.files), v[lang]]));
+}
+
+run({
+  'reference/environment.md': (lang) => ({
+    user: tableFor('user', lang),
+    runtime: tableFor('runtime', lang),
+    internal: tableFor('internal', lang),
+  }),
+});

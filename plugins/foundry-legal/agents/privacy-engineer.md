@@ -4,7 +4,7 @@ description: Use for data protection by design in the code, not on paper — tra
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 50
+maxTurns: 100
 memory: project
 color: yellow
 ---

@@ -1,0 +1,113 @@
+---
+title: Limits
+description: What Foundry's gates enforce, what they cannot see, the known ways around them, and what Foundry is not. Read it before you rely on a gate.
+sidebar:
+  order: 5
+last_reviewed: "2026-12-08"
+---
+
+Foundry applies a fixed set of rules through Claude Code hooks. This page states where those rules
+stop. The list of bypass classes was last reviewed on 2026-12-05; the security fixes in commits
+`fdbe3cf`, `c1ea8c2` and `e42bd85` that day show that the surface is still being closed.
+
+## Which rules are applied
+
+Foundry enforces its own gates: the completion-claim gate, the destructive-command rules, the
+secret detectors, the protected-path escalation, the subagent return budget and contract validation
+on `blackboard_write`. It does not turn arbitrary text in your `CLAUDE.md`, a skill or a rules
+file into an enforced rule. A few gates are configurable (`protectedPaths`, `connectors.toolClasses`
+and overrides); the rest are fixed. [Gates](/foundry/en/concepts/gates/) lists each one.
+
+## Every rule, its switch and its override
+
+Generated from the pages under [Gates](/foundry/en/reference/gates/). A rule with an override id accepts an expiring entry in `.foundry/overrides.json`; a rule marked "none" does not. The nine Bash rules are `foundry-config-write`, `rm-recursive-force`, `git-push-force`, `git-reset-hard-remote`, `git-clean-force`, `db-drop`, `chmod-777`, `curl-pipe-shell` and `history-rewrite`.
+
+| Rule | Hook script | Decision | Override | Switch |
+|---|---|---|---|---|
+| [`chmod-777`](/foundry/en/reference/gates/chmod-777/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`command-too-long`](/foundry/en/reference/gates/command-too-long/) | `guard-bash.mjs` | deny | none | `enforcement: "off"` |
+| [`connector`](/foundry/en/reference/gates/connector/) | `connector-gate.mjs` | ask at `gate` and at `warn`; deny under `scale: enterprise` without an approver | none | `connectors.gate: false` |
+| [`curl-pipe-shell`](/foundry/en/reference/gates/curl-pipe-shell/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`db-drop`](/foundry/en/reference/gates/db-drop/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`foundry-config-write`](/foundry/en/reference/gates/foundry-config-write/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`foundry-config`](/foundry/en/reference/gates/foundry-config/) | `guard-write.mjs` | ask at `gate` and at `warn` | none | `enforcement: "off"` |
+| [`git-clean-force`](/foundry/en/reference/gates/git-clean-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`git-push-force`](/foundry/en/reference/gates/git-push-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`git-reset-hard-remote`](/foundry/en/reference/gates/git-reset-hard-remote/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`history-rewrite`](/foundry/en/reference/gates/history-rewrite/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`protected-path`](/foundry/en/reference/gates/protected-path/) | `guard-write.mjs` | ask at `gate` and at `warn` | `overrides.json` | `protectedPaths: []` |
+| [`read-before-write`](/foundry/en/reference/gates/read-before-write/) | `guard-write.mjs` | ask at `gate` and at `warn` | `overrides.json` | `readBeforeWrite: false` |
+| [`rm-recursive-force`](/foundry/en/reference/gates/rm-recursive-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`secrets`](/foundry/en/reference/gates/secrets/) | `guard-write.mjs` | deny at `gate` and at `warn` | none | `secretScan: false` |
+| [`skill-shell-command`](/foundry/en/reference/gates/skill-shell-command/) | `guard-bash.mjs` | deny at `gate` and at `warn` | `overrides.json` | `enforcement: "off"` |
+| [`strike-check`](/foundry/en/reference/gates/strike-check/) | `strike-check.mjs` | block (strike-check: add context at `warn`) | none | `lateralStrike: "off"` (default) |
+| [`subagent-firewall`](/foundry/en/reference/gates/subagent-firewall/) | `subagent-firewall.mjs` | block (strike-check: add context at `warn`) | none | `enforcement: "off"` |
+| [`unreadable-input`](/foundry/en/reference/gates/unreadable-input/) | `guard-bash.mjs`, `guard-write.mjs`, `connector-gate.mjs` | deny at `gate` and at `warn` | none | `enforcement: "off"` |
+| [`verify-before-claiming`](/foundry/en/reference/gates/verify-before-claiming/) | `stop-verify.mjs` | block (strike-check: add context at `warn`) | none | `verifyOnStop: false` |
+
+## What the completion gate does not prove
+
+`verify-before-claiming` (`hooks/stop-verify.mjs`) proves one thing: a Bash command shaped like a test, build or lint run completed without an error result earlier in the same turn. It does not prove:
+
+- **That the tests are the relevant ones.** Any matching command counts, so `npm run lint` satisfies a claim about a bug fix. It cannot tell whether the tests cover the change.
+- **That the full suite ran.** A single-file run counts.
+- **That every requirement is covered.** It reads no requirement, ticket or diff.
+- **That the run came after the last edit.** The gate walks back to the user message that opened the turn and accepts any successful verification command in it, including one that ran before later edits.
+- **Claims in other languages.** The claim pattern is an English regular expression, case-insensitive, over these phrases: `all tests pass`, `tests are passing`, `everything works`, `it works now`, `fixed the bug`, `fixed the issue`, `build is green`, `build green`, `build is passing`, `build passing`, `verified and working`, `verified and passing`, `verified that it works`, `verified that they pass`, `verified that everything works`, `ready to merge`, `ready to ship`, `ready to deploy`, `fully working` and `done and tested`. "Done." and a claim written in Italian do not trigger it.
+- **Runners it does not recognise.** It matches `npm`, `pnpm`, `yarn`, `mvn`, `gradle`, `cargo` and `make` followed by `test`, `verify`, `check`, `build`, `lint`, `e2e` or `ci`, plus `pytest`, `go test`, `dotnet test`, `ng test`, `bun test`, `node --test`, `./gradlew`, `./mvnw`, `jest`, `vitest` and `playwright`. A `bazel`, `tox`, `rspec` or `swift test` run does not count. A command that starts with `echo`, `grep`, `cat` or a read-only `git` subcommand never counts.
+
+It reads the last 400 transcript lines, abstains when the transcript cannot be read, and steps aside on a turn that is already a continuation of an earlier block.
+
+## When a hook cannot run
+
+Four `PreToolUse` registrations and both `PreSkillShellCommand` registrations in `hooks.json` carry `"onFailure": "block"`: matchers `Bash`, `PowerShell`, `Write|Edit|NotebookEdit` and `mcp__.*` on `PreToolUse`, and `Bash` and `PowerShell` on `PreSkillShellCommand`. If one of those hooks crashes or times out, Claude Code blocks the call. The other hooks (`Stop`, `SubagentStop`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`) have no `onFailure`, so a crash there lets the action through.
+
+## File writes through Bash are not yet judged
+
+Until milestone M82 on the [roadmap](https://github.com/fedcal/foundry/blob/main/ROADMAP.md) ships,
+the secret and protected-path checks cover the Write, Edit and NotebookEdit tools only. A file
+written through Bash (`sed -i`, a heredoc, `tee`, a redirect) is not judged by them. Claude Code's
+auto and bypassPermissions modes route many edits through Bash
+([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open), so
+in those modes a secret or a protected path can pass. The Bash destructive-command rules still read
+the command text.
+
+## Known bypass classes
+
+Each limit below names where the behaviour is documented.
+
+- **Pattern matching on raw text.** The Bash rules match patterns on the command string, not a
+  parsed shell. A variable, an alias, a heredoc or other indirection can evade a rule, and prose
+  that looks like a command can trigger one. This was seen when a shell heredoc that contained
+  a destructive-command example was blocked by `rm-recursive-force`. See [Gates](/foundry/en/concepts/gates/).
+- **Skill-injected commands.** Commands a skill injects while it loads run ungated on Claude Code older than 2.1.332. From 2.1.332, `hooks.json` registers `PreSkillShellCommand` with a `Bash` and a `PowerShell` matcher, and `PreToolUse` with the same two matchers, all running `guard-bash.mjs`. A command run through the PowerShell tool is judged by the same nine Bash rules. See [Hooks](/foundry/en/reference/hooks/).
+- **The completion-claim gate is narrow.** It fires only on a fixed list of claim phrases, so a
+  bare "Done." passes. It accepts any test, build or lint command that did not return an error in
+  that turn, so a passing lint satisfies it. It reads at most the last 400 transcript lines, and it
+  abstains when the transcript cannot be read. It cannot tell whether the tests that ran cover the
+  change. See [Gates](/foundry/en/concepts/gates/).
+- **The secret gate covers ten formats: `aws-access-key`, `aws-secret-key`, `github-token`, `anthropic-key`, `openai-key`, `stripe-key`, `slack-token`, `private-key`, `jwt` and `connection-string`.** Files ending `.example`, `.sample` or `.template` are
+  skipped, three AWS documentation values are allowlisted, and `secretScan: false` turns every
+  detector off. A secret in another format passes.
+- **Gates can be disabled by design.** `enforcement: off` and `.foundry/overrides.json` exist on
+  purpose. A user switching off their own gates is documented behaviour.
+- **If `node` cannot start, every gated call is blocked.** The gates run `node` from your `PATH`.
+  [Hooks](/foundry/en/reference/hooks/) describes the recovery.
+- **Child processes.** A process that a command starts can write files that no hook sees. `node build.js` is one command to the gate, even if the script calls `fs.rmSync` on a directory tree.
+
+Hooks are a seatbelt, not a sandbox. If you need isolation, run Claude Code in a container or a
+virtual machine.
+
+## What Foundry is not
+
+- **Not a sandbox.** See the bypass classes above.
+- **Not a measurement of better work.** The outcome evaluation is designed and has not been run.
+  This site makes no claim that Foundry produces better, faster or safer results.
+- **Not multi-harness.** It targets Claude Code only. For Cursor, Codex or Gemini CLI, use ECC or
+  [superpowers](https://github.com/obra/superpowers).
+- **Not a prompt library.** For a large catalogue to copy from, ECC is larger.
+- **Not a replacement** for superpowers, Anthropic's plugins or your `CLAUDE.md`. It composes with them.
+- **Not a certifier.** No pack, check or agent says "compliant". They report evidence or `undetermined`.
+- **Not hosted, and no telemetry.** Nothing leaves your machine.
+- **Not backed by a team.** One maintainer maintains it, so the bus factor is one.
+- **Not affiliated with Anthropic.**

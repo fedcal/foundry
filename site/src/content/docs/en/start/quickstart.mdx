@@ -3,7 +3,7 @@ title: Quickstart
 description: Initialise state, seed memory, hit that memory from a prompt, watch a gate fire and read the token report, on a real project. Command timings measured on macOS.
 sidebar:
   order: 2
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
@@ -13,6 +13,16 @@ mechanism here operates on facts about a real codebase.
 
 The example below assumes a Spring Boot service with an Angular frontend, but nothing in the steps
 depends on that stack.
+
+## Set the command once
+
+There is no bare `foundry` command (see [Running the foundry command](/foundry/en/start/installation/#running-the-foundry-command)). Every command below uses a shell variable that points at the kernel's CLI. Replace the path with the location of `foundry-core` on your machine; in a repository checkout it is `plugins/foundry-core/bin/foundry.mjs`.
+
+```bash
+CLI=/path/to/plugins/foundry-core/bin/foundry.mjs
+```
+
+The captured output blocks print `$ foundry <command>` as shorthand for `node "$CLI" <command>`.
 
 ## How long it takes
 
@@ -39,7 +49,7 @@ commands run in well under a second, so the time you spend here is reading and c
 
    ```bash
    cd ~/work/acme-api
-   foundry init
+   node "$CLI" init
    ```
 
    ```
@@ -98,50 +108,47 @@ commands run in well under a second, so the time you spend here is reading and c
 3. ### Check what the index costs
 
    ```bash
-   foundry memory index
+   node "$CLI" memory index
    ```
 
+   {/* gen:index */}
+   ```text
+   $ foundry memory index
+   1/1 facts listed, ~76 tokens, 0 omitted.
+   [exit 0]
    ```
-   9/9 facts listed, ~142 tokens, 0 omitted.
-   ```
+   {/* /gen:index */}
 
-   The three numbers are: facts listed in the index, facts active in memory, and the estimated token
-   cost. If the third column is near your budget and the first is below the second, entries are being
-   dropped — see [Memory](/foundry/en/concepts/memory/).
+   The line reads `<listed>/<active> facts listed, ~<tokens> tokens, <omitted> omitted.` With no facts it prints `0/0 facts listed, ~49 tokens, 0 omitted.` Tokens are an estimate of 4 characters per token. `omitted` counts facts dropped to stay under `indexTokenBudget`, which defaults to 4000 and is between 2500 and 6000 in the profiles. A non-zero `omitted` means facts are being left out of every session; see [Memory](/foundry/en/concepts/memory/).
 
 4. ### Ask something that hits memory
 
-   Start a new session, so the `SessionStart` hook injects the index, and ask:
+   Start a new session, so the `SessionStart` hook injects the index, and ask `Which database are we committed to, and why?` Before Claude sees the prompt, the `UserPromptSubmit` hook (`hooks/prompt-context.mjs`) searches memory. The capture below runs that hook by hand with the same prompt:
 
+   {/* gen:prompt */}
+   ```text
+   $ echo '{"prompt":"Which database are we committed to, and why?", …}' | node hooks/prompt-context.mjs
+   {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"## Relevant project memory\n- **fact-0001** (decision, high): PostgreSQL 16 is the only supported database\n  **Why:** we depend on MERGE and partition-wise joins; MySQL 8 has neither. **How to apply:** write migrations as plain SQL under src/main/resources/db/migration and test against postgres:16-alpine.\nThese are recorded project facts. If the request contradicts one, say so before acting."}}
+   [exit 0]
    ```
-   Which database are we committed to, and why?
-   ```
+   {/* /gen:prompt */}
 
-   Before Claude sees the prompt, the `UserPromptSubmit` hook searches memory and prepends what it
-   found:
+   The hook has fixed parameters in code. It skips prompts shorter than 12 characters, injects at most `min(5, memoryRetrieval.maxFacts)` facts and keeps only facts that score 3 or more. `memoryRetrieval.minScore` in `config.json` does **not** change this hook; the `memory_search` tool reads it, the hook ignores it. Retrieval is keyword scoring, not embeddings.
 
-   ```
-   ## Relevant project memory
-   - **fact-0001** (decision, high): PostgreSQL 16 is the only supported database
-     **Why:** we depend on MERGE and partition-wise joins; MySQL 8 has neither. **How to apply:** ...
-   These are recorded project facts. If the request contradicts one, say so before acting.
-   ```
-
-   Two limits worth knowing now. Retrieval is keyword scoring, not embeddings: a prompt asking about
-   "our data store" will not match a fact titled "PostgreSQL 16 …" unless one of those words appears
-   in the title, tags or body. And the hook is deliberately conservative — it injects at most five
-   facts, only those scoring 3 or above, and only for prompts longer than 12 characters. Anything
-   below that threshold is left to the agent to fetch with `memory_search`.
-
-   You can reproduce the same search from the shell:
+   The shell search uses a lower threshold (a score of 1), so it returns weaker matches than the hook injects:
 
    ```bash
-   foundry memory search database
+   node "$CLI" memory search database
    ```
 
-   ```
+   {/* gen:search */}
+   ```text
+   $ foundry memory search database
    fact-0001  [decision/high]  PostgreSQL 16 is the only supported database
+   [exit 0]
    ```
+   {/* /gen:search */}
+
 
 5. ### Watch a gate fire
 
@@ -165,7 +172,7 @@ commands run in well under a second, so the time you spend here is reading and c
 
    <Aside type="caution" title="The AWS documentation keys will not work as a demo">
    `AKIAIOSFODNN7EXAMPLE`, `AKIAI44QH8DHBEXAMPLE` and AWS's matching example secret key are
-   allowlisted by value in `guard-write.mjs`, precisely so this gate can be written about. Trying
+   allowlisted by value in `lib/secrets.mjs` (`DOCUMENTED_EXAMPLES`), precisely so this gate can be written about. Trying
    the demo with one of them produces no block at all — which looks like a broken installation and
    is not. Any other `AKIA…` key does fire the gate.
    </Aside>
@@ -190,40 +197,80 @@ commands run in well under a second, so the time you spend here is reading and c
 6. ### Read the token report
 
    ```bash
-   foundry tokens
+   node "$CLI" tokens
    ```
 
-   ```
+   {/* gen:tokens */}
+   ```text
+   $ foundry tokens
    Foundry token accounting
 
-     memory index (always loaded)   ~142 tokens  (budget 4000)
-     facts, retrieved on demand     ~860 tokens across 9 facts
-     runbooks, retrieved on demand  ~0 tokens
-     blackboard artifacts           ~0 tokens (never loaded wholesale)
+     memory index (always loaded)   ~76 tokens  (budget 4000) [estimated]
+     facts, retrieved on demand     ~61 tokens across 1 facts [estimated]
+     runbooks, retrieved on demand  ~0 tokens [estimated]
+     blackboard artifacts           ~0 tokens (never loaded wholesale) [estimated]
+     plugin surface (upper bound)    ~20663 tokens — 81 agent and 84 skill descriptions across all 13 plugins in the tree [estimated]
+                                    no settings file names an enabled plugin, so this is a ceiling, not a measurement
 
-     eager loading would cost       ~860 tokens per session
-     index-first costs              ~142 tokens per session
-     saving                         ~718 tokens per session (83%)
+     eager loading would cost       ~61 tokens per session [estimated]
+     index-first costs              ~76 tokens per session [estimated]
+     saving                         ~0 tokens per session (-25%) [estimated]
+
+     The saving above is about memory only. Foundry would add at most ~20663 tokens [estimated]
+     of plugin surface to every session; disable the verticals you are not using.
 
    Estimates use ~4 characters per token. For billed usage see /cost and /usage.
+
+   Measured usage (from OpenTelemetry metrics or transcripts you ingested)
+     none recorded, so every figure above is [estimated]. Collect real counts with the file exporter in
+     docs/reference/token-accounting, then run: foundry usage ingest <file>
+   [exit 0]
    ```
+   {/* /gen:tokens */}
 
-   With nine facts the absolute saving is small; the ratio is what matters, and the absolute number
-   grows with memory while the index stays capped. The same figures are available in-session through
-   the `token_report` tool of the `foundry` MCP server.
-
-   These are estimates from a character count, not a tokenizer. Use them for budgets and for
-   comparing two configurations, never as a billing figure — `/cost` and `/usage` are the billing
-   figures.
+   With one fact the index costs more than loading the fact, so the saving is negative (`-25%`). The ratio turns positive as facts accumulate, because the index stays capped. Every figure is an estimate from a character count: use it to compare configurations. `/cost` and `/usage` give billed figures. The `Measured usage` block stays empty until you run `foundry usage ingest`; see [`foundry usage ingest`](/foundry/en/reference/cli/#foundry-usage-ingest).
 
 7. ### Confirm the state is healthy
 
    ```bash
-   foundry doctor
+   node "$CLI" doctor
+   echo $?
    ```
 
-   Seventeen checks with one MCP server declared (eleven on state, two on scale, four on hooks, MCP and rules), exit code `1` if any fails and `2` if one could not measure. Read
-   [Install](/foundry/en/start/installation/#when-a-step-fails) for what each failure means.
+   {/* gen:doctor */}
+   ```text
+   $ foundry doctor
+     ok   node runtime vXX.Y.Z on PATH (Node 22 is the tested floor)
+            <path to node> — the gate hooks run this binary; if `node` cannot start, every gated call is blocked: disable the plugin with /plugin to recover
+     ok   .foundry state directory exists
+            /home/me/acme-api/.foundry
+     ok   config.json present and parses as JSON
+     ok   every setting in config.json has the right type
+     ok   enforcement level is valid ("gate")
+    note  scale: not set; resolves to "solo" (run `foundry profile <id> --scale solo|sme|enterprise`)
+     ok   adversarial-verification: opus/xhigh; no scale override can change it
+     ok   1 active facts (0 expired or superseded)
+     ok   index within budget (~76/4000 tokens)
+     ok   no duplicate fact titles
+     ok   every decision and risk records its reasoning
+     ok   0 runbooks, all mutating ones document rollback
+     ok   no expired gate overrides still in the file
+     ok   no blackboard artifacts to validate (0 checked — nothing was measured)
+     ok   hook integrity: match (foundry-core: 37 files, 17 entries)
+     ok   MCP server "foundry" answers: 9 tools
+            memory_search, memory_write, memory_index, runbook_list, runbook_get, contract_validate, blackboard_write, blackboard_read, token_report
+     ok   connector tiers: Tier 1 available through 1 healthy server(s); 0 Tier 2 tool(s), each gated with ask
+            foundry: Tier 1 reads 0, local 9, Tier 2 outward 0, irreversible 0
+     ok   no hook event overlaps another plugin or settings layer (0 other plugins read)
+     ok   no rule files found (looked in /tmp/foundry-docs/home/.claude/rules, /home/me/acme-api/.claude/rules)
+
+   All checks passed.
+   $ echo $?
+   0
+   ```
+   {/* /gen:doctor */}
+
+   Exit code `0` means every check passed. `1` means a check failed and `2` means one could not measure. A `note` line never changes the exit code. The check count depends on scale, MCP servers and installed plugins. For each failure, see [Troubleshoot a Foundry error](/foundry/en/how-to/troubleshooting/).
 
 </Steps>
 

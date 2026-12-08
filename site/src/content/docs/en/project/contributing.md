@@ -3,7 +3,7 @@ title: Contributing
 description: The quality bar for a Foundry asset and the three checks to run locally before opening a pull request.
 sidebar:
   order: 1
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 Contributions are welcome. Two documents govern them:
@@ -28,7 +28,9 @@ cd site && npm ci && npm run build                  # the documentation site
 |---|---|
 | `validate-assets.mjs` | A marketplace entry with no plugin directory, a `plugin.json` whose name does not match its directory, missing agent or skill frontmatter, a `model` or `effort` outside the allowed enum, a `SKILL.md` body over 500 lines, and Italian text leaking into an asset. |
 | `node --test` | Regressions in the kernel: path resolution, the memory store, the index builder, the JSON Schema validator, token accounting. |
-| `npm run build` | Broken internal links, invalid frontmatter, and any page that does not compile. |
+| `npm run build` | Invalid frontmatter and any page that does not compile. It does not check links. |
+| `npm run gen:check` (in `site/`) | A generated page (changelog, profiles, troubleshooting) that differs from what its generator produces. Fix with `npm run gen`. |
+| `npm run check:links` (in `site/`, after the build) | Broken internal links and anchors in the built site; exit 1 on any. |
 
 Only the third needs `npm`. The first two use the Node.js standard library, because Foundry itself
 has zero runtime dependencies and the tooling holds itself to the same rule.
@@ -55,9 +57,9 @@ unchanged to any project is a defect, not a starting point.
 
 | Rule | Consequence if broken |
 |---|---|
-| English only inside plugins | `validate-assets.mjs` fails on Italian markers |
+| English only inside plugins | `validate-assets.mjs` warns on Italian markers (exit 0); it fails only with `--strict`, which CI does not pass |
 | No vendored third-party content | PR rejected; everything here is original Apache-2.0 work |
-| Never duplicate `superpowers` | PR rejected; invoke it instead |
+| Do not depend on `superpowers` | PR rejected. Foundry is removing its own dependency on it (decision of 2026-12-08); new assets must not add one |
 | Zero runtime dependencies | PR rejected; standard library only |
 | Cross-platform hooks, exec form only | PR rejected; no shell pipelines |
 | Never edit a `*.v1` schema in a breaking way | Add `*.v2` instead |
@@ -84,6 +86,10 @@ proposal, a jurisdiction pack proposal, and a config that routes anything else.
 Use the jurisdiction template for a compliance pack: it asks, per control, whether the citation was
 confirmed against an official text — which is the question that decides whether
 `unverifiedCitation` stays `true`.
+
+The repository ships five files under `.github/ISSUE_TEMPLATE/`: `bug.yml`, `asset.yml` (an asset proposal), `jurisdiction.yml` (a jurisdiction pack proposal), `tester-feedback.yml` (feedback from someone trying Foundry) and `config.yml`, which routes anything else.
+
+Expected exit codes of the three local checks: `node scripts/validate-assets.mjs` exits `0` when clean (warnings, including Italian markers, still exit `0`; only `--strict` fails on them) and non-zero on an error; `node --test` exits `0` when every test passes and `1` otherwise; `npm run build` exits `0` and prints `Complete`. `npm run gen:check` and `npm run check:links` exit `1` on drift or a broken link.
 
 ## Licence
 

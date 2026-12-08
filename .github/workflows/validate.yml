@@ -22,11 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Validate plugin manifests, agents, skills, hooks and workflows
         run: node scripts/validate-assets.mjs
+      - name: Plugin versions, marketplace version and CHANGELOG agree (release gate)
+        # Exit 1 when a plugin.json, the marketplace metadata.version, an entry name or the CHANGELOG
+        # heading disagree, naming each file; 2 when nothing could be read. The per-plugin tags that
+        # dependency ranges resolve against are created from these same numbers by release.yml.
+        run: node scripts/release-tags.mjs --check
       - name: No agent carries a static lateral-protocol block (ROADMAP M14)
         # Exit 1 on a static block in an agent file or an oversized Card or reference. The Card
         # reaches agents only through hooks/lateral-inject.mjs, and only when lateral.enabled is true.
@@ -75,7 +80,7 @@ jobs:
         node: ${{ fromJSON(needs.node-lts.outputs.node) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
       - name: Unit tests for every plugin, with a coverage floor (Linux legs)
@@ -134,7 +139,7 @@ jobs:
     # account, so no secret is needed here.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Install the Claude Code CLI
@@ -157,7 +162,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Every schema parses and declares its identity
@@ -179,7 +184,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          # The build runs the page generators first (prebuild), and they read each page's review
+          # date from the commit history of its inputs. A shallow clone has no such history.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm

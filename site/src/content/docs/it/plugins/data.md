@@ -3,79 +3,134 @@ title: foundry-data
 description: Data science e machine learning classico — analisi esplorativa che arriva a un verdetto, baseline prima dei modelli, valutazione oltre l'accuratezza, e notebook trasformati in sistemi di produzione.
 sidebar:
   order: 2.2
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
-`foundry-data` copre il lavoro che accade prima e dopo l'addestramento di un modello: profilare un
-dataset fino a poter dire se è in grado di rispondere alla domanda posta, rifiutare di addestrare
-un modello complesso prima che esista una baseline banale, valutare oltre la singola metrica di
-copertina, e trasformare un notebook in qualcosa che continua a funzionare quando nessuno lo
-guarda.
+`foundry-data` serve a data scientist e ML engineer che devono dire se un dataset può rispondere a una domanda prima di addestrare un modello, e che cosa deve esistere prima che un notebook diventi un servizio. Rileva lo stack (pandas, codice Java di data mining con Weka o Smile, R, SQL o dbt) prima di scegliere strumenti o vocabolario. Contiene 4 agenti e 4 skill.
 
-Rileva lo stack invece di presupporlo. Il data mining in questo ecosistema è tanto spesso Java
-scritto a mano — alberi di decisione, alberi di regressione, pattern miner — quanto un notebook
-pandas, e ogni agente esegue un controllo dell'ecosistema prima di scegliere strumenti e
-terminologia. Anche le pipeline R e quelle solo-SQL vengono riconosciute.
+## Abilitarlo
 
-## Installazione
+<!-- gen:enable:start -->
+Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
 
-```bash
+```text title="Prompt di Claude Code"
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-data@foundry
+/plugin enable foundry-data@foundry
 ```
-
-Richiede `foundry-core`, installato automaticamente come dipendenza.
+<!-- gen:enable:end -->
 
 ## Quando installarlo
 
-- Arriva un dataset senza documentazione e qualcuno vuole un modello costruito sopra entro la
-  settimana.
-- Un notebook riporta un'accuratezza che nessuno riesce a riprodurre, o così alta da essere
-  sospetta.
-- È stata riportata solo l'accuratezza, su un problema sbilanciato, senza confronto con una
-  baseline e senza suddivisione per sottogruppo.
-- Un modello sta per passare dal portatile di qualcuno a un job schedulato o a un endpoint di
-  servizio, e niente versiona i dati su cui è stato addestrato.
+- Arriva un dataset senza documentazione e qualcuno vuole un modello questa settimana.
+- Un notebook riporta un'accuratezza che nessuno riesce a riprodurre, o così alta da essere sospetta.
+- È stata riportata solo l'accuratezza su un problema sbilanciato, senza baseline e senza scomposizione per sottogruppo.
+- Un modello sta per passare da un portatile a un job pianificato o a un endpoint e nulla versiona i dati di addestramento.
 
-## Quando non usarlo
+## Scegliere l'agente
 
-- Non costruisce sistemi LLM o di retrieval. Quelli sono `foundry-ai`: pipeline RAG, topologie di
-  agenti, hardening dei prompt e valutazione con giudice.
-- Non costruisce la piattaforma dati sottostante. Modellazione del warehouse, ingestion e
-  performance delle query appartengono a `foundry-dev`.
-- La domanda è una metrica di business che qualcuno può calcolare con una query SQL. Un modello
-  non è la risposta a ogni domanda, e questi agenti lo dicono.
+| Se la domanda è… | Usa | Non |
+|---|---|---|
+| che cosa mostrano i dati; sono sufficienti; leakage; dimensione dell'effetto e intervallo di confidenza | `data-analyst` | `ml-engineer` |
+| un modello sta per essere addestrato: baseline, strategia di split, pipeline senza leakage | `ml-engineer` | `data-analyst` |
+| il modello addestrato è adatto al rilascio: scelta della metrica, errore per sottogruppo, calibrazione, drift | `model-evaluator` | `ml-engineer` |
+| un notebook o uno script diventa un servizio o un job; versionamento, monitoraggio, rollback | `mlops-engineer` | `ml-engineer` |
 
 ## Agenti
 
-| Agente | Cosa fa | Modello | Sforzo |
-|---|---|---|---|
-| `data-analyst` | Analisi esplorativa come disciplina: profilazione del dataset, controlli di integrità e qualità, valori mancanti caratterizzati per meccanismo e non per percentuale, metodo per gli outlier scelto per famiglia di colonne, leakage temporale e del target cercati deliberatamente, e statistiche riportate con dimensione dell'effetto, intervallo di confidenza e numerosità campionaria invece che con un p-value nudo. Arriva a un verdetto esplicito sulla capacità dei dati di rispondere alla domanda posta. | `sonnet` | `medium` |
-| `ml-engineer` | Costruzione di modelli che generalizzano: una baseline banale prima di qualsiasi cosa complessa, strategia di split scelta per la struttura reale dei dati (i.i.d., raggruppata o temporale, trattate come tre casi diversi), pipeline a prova di leakage con feature engineering dentro il fold, tuning che non tocca mai il test set, e seed, versioni dei pacchetti e snapshot dei dati registrati perché il numero sia riproducibile. | `sonnet` | `medium` |
-| `model-evaluator` | Valutazione oltre l'accuratezza: famiglia di metriche adatta al problema e alla sua struttura di costo, matrice di confusione ed error analysis sugli errori reali, calibrazione delle probabilità, performance suddivisa per sottogruppo con il conteggio delle righe, confronto con una baseline banale ripresentato con la sua incertezza, e drift fra i dati di addestramento e quelli correnti. | `sonnet` | `medium` |
-| `mlops-engineer` | Lo scarto fra «funziona sulla mia macchina» e «continua a funzionare senza sorveglianza»: versionamento di dati e modelli, tracciamento degli esperimenti, run riproducibili, pattern di serving scelto per come girerà davvero, monitoraggio sia della salute di sistema sia della qualità del modello, trigger di riaddestramento, e un percorso di rollback provato e non solo documentato. | `sonnet` | `medium` |
+<!-- gen:agents:start -->
+| Agente | Modello | Effort | Turni max | Strumenti | Note |
+|---|---|---|---|---|---|
+| `data-analyst` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `ml-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `mlops-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `model-evaluator` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+
+| Agente | Quando usarlo | Scrive |
+|---|---|---|
+| `data-analyst` | Use before any feature engineering or model is proposed, when a dataset is new or has changed, when a stakeholder asks "what does the data show", or when a result is about to be reported as significant. | `review.v1` → `.foundry/blackboard/<wave>/data-analyst.json` |
+| `ml-engineer` | Use when a model is about to be trained, when a notebook trains a model with no baseline or no held-out set, or when a reported accuracy cannot be reproduced. | `review.v1` → `.foundry/blackboard/<wave>/ml-engineer.json` |
+| `mlops-engineer` | Use when a notebook or a one-off training script is about to become a service, when nobody can say which model version is currently serving, when a production model has no monitoring, or when a bad deployment has no way back. | `review.v1` → `.foundry/blackboard/<wave>/mlops-engineer.json` |
+| `model-evaluator` | Use before a model is approved for deployment, when only accuracy has been reported, when a model's error rate might differ by subgroup, or when a live model's inputs may have shifted since training. | `review.v1` → `.foundry/blackboard/<wave>/model-evaluator.json` |
+<!-- gen:agents:end -->
 
 ## Skill
 
-| Skill | Quando scatta |
-|---|---|
-| `explore-dataset` | All'avvio di una nuova analisi o di un progetto ML, quando un dataset viene consegnato senza documentazione, prima che una pipeline venga costruita sopra, o quando un'accuratezza sospettamente alta richiede una spiegazione. Produce `docs/data/<dataset>.profile.md` e una checklist sul leakage. |
-| `train-model` | Dopo che un dataset è stato esplorato e giudicato sufficiente, prima di scrivere «il modello raggiunge X%» da qualche parte, o quando qualcuno propone più complessità di modello senza un confronto con la baseline. Produce `docs/models/<model>.card.md` e un training run versionato. |
-| `evaluate-model` | Prima che un modello sia approvato per la produzione, prima che uno stakeholder ripeta un valore di accuratezza o R² in riunione, quando la metrica è stata scelta prima di capire il problema, o quando la performance per sottogruppo non è mai stata verificata. Produce `docs/models/<model>.evaluation.md`. |
-| `productionise-notebook` | Quando un notebook produce un risultato su cui qualcuno vuole contare ripetutamente, quando non può essere rieseguito dall'inizio alla fine riproducendo il proprio output, o quando non c'è alcun piano per accorgersi che un modello in produzione è diventato obsoleto. Produce moduli con test, un manifesto di ambiente con versioni fissate e una checklist di monitoraggio. |
-
-## Contratti di output
-
-| Agente | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocazione | Esempio |
 |---|---|---|
-| `data-analyst` | `requirement.v1` | `review.v1` |
-| `ml-engineer` | `plan.v1` | `review.v1` |
-| `model-evaluator` | `review.v1` | `review.v1` |
-| `mlops-engineer` | `review.v1` | `review.v1` |
+| `evaluate-model` | `/foundry-data:evaluate-model [model-card] [--subgroup column]` | `/foundry-data:evaluate-model models/churn-v3.md --subgroup region` |
+| `explore-dataset` | `/foundry-data:explore-dataset [dataset-path] [--question "..."]` | `/foundry-data:explore-dataset data/orders.csv --question "does the refund rate differ by channel?"` |
+| `productionise-notebook` | `/foundry-data:productionise-notebook [notebook-or-script-path] [--target batch\|service\|scheduled\|jar]` | `/foundry-data:productionise-notebook notebooks/churn.ipynb --target batch` |
+| `train-model` | `/foundry-data:train-model [dataset-profile] [--task classification\|regression\|forecasting\|ranking]` | `/foundry-data:train-model data/orders.profile.md --task classification` |
 
-La catena è deliberata: `data-analyst` profila, `ml-engineer` addestra contro quel profilo,
-`model-evaluator` ricava in modo indipendente ciò che `ml-engineer` ha riportato, e
-`mlops-engineer` rifiuta di rilasciare senza il via libera dell'evaluator — oppure rilascia
-dichiarando esplicitamente che il rilascio è condizionato ad esso.
+| Skill | Quando usarlo | Input → output |
+|---|---|---|
+| `evaluate-model` | Use before a model is approved for production, before a stakeholder repeats an accuracy or R² number in a meeting, when a metric was picked before the problem was understood, or when subgroup or fairness performance has never been checked. Produces docs/models/<model>.evaluation.md. | plan.v1 (from train-model) -> review.v1 + docs/models/<model>.evaluation.md |
+| `explore-dataset` | Use when starting a new analysis or ML project, when someone hands over a dataset with no documentation, before any modelling pipeline is built on top of it, or when a model's suspiciously high accuracy needs an explanation. Produces docs/data/<dataset>.profile.md and a leakage checklist. | requirement.v1 -> plan.v1 + docs/data/<dataset>.profile.md |
+| `productionise-notebook` | Use when a notebook produces a result someone wants to rely on repeatedly, before a model or analysis moves from "someone's laptop" to a shared or scheduled environment, when a notebook cannot be re-run top-to-bottom and reproduce its own output, or when there is no plan for noticing when a shipped model goes stale. Produces src/<module>/, tests, a pinned environment manifest, and a monitoring checklist. | docs/models/<model>.card.md -> src/<module>/ + .foundry/runbooks/<model>-monitoring.md |
+| `train-model` | Use when a dataset has already been explored and judged sufficient, before writing "the model achieves X%" anywhere, when someone proposes adding model complexity without a baseline comparison, or when a Java data-mining pipeline (regression trees, pattern mining) needs the same rigour as a Python one. Produces docs/models/<model>.card.md and a versioned training run. | plan.v1 (from explore-dataset) -> plan.v1 + docs/models/<model>.card.md |
+
+| Skill | Modello | Effort | Invocata da | Strumenti | Agente dichiarato | Fork |
+|---|---|---|---|---|---|---|
+| `evaluate-model` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `mcp:blackboard_read` | `foundry-data:model-evaluator` | sì |
+| `explore-dataset` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | `foundry-data:data-analyst` | sì |
+| `productionise-notebook` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | `foundry-data:mlops-engineer` | no |
+| `train-model` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | `foundry-data:ml-engineer` | no |
+
+Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
+<!-- gen:skills:end -->
+
+## Esempio 1: questo estratto basta per rispondere a una domanda
+
+```text title="Prompt di Claude Code"
+/foundry-data:explore-dataset data/orders.csv --question "does the refund rate differ by channel?"
+```
+
+La skill si biforca in `data-analyst` (`context: fork`, modello `sonnet`). Passi:
+
+1. Rilevare l'ecosistema dai file marcatori (Python, file di build JVM ed estratti ARFF, R, SQL o dbt) prima di scegliere gli strumenti.
+2. Stabilire forma e provenienza: data dell'estratto, hash, numero di righe.
+3. Profilare ogni colonna.
+4. Quantificare i valori mancanti e giudicarne il meccanismo.
+5. Quantificare gli outlier con un metodo dichiarato.
+6. Controllare correlazioni e ridondanza.
+7. Rilevare il leakage contro un catalogo di dodici schemi. Gate: per ogni feature la cui correlazione con il target supera la soglia dichiarata nel profilo, scrivere una frase che spieghi perché quella feature è disponibile al momento della predizione. Una feature che non la supera viene scartata, oppure segnalata ed esclusa dal verdetto. <!-- count-exempt -->
+8. Scrivere il verdetto, uno tra `SUFFICIENT`, `INSUFFICIENT` o `SUFFICIENT WITH CAVEATS`, rispetto alla domanda dichiarata. Senza `--question` scrive "cannot be judged without a stated question" e si ferma.
+
+Output: `docs/data/orders.profile.md` (ecosistema, provenienza, tabella per colonna, mancanti, outlier, verdetti sul leakage, verdetto finale, data di revisione entro 90 giorni) e un `plan.v1` in `.foundry/blackboard/<wave>/explore-dataset.json` il cui `outOfScope` nomina ogni colonna, segmento o intervallo di tempo escluso. Se il profilo esiste e hash e numero di righe dell'estratto non sono cambiati, si rieseguono solo i passi interessati.
+
+## Esempio 2: trasformare un notebook sul churn in un job batch
+
+```text title="Prompt di Claude Code"
+/foundry-data:productionise-notebook notebooks/churn.ipynb --target batch
+```
+
+`--target` è uno tra `batch`, `service`, `scheduled` o `jar`; la skill gira in `mlops-engineer`. Passi:
+
+1. Rilevare l'ecosistema e confermare la destinazione di rilascio.
+2. Eseguire il notebook dall'inizio alla fine in un kernel pulito (oppure `jupyter nbconvert --to notebook --execute`) e confrontare con l'output salvato. Se non si riproduce, capire perché prima di estrarre qualsiasi cosa. Con superpowers installato si usa `superpowers:systematic-debugging`; quella dipendenza è in corso di rimozione.
+3. Estrarre in moduli, non in un unico script.
+4. Aggiungere test, seed fissi e versioni bloccate.
+5. Impacchettare per la destinazione scelta; un servizio valida l'input al confine.
+6. Collegare il monitoraggio minimo: drift degli input, drift delle predizioni, decadimento delle prestazioni quando arriva la verità di riferimento, salute operativa incluso il volume di richieste.
+7. Scrivere il runbook e il documento di produzione.
+
+Output: `.foundry/runbooks/churn-monitoring.md` (che cosa si monitora, soglie e metodo, chi viene avvisato, quale riaddestramento o rollback innesca ogni allarme), `docs/models/churn.production.md` (destinazione, packaging, posizione del lockfile, test di riproducibilità, link al runbook) e un `plan.v1` in `.foundry/blackboard/<wave>/productionise-notebook.json`. La model card in ingresso è `docs/models/<model>.card.md`.
+
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
+
+## Hook e gate che toccano il lavoro di questo plugin
+
+Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `validate-contract` controlla ogni `plan.v1` in `.foundry/blackboard/`; `subagent-firewall` nega una risposta oltre 3 volte `handoffSummaryTokenBudget` (900 token con il default 300); `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`, e `secretScan` nega un pattern di credenziale scritto in un file tracciato.
+
+## Configurazione
+
+Nessuna chiave è specifica di questo plugin. Segue le chiavi di core `enforcement`, `protectedPaths`, `secretScan` e `handoffSummaryTokenBudget` ([riferimento configurazione](/foundry/it/reference/configuration/)).
 
 ## Cos'altro contiene
 
@@ -90,14 +145,9 @@ ecosistema (pip, Maven, Gradle, renv), e i controlli minimi di monitoraggio.
 
 ## Limiti
 
-- Baseline e split sono verificabili; la conoscenza di dominio no. Questi agenti possono provare
-  statisticamente che una feature perde il target, ma non possono dirti che una colonna non è
-  disponibile al momento della predizione nel tuo processo di business. Quell'informazione è tua.
-- La misura di equità richiede le etichette di sottogruppo. Dove un attributo protetto non è
-  registrato — spesso per buone ragioni legali — la valutazione dichiara che la suddivisione è
-  impossibile invece di riportare un numero che non può calcolare.
-- Il rilevamento del drift confronta distribuzioni, non le spiega. Uno scostamento segnalato è un
-  invito a indagare, non una conclusione.
-- Nessuna versione di libreria, dataset o benchmark pubblico viene asserita in questo plugin. Ogni
-  ricetta prescrive il rilevamento a runtime da lockfile, `dependency:tree` o file marker, perché
-  una versione scritta dentro un asset è obsoleta la settimana dopo il rilascio.
+- Non costruisce sistemi LLM o di retrieval (`foundry-ai`) né la piattaforma dati sottostante: modellazione del warehouse, ingestione, prestazioni delle query (`foundry-dev`).
+- Se una metrica di business è una query SQL, un modello non è la risposta; gli agenti lo dicono.
+- Baseline e split si possono imporre; la conoscenza del dominio no. Gli agenti possono mostrare che una feature fa leakage del target in senso statistico; solo tu sai che una colonna non è disponibile al momento della predizione.
+- La misura di equità richiede etichette di sottogruppo. Senza un attributo protetto registrato, la valutazione dichiara la scomposizione impossibile.
+- Il rilevamento del drift confronta distribuzioni e non le spiega.
+- Nel plugin non è affermata alcuna versione di libreria, dataset o benchmark; le ricette rilevano le versioni a runtime da lockfile, `dependency:tree` o file marcatori.

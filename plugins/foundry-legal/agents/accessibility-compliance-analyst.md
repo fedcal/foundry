@@ -4,7 +4,7 @@ description: Use for the legal side of accessibility as distinct from technical 
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 45
+maxTurns: 90
 memory: project
 color: yellow
 ---

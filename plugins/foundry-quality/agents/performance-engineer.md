@@ -4,7 +4,7 @@ description: Backend and system performance engineering driven by measurement â€
 tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, Skill
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: red
 ---

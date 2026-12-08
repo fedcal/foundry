@@ -7,6 +7,19 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      # Generated pages read these; a change here can change a published page.
+      - 'CHANGELOG.md'
+      - 'profiles/**'
+      - 'plugins/**'
+      - 'scripts/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'CHANGELOG.md'
+      - 'profiles/**'
+      - 'plugins/**'
+      - 'scripts/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -14,7 +27,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  # Pull-request runs get their own group so they never queue ahead of, or cancel, a deploy from main.
+  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -22,15 +36,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          # Full history: Starlight's "Last updated" and the generated pages' last_reviewed come from commit dates.
+          # A shallow clone gives every page the deploy commit's date.
+          fetch-depth: 0
+      - if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
         working-directory: site
+      # Drift check: every generated page must match what its generator produces from the source.
+      - run: npm run gen:check
+        working-directory: site
       - run: npm run build
+        working-directory: site
+      # Link check: every internal href in the built site must resolve to a page and an anchor.
+      - run: npm run check:links
         working-directory: site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -38,6 +63,7 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Only the deploy job needs these. The build job runs `npm ci`, which executes
     # third-party install scripts; it must not hold a token that can mint an OIDC
@@ -51,4 +77,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

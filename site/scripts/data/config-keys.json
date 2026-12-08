@@ -1,0 +1,67 @@
+{
+  "enforcement": {
+    "type": "\"gate\" | \"warn\" | \"off\"",
+    "en": "`gate` blocks; `warn` downgrades denials to a user prompt; `off` disables every guard hook, the subagent firewall and the connector gate.",
+    "it": "`gate` blocca; `warn` trasforma i blocchi in una richiesta all'utente; `off` disattiva ogni hook di guardia, il firewall dei subagent e il connector gate."
+  },
+  "indexTokenBudget": {
+    "type": "positive number",
+    "en": "Cap on `.foundry/memory/INDEX.md`. Facts over the budget are left out of the index, not deleted.",
+    "it": "Tetto di `.foundry/memory/INDEX.md`. I fatti oltre il budget restano fuori dall'indice, non vengono cancellati."
+  },
+  "handoffSummaryTokenBudget": {
+    "type": "positive number",
+    "en": "Target size of a subagent's returned summary, read by the context firewall.",
+    "it": "Dimensione obiettivo del riepilogo restituito da un subagent, letta dal firewall di contesto."
+  },
+  "protectedPaths": {
+    "type": "array of glob strings",
+    "en": "Writes to a matching path escalate to the user. The default list holds CI workflows, lockfiles, applied migrations, Foundry's own config files and the lint, formatter and coverage-threshold configs.",
+    "it": "Le scritture su un percorso corrispondente chiedono conferma all'utente. L'elenco predefinito contiene workflow CI, lockfile, migrazioni applicate, i file di configurazione di Foundry e le configurazioni di lint, formatter e soglie di coverage."
+  },
+  "readBeforeWrite": {
+    "type": "boolean",
+    "en": "Ask on the first write to an existing file the session never read.",
+    "it": "Chiede conferma alla prima scrittura su un file esistente che la sessione non ha mai letto."
+  },
+  "secretScan": {
+    "type": "boolean",
+    "en": "Deny writes that put a credential pattern into a tracked file.",
+    "it": "Nega le scritture che mettono un pattern di credenziale in un file tracciato."
+  },
+  "verifyOnStop": {
+    "type": "boolean",
+    "en": "Enables the `verify-before-claiming` gate on `Stop`.",
+    "it": "Abilita il gate `verify-before-claiming` su `Stop`."
+  },
+  "memoryRetrieval": {
+    "type": "object { maxFacts, minScore }",
+    "en": "Defaults for `memory_search`: `maxFacts` (positive number) and `minScore` (number >= 0).",
+    "it": "Valori predefiniti di `memory_search`: `maxFacts` (numero positivo) e `minScore` (numero >= 0)."
+  },
+  "tokenBudgets": {
+    "type": "object",
+    "en": "Per-workflow token budgets. An entry with `mode: \"stop\"` is rejected with a message.",
+    "it": "Budget di token per workflow. Una voce con `mode: \"stop\"` viene rifiutata con un messaggio."
+  },
+  "lateral": {
+    "type": "{ \"enabled\": boolean }",
+    "en": "Opt in to the \"Scan wide, strike narrow\" card injected into pilot subagents.",
+    "it": "Attiva la card \"Scan wide, strike narrow\" iniettata nei subagent pilota."
+  },
+  "lateralStrike": {
+    "type": "\"off\" | \"warn\" | \"block\"",
+    "en": "What `strike-check` does when a pilot agent's reply lacks the `STRIKE:` line.",
+    "it": "Cosa fa `strike-check` quando la risposta di un agente pilota non ha la riga `STRIKE:`."
+  },
+  "scale": {
+    "type": "scale id",
+    "en": "The scale axis (`solo`, `sme`, `enterprise`; see `profiles/scales.json`). No default: an unset scale is reported by `foundry doctor`, never invented.",
+    "it": "L'asse di scala (`solo`, `sme`, `enterprise`; vedi `profiles/scales.json`). Nessun default: una scala non impostata viene segnalata da `foundry doctor`, mai inventata."
+  },
+  "connectors": {
+    "type": "{ gate, toolClasses }",
+    "en": "`gate: false` switches the connector gate off; `toolClasses` maps `local`, `read`, `outward` and `irreversible` to regular expressions over full `mcp__` tool names.",
+    "it": "`gate: false` disattiva il connector gate; `toolClasses` associa `local`, `read`, `outward` e `irreversible` a espressioni regolari sui nomi completi `mcp__` degli strumenti."
+  }
+}

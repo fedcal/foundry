@@ -4,7 +4,7 @@ description: Builds end-to-end suites that stay green for real reasons — selec
 tools: Read, Grep, Glob, Bash, Write, Edit
 model: sonnet
 effort: medium
-maxTurns: 35
+maxTurns: 70
 memory: project
 color: green
 ---

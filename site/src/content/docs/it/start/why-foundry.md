@@ -1,108 +1,71 @@
 ---
 title: Perché Foundry
-description: Perché esiste Foundry, in cosa differisce da superpowers da solo e da ECC, quali affermazioni sono misurate e che cosa non è per scelta. Si legge in 90 secondi.
+description: Perché Foundry fa rispettare le regole con hook e schemi invece che con i prompt, come si rapporta a superpowers ed ECC, e che cosa è misurato e che cosa no.
 sidebar:
   order: 4
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
-## L'affermazione
+Questa pagina risponde a una sola domanda: perché far rispettare le regole con gli hook invece di
+chiederle in un prompt. Per ciò che l'applicazione delle regole non può fare, leggi i
+[Limiti](/foundry/it/start/limits/).
 
-Foundry è per chi mantiene un progetto, lavora già con Claude Code e vuole che le regole siano
-fatte rispettare da meccanismi (hook che bloccano, schemi che validano, memoria governata) invece
-di essere chieste in un prompt. A differenza di una raccolta di prompt, rifiuta un passaggio di
-consegne che non valida e blocca una dichiarazione di completamento senza prove.
+## La posizione
 
-È un'affermazione sul meccanismo. Non dice che le sessioni producono lavoro migliore: questo non è
-stato misurato (vedi [Che cosa è misurato](#che-cosa-è-misurato-e-che-cosa-no)).
+Un prompt chiede al modello di seguire una regola. Gli utenti di Claude Code segnalano che una
+regola obbligatoria in `CLAUDE.md` non sopprime in modo affidabile il comportamento che nomina
+([anthropics/claude-code#65961](https://github.com/anthropics/claude-code/issues/65961)). Un hook
+gira che il modello si ricordi della regola o no.
 
-## Come differisce da superpowers da solo
+Foundry applica così un insieme fisso di regole. Un hook `Stop` nega una dichiarazione di
+completamento quando nel turno nessun comando di test, build o lint è andato a buon fine.
+`blackboard_write` rifiuta un passaggio di consegne fra agenti che non rispetta il suo JSON Schema
+versionato. Foundry non fa rispettare testo arbitrario del tuo `CLAUDE.md`; i
+[Limiti](/foundry/it/start/limits/) elencano le regole e dove ciascuna si ferma.
 
-[superpowers](https://github.com/obra/superpowers) è una metodologia di sviluppo distribuita come
-skill. È per lo più basata su prompt: chiede al modello di fare brainstorming, pianificare,
-scrivere prima i test e verificare. È un complemento di Foundry, non un rivale. Foundry gli delega
-sviluppo guidato dai test, disciplina di debug e verifica del completamento quando è installato.
+È un'affermazione sul meccanismo. Non dice che le sessioni producano lavoro migliore.
 
-Foundry aggiunge applicazione delle regole e stato: gate che bloccano a runtime, contratti
-versionati tra agenti e memoria governata. Superpowers fa meglio due cose: resta piccolo e arriva
-alle persone. È nel marketplace ufficiale di Anthropic e Foundry no (entrambi letti il 2026-11-29,
-vedi [claude-plugins-official](https://github.com/anthropics/claude-plugins-official)).
+## Quando basta un prompt
 
-Se il tuo problema è «il mio agente salta i test», superpowers da solo può bastare. Foundry giustifica
-la sua superficie in più solo quando serve che il lavoro del modello sia controllato da qualcosa che
-non è il modello.
+Basta un prompt o una metodologia quando hai visto l'agente seguire la regola nelle tue sessioni ogni volta, e un errore costa poco. Se un test saltato costa più di una riesecuzione, o hai visto la regola ignorata, serve un hook. Scrivere un tuo hook `Stop` di 30 righe è una scelta valida, e il gate di completamento da solo è proprio questo. Le frasi che riconosce sono: `all tests pass`, `tests are passing`, `everything works`, `it works now`, `fixed the bug`, `fixed the issue`, `build is green`, `build green`, `build is passing`, `build passing`, `verified and working`, `verified and passing`, `verified that it works`, `verified that they pass`, `verified that everything works`, `ready to merge`, `ready to ship`, `ready to deploy`, `fully working` and `done and tested`. Il valore di Foundry è l'insieme: gate, contratti e memoria governata che lavorano insieme.
 
-## Come differisce da ECC
+## Come si rapporta a superpowers ed ECC
 
-[ECC](https://github.com/affaan-m/ECC) (everything-claude-code) è un pacchetto massimale: un
-catalogo molto ampio di agenti, skill e comandi, installer per molti harness e un ciclo di
-apprendimento continuo. I suoi manutentori direbbero, a ragione, che copre più terreno, esegue la CI
-su tre sistemi operativi e arriva su più strumenti di Foundry.
+[superpowers](https://github.com/obra/superpowers) è una metodologia di sviluppo distribuita come skill. Chiede al modello di fare brainstorming, pianificare, scrivere prima i test e verificare. Oggi le skill e gli agenti di Foundry nominano skill di superpowers per sviluppo guidato dai test, disciplina di debug e verifica del completamento, delegano a esse quando superpowers è installato e ripiegano sui propri riferimenti quando non lo è. Il 2026-12-08 il maintainer ha deciso di rimuovere del tutto questa dipendenza. Il codice la contiene ancora e non è promessa alcuna versione.
 
-Ogni cifra qui sotto è stata letta dal repository il 2026-11-29 (fonte: il
-[repository ECC](https://github.com/affaan-m/ECC) e
-[superpowers](https://github.com/obra/superpowers)); le cifre di Foundry vengono da
-`node scripts/validate-assets.mjs`, controllato dallo stesso gate che protegge questa pagina.
-
-<!-- count-exempt -->
-| Letto il 2026-11-29 | Foundry | superpowers | ECC |
-|---|---|---|---|
-| Agenti / skill | 81 / 84 | 15 skill | 72 / 328 (cartelle canoniche) |
-| Passaggio di consegne tra agenti | 12 JSON Schema versionati, validati in scrittura | prosa | prosa; i suoi 17 schemi riguardano solo installazione e configurazione |
-| Dipendenze npm a runtime | nessuna nel kernel | non misurato | 5 |
-| Blocca a runtime | sì: gate su segreti, comandi distruttivi e dichiarazioni di completamento | chiede al modello di verificare | sì: 28 voci di hook su 8 eventi |
-| Sistemi operativi in CI | 1 (Linux), 3 pianificati nella [ROADMAP M04](https://github.com/fedcal/foundry/blob/main/ROADMAP.md) | nessun workflow trovato su `main` | 3 |
-| Profondità di manutenzione | 1 manutentore | 1 manutentore (373 commit su 511 di persone in 12 mesi) | 2 account dominanti |
-| Telemetria | nessuna | attiva di default nel visual companion, disattivabile | non esaminata |
-| Token di descrizione sempre caricati (circa) | circa 1,0k nel kernel minimo, più circa 0,8k all'avvio della sessione | circa 1,5k | fino a circa 82k se fosse caricato tutto (limite superiore) |
-
-Leggi l'ultima riga come un costo, non come un punteggio: le descrizioni di Foundry sono più lunghe
-di quelle di superpowers e a ogni prompt inietta testo di richiamo (circa 550-600 token, misurati il
-2026-11-29).
+[ECC](https://github.com/affaan-m/ECC) è un pacchetto più grande, con un catalogo più ampio e
+adattatori per altri strumenti. Se ti servono Cursor, Codex o Gemini CLI, o un catalogo da cui
+copiare, usa ECC. Foundry funziona solo con Claude Code. Questa pagina non cita cifre dei
+concorrenti, perché invecchiano; leggi il repository di ciascun progetto per i numeri attuali.
 
 ## Che cosa è misurato e che cosa no
 
 Misurato:
 
-- Conteggi di asset, numeri di versione e date di revisione del sito. `node scripts/validate-assets.mjs`
-  fallisce quando una cifra diverge, quindi un conteggio su questo sito era vero all'ultima build
-  riuscita.
-- Il meccanismo. La suite di test del repository contava 998 test superati il 2026-11-29. Dice che
-  i gate fanno ciò per cui sono scritti. Non dice se aiutano.
+- I conteggi di asset e le date di revisione di questo sito. `node scripts/validate-assets.mjs`
+  fallisce quando una cifra diverge.
+- Il meccanismo. La suite di test del repository contava 2312 test superati e 0 falliti il
+  2026-12-05 (`node --test 'plugins/*/test/*.test.mjs'`, macOS). Dice che i gate fanno ciò per cui
+  sono scritti. Non dice se aiutano.
+- La CI gira su Linux, Windows e macOS (`.github/workflows/validate.yml`).
 
-Non misurato, al 2026-11-30:
+Non misurato, al 2026-12-05:
 
-- I risultati sui compiti. Nessuna prova confronta una sessione Foundry con «CLAUDE.md più
-  superpowers» su test cancellati, falsi annunci di completamento o risultati non verificati. È
-  l'argomento più forte contro Foundry, ed è il motivo per cui l'affermazione sopra riguarda il
-  meccanismo.
-- I «dieci minuti» del quickstart. Non sono stati cronometrati su una macchina pulita per ciascun
-  sistema operativo.
+- I risultati sui compiti. Nessuna prova confronta una sessione con Foundry e una senza. La
+  valutazione dei risultati è progettata e non è stata eseguita. È l'argomento più forte contro
+  Foundry.
 - L'adozione. Nessun utente esterno è stato misurato.
+- I «dieci minuti» del quickstart su una macchina pulita per ciascun sistema operativo.
 
-## Che cosa Foundry non è
+## Punti deboli
 
-- Non è una libreria di prompt. Se vuoi un catalogo ampio da cui copiare, ECC è il più grande.
-- Non è multi-harness. Mira solo a Claude Code. Usa ECC se servono adattatori per Cursor, Codex o Gemini.
-- Non sostituisce superpowers, i plugin di prima parte di Anthropic o il tuo `CLAUDE.md`. Si
-  compone con loro.
-- Non è un modello, un servizio ospitato o un prodotto di telemetria. Non ha telemetria.
-- Non è affiliato ad Anthropic.
-- Non fa per te se ti serve più di un manutentore dietro uno strumento: ne ha uno solo.
-
-## I punti deboli, detti chiaramente
-
-- **Un solo manutentore.** Il progetto ha un bus factor pari a uno.
-- **CI solo su Linux, oggi.** Windows e macOS sono nella missione e non sono ancora testati in CI.
-- **L'adozione non è dimostrata.** Nessuno al di fuori del progetto è stato misurato mentre lo usa.
-- **Non è nella directory ufficiale.** L'installazione richiede un'aggiunta di marketplace che
-  superpowers non richiede.
-- **Superficie più ampia da mantenere** di una piccola metodologia, mentre lo schema dei plugin di
+- Un solo manutentore, quindi il bus factor è uno.
+- L'adozione non è dimostrata.
+- Foundry non è nella directory ufficiale di Anthropic, quindi l'installazione richiede
+  un'aggiunta di marketplace.
+- Una superficie più ampia da mantenere di una piccola metodologia, mentre lo schema dei plugin di
   Claude Code continua a cambiare.
-
-Se questi pesano più di un gate a runtime, parti da superpowers e torna quando una regola scritta
-in un prompt continua a essere ignorata.
 
 ## Dopo
 
-[Installalo](/foundry/it/start/installation/), oppure leggi il [quickstart](/foundry/it/start/quickstart/).
+[Installalo](/foundry/it/start/installation/), oppure leggi la [guida rapida](/foundry/it/start/quickstart/).

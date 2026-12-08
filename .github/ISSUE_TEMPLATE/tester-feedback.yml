@@ -1,0 +1,62 @@
+name: Tester feedback
+description: Report what happened when you installed Foundry on your own repository.
+labels: [tester-feedback, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing. This form is public. **Do not paste secrets, tokens, private code, repository names or employer names.** Read every field before you submit and remove anything you do not want public. This issue is public and tied to your GitHub handle; edits stay in its history. To answer privately, write to [email].
+
+        Foundry has no telemetry. Nothing here is sent unless you paste it. The [tester kit](https://github.com/fedcal/foundry/blob/main/docs/validation/tester-kit.md) lists the day-0 and day-14 questions.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS, Windows, Linux, Other (say which in the field below)]
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `node --version` and `claude --version`, plus the Foundry plugin version if you know it.
+      placeholder: "node: ... / claude: ... / foundry: ..."
+    validations: { required: true }
+  - type: checkboxes
+    id: plugins
+    attributes:
+      label: Plugins you installed and enabled
+      options:
+        - label: foundry-core
+        - label: foundry-dev
+        - label: foundry-quality
+        - label: Another plugin (name it in the field below)
+  - type: input
+    id: first-gate
+    attributes:
+      label: Time to first gate
+      description: Minutes from opening the README to the first gate firing on your repository, or to `foundry doctor` passing. Write "did not happen" if neither did.
+      placeholder: "12 minutes, gate fired / 40 minutes, foundry doctor passed / did not happen"
+    validations: { required: true }
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: The steps you followed. Say if you left the README at any step.
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes:
+      label: Output of `foundry gates report`
+      description: |
+        Paste the output of `foundry.mjs gates report`, run through the Bash tool of a Claude Code session. It prints counts per gate and rule ids only, with no file path and no command text. Read it before you paste. If your installed version does not have the command, write "not available". Do not paste `.foundry/metrics/events.jsonl`.
+      render: text
+  - type: textarea
+    id: blocked
+    attributes:
+      label: What blocked you
+      description: The step and the error text. Replace your user name, home directory, host name, repository and organisation names with `<redacted>`. Write "nothing" if nothing did.
+  - type: textarea
+    id: remove
+    attributes:
+      label: What you would remove
+      description: Anything in the install, the gates or the docs that you would take out, and why.

@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash, Write, WebFetch, Skill, mcp__plugin_foundry-core_
 disallowedTools: Edit
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: purple
 ---

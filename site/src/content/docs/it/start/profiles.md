@@ -3,7 +3,7 @@ title: Profili
 description: Che cosa seleziona ciascuno dei cinque profili, che cosa cambia davvero su disco applicarne uno e come scriverne uno tuo.
 sidebar:
   order: 3
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 Un profilo risponde a una sola domanda: per questo tipo di progetto, quali plugin, quali regole di
@@ -16,39 +16,22 @@ foundry profile oss-library  # applica
 
 ## I cinque profili
 
-| Profilo | Plugin | Enforcement | Budget indice | Scelto perché |
-|---|---|---|---|---|
-| `angular-spring-enterprise` | core, dev, quality, ops, pmo, legal | `gate` | 4000 | Un prodotto enterprise full-stack porta con sé CI, migrazioni di database e configurazione di produzione che non devono cambiare in silenzio, più obblighi GDPR e di accessibilità che non sono facoltativi. |
-| `oss-library` | core, oss, research, quality, dev | `gate` | 3000 | Una libreria pubblica vive di governance e documentazione. `LICENSE` e `NOTICE` sono protetti perché modificarli ha conseguenze legali per ogni utente a valle. |
-| `pa-italia` | core, legal, dev, quality, pmo, oss, economics | `gate` | 5000 | Il software per la pubblica amministrazione italiana deve produrre una traccia auditabile. L'accessibilità è un obbligo di legge, non un obiettivo di qualità, e gli ADR sono evidenza per gli appalti. È il budget di indice più alto dei cinque, perché il contesto di compliance vale il costo. |
-| `startup-mvp` | core, dev, economics, research | `warn` | 2500 | La velocità conta più della cerimonia, ma gli errori che la velocità non recupera — segreti esposti, storia distrutta — ti fermano comunque. |
-| `full` | tutti e nove | `gate` | 6000 | Per esplorare Foundry. In un progetto reale un profilo più stretto mantiene basso il costo di routing. |
+`angular-spring-enterprise`, `full`, `oss-library`, `pa-italia` e `startup-mvp`. Insieme di plugin,
+livello di `enforcement`, `indexTokenBudget`, percorsi protetti e regole di permesso sono nel
+[riferimento dei profili](/foundry/it/reference/profiles/), generato da `profiles/*.json` a ogni
+build del sito, quindi non può discordare dai file. Scegli in base a ciò che non deve cambiare in
+silenzio:
 
-### Permessi impostati da ciascun profilo
+- `angular-spring-enterprise`: CI, migrazioni del database e configurazione di produzione.
+- `oss-library`: `LICENSE` e `NOTICE`, perché modificarli ha conseguenze legali a valle.
+- `pa-italia`: una traccia di audit; dichiarazioni di accessibilità e ADR sono protette.
+- `startup-mvp`: velocità, chiedendo `enforcement: "warn"`; segreti trapelati e storia distrutta fermano comunque.
+- `full`: tutti e tredici i plugin, per esplorare Foundry. Un profilo più stretto rende l'instradamento più economico.
 
-La colonna **Pre-approvati** è ciò che ogni profilo suggerisce. `foundry profile` non aggiunge mai da
-solo regole `allow` né un `defaultMode` più permissivo: li stampa perché tu li aggiunga a
-`.claude/settings.json`.
-
-| Profilo | Pre-approvati | Chiedono conferma | Negati |
-|---|---|---|---|
-| `angular-spring-enterprise` | `mvn`, `./mvnw`, `gradle`, `./gradlew`, `npm run`, `npx ng`, git in sola lettura, `Read`/`Glob`/`Grep` | `git push`, `docker push`, `kubectl apply`, `terraform apply` | lettura di `.env*`, `**/secrets/**`, `*.pem`, `*.p12` |
-| `oss-library` | `npm run`, `npm test`, `npx`, `gh issue`, `gh pr`, git in sola lettura, `Read`/`Glob`/`Grep` | `npm publish`, `gh release`, `git push`, `git tag` | lettura di `.env*` |
-| `pa-italia` | `Read`/`Glob`/`Grep`, git in sola lettura | `git push`, `gh release` | lettura di `.env*`, `**/dati-personali/**` |
-| `startup-mvp` | `npm`, `npx`, tutto `git`, `Read`/`Glob`/`Grep`, `Write`, `Edit` — con `defaultMode: acceptEdits` (stampati perché li aggiunga tu; vedi sotto) | `git push` | lettura di `.env*` |
-| `full` | solo `Read`/`Glob`/`Grep` | `git push` | lettura di `.env*` |
-
-### Percorsi protetti aggiunti da ciascun profilo
-
-I `protectedPaths` non negano una scrittura: la fanno risalire a te per conferma.
-
-| Profilo | Protetti |
-|---|---|
-| `angular-spring-enterprise` | `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `**/src/main/resources/db/migration/**`, `**/application-prod.*` |
-| `oss-library` | `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `LICENSE`, `NOTICE` |
-| `pa-italia` | `.github/workflows/**`, `**/*.lock`, `**/accessibility-statement*`, `docs/adr/**` |
-| `startup-mvp` | `.github/workflows/**`, `**/*.lock` |
-| `full` | il default interno: `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**` |
+I `protectedPaths` non negano una scrittura: la passano a te per conferma. La lista predefinita
+integrata ha circa 40 glob: workflow, lockfile, `db/migrations/**`, i file
+`.foundry/{config,overrides,approvals}.json` di Foundry e le configurazioni di lint, formatter e
+soglie di copertura (`DEFAULT_PROTECTED_PATHS`, `lib/foundry.mjs`).
 
 :::note[Che cosa addolcisce davvero warn]
 `warn` addolcisce le regole Bash da un diniego a una richiesta di conferma, e nient'altro. Con
@@ -70,19 +53,9 @@ foundry profile angular-spring-enterprise --scale enterprise
 ```
 
 La scala è salvata come `scale` in `.foundry/config.json`. La matrice è un dato, non codice:
-`profiles/scales.json`. È l'asse della scala, non un profilo di contesto, quindi `foundry profile`
-non lo elenca e non lo applica mai.
-
-| Dimensione | `solo` | `sme` | `enterprise` | Letta da |
-|---|---|---|---|---|
-| Controlli di dominio | avviso | blocco su contabilità, fatture e sicurezza; avviso sul marketing | blocco ovunque | il resolver del kernel; i pack di dominio arrivano con `pack.v2` (M12) |
-| Azioni Tier 2 | conferma per azione | conferma e una riga di registro obbligatoria | regola dei quattro occhi: chi prepara non è chi approva | registro: `foundry-business`; conferma e approvatore: il gate di M17 |
-| Pack caricati | paese di origine più i mercati in cui si vende | più i pack delle suddivisioni quando emergono i fatti di nexus | ogni pack per ogni entità legale | `pack.v2` (M12) |
-| Contabilità | rimando ai principi contabili locali | principi locali, più IFRS se il gruppo lo richiede | IFRS o US GAAP con un registro delle performance obligation | da M18 a M22 |
-| Controlli HR | spenti salvo assunzioni | annunci di lavoro, onboarding, offboarding | più il flag di screening dell'AI Act Allegato III(4) e la rendicontazione sulla trasparenza retributiva | M28 |
-| Registro fornitori | facoltativo | obbligatorio, con la verifica dei rinnovi | obbligatorio, con i campi del registro DORA quando `org.financial-entity` | M29 |
-| Sicurezza | gate di ingaggio, controlli host in avviso | più il linting delle detection | più evidenze bloccate per periodo e un export dell'audit trail | M34, M38, da M40 a M42 |
-| Ruoli accorpati | vendite e assistenza possono avere un solo responsabile | responsabili separati | responsabili separati con separazione dei compiti | M24, M27 |
+`profiles/scales.json`, resa nel [riferimento dei profili](/foundry/it/reference/profiles/#scale).
+L'asse della scala non è un profilo di contesto, quindi `foundry profile` non lo elenca e non lo
+applica mai. Id ammessi: `solo`, `sme`, `enterprise`.
 
 Che cosa fa oggi una scala, e che cosa non fa:
 
@@ -128,6 +101,33 @@ mantengono il valore attuale, compresa una `scale` già presente. Vedi
 
 Poi stampa l'elenco dei plugin e ricorda di riavviare o di eseguire `/reload-plugins`.
 
+### Che cosa un profilo non fa mai a un progetto più rigido
+
+`foundry profile` non abbassa mai un gate né allarga i permessi, in nessun progetto. Applicare `startup-mvp`
+(`enforcement: "warn"`) a un progetto nuovo ha stampato questo, catturato da un'esecuzione reale (testo in inglese, come stampato):
+
+```text
+Applied profile "startup-mvp".
+  plugins:  foundry-core, foundry-dev, foundry-economics, foundry-research
+  settings: .claude/settings.json
+  + ask: Bash(git push:*)
+  + deny: Read(./.env)
+  + deny: Read(./.env.*)
+  config:   .foundry/config.json (enforcement: gate)
+  Not applied: `foundry profile` never lowers a gate or widens permissions, in any project,
+  whoever runs it:
+    - enforcement "gate" kept (the profile asks for "warn")
+    - protectedPaths kept ... (the profile's list leaves them out)
+    - allow rules not added: Bash(npm:*), Bash(npx:*), Bash(git:*), Read(**), Glob(**), Grep(**), Write(**), Edit(**)
+    - defaultMode not set (the profile suggests "acceptEdits")
+```
+
+(La riga `protectedPaths kept` nell'output reale elenca circa 40 glob; qui è abbreviata.) Il comando
+stampa poi il JSON esatto da incollare tu stesso in `.foundry/config.json` e `.claude/settings.json`.
+Le colonne `enforcement` e `defaultMode` del [riferimento dei profili](/foundry/it/reference/profiles/)
+indicano quindi ciò che un profilo chiede, non sempre ciò che scrive. I `protectedPaths` di un profilo
+non possono rimuovere un default integrato.
+
 ### Che cosa non fa
 
 - Non installa e non scarica plugin. Registra quali plugin vanno abilitati; il marketplace deve
@@ -142,10 +142,21 @@ Poi stampa l'elenco dei plugin e ricorda di riavviare o di eseguire `/reload-plu
 
 ## Scriverne uno tuo
 
-I profili sono file sotto `profiles/` in un checkout del repository Foundry. `foundry profile`
-risolve quella directory tre livelli sopra la CLI (`bin/../../../profiles`), quindi un profilo
-personalizzato deve stare nello stesso checkout del plugin installato. Non esiste una directory di
-profili a livello utente, né un modo per puntare il comando altrove.
+I profili sono file JSON in una directory `profiles/`. `foundry profile` usa la prima di queste che
+esiste (`profilesDir()` in `bin/foundry.mjs`):
+
+1. `$FOUNDRY_PROFILES_DIR`, se impostata. Fissa la directory.
+2. `profiles/` dentro il plugin.
+3. `profiles/` nella radice di un checkout di Foundry.
+4. `./profiles` nel progetto corrente.
+
+In un progetto che ha già una directory `.foundry/` le opzioni 1 e 4 sono ignorate e il comando
+stampa `FOUNDRY_PROFILES_DIR is ignored in an initialised project; using the profiles shipped with
+Foundry.` In un progetto inizializzato nessun chiamante decide che cosa sia un profilo. Applica un
+profilo personalizzato prima di `foundry init`, oppure aggiungilo a `profiles/` del plugin o di un
+checkout. Se nessuna directory esiste il comando stampa `No profiles directory found next to this
+installation.`, esce con `1`, e la correzione è impostare `FOUNDRY_PROFILES_DIR` o creare
+`./profiles/` in un progetto che non ha eseguito `foundry init`.
 
 Crea `profiles/data-platform.json`:
 

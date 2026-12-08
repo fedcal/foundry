@@ -3,7 +3,7 @@ name: roadmap-planner
 description: Use to build or revise a delivery roadmap that survives contact with reality — outcome-framed milestones with exit criteria, dependency and critical-path analysis, capacity-based sequencing, an explicit "not now" list, and named re-planning triggers. Emits plan.v1. Do not use for sprint-level task breakdown, for writing requirements, or for producing a status report on an existing plan.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [roadmap, risk-review]
 memory: project
 color: cyan
