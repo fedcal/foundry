@@ -1,0 +1,487 @@
+# ECC skills catalogue (328 SKILL.md): parity requirements for Foundry (REQ-ECCS)
+
+Status: requirements analysis. Everything here is **proposed, not decided**. Written 2026-12-08 on
+branch `research/parity-ecc-skills`, part of the parity programme of 2026-12-08. That programme turns
+superpowers, ECC and claude-skills into Foundry's own requirements. They become neither
+dependencies nor copied text. It reverses fact-0004.
+
+## 1 Header
+
+| Field | Value |
+|---|---|
+| Source | ECC, "Everything Claude Code" (`affaan-m/ECC`). Local clone at `~/.claude/plugins/marketplaces/ecc` |
+| Version | **2.2.3**, from `package.json` `version` and `.claude-plugin/plugin.json` `version` |
+| Commit | **4adeee6732a12d1540f49a4d50a38ce8c97f9a53**, from `git log -1`, committed 2026-11-19 |
+| Licence | MIT (`LICENSE`, "Copyright (c) 2026 Affaan Mustafa"). No source text is reproduced here. Behaviour is described in our own words, and only skill names are used as identifiers |
+| Scope | `skills/*/SKILL.md`: 328 directories, each with exactly one `SKILL.md` (by command, see §3.1). Supporting files are counted where they decide whether something is enforced or only advised (§2) |
+| Out of scope (cross-reference only) | ECC agents, commands and rules are covered on branch `research/parity-ecc` (`docs/research/parity/ecc-agents-commands-rules.md`, prefix REQ-ECCA). The ECC security surface and the AgentShield scanner are on branch `research/parity-ecc-security` (`docs/research/parity/ecc-security-scanner.md`, prefix REQ-ECCX). The ECC platform (memory, hook runtime, installer, instincts) is on branch `research/parity-ecc-platform`, which had no deliverable committed when this was written, so it is cited by branch only. The superpowers analysis (TDD, debugging, planning) is on branch `research/parity-superpowers` |
+| Foundry baseline | This worktree at `8faf139`, a branch of `phase1/integration`, plus `ROADMAP.integration.md` as copied to the parity scratch directory on 2026-12-08 |
+| Analyst | `foundry-pmo:requirements-analyst` |
+| Date | 2026-12-08 |
+| REQ prefix | `REQ-ECCS-NNN` |
+
+### 1.1 Counts (taken by command)
+
+| Count | Value | How it was taken |
+|---|---:|---|
+| Skills in the inventory | 328 | `wc -l ecc-skills.tsv`, and the number of `skills/*/SKILL.md` found by a Node `readdirSync` |
+| Domains | 17 | the ledger, §3.2 |
+| Verdicts | see §3.2 totals row | generated from the ledger. The generator fails unless the four verdict totals sum to 328 |
+| Requirements | see §4 | the `### REQ-ECCS-` headings in §4 |
+| Skills with `scripts/` | 18 | Node scan of each skill directory |
+| Skills with their own `hooks/` | 3 | the same scan (`ck`, `continuous-learning-v2`, `delivery-gate`) |
+| Skills bundling sub-agents (`agents/`) | 7 | the same scan |
+| Skills with their own `tests/` | 3 | the same scan |
+| `SKILL.md` files over 500 lines | 42 | line count per file. Over 800 lines: 6 |
+| Median `SKILL.md` length | 190 lines | `wc -l`. Minimum 34, maximum 950 |
+
+### 1.2 Method
+
+Each of the 328 skills was read at three depths:
+
+1. **Every skill:** its frontmatter (name, description, metadata) and its heading outline (the
+   `##` headings, plus its size and any bundled files), all from a stdlib scan.
+2. **About 40 skills:** a body skim (the first 25–60 non-blank lines). These were the ones whose
+   verdict depended on the details.
+3. **14 skills read in depth**, because they feed requirements: `skill-comply`, `skill-stocktake`,
+   `skill-scout`, `skill-host-compat`, `rules-distill`, `agent-sort`, `orch-pipeline`,
+   `loop-design-check`, `module-regression`, `change-impact`, `test-collaboration`,
+   `inherit-legacy-style`, `verification-loop` and `operator-approval-loop`.
+
+ECC's own validators were also read: `scripts/ci/validate-skills.js`,
+`validate-skill-host-compat.js`, `skill-references.js`, `evaluate-context-routing.js` and
+`check-spec-freshness.js`. So were its install manifests, so that "enforced" and "advised" could be
+told apart. No ECC code was executed.
+
+Two defects were found in the shared inventory. Six rows carry the YAML folded-scalar marker `>-`
+instead of a description: `benchmark-optimization-loop`, `change-impact`, `context-and-decisions`,
+`module-governance`, `module-regression` and `prompt-caching-strategy`. Their real descriptions were
+read from source. The shared TSV was left unchanged, and the defect is logged in §6 (W-12).
+
+_Section 2 pending._
+
+## 3 Inventory, clustering and verdicts
+
+### 3.1 How the clustering was produced
+
+The denominator is `ecc-skills.tsv` (328 rows, `wc -l`), one row per `skills/<name>/SKILL.md` in
+ECC 2.2.3. Each skill was assigned exactly one domain and one verdict in a ledger file
+(`name|domain|verdict|reference|reason`). This section and the appendix are **generated** from that
+ledger by a Node stdlib script, which refuses to emit the document unless: the ledger joins the
+inventory with zero missing, extra or duplicate names; every verdict is one of the four; every
+EXISTS path exists in this worktree (`fs.existsSync`); every PLANNED milestone id appears in the
+roadmap milestone index; and every GAP cites a REQ defined in §4.
+
+Domains were assigned by the skill's primary user job (what the person invoking it is trying to
+get done), not by keywords, so that a Django security skill lands in Security and a Django
+pattern skill in idioms.
+
+### 3.2 Clustering (counts by command)
+
+| Domain | Name | Skills | EXISTS | PLANNED | GAP | DECLINE |
+|---|---|---:|---:|---:|---:|---:|
+| D01 | Language and framework idioms | 39 | 5 | 10 | 19 | 5 |
+| D02 | Testing and TDD | 21 | 3 | 3 | 11 | 4 |
+| D03 | Verification, gates and release readiness | 15 | 4 | 0 | 10 | 1 |
+| D04 | Delivery orchestration and agent loops | 28 | 6 | 0 | 15 | 7 |
+| D05 | Agent and LLM engineering | 16 | 10 | 1 | 1 | 4 |
+| D06 | Memory, context, cost and learning machinery | 15 | 5 | 4 | 2 | 4 |
+| D07 | Catalogue and harness self-management | 20 | 3 | 0 | 7 | 10 |
+| D08 | Security | 14 | 5 | 4 | 3 | 2 |
+| D09 | Architecture, requirements, conventions and docs | 20 | 8 | 0 | 10 | 2 |
+| D10 | Data, databases and ML | 16 | 7 | 0 | 5 | 4 |
+| D11 | Infrastructure, deployment and networks | 19 | 5 | 0 | 0 | 14 |
+| D12 | Frontend, UI, accessibility and i18n | 16 | 3 | 2 | 5 | 6 |
+| D13 | Content, marketing, social and growth | 18 | 4 | 6 | 5 | 3 |
+| D14 | Media and video generation | 13 | 0 | 0 | 0 | 13 |
+| D15 | Business operations and connectors | 21 | 8 | 3 | 3 | 7 |
+| D16 | Industry verticals | 27 | 0 | 0 | 0 | 27 |
+| D17 | Research and search | 10 | 1 | 0 | 7 | 2 |
+| | **Total** | **328** | **77** | **33** | **103** | **115** |
+
+### 3.3 Domain membership
+
+- **D01 Language and framework idioms** (39): `android-clean-architecture`, `angular-developer`, `backend-patterns`, `bun-runtime`, `compose-multiplatform-patterns`, `cpp-coding-standards`, `dart-flutter-patterns`, `django-celery`, `django-patterns`, `dotnet-patterns`, `fastapi-patterns`, `flutter-dart-code-review`, `frontend-patterns`, `godot-patterns`, `golang-patterns`, `java-coding-standards`, `kotlin-coroutines-flows`, `kotlin-ktor-patterns`, `kotlin-patterns`, `laravel-patterns`, `laravel-plugin-discovery`, `nestjs-patterns`, `nextjs-turbopack`, `nuxt4-patterns`, `perl-patterns`, `python-patterns`, `quarkus-patterns`, `rails-patterns`, `react-native-patterns`, `react-patterns`, `rust-patterns`, `springboot-patterns`, `swift-actor-persistence`, `swift-concurrency-6-2`, `swiftui-patterns`, `tinystruct-patterns`, `typescript-patterns`, `vite-patterns`, `vue-patterns`
+- **D02 Testing and TDD** (21): `ai-regression-testing`, `click-path-audit`, `cpp-testing`, `csharp-testing`, `django-tdd`, `e2e-testing`, `fsharp-testing`, `godot-testing`, `golang-testing`, `kotlin-testing`, `laravel-tdd`, `perl-testing`, `python-testing`, `quarkus-tdd`, `react-testing`, `rust-testing`, `springboot-tdd`, `swift-protocol-di-testing`, `tdd-workflow`, `test-collaboration`, `windows-desktop-e2e`
+- **D03 Verification, gates and release readiness** (15): `benchmark`, `browser-qa`, `canary-watch`, `codehealth-mcp`, `delivery-gate`, `django-verification`, `gateguard`, `laravel-verification`, `plankton-code-quality`, `production-audit`, `quarkus-verification`, `safety-guard`, `springboot-verification`, `terminal-ops`, `verification-loop`
+- **D04 Delivery orchestration and agent loops** (28): `agentic-os`, `autonomous-agent-harness`, `autonomous-loops`, `benchmark-optimization-loop`, `blueprint`, `continuous-agent-loop`, `council`, `council-multi-model`, `dev-team`, `devfleet`, `dmux-workflows`, `dynamic-workflow-mode`, `gan-style-harness`, `loop-design-check`, `orch-add-feature`, `orch-build-mvp`, `orch-change-feature`, `orch-fix-defect`, `orch-pipeline`, `orch-refine-code`, `parallel-execution-optimizer`, `plan-canvas`, `plan-orchestrate`, `ralphinho-rfc-pipeline`, `recursive-decision-ledger`, `santa-method`, `team-agent-orchestration`, `team-builder`
+- **D05 Agent and LLM engineering** (16): `agent-architecture-audit`, `agent-eval`, `agent-harness-construction`, `agent-introspection-debugging`, `agent-self-evaluation`, `agentic-engineering`, `ai-first-engineering`, `cost-aware-llm-pipeline`, `enterprise-agent-ops`, `eval-harness`, `foundation-models-on-device`, `iterative-retrieval`, `mcp-server-patterns`, `prompt-caching-strategy`, `prompt-optimizer`, `regex-vs-llm-structured-text`
+- **D06 Memory, context, cost and learning machinery** (15): `ck`, `config-gc`, `config-health`, `context-budget`, `continuous-learning`, `continuous-learning-v2`, `cost-tracking`, `growth-log`, `hookify-rules`, `knowledge-ops`, `rules-distill`, `strategic-compact`, `token-budget-advisor`, `token-card`, `unified-memory`
+- **D07 Catalogue and harness self-management** (20): `agent-runtime-gateway-smoke-test`, `agent-sort`, `automation-audit-ops`, `configure-ecc`, `deepseek-harness-setup`, `ecc-contribution-review`, `ecc-guide`, `ecc-recipes`, `ecc-tools-cost-audit`, `hermes-imports`, `nanoclaw-repl`, `nasiko-control-plane`, `openclaw-persona-forge`, `repo-scan`, `skill-comply`, `skill-host-compat`, `skill-scout`, `skill-stocktake`, `terminal-opener`, `workspace-surface-audit`
+- **D08 Security** (14): `agent-security-hardening`, `django-security`, `laravel-security`, `leanrea`, `mcp-dependency-review`, `osint-investigation`, `perl-security`, `quarkus-security`, `rails-security`, `security-bounty-hunter`, `security-review`, `security-scan`, `springboot-security`, `web-perimeter-owasp-2025-audit`
+- **D09 Architecture, requirements, conventions and docs** (20): `api-connector-builder`, `api-design`, `architecture-decision-records`, `brownfield-retrospective`, `change-impact`, `code-tour`, `codebase-onboarding`, `coding-standards`, `context-and-decisions`, `contract-first`, `docs-governance`, `error-handling`, `hexagonal-architecture`, `inherit-legacy-style`, `intent-driven-development`, `living-docs-governance`, `module-governance`, `module-regression`, `product-capability`, `search-first`
+- **D10 Data, databases and ML** (16): `clickhouse-io`, `content-hash-cache-pattern`, `data-throughput-accelerator`, `database-migrations`, `jpa-patterns`, `kotlin-exposed-patterns`, `latency-critical-systems`, `ml-adoption-playbook`, `mle-workflow`, `mybatis-patterns`, `mysql-patterns`, `postgres-patterns`, `prisma-patterns`, `pytorch-patterns`, `recsys-pipeline-architect`, `redis-patterns`
+- **D11 Infrastructure, deployment and networks** (19): `cisco-ios-patterns`, `dashboard-builder`, `deployment-patterns`, `docker-patterns`, `flox-environments`, `generating-python-installer`, `homelab-network-readiness`, `homelab-network-setup`, `homelab-pihole-dns`, `homelab-vlan-segmentation`, `homelab-wireguard-vpn`, `kubernetes-patterns`, `netmiko-ssh-automation`, `network-bgp-diagnostics`, `network-config-validation`, `network-interface-health`, `platform-factory`, `terraform-patterns`, `uncloud`
+- **D12 Frontend, UI, accessibility and i18n** (16): `accessibility`, `bengali-nlp`, `design-system`, `frontend-a11y`, `frontend-design-direction`, `i18n-sync`, `liquid-glass-design`, `make-interfaces-feel-better`, `motion-advanced`, `motion-foundations`, `motion-patterns`, `react-performance`, `seo`, `ui-canvas`, `ui-to-vue`, `yoruba-localization-testing`
+- **D13 Content, marketing, social and growth** (18): `article-writing`, `benchmark-methodology`, `brand-discovery`, `brand-voice`, `competitive-platform-analysis`, `competitive-report-structure`, `connections-optimizer`, `content-engine`, `crosspost`, `investor-materials`, `investor-outreach`, `lead-intelligence`, `marketing-campaign`, `product-lens`, `short-video-distribution`, `social-graph-ranker`, `social-publisher`, `x-api`
+- **D14 Media and video generation** (13): `blender-motion-state-inspection`, `fal-ai-media`, `frontend-slides`, `ios-icon-gen`, `manim-video`, `remotion-video-creation`, `taste`, `taste-application`, `taste-distillation`, `tasteforge-video`, `ui-demo`, `video-editing`, `videodb`
+- **D15 Business operations and connectors** (21): `conventional-commit-review`, `counterparty-channel-discipline`, `customer-billing-ops`, `email-ops`, `esign-field-placement`, `finance-billing-ops`, `git-workflow`, `github-ops`, `google-workspace-ops`, `issue-review`, `jira-integration`, `mailtrap-email-integration`, `master-agreement-generator`, `messages-ops`, `nutrient-document-processing`, `opensource-pipeline`, `operator-approval-loop`, `project-flow-ops`, `story-lifecycle`, `unified-notifications-ops`, `visa-doc-translate`
+- **D16 Industry verticals** (27): `agent-payment-x402`, `carrier-relationship-management`, `customs-trade-compliance`, `data-scraper-agent`, `defi-amm-security`, `energy-procurement`, `evm-token-decimals`, `healthcare-cdss-patterns`, `healthcare-emr-patterns`, `healthcare-eval-harness`, `healthcare-phi-compliance`, `hipaa-compliance`, `inventory-demand-planning`, `ito-baskets`, `ito-compute`, `ito-inference`, `ito-training`, `llm-trading-agent-security`, `logistics-exception-management`, `nodejs-keccak256`, `prediction-market-oracle-research`, `prediction-market-risk-review`, `production-scheduling`, `quality-nonconformance`, `returns-reverse-logistics`, `roundhouse-x402`, `scientific-pkg-gget`
+- **D17 Research and search** (10): `deep-research`, `documentation-lookup`, `exa-search`, `market-research`, `research-ops`, `scientific-db-openalex-database`, `scientific-db-pubmed-database`, `scientific-db-uspto-database`, `scientific-thinking-literature-review`, `scientific-thinking-scholar-evaluation`
+
+### 3.4 GAP rows per requirement
+
+| REQ | Skills mapped to it |
+|---|---:|
+| REQ-ECCS-004 | 4 |
+| REQ-ECCS-005 | 1 |
+| REQ-ECCS-006 | 1 |
+| REQ-ECCS-008 | 3 |
+| REQ-ECCS-010 | 8 |
+| REQ-ECCS-011 | 6 |
+| REQ-ECCS-012 | 3 |
+| REQ-ECCS-014 | 8 |
+| REQ-ECCS-015 | 7 |
+| REQ-ECCS-016 | 2 |
+| REQ-ECCS-017 | 4 |
+| REQ-ECCS-018 | 33 |
+| REQ-ECCS-019 | 2 |
+| REQ-ECCS-020 | 7 |
+| REQ-ECCS-021 | 3 |
+| REQ-ECCS-022 | 2 |
+| REQ-ECCS-023 | 3 |
+| REQ-ECCS-024 | 1 |
+| REQ-ECCS-026 | 2 |
+| REQ-ECCS-029 | 3 |
+
+
+_Section 4 pending._
+
+_Section 5 pending._
+
+_Section 6 pending._
+
+_Section 7 pending._
+
+## Appendix A — Per-skill verdicts (328 rows)
+
+| # | Skill | Domain | Verdict | Evidence / reference | Reason |
+|---:|---|---|---|---|---|
+| 1 | `accessibility` | D12 | EXISTS | `plugins/foundry-dev/skills/audit-accessibility/SKILL.md` | WCAG 2.2 AA audit with manual checks; native iOS/Android parts fall to M51/M52 |
+| 2 | `agent-architecture-audit` | D05 | EXISTS | `plugins/foundry-ai/agents/agent-architect.md` | agent-architect audits loops, state, tool contracts and budgets |
+| 3 | `agent-eval` | D05 | PLANNED | M84 | head-to-head outcome eval of agent setups is M84's question (with vs without Foundry), with confidence intervals |
+| 4 | `agent-harness-construction` | D05 | EXISTS | `plugins/foundry-ai/skills/design-agent-tools/SKILL.md` | tool and action-space design with contracts |
+| 5 | `agent-introspection-debugging` | D05 | GAP | REQ-ECCS-024 | no Foundry asset turns a failed agent run into a reproducible failure report from the transcript |
+| 6 | `agent-payment-x402` | D16 | DECLINE | — | gives an agent spending authority over wallets; unsafe and outside mission; published limit via REQ-ECCS-025 |
+| 7 | `agent-runtime-gateway-smoke-test` | D07 | DECLINE | — | tests one vendor's agent gateway tunnel; no Foundry user problem |
+| 8 | `agent-security-hardening` | D08 | EXISTS | `plugins/foundry-ai/skills/harden-prompt/SKILL.md` | untrusted-content and tool hardening; deeper treatment in sibling REQ-ECCX (research/parity-ecc-security) |
+| 9 | `agent-self-evaluation` | D05 | DECLINE | — | self-rating by the producing model is the failure mode Foundry's evidence-verifier exists to avoid; see REQ-ECCS-024 for evidence-based reports |
+| 10 | `agent-sort` | D07 | GAP | REQ-ECCS-004 | evidence-backed DAILY vs LIBRARY selection of catalogue assets per repository |
+| 11 | `agentic-engineering` | D05 | EXISTS | `AUTHORING.md` | eval-first, decomposition and model routing are AUTHORING.md §2 and §5 rules; M68 adds routing policy |
+| 12 | `agentic-os` | D04 | DECLINE | — | builds a parallel agent operating system on Claude Code; Foundry is that kernel already (foundry-core) |
+| 13 | `ai-first-engineering` | D05 | EXISTS | `plugins/foundry-business/skills/audit-agent-fleet/SKILL.md` | team operating model for agent-written code; fleet audit plus gates |
+| 14 | `ai-regression-testing` | D02 | GAP | REQ-ECCS-026 | defect fixes must leave an executable regression test tied to an id |
+| 15 | `android-clean-architecture` | D01 | PLANNED | M51 | M51 adds a new incubating mobile agent in foundry-mobile |
+| 16 | `angular-developer` | D01 | EXISTS | `plugins/foundry-dev/agents/angular-engineer.md` | modern Angular: signals, control flow, SSR, zoneless |
+| 17 | `api-connector-builder` | D09 | GAP | REQ-ECCS-008 | match the repository's existing integration pattern before inventing a second one; folded into reuse-before-build |
+| 18 | `api-design` | D09 | EXISTS | `plugins/foundry-dev/skills/design-api-contract/SKILL.md` | contract-first OpenAPI with RFC 9457 errors, pagination, versioning |
+| 19 | `architecture-decision-records` | D09 | EXISTS | `plugins/foundry-dev/skills/write-adr/SKILL.md` | validated adr.v1 plus rendered docs/adr file and index |
+| 20 | `article-writing` | D13 | GAP | REQ-ECCS-022 | long-form writing in a supplied voice with banned-pattern gate |
+| 21 | `automation-audit-ops` | D07 | EXISTS | `plugins/foundry-core/skills/audit-agent-surface/SKILL.md` | inventory of hooks, MCP servers and plugins as executable surface |
+| 22 | `autonomous-agent-harness` | D04 | DECLINE | — | persistent autonomous agent with scheduling and computer use; Foundry keeps a human at gates; platform side in research/parity-ecc-platform |
+| 23 | `autonomous-loops` | D04 | GAP | REQ-ECCS-015 | loop pattern catalogue (deprecated in source); Foundry needs a bounded loop contract instead |
+| 24 | `backend-patterns` | D01 | PLANNED | M46 | M46 Node/TS backend checks and pipeline; idiom content beyond checks goes to REQ-ECCS-018 |
+| 25 | `benchmark-methodology` | D13 | GAP | REQ-ECCS-021 | weighted competitor scoring with bias controls |
+| 26 | `benchmark-optimization-loop` | D04 | GAP | REQ-ECCS-016 | baseline, one-hypothesis variants, promotion gate with reproducible commands |
+| 27 | `benchmark` | D03 | GAP | REQ-ECCS-017 | before/after CWV and API latency baselines on a deployed target |
+| 28 | `bengali-nlp` | D12 | DECLINE | — | single-language NLP guidance; locale structure is covered by REQ-ECCS-019, linguistics is out of mission |
+| 29 | `blender-motion-state-inspection` | D14 | DECLINE | — | 3D animation inspection; outside mission |
+| 30 | `blueprint` | D04 | EXISTS | `plugins/foundry-pmo/skills/roadmap/SKILL.md` | objective to dependency-ordered, PR-sized steps; roadmap plus orchestrate waves |
+| 31 | `brand-discovery` | D13 | EXISTS | `plugins/foundry-growth/skills/position-project/SKILL.md` | structured positioning interview; personal brand side in audit-personal-brand |
+| 32 | `brand-voice` | D13 | GAP | REQ-ECCS-022 | source-derived voice profile reused across outbound content |
+| 33 | `brownfield-retrospective` | D09 | GAP | REQ-ECCS-014 | retroactive gap register on an existing slice; feeds convention capture |
+| 34 | `browser-qa` | D03 | GAP | REQ-ECCS-017 | post-deploy UI smoke with console errors and CWV |
+| 35 | `bun-runtime` | D01 | GAP | REQ-ECCS-018 | Bun is not among the eleven stacks; candidate stack pack |
+| 36 | `canary-watch` | D03 | GAP | REQ-ECCS-017 | post-deploy watch of URLs, assets and SSE with thresholds |
+| 37 | `carrier-relationship-management` | D16 | DECLINE | — | freight carrier management; sector outside mission (roadmap §9 sector row); REQ-ECCS-025 limit |
+| 38 | `change-impact` | D09 | GAP | REQ-ECCS-012 | code-level pre-change impact and post-diff alignment; M15 change-impact.v1 covers departments, not code paths |
+| 39 | `cisco-ios-patterns` | D11 | DECLINE | — | network device configuration; mission covers servers, not network gear; REQ-ECCS-025 limit |
+| 40 | `ck` | D06 | EXISTS | `plugins/foundry-core/skills/memory/SKILL.md` | per-project persistent memory with session-start injection; platform detail in research/parity-ecc-platform |
+| 41 | `click-path-audit` | D02 | GAP | REQ-ECCS-012 | behavioural trace of UI handlers for state undone by side effects |
+| 42 | `clickhouse-io` | D10 | GAP | REQ-ECCS-018 | analytical database outside database-architect's PostgreSQL-first scope; stack-pack candidate |
+| 43 | `code-tour` | D09 | GAP | REQ-ECCS-014 | persona-targeted walkthroughs anchored to file and line |
+| 44 | `codebase-onboarding` | D09 | EXISTS | `plugins/foundry-core/agents/context-broker.md` | compact orientation briefing; convention capture part is REQ-ECCS-014 |
+| 45 | `codehealth-mcp` | D03 | DECLINE | — | depends on a commercial CodeScene MCP server; Foundry checks stay vendor-free |
+| 46 | `coding-standards` | D09 | GAP | REQ-ECCS-014 | generic conventions only become useful once captured from the repository and enforced |
+| 47 | `competitive-platform-analysis` | D13 | GAP | REQ-ECCS-021 | competitor set selection and tiering; research-domain explicitly excludes competitors |
+| 48 | `competitive-report-structure` | D13 | GAP | REQ-ECCS-021 | decision-grade competitive report |
+| 49 | `compose-multiplatform-patterns` | D01 | DECLINE | — | Kotlin Multiplatform is on the roadmap's Not now list (§9) until M49 and M53 are stable |
+| 50 | `config-gc` | D06 | PLANNED | M07 | doctor coexistence reports overlapping hooks and orphaned rule references; platform detail in research/parity-ecc-platform |
+| 51 | `config-health` | D06 | PLANNED | M07 | config drift and hook wiring detection is doctor plus the M07 integrity manifest |
+| 52 | `configure-ecc` | D07 | EXISTS | `plugins/foundry-core/skills/foundry-init/SKILL.md` | setup wizard; profile choice is M16 scale profiles |
+| 53 | `connections-optimizer` | D13 | DECLINE | — | pruning and messaging a personal social graph; privacy risk and outside mission |
+| 54 | `content-engine` | D13 | PLANNED | M26 | content calendar lint and confirmed publishing per platform |
+| 55 | `content-hash-cache-pattern` | D10 | DECLINE | — | a single caching idiom; too narrow for a catalogue asset |
+| 56 | `context-and-decisions` | D09 | EXISTS | `plugins/foundry-core/skills/memory/SKILL.md` | glossary facts and ADR routing exist (fact.v1 glossary, write-adr) |
+| 57 | `context-budget` | D06 | EXISTS | `plugins/foundry-core/skills/token-budget/SKILL.md` | context and token measurement; M69 adds measured budgets |
+| 58 | `continuous-agent-loop` | D04 | GAP | REQ-ECCS-015 | loops with quality gates and recovery need a bounded contract |
+| 59 | `continuous-learning-v2` | D06 | DECLINE | — | instinct learning from observed sessions; roadmap §9 rejects it as privacy and injection risk; M09 is the reviewed alternative |
+| 60 | `continuous-learning` | D06 | DECLINE | — | deprecated in source; automatic skills from logged prompts rejected by roadmap §9 (instincts row); M09 keeps reviewed candidates |
+| 61 | `contract-first` | D09 | EXISTS | `plugins/foundry-quality/agents/contract-tester.md` | single machine-checkable contract plus consumer-driven verification |
+| 62 | `conventional-commit-review` | D15 | EXISTS | `plugins/foundry-oss/skills/version-bump/SKILL.md` | Conventional Commits drive version and changelog; message drafting is ordinary assistant work |
+| 63 | `cost-aware-llm-pipeline` | D05 | EXISTS | `plugins/foundry-economics/agents/ai-cost-controller.md` | model choice as economics, cache break-even, prices from pricing.json; M68 routing |
+| 64 | `cost-tracking` | D06 | PLANNED | M69 | measured token accounting per session, agent and model |
+| 65 | `council-multi-model` | D04 | DECLINE | — | adds an external Codex invocation; multi-harness is deferred (roadmap §9) |
+| 66 | `council` | D04 | EXISTS | `plugins/foundry-business/agents/decision-steward.md` | structured decisions driven to a measured outcome; adversarial attack in evidence-verifier |
+| 67 | `counterparty-channel-discipline` | D15 | GAP | REQ-ECCS-023 | agents in shared channels with outsiders need mention gating and approval |
+| 68 | `cpp-coding-standards` | D01 | GAP | REQ-ECCS-018 | C++ outside the eleven stacks; stack-pack candidate |
+| 69 | `cpp-testing` | D02 | GAP | REQ-ECCS-018 | C++ test runner profile belongs in a stack pack |
+| 70 | `crosspost` | D13 | PLANNED | M26 | multi-platform adaptation and confirmed publishing |
+| 71 | `csharp-testing` | D02 | GAP | REQ-ECCS-018 | M48 ships .NET checks only; xUnit verify profile is a stack-pack entry |
+| 72 | `customer-billing-ops` | D15 | PLANNED | M27 | support-side billing questions; Stripe writes would be Tier 2 under M17 |
+| 73 | `customs-trade-compliance` | D16 | DECLINE | — | customs and tariff classification; sector outside mission |
+| 74 | `dart-flutter-patterns` | D01 | GAP | REQ-ECCS-018 | M53 ships Flutter checks, not idiom guidance |
+| 75 | `dashboard-builder` | D11 | EXISTS | `plugins/foundry-quality/agents/observability-engineer.md` | operator-question dashboards, RED/USE metrics, actionable alerts |
+| 76 | `data-scraper-agent` | D16 | DECLINE | — | scheduled scraping with a third-party LLM and storage; legal and privacy exposure, outside mission |
+| 77 | `data-throughput-accelerator` | D10 | GAP | REQ-ECCS-016 | bottleneck isolation and benchmarked variants for data movement |
+| 78 | `database-migrations` | D10 | EXISTS | `plugins/foundry-dev/agents/migration-engineer.md` | expand/contract, concurrent indexes, batched backfills; skill write-migration |
+| 79 | `deep-research` | D17 | GAP | REQ-ECCS-020 | cited multi-source research report with confidence levels |
+| 80 | `deepseek-harness-setup` | D07 | DECLINE | — | installs ECC on another harness; multi-harness deferred (roadmap §9, D24) |
+| 81 | `defi-amm-security` | D16 | DECLINE | — | Solidity AMM audit checklist; sector outside mission |
+| 82 | `delivery-gate` | D03 | EXISTS | `plugins/foundry-core/hooks/stop-verify.mjs` | Stop hook blocks completion claims without a verification run; runner coverage gap is REQ-ECCS-011 |
+| 83 | `deployment-patterns` | D11 | EXISTS | `plugins/foundry-ops/skills/deploy-strategy/SKILL.md` | rollout, health checks, rollback; pipelines in scaffold-pipeline |
+| 84 | `design-system` | D12 | EXISTS | `plugins/foundry-dev/skills/design-tokens/SKILL.md` | token extraction, three tiers, contrast validation |
+| 85 | `dev-team` | D04 | DECLINE | — | role personas answering in one context give the appearance of review without independence; Foundry dispatches real specialists |
+| 86 | `devfleet` | D04 | EXISTS | `plugins/foundry-core/skills/orchestrate/SKILL.md` | parallel agents in isolated worktrees with structured reports |
+| 87 | `django-celery` | D01 | GAP | REQ-ECCS-018 | Django is not in M50's scope; stack-pack candidate |
+| 88 | `django-patterns` | D01 | GAP | REQ-ECCS-018 | Django idioms beyond python-engineer and fastapi-engineer |
+| 89 | `django-security` | D08 | GAP | REQ-ECCS-018 | framework-specific security checks belong in a stack pack; generic review in security-review |
+| 90 | `django-tdd` | D02 | GAP | REQ-ECCS-018 | pytest-django verify profile |
+| 91 | `django-verification` | D03 | GAP | REQ-ECCS-011 | per-stack verification phases become a verify profile |
+| 92 | `dmux-workflows` | D04 | DECLINE | — | tmux pane manager across harnesses; Foundry uses native worktrees and subagents |
+| 93 | `docker-patterns` | D11 | EXISTS | `plugins/foundry-ops/agents/container-engineer.md` | Dockerfile hardening, non-root, signals; skill containerise |
+| 94 | `docs-governance` | D09 | EXISTS | `plugins/foundry-research/skills/docs-site/SKILL.md` | documentation audit with owners and CI gates |
+| 95 | `documentation-lookup` | D17 | DECLINE | — | routes to a third-party docs MCP (Context7); Foundry reads versioned data with retrieved dates instead (M44) |
+| 96 | `dotnet-patterns` | D01 | GAP | REQ-ECCS-018 | M48 ships checks and names no .NET agent |
+| 97 | `dynamic-workflow-mode` | D04 | GAP | REQ-ECCS-015 | task-local harness with eval gates; folded into the loop contract |
+| 98 | `e2e-testing` | D02 | EXISTS | `plugins/foundry-quality/agents/e2e-engineer.md` | deterministic journeys, state waits, artefacts, quarantine |
+| 99 | `ecc-contribution-review` | D07 | EXISTS | `scripts/validate-assets.mjs` | contribution checks are validate-assets plus AUTHORING.md |
+| 100 | `ecc-guide` | D07 | GAP | REQ-ECCS-004 | answer "what is installed and what does it do" from the live surface, not memory |
+| 101 | `ecc-recipes` | D07 | GAP | REQ-ECCS-004 | map a described workflow to the right asset with run order and stop condition |
+| 102 | `ecc-tools-cost-audit` | D07 | DECLINE | — | audits ECC's own hosted GitHub App billing; not a user problem |
+| 103 | `email-ops` | D15 | GAP | REQ-ECCS-023 | mailbox drafting and send verification need an approval ledger |
+| 104 | `energy-procurement` | D16 | DECLINE | — | energy tariff procurement; sector outside mission |
+| 105 | `enterprise-agent-ops` | D05 | EXISTS | `plugins/foundry-ai/agents/agent-architect.md` | safety envelope: budgets, kill switch, termination, tracing |
+| 106 | `error-handling` | D09 | DECLINE | — | generic multi-language error idioms; the stack agents already carry them (spring RFC 9457, python-engineer) |
+| 107 | `esign-field-placement` | D15 | DECLINE | — | drives one e-signature web composer by coordinates; brittle, vendor-specific |
+| 108 | `eval-harness` | D05 | EXISTS | `plugins/foundry-ai/skills/build-eval-suite/SKILL.md` | frozen datasets, tiered graders, judge calibration, CI gating |
+| 109 | `evm-token-decimals` | D16 | DECLINE | — | EVM token precision; sector outside mission |
+| 110 | `exa-search` | D17 | DECLINE | — | single vendor search MCP; covered by provider-neutral REQ-ECCS-020 |
+| 111 | `fal-ai-media` | D14 | DECLINE | — | paid media generation API; outside mission |
+| 112 | `fastapi-patterns` | D01 | EXISTS | `plugins/foundry-dev/agents/fastapi-engineer.md` | FastAPI structure, Pydantic v2, DI, testing; skill python-service |
+| 113 | `finance-billing-ops` | D15 | DECLINE | — | ECC's own revenue and billing truth workflow; Foundry finance is M23 controlling |
+| 114 | `flox-environments` | D11 | DECLINE | — | one vendor's Nix-based environment manager; low value as a catalogue asset |
+| 115 | `flutter-dart-code-review` | D01 | GAP | REQ-ECCS-018 | Flutter review checklist as stack-pack content beside M53 checks |
+| 116 | `foundation-models-on-device` | D05 | DECLINE | — | one platform's on-device LLM API; too narrow |
+| 117 | `frontend-a11y` | D12 | EXISTS | `plugins/foundry-dev/agents/accessibility-engineer.md` | keyboard, focus, ARIA patterns, screen readers |
+| 118 | `frontend-design-direction` | D12 | GAP | REQ-ECCS-029 | visual direction is outside ux-architect's declared scope |
+| 119 | `frontend-patterns` | D01 | PLANNED | M45 | M45 adds a React/Next agent inside foundry-dev |
+| 120 | `frontend-slides` | D14 | DECLINE | — | presentation authoring; outside mission |
+| 121 | `fsharp-testing` | D02 | DECLINE | — | F# is a small share of the .NET stack; revisit through REQ-ECCS-018 on demand |
+| 122 | `gan-style-harness` | D04 | GAP | REQ-ECCS-015 | generator-evaluator iteration needs the independent judge and stop rules of the loop contract |
+| 123 | `gateguard` | D03 | EXISTS | `plugins/foundry-core/hooks/guard-write.mjs` | read-before-write escalation shipped by M08 (track-read plus guard-write); platform detail in research/parity-ecc-platform |
+| 124 | `generating-python-installer` | D11 | DECLINE | — | Windows desktop installer packaging, body mostly Chinese; outside mission and fails Foundry's English rule |
+| 125 | `git-workflow` | D15 | DECLINE | — | generic git guidance; no enforceable artefact |
+| 126 | `github-ops` | D15 | EXISTS | `plugins/foundry-pmo/agents/github-operator.md` | exact idempotent gh commands for repository operations |
+| 127 | `godot-patterns` | D01 | DECLINE | — | game engine; outside the mission's stacks |
+| 128 | `godot-testing` | D02 | DECLINE | — | game engine; outside the mission's stacks |
+| 129 | `golang-patterns` | D01 | GAP | REQ-ECCS-018 | M47 ships Go checks and names no Go agent |
+| 130 | `golang-testing` | D02 | GAP | REQ-ECCS-018 | Go test verify profile and idioms |
+| 131 | `google-workspace-ops` | D15 | PLANNED | M70 | connector catalogue lists what each platform connector reads and writes |
+| 132 | `growth-log` | D06 | PLANNED | M09 | lessons become reviewed memory candidates, never automatic |
+| 133 | `healthcare-cdss-patterns` | D16 | DECLINE | — | clinical decision support; sector-specific (roadmap §9) and safety-critical |
+| 134 | `healthcare-emr-patterns` | D16 | DECLINE | — | EMR development; sector-specific (roadmap §9) |
+| 135 | `healthcare-eval-harness` | D16 | DECLINE | — | patient-safety eval gating; sector-specific (roadmap §9) |
+| 136 | `healthcare-phi-compliance` | D16 | DECLINE | — | PHI handling; sector-specific, a US pack would need legal research first |
+| 137 | `hermes-imports` | D07 | DECLINE | — | imports one external operator system into ECC; no Foundry user problem |
+| 138 | `hexagonal-architecture` | D09 | DECLINE | — | a fixed architecture style; solution-architect forces two real options instead of prescribing one |
+| 139 | `hipaa-compliance` | D16 | DECLINE | — | HIPAA is not in the US jurisdiction pack scope; record as published limit (REQ-ECCS-025) |
+| 140 | `homelab-network-readiness` | D11 | DECLINE | — | home networks; mission covers servers; REQ-ECCS-025 limit |
+| 141 | `homelab-network-setup` | D11 | DECLINE | — | home networks; outside mission |
+| 142 | `homelab-pihole-dns` | D11 | DECLINE | — | home DNS filtering; outside mission |
+| 143 | `homelab-vlan-segmentation` | D11 | DECLINE | — | home VLANs; outside mission |
+| 144 | `homelab-wireguard-vpn` | D11 | DECLINE | — | home VPN; M42 VPS first boot covers single-host hardening only |
+| 145 | `hookify-rules` | D06 | GAP | REQ-ECCS-014 | user-authored rules matched on events and enforced as warn or block; machinery owner research/parity-ecc-platform |
+| 146 | `i18n-sync` | D12 | GAP | REQ-ECCS-019 | locale files: missing keys, placeholders, structure |
+| 147 | `inherit-legacy-style` | D09 | GAP | REQ-ECCS-014 | scan implicit conventions, resolve conflicts one at a time, write enforceable rules |
+| 148 | `intent-driven-development` | D09 | EXISTS | `plugins/foundry-pmo/skills/write-requirements/SKILL.md` | observable acceptance criteria with depth chosen by risk |
+| 149 | `inventory-demand-planning` | D16 | DECLINE | — | retail demand planning; sector outside mission |
+| 150 | `investor-materials` | D13 | EXISTS | `plugins/foundry-growth/skills/prepare-fundraise/SKILL.md` | data room, pitch argument; financial model in business-plan |
+| 151 | `investor-outreach` | D13 | EXISTS | `plugins/foundry-growth/agents/fundraising-strategist.md` | consent-respecting outreach sequence |
+| 152 | `ios-icon-gen` | D14 | DECLINE | — | icon asset generation; outside mission |
+| 153 | `issue-review` | D15 | EXISTS | `plugins/foundry-oss/skills/triage-inbox/SKILL.md` | reproducibility, duplicates, labels, polite closure |
+| 154 | `iterative-retrieval` | D05 | EXISTS | `plugins/foundry-core/agents/context-broker.md` | minimum-context retrieval for subagents |
+| 155 | `ito-baskets` | D16 | DECLINE | — | prediction-market data product; finance sector, outside mission |
+| 156 | `ito-compute` | D16 | DECLINE | — | GPU procurement through one vendor; outside mission |
+| 157 | `ito-inference` | D16 | DECLINE | — | vendor serving handoff; outside mission |
+| 158 | `ito-training` | D16 | DECLINE | — | vendor training handoff; outside mission |
+| 159 | `java-coding-standards` | D01 | EXISTS | `plugins/foundry-dev/agents/spring-engineer.md` | Spring conventions; Quarkus side planned in M49 |
+| 160 | `jira-integration` | D15 | EXISTS | `plugins/foundry-pmo/agents/tracker-operator.md` | provider-neutral tracker operations including Jira; skill jira-setup |
+| 161 | `jpa-patterns` | D10 | EXISTS | `plugins/foundry-dev/agents/persistence-engineer.md` | fetch strategies, N+1, locking, batching |
+| 162 | `knowledge-ops` | D06 | EXISTS | `plugins/foundry-core/agents/memory-curator.md` | dedupe, retire and budget project memory; platform detail in research/parity-ecc-platform |
+| 163 | `kotlin-coroutines-flows` | D01 | PLANNED | M49 | M49 gives Kotlin version-aware guidance and concurrency advice |
+| 164 | `kotlin-exposed-patterns` | D10 | DECLINE | — | one Kotlin ORM; too narrow until M49 lands |
+| 165 | `kotlin-ktor-patterns` | D01 | PLANNED | M49 | Kotlin server guidance under JVM beyond Spring |
+| 166 | `kotlin-patterns` | D01 | PLANNED | M49 | Kotlin idioms; spring-engineer stops excluding Kotlin |
+| 167 | `kotlin-testing` | D02 | PLANNED | M49 | Kotlin build and test checks under M49 |
+| 168 | `kubernetes-patterns` | D11 | EXISTS | `plugins/foundry-ops/agents/kubernetes-engineer.md` | requests and limits, probes, rollout and rollback |
+| 169 | `laravel-patterns` | D01 | GAP | REQ-ECCS-018 | PHP is outside the eleven stacks |
+| 170 | `laravel-plugin-discovery` | D01 | DECLINE | — | package search through one marketplace MCP |
+| 171 | `laravel-security` | D08 | GAP | REQ-ECCS-018 | framework security checks for a stack pack |
+| 172 | `laravel-tdd` | D02 | GAP | REQ-ECCS-018 | PHPUnit/Pest verify profile |
+| 173 | `laravel-verification` | D03 | GAP | REQ-ECCS-011 | stack verify phases as a profile |
+| 174 | `latency-critical-systems` | D10 | EXISTS | `plugins/foundry-quality/agents/performance-engineer.md` | percentile budgets, profiling before optimising, regression gate |
+| 175 | `lead-intelligence` | D13 | DECLINE | — | enrichment of people for outreach replaces data brokers; privacy exposure; M24 owns sales pipeline checks |
+| 176 | `leanrea` | D08 | DECLINE | — | reverse engineering of shipped binaries; not in M35/M36 scope; sibling REQ-ECCX decides security breadth |
+| 177 | `liquid-glass-design` | D12 | DECLINE | — | one platform design material; too narrow |
+| 178 | `living-docs-governance` | D09 | GAP | REQ-ECCS-014 | constitution, map, status and history roles for project docs |
+| 179 | `llm-trading-agent-security` | D16 | DECLINE | — | trading agents with wallet authority; outside mission |
+| 180 | `logistics-exception-management` | D16 | DECLINE | — | freight exceptions; sector outside mission |
+| 181 | `loop-design-check` | D04 | GAP | REQ-ECCS-015 | machine-decidable goal, anti-Goodhart boundary, independent judge, damping |
+| 182 | `mailtrap-email-integration` | D15 | DECLINE | — | one email vendor's API |
+| 183 | `make-interfaces-feel-better` | D12 | GAP | REQ-ECCS-029 | visual polish review with evidence |
+| 184 | `manim-video` | D14 | DECLINE | — | animated explainers; outside mission |
+| 185 | `market-research` | D17 | GAP | REQ-ECCS-020 | market sizing with source attribution; competitor part in REQ-ECCS-021 |
+| 186 | `marketing-campaign` | D13 | PLANNED | M25 | campaign files, UTM lint, consent basis per segment |
+| 187 | `master-agreement-generator` | D15 | PLANNED | M30 | contract and obligation registers under legal and contracts |
+| 188 | `mcp-dependency-review` | D08 | EXISTS | `plugins/foundry-core/skills/audit-agent-surface/SKILL.md` | MCP servers as executable configuration; mutable package references detailed in sibling REQ-ECCX |
+| 189 | `mcp-server-patterns` | D05 | EXISTS | `plugins/foundry-ai/skills/design-agent-tools/SKILL.md` | tool contracts, side-effect classes, validation |
+| 190 | `messages-ops` | D15 | DECLINE | — | reads personal texts and one-time codes; unsafe |
+| 191 | `ml-adoption-playbook` | D10 | EXISTS | `plugins/foundry-data/agents/ml-engineer.md` | baseline first, leakage-safe pipelines |
+| 192 | `mle-workflow` | D10 | EXISTS | `plugins/foundry-data/agents/mlops-engineer.md` | versioning, reproducible training, monitoring, rollback |
+| 193 | `module-governance` | D09 | GAP | REQ-ECCS-014 | per-module instructions and interface ownership |
+| 194 | `module-regression` | D09 | GAP | REQ-ECCS-012 | regression ledger with downstream consumers and exit-code verdicts |
+| 195 | `motion-advanced` | D12 | DECLINE | — | animation library guidance; outside Foundry's UI scope |
+| 196 | `motion-foundations` | D12 | DECLINE | — | animation tokens; reduced-motion is in accessibility-engineer |
+| 197 | `motion-patterns` | D12 | DECLINE | — | animation recipes; outside scope |
+| 198 | `mybatis-patterns` | D10 | DECLINE | — | one Java mapper; persistence-engineer covers when to leave JPA for SQL |
+| 199 | `mysql-patterns` | D10 | GAP | REQ-ECCS-018 | MySQL outside database-architect's PostgreSQL-first scope |
+| 200 | `nanoclaw-repl` | D07 | DECLINE | — | ECC's own REPL product |
+| 201 | `nasiko-control-plane` | D07 | DECLINE | — | experimental external CLI lifecycle |
+| 202 | `nestjs-patterns` | D01 | PLANNED | M46 | Node and TypeScript backend checks; idiom depth via REQ-ECCS-018 |
+| 203 | `netmiko-ssh-automation` | D11 | DECLINE | — | network device automation; outside mission |
+| 204 | `network-bgp-diagnostics` | D11 | DECLINE | — | routing diagnostics; outside mission |
+| 205 | `network-config-validation` | D11 | DECLINE | — | router and switch config lint; outside mission (REQ-ECCS-025 limit) |
+| 206 | `network-interface-health` | D11 | DECLINE | — | interface counters; outside mission |
+| 207 | `nextjs-turbopack` | D01 | PLANNED | M45 | React and Next.js checks plus agent |
+| 208 | `nodejs-keccak256` | D16 | DECLINE | — | Ethereum hashing trap; sector outside mission |
+| 209 | `nutrient-document-processing` | D15 | DECLINE | — | one vendor document API |
+| 210 | `nuxt4-patterns` | D01 | GAP | REQ-ECCS-018 | Vue/Nuxt outside the eleven stacks |
+| 211 | `openclaw-persona-forge` | D07 | DECLINE | — | persona generator for another agent product; body in Chinese |
+| 212 | `opensource-pipeline` | D15 | EXISTS | `plugins/foundry-dev/skills/secret-hygiene/SKILL.md` | sanitise before making a repository public; packaging in bootstrap-oss |
+| 213 | `operator-approval-loop` | D15 | GAP | REQ-ECCS-023 | hashed drafts, epoch-keyed approvals, at-most-once delivery ledger |
+| 214 | `orch-add-feature` | D04 | GAP | REQ-ECCS-010 | change-type playbook: new feature |
+| 215 | `orch-build-mvp` | D04 | GAP | REQ-ECCS-010 | change-type playbook: MVP from a spec |
+| 216 | `orch-change-feature` | D04 | GAP | REQ-ECCS-010 | change-type playbook: amend behaviour and its tests |
+| 217 | `orch-fix-defect` | D04 | GAP | REQ-ECCS-010 | change-type playbook: failing regression test first |
+| 218 | `orch-pipeline` | D04 | GAP | REQ-ECCS-010 | shared size classifier and two human gates |
+| 219 | `orch-refine-code` | D04 | GAP | REQ-ECCS-010 | change-type playbook: behaviour-preserving refactor |
+| 220 | `osint-investigation` | D08 | PLANNED | M35 | reconnaissance belongs inside the red-team process under the engagement gate (M34) |
+| 221 | `parallel-execution-optimizer` | D04 | EXISTS | `plugins/foundry-core/skills/orchestrate/SKILL.md` | waves, isolated worktrees, gates between stages |
+| 222 | `perl-patterns` | D01 | DECLINE | — | Perl outside the mission's stacks; revisit via REQ-ECCS-018 on demand |
+| 223 | `perl-security` | D08 | DECLINE | — | Perl outside the mission's stacks |
+| 224 | `perl-testing` | D02 | DECLINE | — | Perl outside the mission's stacks |
+| 225 | `plan-canvas` | D04 | DECLINE | — | browser canvas for plan review; M66 office is the local viewer and stays out of gates |
+| 226 | `plan-orchestrate` | D04 | GAP | REQ-ECCS-010 | plan steps mapped to the right playbook with scope carried |
+| 227 | `plankton-code-quality` | D03 | GAP | REQ-ECCS-011 | write-time format and lint via hooks; result feeds the verify runner; machinery in research/parity-ecc-platform |
+| 228 | `platform-factory` | D11 | DECLINE | — | one vendor CLI for OCI images; SBOM and provenance are in supply-chain-guardian |
+| 229 | `postgres-patterns` | D10 | EXISTS | `plugins/foundry-dev/agents/database-architect.md` | PostgreSQL schema, indexes, RLS, EXPLAIN-driven |
+| 230 | `prediction-market-oracle-research` | D16 | DECLINE | — | prediction markets; outside mission |
+| 231 | `prediction-market-risk-review` | D16 | DECLINE | — | prediction markets; outside mission |
+| 232 | `prisma-patterns` | D10 | GAP | REQ-ECCS-018 | ORM traps for Node stack pack |
+| 233 | `product-capability` | D09 | EXISTS | `plugins/foundry-pmo/agents/requirements-analyst.md` | constraints, invariants and open questions before implementation; touches list in M31 |
+| 234 | `product-lens` | D13 | EXISTS | `plugins/foundry-growth/agents/positioning-strategist.md` | validate the why, real user versus imagined |
+| 235 | `production-audit` | D03 | GAP | REQ-ECCS-017 | local-evidence production readiness audit |
+| 236 | `production-scheduling` | D16 | DECLINE | — | manufacturing scheduling; sector outside mission |
+| 237 | `project-flow-ops` | D15 | EXISTS | `plugins/foundry-pmo/skills/sync-tracker/SKILL.md` | cross-tracker sync and normalisation |
+| 238 | `prompt-caching-strategy` | D05 | EXISTS | `plugins/foundry-economics/agents/ai-cost-controller.md` | cache break-even computed from pricing.json |
+| 239 | `prompt-optimizer` | D05 | DECLINE | — | rewrites the user's prompt to route to ECC assets; advisory and low value; routing quality is REQ-ECCS-001 |
+| 240 | `python-patterns` | D01 | EXISTS | `plugins/foundry-dev/agents/python-engineer.md` | typing, packaging, async, error architecture |
+| 241 | `python-testing` | D02 | EXISTS | `plugins/foundry-dev/agents/python-engineer.md` | pytest test design |
+| 242 | `pytorch-patterns` | D10 | EXISTS | `plugins/foundry-data/agents/ml-engineer.md` | reproducible training; deep-learning depth is a stated gap in REQ-ECCS-025 |
+| 243 | `quality-nonconformance` | D16 | DECLINE | — | regulated manufacturing CAPA; sector (roadmap §9 medical-device and aerospace rows) |
+| 244 | `quarkus-patterns` | D01 | PLANNED | M49 | Quarkus guidance under JVM beyond Spring |
+| 245 | `quarkus-security` | D08 | PLANNED | M49 | Quarkus version-aware guidance; review stays security-review |
+| 246 | `quarkus-tdd` | D02 | PLANNED | M49 | Quarkus build and test checks |
+| 247 | `quarkus-verification` | D03 | GAP | REQ-ECCS-011 | verify profile for Quarkus |
+| 248 | `rails-patterns` | D01 | GAP | REQ-ECCS-018 | Ruby outside the eleven stacks |
+| 249 | `rails-security` | D08 | GAP | REQ-ECCS-018 | framework security checks for a stack pack |
+| 250 | `ralphinho-rfc-pipeline` | D04 | GAP | REQ-ECCS-015 | RFC split into a DAG with merge queue needs the loop contract's stop rules |
+| 251 | `react-native-patterns` | D01 | GAP | REQ-ECCS-018 | M53 ships RN checks, not idioms |
+| 252 | `react-patterns` | D01 | PLANNED | M45 | React/Next agent in foundry-dev |
+| 253 | `react-performance` | D12 | PLANNED | M45 | M45 widens frontend-performance-engineer and perf-budget beyond Angular |
+| 254 | `react-testing` | D02 | PLANNED | M45 | React agent; test boundary with e2e-engineer |
+| 255 | `recsys-pipeline-architect` | D10 | DECLINE | — | recommendation pipelines; too specialised |
+| 256 | `recursive-decision-ledger` | D04 | GAP | REQ-ECCS-015 | append-only trial ledger with promotion gate |
+| 257 | `redis-patterns` | D10 | GAP | REQ-ECCS-018 | Redis outside database-architect scope |
+| 258 | `regex-vs-llm-structured-text` | D05 | DECLINE | — | single design heuristic; prompt-engineer covers schema-constrained output |
+| 259 | `remotion-video-creation` | D14 | DECLINE | — | video in React; outside mission |
+| 260 | `repo-scan` | D07 | DECLINE | — | bootstrap pointer to an external tool installed from a pinned commit |
+| 261 | `research-ops` | D17 | GAP | REQ-ECCS-020 | current-state research with evidence |
+| 262 | `returns-reverse-logistics` | D16 | DECLINE | — | returns operations; sector outside mission |
+| 263 | `roundhouse-x402` | D16 | DECLINE | — | paid agent services settled on chain; unsafe and outside mission |
+| 264 | `rules-distill` | D06 | GAP | REQ-ECCS-014 | principles found in two or more skills promoted to rules after review; machinery owner research/parity-ecc-platform |
+| 265 | `rust-patterns` | D01 | GAP | REQ-ECCS-018 | Rust outside the eleven stacks |
+| 266 | `rust-testing` | D02 | GAP | REQ-ECCS-018 | cargo test verify profile |
+| 267 | `safety-guard` | D03 | EXISTS | `plugins/foundry-core/hooks/guard-bash.mjs` | destructive command rules and protected paths, fail-closed; detail in sibling REQ-ECCX |
+| 268 | `santa-method` | D04 | EXISTS | `plugins/foundry-research/agents/evidence-verifier.md` | independent refutation before output ships; audit-sweep verifies every finding |
+| 269 | `scientific-db-openalex-database` | D17 | GAP | REQ-ECCS-020 | scholarly source adapter with reproducible search log |
+| 270 | `scientific-db-pubmed-database` | D17 | GAP | REQ-ECCS-020 | biomedical literature adapter |
+| 271 | `scientific-db-uspto-database` | D17 | GAP | REQ-ECCS-020 | patent and trademark record lookup |
+| 272 | `scientific-pkg-gget` | D16 | DECLINE | — | genomics queries; outside mission |
+| 273 | `scientific-thinking-literature-review` | D17 | GAP | REQ-ECCS-020 | systematic review with inclusion criteria and search log |
+| 274 | `scientific-thinking-scholar-evaluation` | D17 | EXISTS | `plugins/foundry-research/agents/evidence-verifier.md` | claim-by-claim verification and source tiering |
+| 275 | `search-first` | D09 | GAP | REQ-ECCS-008 | search dependencies, registries and existing assets before writing code |
+| 276 | `security-bounty-hunter` | D08 | PLANNED | M35 | offensive hunting only under the engagement gate; sibling REQ-ECCX |
+| 277 | `security-review` | D08 | EXISTS | `plugins/foundry-dev/skills/security-review/SKILL.md` | ASVS-mapped review with verification gate; name collides with Foundry and the built-in (REQ-ECCS-001) |
+| 278 | `security-scan` | D08 | EXISTS | `plugins/foundry-core/skills/audit-agent-surface/SKILL.md` | configuration as attack surface; scanner analysed in sibling REQ-ECCX |
+| 279 | `seo` | D12 | PLANNED | M25 | SEO lint on built HTML under marketing |
+| 280 | `short-video-distribution` | D13 | PLANNED | M26 | per-platform limits and confirmed publishing |
+| 281 | `skill-comply` | D07 | GAP | REQ-ECCS-005 | measure whether an asset changes behaviour under supportive, neutral and competing prompts |
+| 282 | `skill-host-compat` | D07 | DECLINE | — | lints copies for other harnesses; multi-harness deferred (roadmap §9, D24) |
+| 283 | `skill-scout` | D07 | GAP | REQ-ECCS-008 | search installed and marketplace assets before creating one |
+| 284 | `skill-stocktake` | D07 | GAP | REQ-ECCS-006 | periodic quality audit of the installed catalogue |
+| 285 | `social-graph-ranker` | D13 | DECLINE | — | ranks people for warm intros; privacy exposure |
+| 286 | `social-publisher` | D13 | PLANNED | M26 | publishing through Tier 2 only, never without confirmation |
+| 287 | `springboot-patterns` | D01 | EXISTS | `plugins/foundry-dev/agents/spring-engineer.md` | Spring Boot 3 structure and transactions |
+| 288 | `springboot-security` | D08 | EXISTS | `plugins/foundry-dev/skills/security-review/SKILL.md` | ASVS review; identity in identity-engineer, headers in harden-headers |
+| 289 | `springboot-tdd` | D02 | EXISTS | `plugins/foundry-dev/skills/spring-endpoint/SKILL.md` | endpoint with Testcontainers integration test |
+| 290 | `springboot-verification` | D03 | GAP | REQ-ECCS-011 | Maven/Gradle verify profile feeding the runner |
+| 291 | `story-lifecycle` | D15 | EXISTS | `plugins/foundry-pmo/skills/run-sprint/SKILL.md` | epic, story and sprint loop; file-based tracker gap noted in REQ-ECCS-025 |
+| 292 | `strategic-compact` | D06 | EXISTS | `plugins/foundry-core/hooks/precompact-persist.mjs` | state persisted before compaction; platform detail in research/parity-ecc-platform |
+| 293 | `swift-actor-persistence` | D01 | GAP | REQ-ECCS-018 | M52 ships iOS checks, not Swift idioms |
+| 294 | `swift-concurrency-6-2` | D01 | GAP | REQ-ECCS-018 | version-specific Swift guidance with a dated fact |
+| 295 | `swift-protocol-di-testing` | D02 | GAP | REQ-ECCS-018 | Swift test profile |
+| 296 | `swiftui-patterns` | D01 | GAP | REQ-ECCS-018 | SwiftUI idioms for an iOS stack pack |
+| 297 | `taste-application` | D14 | DECLINE | — | generative video; outside mission |
+| 298 | `taste-distillation` | D14 | DECLINE | — | style packs from video; outside mission |
+| 299 | `taste` | D14 | DECLINE | — | music-video aesthetics; outside mission |
+| 300 | `tasteforge-video` | D14 | DECLINE | — | multimodal asset workflow; outside mission |
+| 301 | `tdd-workflow` | D02 | GAP | REQ-ECCS-010 | test-first is absorbed from superpowers (branch research/parity-superpowers); here it is the implement phase of every playbook |
+| 302 | `team-agent-orchestration` | D04 | EXISTS | `plugins/foundry-core/agents/foundry-orchestrator.md` | work items with owners, isolation and merge gates |
+| 303 | `team-builder` | D04 | DECLINE | — | user picks personas for one prompt; Foundry routes by description and playbook |
+| 304 | `terminal-opener` | D07 | DECLINE | — | opens terminal windows; harness convenience |
+| 305 | `terminal-ops` | D03 | EXISTS | `plugins/foundry-core/hooks/stop-verify.mjs` | proof of what was executed before claiming success |
+| 306 | `terraform-patterns` | D11 | EXISTS | `plugins/foundry-ops/agents/iac-engineer.md` | module boundaries, remote state, plan discipline |
+| 307 | `test-collaboration` | D02 | GAP | REQ-ECCS-026 | test registry linking requirements, rules and defects to stable ids and evidence |
+| 308 | `tinystruct-patterns` | D01 | DECLINE | — | one small Java framework |
+| 309 | `token-budget-advisor` | D06 | DECLINE | — | asks the user to pick a response length; M88 measures overhead instead |
+| 310 | `token-card` | D06 | DECLINE | — | usage badge committed to the repository; vanity |
+| 311 | `typescript-patterns` | D01 | GAP | REQ-ECCS-018 | M46 checks tsconfig strict; idioms belong in the Node/TS stack pack |
+| 312 | `ui-canvas` | D12 | GAP | REQ-ECCS-029 | human edits a mockup in a local canvas; fold into visual review |
+| 313 | `ui-demo` | D14 | DECLINE | — | demo video recording; M86 is Foundry's own demo, not a user feature |
+| 314 | `ui-to-vue` | D12 | DECLINE | — | screenshot to Vue conversion through a third-party API key |
+| 315 | `uncloud` | D11 | DECLINE | — | one small cluster tool |
+| 316 | `unified-memory` | D06 | EXISTS | `plugins/foundry-core/skills/handoff/SKILL.md` | handoff between agents and sessions; cross-harness vault deferred with multi-harness |
+| 317 | `unified-notifications-ops` | D15 | EXISTS | `plugins/foundry-pmo/agents/slack-operator.md` | which events deserve a message; alert fatigue measured |
+| 318 | `verification-loop` | D03 | GAP | REQ-ECCS-011 | build, types, lint, tests, security and diff as one stack-aware runner |
+| 319 | `video-editing` | D14 | DECLINE | — | video editing pipeline; outside mission |
+| 320 | `videodb` | D14 | DECLINE | — | vendor video SDK; outside mission |
+| 321 | `visa-doc-translate` | D15 | DECLINE | — | personal document OCR and translation; outside mission |
+| 322 | `vite-patterns` | D01 | GAP | REQ-ECCS-018 | build tool guidance belongs in the frontend stack pack |
+| 323 | `vue-patterns` | D01 | GAP | REQ-ECCS-018 | Vue outside the eleven stacks |
+| 324 | `web-perimeter-owasp-2025-audit` | D08 | PLANNED | M35 | probing a live perimeter is red-team work behind the M34 engagement gate; sibling REQ-ECCX |
+| 325 | `windows-desktop-e2e` | D02 | DECLINE | — | native Windows desktop UI automation; no desktop stack in mission |
+| 326 | `workspace-surface-audit` | D07 | GAP | REQ-ECCS-004 | recommend which assets fit this workspace from evidence |
+| 327 | `x-api` | D13 | PLANNED | M70 | X/Twitter connector entry with read and write classes; publishing in M26 |
+| 328 | `yoruba-localization-testing` | D12 | GAP | REQ-ECCS-019 | diacritics, normalisation and fallback checks in locale testing |
