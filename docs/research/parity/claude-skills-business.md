@@ -310,7 +310,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** The organisation profile is a set of `fact.v1` entries (types already used by
   the profile derivation of `compliance-scan` and the M16 `scale` key) written through
   `memory_write`, each carrying `checkedOn` and an `expires`. An onboarding skill asks only for
-  missing or expired fields. Better than the source: the profile lives in the project, under git,
+  missing or expired fields. Difference from the source: the profile lives in the project, under git,
   next to the evidence it qualifies, not in a home-directory file; staleness is per field, not per
   file; a field marked `sensitive` (runway, revenue, headcount plans) is never included in a
   payload that leaves the machine through a Tier 2 connector without an `ask`.
@@ -338,7 +338,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   views, each produced by a separate subagent that receives the brief and the evidence but not the
   other views**; an adversarial critique by a different agent; a synthesis that keeps every
   dissent with its reason. The human decides; `decision-steward` records the decision with its
-  expected result, review date and the dissent list. Better than the source: isolation is
+  expected result, review date and the dissent list. Difference from the source: isolation is
   structural (separate contexts) instead of an instruction to "not look"; role views are the real
   Foundry owner agents (`business-case-analyst`, `positioning-strategist`, `security-architect`,
   `privacy-engineer`…), not personas; every claim in a view carries an evidence grade from
@@ -365,7 +365,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   assumptions that would explain the failure, and writes each as an assumption row: statement,
   evidence grade, the observation that would falsify it, the command or source that measures it,
   and a check date. Rows with grade D or E and no falsifying observation are emitted as `risk.v1`
-  and as kill criteria on the decision. Better than the source: the output is a register that
+  and as kill criteria on the decision. Difference from the source: the output is a register that
   `review-due.mjs` sweeps, not a conversation; untestable assumptions are flagged rather than
   narrated.
 - **Configuration surface.** Horizon; maximum assumptions per plan; which grades force a kill
@@ -388,7 +388,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   the decision had a chance to produce its result.
 - **Requirement.** A decision may carry `lockedUntil` and named release triggers (verify clauses).
   `decision-steward` refuses to open a superseding decision before `lockedUntil` unless a trigger's
-  verify command reports it fired, or the human records a release reason. Better than the source:
+  verify command reports it fired, or the human records a release reason. Difference from the source:
   the lock is checked by the agent that writes decisions, and a release leaves a record.
 - **Configuration surface.** Lock length per decision type (no default shipped; §7 Q4).
 - **Acceptance criteria.**
@@ -406,7 +406,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   over named export columns, unit, window, owner, source export, `checkedOn`. A metric is computed
   by a stdlib script from the raw export; a typed figure without a registry id is a finding. M32's
   key results, REQ-008, REQ-012, REQ-014 and REQ-015 reference metric ids instead of redefining
-  them. Better than the source: one definition, computed, owned; benchmark values may appear only
+  them. Difference from the source: one definition, computed, owned; benchmark values may appear only
   with a source and a date.
 - **Configuration surface.** Location of the registry; allowed formula operators.
 - **Acceptance criteria.**
@@ -426,7 +426,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   in someone's calendar.
 - **Requirement.** Extend M32's `okr-lint.mjs`: every non-top objective names a parent id; orphan
   objectives and parents with no children are reported; each objective set carries a review date
-  swept by `review-due.mjs`. Better than the source: alignment is a lint result, not a diagram.
+  swept by `review-due.mjs`. Difference from the source: alignment is a lint result, not a diagram.
 - **Configuration surface.** Cascade depth; whether orphans are `fail` or `review`.
 - **Acceptance criteria.**
   1. Given a fixture with one objective whose parent id does not exist, when `okr-lint.mjs` runs,
@@ -445,7 +445,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** `foundry-sales` (M24) computes recurring-revenue metrics from a subscription
   export through REQ-006 ids, and produces a forecast by category (categories as config), then
   **backtests**: each closed period's forecast is compared with the actual from the export, and the
-  error is reported with the forecast. Better than the source: the accuracy of the method is
+  error is reported with the forecast. Difference from the source: the accuracy of the method is
   measured on the user's own history before the number is used; industry benchmarks appear only
   with source and date.
 - **Configuration surface.** Forecast categories; stage-to-category mapping; backtest window.
@@ -483,7 +483,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   re-run.
 - **Requirement.** The price book is versioned data; a willingness-to-pay analysis is computed only
   from raw survey responses (never from summarised percentages); a price change goes through M15's
-  `change-impact.v1`. Better than the source: the analysis is reproducible from raw input, and the
+  `change-impact.v1`. Difference from the source: the analysis is reproducible from raw input, and the
   Phase 2 gate's end-to-end pricing fixture covers its effects.
 - **Configuration surface.** Survey column mapping; analysis method from a declared list.
 - **Acceptance criteria.**
@@ -502,7 +502,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   Each answer cites a `compliance-check.v1`, a `check-result.v1` or a file path with a date. A row
   with no evidence is answered "not evidenced" and listed for a human; it is **never** answered
   "yes" (`fact-0006`: absence of evidence is not compliance). Sending the answers is a Tier 2 action
-  (M17). Better than the source: answers are bound to Foundry's own evidence records, and a
+  (M17). Difference from the source: answers are bound to Foundry's own evidence records, and a
   win-probability score is not produced.
 - **Configuration surface.** Input formats (CSV, XLSX exported to CSV); evidence age limit.
 - **Acceptance criteria.**
@@ -519,7 +519,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **User problem.** Churn is noticed at renewal, and health scores are opaque weightings.
 - **Requirement.** `foundry-support` (M27) computes a health score whose components and weights
   are declared data, each component a REQ-006 metric; the output lists each account's components,
-  not only the total. A cancel-flow description is passed to REQ-019. Better than the source: the
+  not only the total. A cancel-flow description is passed to REQ-019. Difference from the source: the
   formula is visible and versioned, and a weighting change is a recorded decision.
 - **Configuration surface.** Components, weights, thresholds.
 - **Acceptance criteria.**
@@ -536,7 +536,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** A stdlib script computes staffing per interval with a standard queueing model
   from an arrival export, handle time, target service level, shrinkage and an occupancy cap, all
   from config; it prints every assumption next to the result. The model's name and its source are
-  recorded in the script's reference file. Better than the source: no assumption has a default.
+  recorded in the script's reference file. Difference from the source: no assumption has a default.
 - **Configuration surface.** All model inputs.
 - **Acceptance criteria.**
   1. Given a missing occupancy cap, when `staffing.mjs` runs, then it exits 2.
@@ -554,7 +554,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   (REQ-006 id), minimum detectable effect, computed sample size and stop rule; it is committed
   before the start date. The readout script refuses to report before the registered sample is
   reached, and reports effect size with a confidence interval, never a bare p-value (the
-  `data-analyst` rule). Better than the source: peeking is blocked by the script, not discouraged.
+  `data-analyst` rule). Difference from the source: peeking is blocked by the script, not discouraged.
 - **Configuration surface.** Significance level and power (no default; §7 Q5).
 - **Acceptance criteria.**
   1. Given a registration committed after the start date (git log), when `readout.mjs` runs, then it
@@ -571,7 +571,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   differently and cannot be re-run.
 - **Requirement.** `foundry-marketing` computes spend-efficiency and engagement metrics from saved
   exports or Tier 1 reads (M70), through REQ-006; the attribution model is named in every output
-  and never implicit. Better than the source: the metric source and the attribution model travel
+  and never implicit. Difference from the source: the metric source and the attribution model travel
   with the number.
 - **Configuration surface.** Attribution model from a declared list; export column maps.
 - **Acceptance criteria.**
@@ -606,7 +606,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   link), link depth above a configured value, duplicate titles across templated pages, JSON-LD
   blocks that fail `JSON.parse`, and organisation contact details that differ between pages.
   Vocabulary validation against schema.org is out of scope until a stdlib-readable source is
-  verified. Better than the source: one implementation inside M25 (its exit criterion already
+  verified. Difference from the source: one implementation inside M25 (its exit criterion already
   demands a single owner).
 - **Configuration surface.** Depth limit; contact fields to compare; page globs.
 - **Acceptance criteria.**
@@ -626,7 +626,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   (never denies on content) when outbound marketing copy contains a number or a superiority word
   without a claim-ledger entry, a banned term from config, or a comparative statement naming a
   competitor (the latter also raises a `signal.v1` to `foundry-legal`). A batch command runs
-  `evidence-verifier` over every cited link in a draft. Better than the source: it is a gate at the
+  `evidence-verifier` over every cited link in a draft. Difference from the source: it is a gate at the
   moment of writing, with the same opt-in and off-switch rules as the growth gate.
 - **Configuration surface.** `marketing.copyGuard` on/off; banned and preferred term lists; copy
   path globs.
@@ -648,7 +648,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** A check reads a declared flow description (steps per path, default states of
   consent controls, button labels) and raises a `signal.v1` to `foundry-legal` for each configured
   pattern found. It never states a legal conclusion; the legal pack controls it points to carry
-  their own verification status. Better than the source: the source teaches persuasion; Foundry
+  their own verification status. Difference from the source: the source teaches persuasion; Foundry
   checks for the failure.
 - **Configuration surface.** Pattern list as data; path names to compare.
 - **Acceptance criteria.**
@@ -665,7 +665,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **User problem.** Ad copy is rejected because a length limit changed since it was written.
 - **Requirement.** Extend the M26 per-channel limit data (and reuse the M54 byte-versus-character
   rule) to ad formats; every limit carries `source`, `checkedOn` and `expires`, and an expired limit
-  makes the check report `review`, not `pass`. Better than the source: limits are dated data, not
+  makes the check report `review`, not `pass`. Difference from the source: limits are dated data, not
   numbers inside a script.
 - **Configuration surface.** Channel list; limit file path.
 - **Acceptance criteria.**
@@ -698,7 +698,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** A study plan (question, method, participant count with its rationale, consent
   record location) precedes sessions. Each insight cites at least a configured number of verbatim
   excerpts from at least a configured number of participants, located by transcript and timestamp
-  or line. Transcripts with personal data follow `privacy-review`. Better than the source: an
+  or line. Transcripts with personal data follow `privacy-review`. Difference from the source: an
   insight without located verbatims fails a lint.
 - **Configuration surface.** Minimum excerpts and participants per insight (§7 Q6).
 - **Acceptance criteria.**
@@ -715,7 +715,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** `write-requirements` gains an inventory mode that lists observed behaviours
   (routes, forms, validation messages, states) each with a source locator, as candidates labelled
   `observed`. A candidate becomes an accepted `requirement.v1` only with an owner's confirmation,
-  and the ambiguity checklist still applies. Better than the source: observed behaviour is never
+  and the ambiguity checklist still applies. Difference from the source: observed behaviour is never
   presented as intended behaviour.
 - **Configuration surface.** Stacks to scan (detected, not assumed).
 - **Acceptance criteria.**
@@ -730,7 +730,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **User problem.** Different audiences hear different numbers and dates about the same change.
 - **Requirement.** A change has one fact sheet (numbers, dates, decisions, owners). Audience variants
   are checked against it: any number or date in a variant that is absent from the fact sheet is a
-  finding. Sending is Tier 2. Better than the source: consistency is checked, not hoped for.
+  finding. Sending is Tier 2. Difference from the source: consistency is checked, not hoped for.
 - **Configuration surface.** Variant file globs.
 - **Acceptance criteria.**
   1. Given a variant stating a date absent from the fact sheet, when `comms-check.mjs` runs, then it
@@ -752,7 +752,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   DORA major-incident reporting and GDPR subject-request responses, each **only after** its values
   are read at S1 by `evidence-verifier` (§6.3 lists what the source states). The calculator never
   decides whether an event is reportable; it prints "if reportable" and the human records that
-  determination with a timestamp. Better than the source: durations are pack data with
+  determination with a timestamp. Difference from the source: durations are pack data with
   provenance, not script constants; several regimes run side by side with separate deadlines.
 - **Configuration surface.** Enabled regimes (from profile facts); warning lead time.
 - **Acceptance criteria.**
@@ -774,7 +774,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** Each ledger row carries the SHA-256 of the previous row (`node:crypto`), and a
   verify command recomputes the chain. Optionally, a checkpoint row is signed with an Ed25519 key
   held outside the repository (`node:crypto` signs and verifies Ed25519 with no dependency; checked
-  on Node v26.13.1 here, to be checked on the M04 matrix floor). Better than the source: no external
+  on Node v26.13.1 here, to be checked on the M04 matrix floor). Difference from the source: no external
   package, and the chain covers every ledgered action, not only those someone chose to receipt.
   Whether this evidences any specific record-keeping article is left to `foundry-legal`
   (`[UNVERIFIED]`).
@@ -845,7 +845,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   stakeholders will not open.
 - **Requirement.** A stdlib script renders a Foundry markdown artefact to one HTML file with
   embedded styles, no external request (CSP `default-src 'none'` plus inline hashes), a table of
-  contents and print styles. Better than the source: rendered output is checked with
+  contents and print styles. Difference from the source: rendered output is checked with
   `audit-accessibility` and network-free by test.
 - **Configuration surface.** Theme tokens (from `design-tokens` if present).
 - **Acceptance criteria.**
@@ -887,7 +887,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   list.
 - **Requirement.** Extend M29: aggregate a spend export by vendor and category from
   `vendors.csv`; list vendors sharing a category; compute service credits from SLA terms stored as
-  data against an availability export. Better than the source: credits are computed from the
+  data against an availability export. Difference from the source: credits are computed from the
   contract data, not estimated.
 - **Configuration surface.** Category taxonomy; SLA term files.
 - **Acceptance criteria.**
@@ -1032,8 +1032,10 @@ Each question blocks a value that this document refused to invent.
 
 - Inventory rows with exactly one verdict: 270 of 270 (asserted by the generator script).
 - Every `REQ-K410B-NNN` cited in the appendix exists as a heading in §4 (checked by `grep`).
-- Ambiguity scan: the `write-requirements` blocked-word grep was run over §4; hits are discussed
-  below this list in the commit that adds it.
+- Ambiguity scan: the `write-requirements` blocked-word grep was run over §4. Its only hits were
+  the label "Better than the source", a dangling comparative; it was renamed "Difference from the
+  source", and each requirement states the concrete difference. A rerun finds no blocked word in §4.
+  Thresholds that would otherwise have been invented are open questions Q1–Q12.
 - Traceability to tests: none of these requirements has a test yet; coverage gaps = 33,
   orphan tests = 0. The matrix becomes verifiable only when the requirements are accepted and
   implemented.
