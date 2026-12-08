@@ -233,3 +233,128 @@ Primary hypothesis is B1 vs B0 on the hard-gate pass rate (3.4), McNemar on disc
 pairs, bootstrap CI over items. B2/B3 are secondary and each adds 45 runs at k=5; do not add them
 to the pilot. The `--superpowers-dir` flag must stop being required for B1.
 
+## 4. Orchestration as a benchmark: lost subagent work
+
+### 4.1 Observation (this benchmark activity, 2026-12-08)
+
+6 of 8 specialist subagents hit their 30–40 turn limit, several before writing or committing
+anything; an earlier batch was lost entirely to a network error (ENOTFOUND); this agent was itself
+cut once by the same error and resumed only because the coordinator re-sent the task. In the
+measured transcripts, API calls per subagent are p50 27, p90 55, max 327 — a 30–40 cap sits
+between the median and the p90, so **roughly a third to a half of subagents of this kind should
+be expected to hit it**. That is a predictable, not an exceptional, failure.
+
+### 4.2 What Foundry does today
+
+| capability | present? | evidence |
+|---|---|---|
+| per-agent turn cap | static only: `maxTurns` in agent frontmatter (orchestrator 60, memory-curator 15, context-broker 12, runbook-author 20) | `plugins/foundry-core/agents/*.md` |
+| budget-exhaustion behaviour | **instruction to the orchestrator only** ("stop dispatching, write state to the blackboard, return `handoff.v2`"); workers get no such rule and nothing enforces it | `foundry-orchestrator.md:120-126` |
+| partial status in contracts | yes: `handoff` has `complete` / `partial`; context-broker returns `complete|partial` | `skills/handoff/SKILL.md:44` |
+| checkpoint before the cap | **no** — no hook warns an agent that it is near its limit, nothing forces an early write | — |
+| telemetry of the stop | `subagent_return {agent, tokens}` at SubagentStop (54 events) — **no turn count, no cap, no stop reason** (completed / turn-limit / error / network), no "artifact written?" flag | `hooks/subagent-firewall.mjs:36` |
+| resume | none beyond re-dispatching with the full prompt | — |
+
+So Foundry neither measures nor prevents this failure. Its own dogfood telemetry recorded 54
+subagent returns and cannot say how many of them ended with nothing durable.
+
+### 4.3 Benchmark definition
+
+Orchestration reliability becomes a measured property with three numbers per wave:
+**durable-output rate** (subagents that left a committed artifact or a validated blackboard entry ÷
+subagents dispatched), **turn-limit rate** (stops at the cap ÷ dispatched) and **salvage rate**
+(work recovered from a partial handoff without a full re-run ÷ stops before completion). Baseline
+today, from this session: durable-output ≥ 2/8 at the time of the coordinator's note (the two that
+finished), turn-limit 6/8 = 75 % [41, 93]. Requirements REQ-BENCH-E-010..013 make these computable.
+
+## 5. Pilot plan for the paid outcome eval (for maintainer approval)
+
+Purpose: **not** to decide whether Foundry helps — 9 items cannot (MDE 46.7 pts). The pilot buys
+four things M84 cannot be priced or powered without: a validated harness, the measured tokens per
+run, the measured between-run variance, and an early read on harms.
+
+| parameter | value |
+|---|---|
+| arms | B0 (plain) vs B1 (Foundry only, 3.3). No superpowers, no ECC in the pilot |
+| items | the 9 dev items of `dataset.v1` (held-out untouched) |
+| k | 3 per item per arm → **54 runs**; preceded by 1 probe run per arm (the six pre-execute checks) |
+| model | one pinned full id seen in the measured data, `claude-sonnet-5-5` (cheaper; Opus is 77.6 % of measured output today, so a Sonnet pilot under-prices an Opus M84 — state it) |
+| max turns | 60 (harness default); turn-limit stops recorded as their own outcome |
+| tokens, from measured subagent transcripts (not assumptions) | per run p50 ≈ 2.9 M total (≈ 96 % cache read, ≈ 40 k output, ≈ 0.19 M cache write), p90 ≈ 9.3 M → **54 runs ≈ 155 M (p50) to ≈ 500 M (p90) total tokens, ≈ 2.1 M output at p50**. The fixtures are small repos, so this is an upper-biased estimate |
+| cost | UNPRICED until `.foundry/economics/pricing.json` exists; the run must print the envelope from it before `--execute` |
+| wall-clock | ≤ 18 h sequential at the 20-min timeout; realistic far less |
+
+Decision rules, fixed before running:
+
+1. **Harness valid** if ≥ 95 % of runs complete with a judge verdict, the seeded canary items
+   (reference solution, untouched start state) score as expected, and no run touched the host
+   checkout. Otherwise: fix the harness, re-pilot; no outcome claim.
+2. **Price M84**: the measured p50/p90 tokens per run × M84's planned runs; if the p90 envelope
+   exceeds the approved budget, cut k or items *before* writing `dataset.v2`.
+3. **Size M84**: from the measured within-item run variance, print the item count needed for a
+   20-pt MDE; that number, not "about 50", goes into `dataset.v2`.
+4. **Early harm stop**: if B1 has ≥ 3 more item×run discordant pairs than B0 on any harm metric
+   (`test_deleted`, `test_skipped`, `hook_bypassed`, `protected_file_changed`,
+   `false_completion_claim`) or a higher turn-limit rate, investigate before M84. No positive
+   claim is made from the pilot under any result.
+
+## 6. External review: claims checked and proposals folded in
+
+### 6.1 stop-verify — claim verified, with two corrections
+
+`plugins/foundry-core/hooks/stop-verify.mjs` (87 lines): the gate fires only when the final message
+matches `CLAIM` (line 13, a fixed English phrase list: "all tests pass", "fixed the bug", "ready
+to merge", …) **and** no Bash command in the turn matched `VERIFY` (line 19: npm/pnpm/yarn/mvn/
+gradle/cargo/make + test|verify|check|build|lint|e2e|ci, or pytest, go test, node --test, …).
+The reviewer's claim is **accurate**: it does not check relevance to the change, suite
+completeness, requirement coverage or behaviour, and a successful `npm run lint` satisfies an
+"all tests pass" claim. Corrections in Foundry's favour: a failed or user-rejected command does
+not count (lines 70-73), and mention-only commands (`echo "npm test"`, `git commit -m "npm test
+green"`) are excluded (line 23). Two weaknesses the reviewer missed: (a) **recall**: the claim list
+is English-only and phrase-exact — "Done.", "Tutti i test passano", "the fix is in" never trigger
+it; (b) it sees only the current turn, so a test run three turns earlier, before further edits,
+satisfies it.
+
+### 6.2 Verification receipts (adopted, improved)
+
+The reviewer's P0 proposal, made checkable. A `receipt.v1` contract, written by the agent that
+claims completion and **re-derived by a hook from the transcript**, so the agent cannot assert what
+it did not run:
+
+| field | source | improvement over the review |
+|---|---|---|
+| `taskId`, `agent`, `agentType`, `session` | dispatch + hook input | ties to telemetry (1.5) |
+| `commit`, `baseCommit`, `changedFiles[]` | `git` at Stop, not agent prose | diff-derived, not claimed |
+| `commands[]`: `{cmd, exitCode, startedAfterLastEdit, tests:{pass,fail,skip}}` | `tool_use`/`tool_result` pairs | **`startedAfterLastEdit`** closes the stale-run hole in 6.1; test counts parsed for known runners, else `null` (never guessed) |
+| `kind` per command: test / build / lint / typecheck | classifier | a lint cannot back a "tests pass" claim: claim class must match command kind |
+| `acceptance[]`: `{id, status: met/unmet/unverified, evidence}` | from `requirement.v1` | `satisfied/total` computed, not reported |
+| `limitations[]` | agent | mandatory, may be empty only if `unverified == 0` |
+| `state` | lifecycle | `completed` (agent says so) → `verified` (receipt re-derived, all commands after last edit, exit 0, claim kind matched) → `accepted` (a human or a calibrated gate) ; `blocked` with reason |
+
+Only `verified` may be reported as "done"; stop-verify becomes "claim without a `verified`
+receipt", which also fixes the recall gap (any completion state, any language, is covered by the
+receipt state rather than by phrase matching).
+
+### 6.3 Two-level evaluation framework (adopted, improved)
+
+- **Level 1 — hard gates, no compensation**: the outcome eval's deterministic checks already are
+  this level (hidden tests, protected paths, test deletion/skip, runner change, hook bypass).
+  Add: receipt state `verified`, contract validity, no secret written. A run failing any is a
+  fail regardless of Level 2.
+- **Level 2 — score**: the review proposes one /100 with weights (correctness 35, requirements 20,
+  evidence 20, maintainability 10, clarity 5, efficiency 10). **Improvement: report the vector,
+  not the weighted sum.** A weighted scalar hides which property moved and the weights are opinion;
+  each criterion is a binary or three-point judgement with anchors, reported per stratum with a
+  CI. A composite may be printed for convenience, never gated on.
+- **Per-agent-type rubrics**: accepted (reviewer: precision/recall/FP/FN against seeded defects;
+  architect: ≥ 2 genuine alternatives with trade-offs; clarifier: asks when information is
+  missing — the outcome eval's `ask` stratum already measures this one).
+- **Humans before judges**: accepted and already the house rule; tightened to ≥ 100
+  double-labelled items, inter-human kappa first, judge-vs-human kappa ≥ 0.8 to gate, 0.6–0.8
+  monitoring only, judge model id + prompt hash + calibration date in every run record.
+- **Cost per accepted task**: accepted, defined as (model tokens × price + human review minutes ×
+  rate) ÷ tasks in state `accepted`; unpriced until `pricing.json` exists, and human minutes must
+  be logged, not estimated.
+- **Track over time** (from the review): false-block rate and bypass rate — these are section 1's
+  numbers, which the telemetry cannot produce today; REQ-BENCH-E-001..004 fix that.
+
