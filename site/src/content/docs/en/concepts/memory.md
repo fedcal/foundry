@@ -3,7 +3,7 @@ title: Memory
 description: Four tiers, the fact schema, deduplication and supersedes chains, expiry instead of deletion, and what happens when the index exceeds its token budget.
 sidebar:
   order: 2
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 A capable agent that forgets last week's decision is not a colleague. Foundry's memory exists to
@@ -111,9 +111,7 @@ facts.
 | Fact type is `decision` or `constraint` | × 1.2 |
 | Confidence `high` / `medium` / `low` | × 1.15 / × 1.0 / × 0.8 |
 
-Terms shorter than three characters are dropped. The default limit is 8 facts with a minimum score
-of 1 (`memoryRetrieval` in `.foundry/config.json`); the `UserPromptSubmit` hook is stricter, taking
-at most 5 facts scoring 3 or more, and only for prompts longer than 12 characters.
+Matching is by substring: a term matches when the lower-cased title, tags or body contain it, so `auth` also matches `authentication`. Terms of two characters or fewer are dropped, and the term alphabet is `a-z`, `0-9`, `à-ÿ`, `_`, `.` and `-`. The default limit is 8 facts with a minimum score of 1 (`memoryRetrieval.maxFacts` and `memoryRetrieval.minScore` in `.foundry/config.json`). The `UserPromptSubmit` hook is stricter and ignores `memoryRetrieval.minScore`: it takes at most 5 facts (or `maxFacts` if lower) scoring 3 or more, the 3 being hard-coded in `hooks/prompt-context.mjs`.
 
 The consequence is worth stating plainly: **synonyms do not match**. A query about "our data store"
 will not find a fact titled "PostgreSQL 16 …" unless one of those words is in the title, tags or

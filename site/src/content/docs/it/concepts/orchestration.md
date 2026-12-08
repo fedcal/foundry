@@ -3,7 +3,7 @@ title: Orchestrazione
 description: Tre meccanismi di esecuzione e quando ciascuno è quello giusto, ondate e gate, il limite di annidamento a tre livelli, SendMessage, il context firewall e l'isolamento in worktree.
 sidebar:
   order: 5
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 L'orchestrazione costa token veri: un piano, un prompt di dispatch per agente, una passata di
@@ -49,7 +49,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/fanout.mjs" \
 
 `--items` accetta un file oppure `-` per lo stdin. `{{item}}` e `{{index}}` vengono sostituiti nel
 prompt. `--dry-run` stampa i comandi senza eseguirli, `--model` e `--mcp-config` vengono inoltrati,
-e il processo esce con codice diverso da zero se qualche elemento è fallito.
+e il processo esce con 1 se qualche elemento è fallito; `--concurrency` vale 4 di default e l'output è `{ items, failures, results }`. Passo per passo: [Eseguire un fan-out headless](/foundry/it/how-to/run-headless-fanout/).
 
 :::caution[Serve una CLI autenticata]
 Ogni elemento è un vero processo `claude -p`, quindi `claude` deve essere nel `PATH` e autenticata —
@@ -88,7 +88,7 @@ Un **gate** è la condizione per avanzare. Ha due parti:
    verificabili da una macchina: un conteggio, una soglia, un comando che deve passare, non "sembra
    a posto".
 
-Se un gate fallisce due volte, l'esecuzione si ferma e risale all'utente con che cosa è fallito, che
+Le istruzioni dell'orchestratore dicono che se un gate fallisce due volte l'esecuzione si ferma e risale (nessun hook applica questo conteggio) all'utente con che cosa è fallito, che
 cosa è stato tentato e le due o tre opzioni disponibili. Abbassare l'asticella in silenzio è
 esattamente il fallimento che i gate esistono per impedire.
 
@@ -141,7 +141,7 @@ L'hook `SubagentStop` misura il messaggio restituito e nega qualunque cosa super
 sul blackboard e rispondere con il percorso, un riassunto dentro il budget e le eventuali domande
 bloccanti.
 
-Gira solo con `enforcement: gate`. Vedi [Gate](/foundry/it/concepts/gates/) per la matrice completa.
+Gira con `enforcement: gate` e `warn`, non con `off`. L'orchestratore restituisce `handoff.v2`. Vedi [Gate](/foundry/it/concepts/gates/) per la matrice completa.
 
 ## Isolamento in worktree per chi scrive in concorrenza
 

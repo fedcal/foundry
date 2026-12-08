@@ -3,7 +3,7 @@ title: Contratti
 description: I quindici schemi versionati che gli agenti si passano, come un errore di validazione raggiunge l'agente che lo ha causato, come si legge un errore con JSON pointer e perché una versione pubblicata non si modifica mai.
 sidebar:
   order: 4
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 Quando un agente passa a un altro un paragrafo di prosa, chi riceve deve interpretarlo, e ogni
@@ -56,6 +56,7 @@ Vivono in `plugins/foundry-core/schemas/` come JSON Schema 2020-12, con nome
 | `fact.v1` | Un fatto di progetto atomico e durevole, come artefatto del blackboard | `id` (`^fact-[0-9]{4,}$`), `type`, `scope`, `title` (≤80), `body` (≤900), `confidence`, `source`, `created` |
 | `finding.v1` | Un difetto, una lacuna o un rischio trovato da un agente di audit, revisione o ricerca | `id`, `severity`, `title` (≤120), `summary` (≤600), `failureScenario`, `confidence` |
 | `handoff.v1` | Ciò che un'ondata passa alla successiva | `wave`, `status`, `artifacts` (**almeno 1**), `summary` (≤1200 caratteri) |
+| `handoff.v2` | Ciò che un agente passa al successivo, con un destinatario; sostituisce `handoff.v1`, che resta valido | `to`, `wave`, `status`, `artifacts`, `summary` |
 | `plan.v1` | Un piano a ondate con gate espliciti, prodotto prima dell'implementazione | `goal`, `waves` |
 | `requirement.v1` | Un requisito tracciabile con criteri di accettazione come comportamento verificabile | `id`, `kind`, `title`, `acceptanceCriteria`, `priority` |
 | `review.v1` | L'esito di una revisione, con i finding ordinati per severità | `target`, `dimension`, `verdict`, `findings`, `summary` |
@@ -175,8 +176,7 @@ un'affermazione su un documento che non esiste più.
 
 Le regole pratiche:
 
-- **Additivo e non rompente** — una nuova proprietà facoltativa, un `maxLength` allargato, un nuovo
-  valore di enum che non rifiuta nulla — può entrare in `v1`.
+- **Additivo e non rompente** — una nuova proprietà facoltativa o un `maxLength` allargato — può entrare in `v1`. Un nuovo valore di enum va in `v2`, come dice `AUTHORING.md` §4: un consumatore che rifiuta valori ignoti si rompe.
 - **Tutto ciò che potrebbe invalidare un artefatto esistente** — un nuovo campo `required`, un enum
   ristretto, un `pattern` più stringente, una proprietà rimossa — è `v2`.
 - La versione sta nel nome del file, quindi `v1` e `v2` convivono nella directory degli schemi e si

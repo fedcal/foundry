@@ -3,7 +3,7 @@ title: Memoria
 description: I quattro livelli, lo schema di un fatto, deduplicazione e catene di supersedes, scadenza invece di cancellazione e che cosa succede quando l'indice supera il budget di token.
 sidebar:
   order: 2
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 Un agente capace che dimentica la decisione della settimana scorsa non è un collega. La memoria di
@@ -112,9 +112,7 @@ migliaia di fatti.
 | Il tipo del fatto è `decision` o `constraint` | × 1,2 |
 | Confidenza `high` / `medium` / `low` | × 1,15 / × 1,0 / × 0,8 |
 
-I termini più corti di tre caratteri vengono scartati. Il limite di default è 8 fatti con punteggio
-minimo 1 (`memoryRetrieval` in `.foundry/config.json`); l'hook `UserPromptSubmit` è più severo:
-al massimo 5 fatti con punteggio 3 o superiore, e solo per prompt più lunghi di 12 caratteri.
+Il confronto è per sottostringa: un termine corrisponde se titolo, tag o corpo (in minuscolo) lo contengono, quindi `auth` trova anche `authentication`. I termini di due caratteri o meno vengono scartati e l'alfabeto dei termini è `a-z`, `0-9`, `à-ÿ`, `_`, `.` e `-`. Il limite di default è 8 fatti con punteggio minimo 1 (`memoryRetrieval.maxFacts` e `memoryRetrieval.minScore` in `.foundry/config.json`). L'hook `UserPromptSubmit` è più severo e ignora `memoryRetrieval.minScore`: prende al massimo 5 fatti (o `maxFacts` se minore) con punteggio 3 o superiore, dove il 3 è fisso in `hooks/prompt-context.mjs`.
 
 La conseguenza va detta chiaramente: **i sinonimi non corrispondono**. Una domanda sul "nostro
 archivio dati" non trova un fatto intitolato "PostgreSQL 16 …" se nessuna di quelle parole è nel

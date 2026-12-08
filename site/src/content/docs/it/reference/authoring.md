@@ -1,35 +1,213 @@
 ---
-title: Scrivere asset
-description: Una lettura discorsiva delle regole che ogni agente, skill, hook e workflow di Foundry deve rispettare — la CI le fa rispettare.
+title: Scrivere gli asset
+description: "Il contratto di authoring per intero, generato da AUTHORING.md, con i controlli che scripts/validate-assets.mjs applica e le regole che non applica."
 sidebar:
   order: 5
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
-:::note[La fonte normativa è il file, non questa pagina]
-[`AUTHORING.md`](https://github.com/fedcal/foundry/blob/main/AUTHORING.md) nella radice del
-repository è normativo, e `scripts/validate-assets.mjs` lo fa rispettare in CI. Questa pagina lo
-spiega; dove le due cose divergono, vince il file.
-:::
+Questa pagina è generata da `site/scripts/gen-authoring.mjs`. La sezione [Il contratto](#il-contratto) è `AUTHORING.md` parola per parola, in inglese: il file è normativo e la pagina non può divergere. Esegui i controlli con `node scripts/validate-assets.mjs` (exit 0 pulito, exit 1 con qualsiasi errore; `--strict` fallisce anche sugli avvisi).
 
-`AUTHORING.md` è stato verificato sul binario di Claude Code installato, non sulla documentazione,
-il **2026-08-28** per Claude Code **2.1.250**. L'insieme degli eventi degli hook è stato
-riverificato il **2026-11-29** sul binario della 2.1.332. Non scrivere asset basandoti sul ricordo di
-schemi più vecchi.
+## Quali delle sette regole applica validate-assets.mjs
 
-## Le sette regole non negoziabili
+| # | Regola | Applicata | Come |
+|---|---|---|---|
+| 1 | English only | solo avviso | Solo un avviso euristico quando il corpo di un asset sembra italiano (`ITALIAN_MARKERS`). Nessun controllo su altre lingue. |
+| 2 | No vendored third-party content | no | Non verificata. Solo il campo `license` del manifest deve valere `Apache-2.0`. |
+| 3 | Never duplicate superpowers | no | Non verificata. |
+| 4 | No GSD | no | Non verificata. |
+| 5 | Zero runtime dependencies | no | Non verificata da questo script; `CLAUDE.md` ne fa una regola del repository. |
+| 6 | Cross-platform | in parte | Gli hook di tipo command devono usare la forma exec (`command` + `args`). Il comportamento cross-platform è verificato dai test, non qui. |
+| 7 | No generic filler | no | Non verificata. |
 
-| # | Regola | Perché |
+## Ogni controllo di validate-assets.mjs
+
+Lo script ha 58 controlli di errore e 15 di avviso. I numeri di riga si riferiscono a `scripts/validate-assets.mjs`; un messaggio con `${...}` è completato a runtime. Le skill sono limitate a 500 righe (errore).
+
+| Riga | Gravità | Messaggio |
 |---|---|---|
-| 1 | **Solo inglese** in ogni asset — agenti, skill, hook, comandi, workflow, commenti nel codice. | La documentazione per l'utente è bilingue e vive in `site/`, mai dentro i plugin. |
-| 2 | **Nessun contenuto di terze parti incorporato.** | Tutto qui è lavoro originale sotto licenza Apache-2.0. |
-| 3 | **Non duplicare mai `superpowers`.** Se una capacità esiste lì, invocala. | Reimplementare la disciplina TDD o la metodologia di debugging produce due versioni sottilmente diverse della stessa idea. |
-| 4 | **Niente GSD.** Nulla può referenziare, richiedere o reimplementare `gsd-*`. | |
-| 5 | **Zero dipendenze a runtime.** Node.js ≥ 22, solo libreria standard. | `npm install` non è mai necessario per usare Foundry. |
-| 6 | **Multipiattaforma.** *Forma exec* degli hook (`command` + `args`), mai pipeline di shell. | Gli hook devono girare senza modifiche su Linux, macOS e Windows. |
-| 7 | **Niente riempitivo generico.** Un asset che si applicherebbe a qualunque progetto senza modifiche è un difetto. | Ogni asset nomina file, comandi, soglie, standard o modalità di guasto concreti. |
+| 71 | errore | missing or unparseable |
+| 74 | errore | missing required field "${field}" |
+| 86 | errore | metadata.pluginRoot "${declaredRoot}" must be a relative path inside the marketplace (e.g. "./plugins") |
+| 89 | errore | plugin entry needs name and source |
+| 97 | errore | plugin "${entry.name}": bare source name "${entry.source}" requires metadata.pluginRoot. Use a "./relative/path" source, or set metadata.pluginRoot... |
+| 99 | errore | plugin "${entry.name}": source "${entry.source}" does not resolve (${rel(dir)}) |
+| 101 | errore | plugin "${entry.name}": ${rel(dir)} has no .claude-plugin/plugin.json |
+| 169 | errore | agent: "${ref}" is a bare name; a plugin agent is registered as "<plugin>:<agent>" and a bare name resolves elsewhere or not at all |
+| 172 | errore | agent: "${ref}" does not match any agent shipped by this marketplace |
+| 177 | errore | names the MCP tool prefix "mcp__foundry__", which does not exist; a plugin server is addressed as "mcp__plugin_foundry-core_foundry__<tool>" |
+| 215 | errore | body calls "${tool}" but "${field}" is an explicit allowlist that does not admit it (omit "${field}" to inherit every tool, or add "${tool}") |
+| 243 | errore | missing or unparseable plugin.json |
+| 246 | errore | name "${manifest.name}" does not match directory "${name}" |
+| 248 | errore | missing "${field}" |
+| 250 | errore | license must be Apache-2.0, found "${manifest.license}" |
+| 254 | errore | every vertical plugin must declare a dependency on foundry-core |
+| 257 | errore | plugin exists on disk but is not listed in marketplace.json |
+| 305 | errore | contains a raw NUL byte at offset ${nul} — write it as the escape \\x00 so the file stays text to git, grep and file(1) |
+| 323 | errore | no YAML frontmatter |
+| 324 | errore | missing required frontmatter field "name" |
+| 326 | errore | name "${data.name}" must be lowercase letters, digits and hyphens |
+| 327 | errore | name "${data.name}" does not match filename |
+| 329 | errore | missing required frontmatter field "description" |
+| 330 | avviso | description is very short; it is the routing key Claude uses to pick this agent |
+| 332 | errore | missing "model" — every Foundry agent declares its model (AUTHORING.md §2) |
+| 333 | errore | missing "effort" — every Foundry agent declares its effort (AUTHORING.md §2) |
+| 341 | errore | isolation "${data.isolation}" is not one of ${ISOLATIONS.join(', ')} |
+| 347 | errore | color "${data.color}" is not a subagent colour; Claude Code silently drops anything outside ${COLORS.join(', ')} |
+| 354 | errore | "${dead}" is ignored for plugin agents and makes the loader warn on every load; remove it (AUTHORING.md §1.3) |
+| 358 | errore | missing "## Input contract" section (AUTHORING.md §4) |
+| 359 | errore | missing "## Output contract" section (AUTHORING.md §4) |
+| 362 | avviso | does not state what it deliberately does NOT cover (AUTHORING.md §5) |
+| 364 | avviso | body is thin — likely generic filler rather than a specific agent |
+| 381 | errore | skill directory has no SKILL.md |
+| 386 | errore | no YAML frontmatter |
+| 387 | errore | missing "name" |
+| 388 | errore | name "${data.name}" does not match directory "${entry.name}" |
+| 389 | errore | missing "description" — it is how Claude decides to invoke the skill |
+| 391 | avviso | description says what the skill does but not WHEN to use it |
+| 399 | errore | ${lines} lines exceeds the ${SKILL_MAX_LINES}-line limit; move depth into references/ |
+| 400 | avviso | body is thin — likely filler |
+| 434 | errore | references "${ref}", which exists neither in the skill nor at the plugin root |
+| 452 | errore | unparseable hooks.json |
+| 466 | errore | "${event}" is not a Claude Code hook event |
+| 471 | errore | ${event}: command hooks must use exec form (command + args) for cross-platform safety |
+| 485 | avviso | SessionEnd timeout ${hook.timeout}s exceeds 60s; a plugin-declared timeout never raises the shared SessionEnd budget (1.5s unless CLAUDE_CODE_SESSI... |
+| 512 | avviso | hook integrity: manifest changed in working tree — ${cmp.changed.length} pin(s) differ from HEAD (${cmp.changed.join(', ')}); a match against a reg... |
+| 514 | avviso | hook integrity: manifest not committed at HEAD — nothing anchors it yet, so a match proves only that it was regenerated |
+| 516 | avviso | hook integrity: the manifest at HEAD or in the working tree does not parse; cannot compare them |
+| 518 | avviso | hook integrity: no git repository, so the manifest could not be compared with HEAD; a match is against the working-tree manifest only |
+| 539 | errore | ${event}: hook script "${arg}" must be written as "\${CLAUDE_PLUGIN_ROOT}/..."; a bare or relative path resolves against the user's working directo... |
+| 543 | errore | ${event}: hook script not found at ${rel(script)} |
+| 555 | errore | workflow must begin with `export const meta = {` |
+| 556 | errore | meta.name is required |
+| 557 | errore | meta.description is required |
+| 559 | errore | Date.now(), new Date() and Math.random() throw inside workflows; pass values through args instead |
+| 572 | errore | output style needs a "name" |
+| 573 | errore | output style needs a "description" |
+| 584 | errore | unparseable JSON |
+| 589 | errore | missing "pack" header |
+| 591 | errore | pack header missing "${field}" |
+| 593 | errore | pack header must carry "lastReviewed" (null until a human confirms it) |
+| 594 | errore | pack header must carry a "sources" array, even when empty |
+| 596 | errore | pack header must state that law changes and controls must be confirmed against the current official text |
+| 599 | errore | pack has no controls |
+| 603 | errore | ${where}: control missing "${field}" |
+| 605 | avviso | ${where}: no appliesWhen — the control will be assessed for every project |
+| 606 | avviso | ${where}: no evidenceHints — the engine has nothing to look for |
+| 611 | avviso | ${where}: cites a specific article, but the pack lists no official source. Add one to pack.sources, or set unverifiedCitation:true |
+| 622 | errore | unparseable JSON |
+| 630 | avviso | looks like it contains Italian; plugin assets must be English (AUTHORING.md §0) |
+| 658 | errore | foundry-core', 'data', 'models.json |
+| 661 | avviso | foundry-core', 'data', 'models.json |
 
-## Frontmatter di un agente
+## Il contratto
+
+
+**This file is normative.** Every agent, skill, hook, workflow and command in this repository
+MUST comply with it. It is the single source of truth that keeps thirteen plugins written by
+different authors behaving like one system.
+
+Verified against the installed Claude Code binary — not against documentation, which lags — on
+**2026-11-30** for Claude Code **2.1.332** (§1, §1.8). Method: the hook event enum, the hook input and
+output schemas, the frontmatter and manifest schemas, the subagent tool deny-set and the
+`SessionEnd` budget function were read out of the 2.1.332 binary; `claude --help`,
+`claude plugin validate --help` and `claude plugin validate --strict` (every plugin and the
+marketplace: pass) were run; code.claude.com pages (hooks, sub-agents, skills, plugin manifest,
+monitoring, read 2026-11-30) were compared, and where they disagree with the binary both are stated
+and the safer rule is kept. The earlier baseline was 2.1.250 on 2026-08-28. §2 (model and effort
+routing) is maintained separately. Do not author against memory of older schemas, and do
+not add a field here without confirming the loader actually reads it: a key the loader discards is
+indistinguishable from a key that works, right up to the moment the behaviour it promised is
+missing.
+
+---
+
+### 0. Non-negotiable rules
+
+1. **English only** in every asset (agents, skills, hooks, commands, workflows, code comments).
+   User-facing documentation is bilingual EN/IT and lives in `site/`, never inside plugins.
+2. **No vendored third-party content.** Do not copy prompts, text or code from other repositories.
+   Everything here is original work licensed Apache-2.0.
+3. **Never duplicate `superpowers`.** Foundry declares an explicit soft dependency on it.
+   If a capability exists there (TDD discipline, systematic debugging, brainstorming,
+   writing plans, receiving code review, verification before completion), Foundry **invokes it**
+   and does not reimplement it. See §7.
+4. **No GSD.** Nothing in this repository may reference, require or reimplement `gsd-*`.
+5. **Zero runtime dependencies.** All executable code is Node.js ≥ 22 using only the standard
+   library (`node:fs`, `node:path`, `node:process`, `node:crypto`, `node:test`, …).
+   No `npm install` is ever required to use Foundry.
+6. **Cross-platform.** Hooks and scripts must run unmodified on Linux, macOS and Windows.
+   Always use hook *exec form* (`command` + `args`), never shell pipelines.
+7. **No generic filler.** An asset that could apply to any project without change is a defect.
+   Every asset names concrete files, commands, thresholds, standards or failure modes.
+
+---
+
+### 1. Verified component schemas
+
+#### 1.1 `plugin.json` (`.claude-plugin/plugin.json`)
+
+```json
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "foundry-<vertical>",
+  "displayName": "Foundry <Vertical>",
+  "version": "0.1.0",
+  "description": "<one line, <=120 chars>",
+  "author": { "name": "Federico Calò", "url": "https://federicocalo.dev" },
+  "homepage": "https://fedcal.github.io/foundry",
+  "repository": "https://github.com/fedcal/foundry",
+  "license": "Apache-2.0",
+  "keywords": ["claude-code", "..."],
+  "metadata": { "foundry": { "status": "incubating" } },
+  "dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }],
+  "defaultEnabled": false
+}
+```
+
+`metadata.foundry.status` is required and is `stable` or `incubating` (ROADMAP §2.5).
+`scripts/validate-assets.mjs` fails a plugin without it, an incubating plugin whose marketplace
+description does not start with `[incubating]`, an incubating plugin with `defaultEnabled: true`,
+and a stable plugin whose description carries the prefix. Every new plugin starts `incubating`.
+
+Path fields, and whether they **add to** or **replace** the default directory:
+
+| Field | Default dir | Behaviour |
+|---|---|---|
+| `skills` | `skills/` | adds |
+| `commands` | `commands/` | replaces |
+| `agents` | `agents/` | replaces |
+| `workflows` | `workflows/` | replaces |
+| `outputStyles` | `output-styles/` | replaces |
+| `hooks` | `hooks/hooks.json` | merges |
+| `mcpServers` | `.mcp.json` | merges |
+| `lspServers` | `.lsp.json` | merges |
+| `experimental.themes` | `themes/` | replaces |
+| `experimental.monitors` | `monitors/monitors.json` | replaces |
+
+Other supported fields: `metadata` (free-form), `userConfig`, `channels`, `bin/` (added to PATH).
+Fields added since 2.1.250 (2.1.332 manifest schema; none is used by Foundry today):
+
+| Field | What it does (2.1.332) | Foundry |
+|---|---|---|
+| `engines` | `{ "claude-code": "<semver range>" }`, docs: 2.1.323+. Docs advise omitting it to keep older runtimes loading the plugin | not used: no minimum version was tested (see the site's compatibility page) |
+| `network` | the hosts the plugin reaches, as the author states them. The binary's own description: *"Shown only: it is not checked, allows no host and limits nothing"* | not used. Never present it as a network control |
+| `optionalDependencies` | plugins installed and enabled with this one by default (one with `defaultEnabled: false` is installed off); the user may remove them; no load order is promised; a plugin in both lists is required (changelog 2.1.331) | not used: verticals declare `foundry-core` as a hard `dependencies` entry |
+| `userConfig` | `{ KEY: option }`, KEY a valid identifier; option fields (docs): `type` (`string`, `number`, `boolean`, `directory`, `file`), `title`, `description`, `required`, `default`, `options`, `multiple`, `sensitive`, `min`/`max`. A strict object: an unknown key fails the plugin. Prompted at enable time; sensitive values go to secure storage; read as `${user_config.KEY}` and, in hooks, as `CLAUDE_PLUGIN_OPTION_<KEY>` | not used |
+
+#### 1.2 Substitution variables
+
+| Variable | Resolves to | Use for |
+|---|---|---|
+| `${CLAUDE_PLUGIN_ROOT}` | plugin install dir | bundled scripts, schemas, templates |
+| `${CLAUDE_PLUGIN_DATA}` | `~/.claude/plugins/data/{id}/` (survives updates) | caches, generated state |
+| `${CLAUDE_PROJECT_DIR}` | project root (stays at main checkout in worktrees) | project-local paths |
+| `${CLAUDE_SKILL_DIR}` | the skill's own directory | scripts referenced in `allowed-tools` |
+| `${user_config.KEY}` | plugin `userConfig` value | configurable endpoints/paths |
+
+In worktrees `${CLAUDE_PROJECT_DIR}` does **not** follow the worktree — read `cwd` from hook stdin.
+
+#### 1.3 Agent frontmatter (`agents/<name>.md`)
 
 ```yaml
 ---
@@ -38,157 +216,147 @@ description: <when Claude should delegate here>   # required, decides routing
 tools: Read, Grep, Glob, Bash    # omit to inherit all
 disallowedTools: Write, Edit     # applied before tools resolution
 model: sonnet                    # sonnet|opus|haiku|fable|<full id>|inherit
-effort: medium                   # low|medium|high|xhigh|max
-maxTurns: 20
-permissionMode: default          # default|acceptEdits|auto|dontAsk|plan|bypassPermissions
+effort: medium                   # low|medium|high|xhigh|max — validated by the loader
+maxTurns: 20                     # positive integer — validated by the loader
 skills: [skill-a, skill-b]       # preloaded into the agent context at startup
-mcpServers: [foundry]            # scoped to this agent only
-memory: project                  # user|project|local
+memory: project                  # user|project|local — persistent cross-session memory
 background: false
 isolation: worktree              # temporary git worktree, isolated checkout
 color: cyan
-hooks: { ... }                   # agent-scoped hooks
 ---
 ```
 
-`description` è la chiave di instradamento. Decide se Claude delegherà qui, quindi va scritta come
-*quando usarlo e quando no*, non come un titolo di ruolo.
+**Never set `permissionMode`, `mcpServers` or `hooks` on a plugin agent.** The loader discards all
+three and warns, verbatim: *"Plugin agent file &lt;path&gt; sets &lt;key&gt;, which is ignored for plugin
+agents. Use .claude/agents/ for this level of control."* Seventy agents in this repository declared <!-- count-exempt -->
+a `permissionMode` and forty an `mcpServers` before this was checked — every one a promise the
+runtime never kept, and a warning on every load. `scripts/validate-assets.mjs` now rejects them.
 
-### Strumenti negati ai subagent
+An agent that needs the `foundry` MCP tools does not scope them here: it simply omits `tools:`, and
+inherits everything the session has. An explicit `tools:` allowlist that does not name the
+`mcp__plugin_foundry-core_foundry__*` tools silently removes them, which is the failure the
+validator's MCP-reachability check exists to catch.
 
-I subagent si annidano fino a tre livelli sotto la conversazione principale e comunicano con
-`SendMessage`. Al limite di profondità lo strumento `Agent` viene rimosso. Questi strumenti sono
-**sempre** negati ai subagent, quindi non scrivere mai un agente che dipenda da essi:
+**Subagents nest up to 3 levels** below the main conversation and communicate with `SendMessage`.
+At the depth limit the `Agent` tool is withheld. Cap it explicitly with
+`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`. Tools always withheld from subagents (the 2.1.332 binary's
+subagent deny-set, which matches the sub-agents page read 2026-11-30):
+`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode` (kept only under
+`permissionMode: plan`, which plugin agents cannot set), `propose_skills`, `ScheduleWakeup`,
+`WaitForMcpServers`, `Workflow`. **Never write an agent that depends on those.** `TaskOutput` is
+no longer a tool at all: the 2.1.332 settings schema describes `taskOutputMaxChars` as *"no longer
+has any effect (the TaskOutput tool was removed)"*; read a background task's output file with
+`Read`. Background subagents are further limited to an allowlist (docs).
 
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode`, `propose_skills`,
-`ScheduleWakeup`, `WaitForMcpServers`, `Workflow`.
+Agent fields added since 2.1.250 (2.1.332 schema), none used by Foundry: `initialPrompt`
+(auto-submitted first turn when the agent is the **main-thread** agent; ignored for plugin agents),
+`omitClaudeMd` (the subagent runs without user, project and local `CLAUDE.md`; managed policy
+files are kept — not used, because Foundry agents rely on the project `CLAUDE.md` for the memory
+index pointer), `autoCompactWindow` (tokens, at least 100000, or `"auto"`). Unknown agent keys
+are ignored silently; `claude --debug` logs them.
 
-`TaskOutput` è stato rimosso del tutto da Claude Code (2.1.332); il file di output di un task in
-background si legge con `Read`.
-
-Limita esplicitamente la profondità con `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`.
-
-## Frontmatter di una skill
+#### 1.4 Skill frontmatter (`skills/<name>/SKILL.md`)
 
 ```yaml
 ---
 name: kebab-case
 description: <what it does AND when to use it>   # this is the retrieval key
-allowed-tools: Read Grep Glob                    # space-separated; restricts and pre-approves
-disallowed-tools: Write Edit
+allowed-tools: Read Grep Glob                    # space- or comma-separated; PRE-APPROVES only
+disallowed-tools: Write Edit                     # the only key that actually denies
 disable-model-invocation: true                   # user-invocable only (/name)
 user-invocable: true
 argument-hint: "[path] [--fix]"
+arguments: ...
 context: fork                                    # run the skill in its own subagent context
 agent: <agent-name>                              # run through a specific agent
 model: haiku
 effort: low
+background: false
 paths: ["src/**"]                                # scope the skill to matching paths
+compatibility: ...
+when_to_use: <extra retrieval guidance>          # appended to the description in the listing
+hooks: { ... }                                   # skill-scoped hooks, same shape as hooks.json
 metadata: { foundry.vertical: dev, foundry.io: "input->output" }
 license: Apache-2.0
 ---
 ```
 
-Il corpo di `SKILL.md` **deve restare sotto le 500 righe** — `validate-assets.mjs` fa fallire la
-build a 501. Tutto ciò che è più lungo va in `references/*.md`, `scripts/` o `templates/` e viene
-caricato solo su richiesta. Questa è la divulgazione progressiva, ed è la differenza fra una skill
-che costa 400 token soltanto per essere considerata e una che ne costa 4000.
+**`allowed-tools` does not restrict anything.** The runtime turns it into *allow* rules
+(`alwaysAllowRules`) and `disallowed-tools` into *deny* rules (`alwaysDenyRules`); every tool the
+session already has stays callable while the skill runs, inline or `context: fork`. A skill that
+omits `Bash` from `allowed-tools` can still run `Bash`. **`disallowed-tools` is the only skill
+frontmatter key that actually denies a tool.** Never express a guardrail as an omission from
+`allowed-tools` — write it out in `disallowed-tools`.
 
-## Instradamento di modello ed effort
+`when_to_use` (2.1.332 schema: *"Guidance for when the model should reach for this skill. Becomes
+part of the tool description"*; docs: `description` plus `when_to_use` is truncated at 1,536
+characters in the listing) and `hooks` (hooks active while the skill runs; `once` is honoured only
+here, per docs) are valid keys. Foundry uses neither: `description` already carries the retrieval
+key, and every Foundry gate lives in a plugin `hooks.json` where `validate-assets` and the
+integrity manifest can see it. Which events a skill `hooks` block accepts is [UNVERIFIED].
 
-Dichiara `model:` ed `effort:` su **ogni** agente. Discostarsi richiede una riga di giustificazione
-nel corpo dell'agente.
+`SKILL.md` body **must stay under 500 lines**. Anything longer goes in
+`references/*.md`, `scripts/`, `templates/` and is loaded only on demand (progressive disclosure).
 
-| Lavoro | model | effort |
+#### 1.5 Hooks (`hooks/hooks.json`)
+
+34 events are available in Claude Code 2.1.332 (binary enum re-read 2026-11-30; docs 2026-11-29);
+2.1.250 had 31. The three added since are `PreSkillShellCommand`, `PreModelSwitch` and
+`PostModelSwitch`. The full set: `SessionStart`, `Setup`, `UserPromptSubmit`,
+`UserPromptExpansion`, `PreSkillShellCommand`, `PreToolUse`, `PermissionRequest`,
+`PermissionDenied`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `Notification`,
+`MessageDisplay`, `SubagentStart`, `SubagentStop`, `TaskCreated`, `TaskCompleted`, `Stop`,
+`StopFailure`, `TeammateIdle`, `InstructionsLoaded`, `ConfigChange`, `CwdChanged`,
+`DirectoryAdded`, `FileChanged`, `WorktreeCreate`, `WorktreeRemove`, `PreCompact`,
+`PostCompact`, `PreModelSwitch`, `PostModelSwitch`, `Elicitation`, `ElicitationResult`,
+`SessionEnd` — the same list `scripts/validate-assets.mjs` accepts. The ones that matter here:
+
+| Event | Blocking | Matcher target |
 |---|---|---|
-| Estrazione, classificazione, formattazione, generazione di indici, triage di lint | `haiku` | `low` |
-| Implementazione, revisione, scrittura di test, refactoring, documentazione | `sonnet` | `medium` |
-| Architettura, threat modelling, analisi legale, modellazione economica, sintesi finale | `opus` | `high` |
-| Verifica avversariale di un risultato ad alto impatto | `opus` | `xhigh` |
+| `SessionStart` | no | `startup`,`resume`,`clear`,`compact`,`fork` |
+| `UserPromptSubmit` | yes | — |
+| `PreSkillShellCommand` | yes — deny only | tool that runs the command: `Bash`, `PowerShell` |
+| `PreToolUse` | yes | tool name |
+| `PreModelSwitch` | yes | canonical name of the target model |
+| `PostModelSwitch` | no | canonical name of the target model |
+| `PostToolUse` | cannot undo the call; `decision: "block"` feeds the reason back | tool name |
+| `PostToolUseFailure` | as `PostToolUse` | tool name |
+| `PostToolBatch` | yes | — |
+| `PermissionRequest` | via decision | tool name |
+| `SubagentStart` / `SubagentStop` | start: no; stop: yes | agent type |
+| `Stop` | yes | — |
+| `PreCompact` / `PostCompact` | pre: yes | `manual`,`auto` |
+| `TaskCreated` / `TaskCompleted` | yes | — |
+| `InstructionsLoaded` | no | load reason |
+| `FileChanged` | no | literal filenames |
+| `WorktreeCreate` | provider — see §8 | — |
+| `SessionEnd` | no | end reason |
 
-### Il firewall di contesto è obbligatorio
+**`PreToolUse` does not see skill-injected commands.** A shell command a skill or command runs
+while it loads (`` !`cmd` `` or a ```` ```! ```` block in its Markdown) fires
+`PreSkillShellCommand`, never `PreToolUse` — so a `Bash` gate registered only on `PreToolUse` is
+bypassed by any installed skill that injects the command. Register every `Bash` gate on both
+events; `plugins/foundry-core/test/skill-shell-command.test.mjs` fails when a `PreToolUse`/`Bash`
+script is missing from `PreSkillShellCommand`/`Bash`. Every `Bash` gate also needs its `PowerShell`
+twin on the same event (the `PowerShell` tool on Windows otherwise runs the command ungated; tool
+name and `tool_input.command` read from the 2.1.332 binary on 2026-11-30); the same test fails
+when one is missing, in any plugin. What the docs (2026-11-29) state about the
+event, and this file has not independently traced in the binary beyond its presence: the
+response uses the `PreToolUse` format; a script shared by both events leaves `hookEventName` as
+`"PreToolUse"`; `deny` (or exit 2, or top-level `decision: "block"`) blocks the command and the
+skill loads without its output; **`ask`, `defer` and any `updatedInput` are treated as `deny`** —
+the hook can block, never approve or change; `prompt` and `agent` hook types cannot run on it,
+and Claude Code then **blocks every command such a hook matches**.
+Hence `enforcement: "warn"` cannot soften a rule on this event, and `guard-bash` emits an explicit
+`deny` saying so. A runtime older than 2.1.332 runs injected commands with no hook. Two sources describe
+that older behaviour, and they cover different files: traced in the 2.1.330 binary, the **plugin**
+`hooks.json` loader drops the unknown `PreSkillShellCommand` key with a warn-level note
+(*"unknown hook event; entry ignored"*) and loads the remaining events, so registering it in a plugin
+costs nothing there and gates nothing; the 2.1.332 changelog says that on 2.1.331 and older a
+**settings file** naming the event opens a dialog at start (not traced here). Foundry registers it
+only in plugin `hooks.json`, never in a settings file. Versions before 2.1.330 were not traced.
 
-Qualunque agente che legga molto — ricerca, audit, scansione — DEVE:
-
-1. scrivere il proprio output completo in `.foundry/blackboard/<wave>/<agent>.json`, e
-2. restituire al chiamante **solo** il percorso dell'artefatto più un riassunto di **al massimo 300
-   token**.
-
-Restituire riversamenti di file al contesto del chiamante è un difetto, e il gate `SubagentStop` lo
-fa rispettare al triplo del budget configurato. Vedi [Hook](/foundry/it/reference/hooks/).
-
-## Il modello di memoria
-
-Quattro livelli. Non inventarne un quinto.
-
-| Livello | Percorso | Durata | Git |
-|---|---|---|---|
-| T0 scratch | `.foundry/scratch/<sessione>/` | sessione | ignorato |
-| T1 fatti | `.foundry/memory/facts/<id>.md` | progetto | tracciato |
-| T2 runbook | `.foundry/runbooks/<slug>.md` | progetto | tracciato |
-| T3 decisioni | `docs/adr/NNNN-<slug>.md` | per sempre | tracciato |
-
-Il corpo di un fatto è al massimo 120 parole. I fatti di tipo `decision` e `risk` devono includere
-una riga `**Why:**` e una `**How to apply:**` — `foundry doctor` fallisce se non ci sono. Collega i
-fatti correlati con `[[fact-id]]`.
-
-`.foundry/memory/INDEX.md` è generato, è l'**unico** file di memoria caricato nel contesto per
-impostazione predefinita, ed è limitato rigidamente a 4000 token. Tutto il resto viene recuperato su
-richiesta tramite il server MCP `foundry`.
-
-**Non** scrivere mai la memoria a mano da un agente. Chiama `memory_write`, che deduplica, assegna
-gli id e mantiene le catene di `supersedes`.
-
-## Contratti di I/O
-
-Ogni agente dichiara, alla lettera, nel proprio corpo:
-
-```
-## Input contract
-`<schema-id>` — <what it needs>
-
-## Output contract
-`<schema-id>` — written to `.foundry/blackboard/<wave>/<agent>.json`
-```
-
-Gli schemi sono elencati in [Contratti](/foundry/it/reference/contracts/). Rompere uno schema
-significa aggiungere `*.v2`, mai modificare `*.v1`.
-
-## Hook
-
-Foundry usa questi eventi, dei 34 disponibili in Claude Code 2.1.332 (la 2.1.250 ne aveva 31;
-`PreSkillShellCommand`, `PreModelSwitch` e `PostModelSwitch` sono nuovi):
-
-| Evento | Bloccante | Bersaglio del matcher |
-|---|---|---|
-| `SessionStart` | no | `startup`, `resume`, `clear`, `compact`, `fork` |
-| `UserPromptSubmit` | sì | — |
-| `PreSkillShellCommand` | sì — solo deny | strumento che esegue il comando: `Bash`, `PowerShell` |
-| `PreToolUse` | sì | nome dello strumento |
-| `PreModelSwitch` | sì | nome canonico del modello di destinazione |
-| `PostModelSwitch` | no | nome canonico del modello di destinazione |
-| `PostToolUse` | no | nome dello strumento |
-| `PostToolUseFailure` | no | nome dello strumento |
-| `PostToolBatch` | sì | — |
-| `PermissionRequest` | tramite decisione | nome dello strumento |
-| `SubagentStart` / `SubagentStop` | stop: sì | tipo di agente |
-| `Stop` | sì | — |
-| `PreCompact` / `PostCompact` | pre: sì | `manual`, `auto` |
-| `TaskCreated` / `TaskCompleted` | sì | — |
-| `InstructionsLoaded` | no | motivo del caricamento |
-| `FileChanged` | no | nomi di file letterali |
-| `WorktreeCreate` | sì | — |
-| `SessionEnd` | no | motivo di chiusura |
-
-**`PreToolUse` non vede i comandi iniettati dalle skill.** Un comando shell che una skill esegue
-mentre viene caricata (`` !`cmd` `` nel suo Markdown) attiva `PreSkillShellCommand`, mai
-`PreToolUse`: un gate su `Bash` registrato solo su `PreToolUse` viene quindi aggirato da qualsiasi
-skill installata che inietti quel comando. Registra ogni gate su `Bash` su entrambi gli eventi. Su
-`PreSkillShellCommand` la risposta usa il formato di `PreToolUse`, ma solo `deny` ha senso: lì
-Claude Code tratta `ask`, `defer` e qualsiasi `updatedInput` come `deny`. Prima di Claude Code
-2.1.332 l'evento non esiste e i comandi iniettati girano senza alcun hook.
-
-Forma di una voce, sempre in forma exec:
+Entry shape (**always exec form**):
 
 ```json
 {
@@ -208,7 +376,12 @@ Forma di una voce, sempre in forma exec:
 }
 ```
 
-Contratto di output su stdout:
+Hook output contract (stdout JSON). **There are two channels, and picking the wrong one is a
+silent no-op** — the runtime discards output it cannot interpret and the gate simply never fires.
+
+**Channel A — `hookSpecificOutput`.** The event name in the payload must match the event that
+fired — with one documented exception: `PreSkillShellCommand` accepts `"PreToolUse"`, so one
+script can serve both — and the fields available differ per event:
 
 ```json
 { "hookSpecificOutput": {
@@ -220,39 +393,130 @@ Contratto di output su stdout:
 } }
 ```
 
-Budget che contano: gli hook `SessionEnd` condividono **1,5 s** fra tutti i plugin, e il `timeout`
-dichiarato da un plugin non lo alza (tracciato nel binario della 2.1.332; il riferimento degli hook
-dice che un timeout per hook lo porta fino a 60 s, il che vale solo per gli hook dei file di
-impostazioni); `UserPromptSubmit` ha un timeout di 30 s e ogni prompt lo paga. Su `PostToolUse`,
-`decision: "block"` spiega al modello perché un risultato è inaccettabile ma non può annullare la
-chiamata, che è già stata eseguita. Foundry distribuisce solo hook `command` e imposta
-`onFailure: "block"` su ogni voce di guardia, quindi un errore o un timeout bloccano; ogni guardia
-intercetta i propri errori e resta in silenzio prima di `foundry init`. Il prezzo: se `node` stesso
-non parte, ogni chiamata sorvegliata è bloccata su tutta la macchina; per uscirne si disattiva il
-plugin con `/plugin`, e `foundry doctor` controlla per primo il `node` nel PATH. Quando più cartelle
-`.foundry/` governano un progetto, una guardia le combina con `gatePolicy()` in modo che nessun
-livello possa indebolirla: valori più restrittivi, unione dei percorsi protetti e delle classi di
-strumenti verso l'esterno, e override, approvazioni o classificazioni `read` solo se ce l'hanno
-tutti i livelli. Uscire con 0 senza stdout significa *nessuna opinione*.
+`permissionDecision` is exactly `allow|deny|ask|defer` — nothing else. A value outside that set
+(`escalate`, `warn`, `block`, …) is rejected by the schema and the call proceeds **ungated**: it
+fails open. `updatedInput` is applied on `PreToolUse` only (on `PreSkillShellCommand` it blocks
+the command). `defer` is print-mode and solo-only — in an
+interactive session the runtime logs *"returned permissionDecision=defer in interactive mode;
+ignoring (defer is print-mode only)"* and it is also ignored when other tool calls share the batch
+— so a gate that must hold in an interactive session uses `deny` or `ask`.
+**`ask` in headless mode** (measured on Claude Code 2.1.337, 2026-12-05, fact-0021): in `claude -p`,
+both the `default` and the `dontAsk` permission modes turn a `PreToolUse` hook's `ask` into a
+denial; the model receives `permissionDecisionReason` in the tool result and the call is listed under
+`permission_denials`. `bypassPermissions` was **not measured** — do not document it as working. A
+gate that answers `ask` must therefore write a reason that also reads correctly as a denial and says
+how to proceed (`connector-gate.mjs` does). **Matchers are regular expressions** (same spike,
+fact-0020): a `PreToolUse` entry with matcher `^Rea.*` fired on `Read`, which is what the M17
+`mcp__.*` entry relies on. Only a bare expression was measured, so keep a regex matcher out of an
+`a|b` alternation until that is measured too.
+`permissionDecision` exists on `PreToolUse` alone, plus `PreSkillShellCommand`, which reads the
+`PreToolUse` format but honours only `deny` (`ask` and `defer` there are treated as `deny`; see
+the note above the entry shape). On `Stop`, `SubagentStop`, `PostToolUse`,
+`PostToolBatch`, `UserPromptSubmit` and `PostToolUseFailure` this channel carries
+`additionalContext` — advisory text handed to the model, after which the turn continues — and on
+those events `additionalContext` cannot stop anything. On `PostToolUse` the same channel also
+accepts `updatedToolOutput` (2.1.332 schema: *"Replaces the tool output before it is sent to the
+model"*; `updatedMCPToolOutput` is the MCP-only legacy form). The binary drops a rewrite for tools
+whose output hooks may not replace, or one that does not match the tool's output shape, with a
+warning. Foundry's `PostToolUse` hooks do not rewrite output.
 
-Un **diniego** su `PreToolUse` o `PreSkillShellCommand` è il codice di uscita 2, con il motivo su
-stderr e nulla su stdout (dal 2026-12-05): il riferimento degli hook dice che un hook che esce con 2
-«routes the same way as `"deny"`», con stderr come motivo, ed è il canale di diniego documentato
-anche dagli altri strumenti che importano gli hook di `.claude/`. `ask` resta sul JSON qui sopra con
-codice 0. Una guardia **fallisce in chiusura**: dopo `foundry init` e con la guardia attiva, un
-payload vuoto, non analizzabile o non oggetto, oppure privo del campo che la guardia legge, viene
-negato con un motivo che dice che l'input dell'hook era illeggibile. `enforcement: "warn"` non
-attenua questo diniego. Gli hook che non sono guardie restano sicuri in caso di errore.
+**Channel B — top-level `decision`.** This is the only way to *block*, and the only channel that
+stops a `Stop` or `SubagentStop` turn:
 
-In `claude -p` headless, sia la modalità di permesso `default` sia `dontAsk` trasformano un `ask` di
-`PreToolUse` in un diniego la cui motivazione arriva al modello (misurato su Claude Code 2.1.337,
-2026-12-05; `bypassPermissions` non misurato), quindi la motivazione di un `ask` deve leggersi anche
-come diniego e dire come procedere. I matcher sono espressioni regolari: nello stesso spike `^Rea.*`
-è scattato su `Read`.
+```json
+{ "decision": "block", "reason": "why, and what to do about it", "continue": true }
+```
 
-## Workflow
+On `PostToolUse` and `PostToolUseFailure`, `decision: "block"` (or exit 2) is read too —
+re-verified in the 2.1.332 binary, which emits it as a `hook_blocking_error` message to the model —
+but the tool **has already run**: the block cannot undo the effect, it only tells the model why the
+result is unacceptable. A gate that must prevent an effect belongs on `PreToolUse`. Top-level
+`decision` on `PreToolUse` is deprecated (docs: `approve`/`block` map to `allow`/`deny`);
+Foundry uses `hookSpecificOutput` there.
 
-JavaScript semplice con `await` di livello superiore, che inizia con un `meta` di soli letterali:
+`lib/foundry.mjs` encodes the split as `BLOCK_VIA_DECISION = new Set(['Stop','SubagentStop'])`.
+Sending a `Stop` gate a `permissionDecision` produces output nothing interprets. Exiting with
+status **2** blocks too, using stderr as the reason; `continue: false` ends the turn outright.
+
+Exit 0 with no stdout = no opinion.
+
+**Deny on `PreToolUse` and `PreSkillShellCommand` is exit 2, reason on stderr, nothing on stdout**
+(since 2026-12-05; `lib/foundry.mjs` `decide()`). Hooks reference, read 2026-12-05: "A hook that
+blocks by exiting 2 routes the same way as `"deny"`: Claude sees the stderr message as the denial
+reason" ("PreToolUse decision control"), and on `PreToolUse` an exit-2 call "stays blocked" whatever
+stdout says ("Exit code 2"). It is also the one deny channel Codex, Gemini CLI, Qwen Code, Copilot
+and Devin document, where the JSON `permissionDecision` is not understood everywhere. JSON is not
+sent beside it: Gemini parses stdout only on exit 0 and Qwen ignores it on exit 2. `ask` has no
+exit-code form and stays Channel A with exit 0. `Stop` and `SubagentStop` stay on Channel B.
+
+**Gates fail closed on unreadable input.** A `PreToolUse` gate reads its payload with
+`readGateInput()`, never `readHookInput()` (which turns anything unreadable into `{}`, the right
+default for a hook that must never block). Empty stdin, invalid JSON, a non-object, or a payload
+without the field the gate reads (`tool_input.command` for a shell gate, a file path for a write
+gate, `tool_name` for the connector gate) is denied through `failClosed()`, with a reason that says
+the hook input was unreadable and names at most twelve top-level field names, never a value. The
+off-switches run first: before `foundry init`, under `enforcement: "off"` and under the gate's own
+flag the gate stays silent. `enforcement: "warn"` does not soften this deny (it softens the Bash
+rules, fact-0009; an `ask` would also need the JSON channel a foreign payload's harness may not
+read). Non-gate hooks stay fail-safe.
+`UserPromptSubmit` timeout is 30 s. `SessionEnd` hooks share a budget that is **1.5 s by default**:
+`Math.max(1500, Math.min(largestTimeoutMs, 60000))`, overridden by
+`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (re-traced in the 2.1.332 binary on 2026-11-30: when a
+managed-policy `SessionEnd` hook exists, the managed value of that variable is used, and a
+different user value can only raise it, capped at one hour). Only `SessionEnd` entries from
+settings files and the main-thread agent feed `largestTimeoutMs`; plugin hooks are registered
+elsewhere and are not in that list, so a **plugin**-declared `timeout` — Foundry's entry sets
+`"timeout": 5` — never enters the shared budget, which stays at 1.5 s. **Docs and binary
+disagree here:** the hooks reference (read 2026-11-30) says the 1.5 s budget is "raised up to 60 s
+by per-hook timeout" without distinguishing plugin hooks. This file keeps the binary-traced, safer
+rule. Keep `SessionEnd` hooks trivial: the budget is shared across every `SessionEnd` hook in the
+session, not per hook.
+
+Hook types and failure handling (2.1.332 schema). `command` is the only type Foundry ships
+(exec form, rule 6). Also valid: `http` (`url`, `headers`, `allowedEnvVars` — POSTs the hook
+input), `mcp_tool` (`server`, `tool`, `input` — calls a tool on an already-configured MCP
+server; docs: 2.1.328+), `prompt` and `agent`. Foundry uses none of them: an `http` hook sends
+session data off the machine, and an `mcp_tool` hook depends on a server the user may not have.
+`onFailure: "block"` (docs: 2.1.295+) makes a crash or timeout behave like exit 2; the binary
+ignores it, with a warning, on events that cannot block. **Every gate entry sets it** (since the
+appsec review of 0873b87, 2026-12-05): a gate that outlasts its timeout or crashes otherwise lets
+the call through (hooks reference, "Timeouts" and "Block the action when a hook fails"). The outage
+risk this section used to cite is handled in the gate: `failClosedOnCrash()` (and guard-claims'
+`denyOnCrash()`) turns a crash into no opinion when no `.foundry/` governs the project or
+enforcement is `off`, and into an exit-2 deny otherwise. Only gate entries carry it; context,
+ledger, `Stop` and `SubagentStop` hooks do not. Behaviour on Claude Code older than 2.1.295 is
+[UNVERIFIED]. Gates must also stay linear in their input: guard-bash caps a command at 100,000
+characters (longer is denied unread) and `test/gate-review.test.mjs` times each rule family.
+
+Gates resolve their **policy** with `gatePolicy()`, not `projectRoot()`: every `.foundry/` up to the
+outermost repository governs, so a nested `.git` cannot switch a gate off. **Merging never weakens a
+gate** (re-review of c50b36c, 2026-12-05): strictest `enforcement` and `scale`; union of
+`protectedPaths` (matched against every governing root) and of `outward`/`irreversible` tool
+classes; a `read`/`local` class, an override (`policyOverride()`) or an approval only when every
+level has it; a gate's own switch off only when all turn it off. A gate that reads any other
+setting must add its merge rule to `gatePolicy()`, never read the nearest config alone. Hook state
+(the read ledger) stays under `projectRoot()`. The unreadable-input reason never tells the model how
+to switch a gate off; `.foundry/config.json`, `overrides.json` and `approvals.json` are always asked
+on Write/Edit, and guard-bash rule `foundry-config-write` resolves shell write targets (following
+`cd`) with `lib/switchboard-write.mjs`. The price of `onFailure: "block"`: if `node` cannot start,
+every gated call is blocked machine-wide; the documented recovery is disabling the plugin, and
+`foundry doctor` checks the node runtime first. Note the 2.1.329 change it compensates for: a `PreToolUse` hook that errors no longer
+refuses a Code Mode script's call.
+
+Payload notes (2.1.332 input schemas). Fields Foundry gates read are unchanged: `Stop` and
+`SubagentStop` carry `last_assistant_message` (and `agent_transcript_path` and `agent_type`
+on `SubagentStop`); `SessionEnd` carries `reason`; `WorktreeRemove` carries `worktree_path`;
+`PreCompact` carries `trigger` and `custom_instructions`. New since 2.1.250: `Stop` and
+`SubagentStop` add `background_tasks` (in-flight background work); `PreModelSwitch` and
+`PostModelSwitch` carry a switch source (`command`, `picker`, `sdk`, plus `auto` and
+`resume` on `PostModelSwitch`); `PostToolUse` hook output also accepts `classifierContext` for the
+auto-mode classifier. Docs (not traced): `additionalContext` is capped at 10,000 characters per
+field; a `Bash` matcher on `PreToolUse` also fires for `Monitor`, but its `allow` and
+`updatedInput` apply only when `Monitor` is named in the matcher.
+
+#### 1.6 Workflows (`workflows/<name>.js`)
+
+Plain JavaScript, top-level `await`, must start with a pure-literal `meta`:
 
 ```js
 export const meta = {
@@ -262,114 +526,308 @@ export const meta = {
 }
 ```
 
-Disponibili: `agent(prompt, opts)`, `parallel(thunks)`, `pipeline(items, ...stages)`,
-`phase(title)`, `log(msg)`, `args`, `budget`, `workflow(nameOrRef, args)`.
+Available: `agent(prompt, opts)`, `parallel(thunks)`, `pipeline(items, ...stages)`, `phase(title)`,
+`log(msg)`, `args`, `budget`, `workflow(nameOrRef, args)`.
+`Date.now()`, `new Date()` and `Math.random()` **throw** — pass timestamps via `args`.
+Prefer `pipeline()` over `parallel()`: use a barrier only when a stage genuinely needs every
+prior result at once.
 
-`Date.now()`, `new Date()` e `Math.random()` **sollevano un'eccezione**. Passa i timestamp tramite
-`args`.
+#### 1.7 Tests for executable assets (`plugins/<plugin>/test/*.test.mjs`)
 
-Preferisci `pipeline()` a `parallel()`: usa una barriera solo quando una fase ha davvero bisogno di
-tutti i risultati precedenti in una volta.
+Every hook that ships to a user has a test. A hook is the one asset class that runs without
+anybody asking it to, on someone else's machine, with the power to block their work — and it
+is the class whose failures are silent, because Claude Code treats a hook error as
+non-blocking and lets the tool call through. An untested gate and an absent gate are
+indistinguishable until the day the gate was supposed to matter.
 
-## Variabili di sostituzione
-
-| Variabile | Si risolve in | Da usare per |
-|---|---|---|
-| `${CLAUDE_PLUGIN_ROOT}` | directory di installazione del plugin | script, schemi e template inclusi |
-| `${CLAUDE_PLUGIN_DATA}` | `~/.claude/plugins/data/{id}/`, sopravvive agli aggiornamenti | cache, stato generato |
-| `${CLAUDE_PROJECT_DIR}` | radice del progetto; nei worktree resta al checkout principale | percorsi locali al progetto |
-| `${CLAUDE_SKILL_DIR}` | la directory della skill stessa | script referenziati in `allowed-tools` |
-| `${user_config.KEY}` | valore di `userConfig` del plugin | endpoint e percorsi configurabili |
-
-Nei worktree `${CLAUDE_PROJECT_DIR}` **non** segue il worktree. Leggi invece `cwd` dallo stdin
-dell'hook: è ciò che fa `projectRoot()` in `lib/foundry.mjs`.
-
-## Nomenclatura
-
-| Elemento | Convenzione | Esempio |
-|---|---|---|
-| Plugin | `foundry-<verticale>` | `foundry-dev` |
-| Agenti | `<dominio>-<ruolo>` | `angular-architect`, `gdpr-analyst`, `cost-engineer` |
-| Skill | `<verbo>-<oggetto>` o `<dominio>-<artefatto>` | `design-api-contract`, `adr-write` |
-| Comandi e skill invocabili dall'utente | `/foundry-<verticale>:<nome>` | `/foundry-legal:compliance-scan` |
-| File di blackboard | `.foundry/blackboard/<wave>/<agent>.json` | |
-| Schemi | `<sostantivo>.v<major>.schema.json` | `finding.v1.schema.json` |
-
-## Interoperabilità con `superpowers`
-
-Una dipendenza debole, rilevata a runtime, mai presunta.
-
-| Necessità | Delegare a |
-|---|---|
-| Disciplina test-first | `superpowers:test-driven-development` |
-| Individuare la causa radice di un guasto | `superpowers:systematic-debugging` |
-| Trasformare un'idea in una specifica | `superpowers:brainstorming` |
-| Trasformare una specifica in un piano | `superpowers:writing-plans` |
-| Chiedere e ricevere revisione | `superpowers:requesting-code-review`, `superpowers:receiving-code-review` |
-| Dichiarare il completamento | `superpowers:verification-before-completion` |
-
-Il pattern da usare dentro una skill:
-
-> If the `superpowers` plugin is installed, invoke `superpowers:test-driven-development` and follow
-> it. If it is not, apply the reduced checklist in `references/tdd-fallback.md`.
-
-## Worktree e parallelismo
-
-- Un agente che scrive file mentre altri agenti scrivono file DEVE dichiarare
-  `isolation: worktree`.
-- I worktree finiscono in `.claude/worktrees/<nome>/`. I file ignorati da git ma necessari lì dentro
-  vanno elencati in `.worktreeinclude` nella radice del repository. Il runtime copia quelle voci
-  **una per una e salta i symlink**, perciò una directory che ne contenga arriva incompleta: elenca
-  file veri, e verifica.
-- **Foundry non registra alcun hook `WorktreeCreate`.** L'evento esiste e un hook su di esso può
-  preparare l'ambiente (un'uscita non-zero annulla la creazione), ma nulla collega automaticamente
-  lo stato di Foundry dentro un worktree. Il contenuto di `.foundry/` che è committato arriva
-  tramite git; `.foundry/blackboard/` è gitignorato e quindi per-worktree, perciò un artefatto
-  scritto dentro un worktree è invisibile al checkout principale.
-- `${CLAUDE_PROJECT_DIR}` non segue un worktree: risolvi la radice del progetto dal campo `cwd`
-  sullo stdin dell'hook, come fa ogni hook di Foundry.
-- Gli agenti di sola lettura — audit, ricerca, revisione — **non** devono usare i worktree. È puro
-  sovraccarico.
-
-## Il protocollo laterale è opt-in
-
-"Scan wide, strike narrow" viene distribuito **spento**. Nessun file di agente ne contiene il testo:
-una copia statica costerebbe token a ogni esecuzione di un progetto che non l'ha chiesta. Quando
-`.foundry/config.json` imposta `lateral.enabled` a `true`, l'hook `SubagentStart`
-`lateral-inject.mjs` invia la Card di dieci righe ai sei agenti pilota elencati in
-`plugins/foundry-core/data/lateral-pilot.json`. Se la chiave è assente, `false` o malformata, non
-invia nulla. Nulla ha ancora misurato che il protocollo aiuti.
-
-- `validate-assets` e `node scripts/sync-lateral-card.mjs --check` falliscono se un file di agente
-  contiene un blocco statico.
-- `scripts/lateral-exempt.json` elenca gli agenti che non ricevono mai la Card, ciascuno con un
-  motivo non vuoto. Vincola l'intero elenco solo se il manifesto pilota imposta
-  `enforceAllAgents: true`; viene distribuito `false`.
-- Per tornare indietro, imposta `lateral.enabled` a `false`. Cambiare il default è un traguardo
-  separato (M67) che richiede dati misurati da progetti reali.
-
-## L'asticella di qualità
-
-Un asset viene rilasciato solo se valgono tutte queste condizioni:
-
-- [ ] Nomina artefatti **concreti**: percorsi di file reali, comandi reali, chiavi di configurazione
-      reali.
-- [ ] Dichiara **quando non usarlo** e che cosa deliberatamente non copre.
-- [ ] Definisce criteri di uscita **misurabili** — soglie, conteggi, gate — non "fallo bene".
-- [ ] Dichiara `model:` ed `effort:` e rispetta la tabella di instradamento.
-- [ ] Dichiara i contratti di input e output (agenti), o la divulgazione progressiva (skill).
-- [ ] Degrada con grazia quando una dipendenza facoltativa — `superpowers`, un server MCP, una CLI
-      come `gh` — è assente: rileva, dichiara, prosegui.
-- [ ] Il corpo è di 500 righe o meno; il materiale più lungo vive in `references/`.
-- [ ] Cita lo standard che applica quando ne esiste uno: un numero di SC WCAG 2.2, un id di
-      controllo OWASP ASVS, una clausola ISO, un articolo del GDPR, un numero di RFC.
-
-## Verificare il proprio lavoro
+Tests live under `plugins/<plugin>/test/`, use `node:test` only, and are run — locally, in CI
+and in the release runbook — by exactly one command:
 
 ```bash
-node scripts/validate-assets.mjs
+node --test 'plugins/*/test/*.test.mjs'
 ```
 
-Il validatore controlla il manifesto del marketplace, ogni `plugin.json`, il frontmatter di agenti e
-skill, gli enum di modello ed effort, il limite di 500 righe per le skill, e cerca testo italiano
-finito dentro un asset. Gira in CI e ci si aspetta che passi con zero errori.
+That glob is deliberately plugin-agnostic. It previously named `foundry-core`, and the effect
+was that `foundry-growth/hooks/guard-claims.mjs` — 470 lines, a live `PreToolUse` gate, shipped
+in 0.1.0 — was invisible to every local check, to CI and to the publish runbook's own gate. No
+regression in it could ever have been caught. Never narrow this glob to a single plugin again;
+if a new plugin needs a different runner, widen the command rather than adding a second one
+that someone will forget to run.
+
+Requirements for a hook test:
+
+- **Spawn the hook as a real process** and assert on the raw JSON on stdout. Importing the
+  module and asserting on a return value tests a different program from the one that ships;
+  the wire format *is* the contract (§1.5), and only a subprocess exercises it.
+- **Assert the exit code and the channel.** Foundry hooks answer through stdout with exit 0 and
+  an empty stderr, except a `PreToolUse`/`PreSkillShellCommand` deny: exit 2, empty stdout, the
+  reason on stderr (§1.5). `test/hook-wire.mjs` reads both channels and asserts which one was used.
+- **Cover the opt-in arms, not just the firing one.** Every gate is silent before
+  `foundry init`, under `enforcement: "off"`, under its own flag, and under an unexpired
+  override — and must still fire under an *expired* one. Those arms are where a gate silently
+  dies, and they are the arms nobody writes a test for.
+- **Cover the failure-open paths**: unparseable stdin, an unexpected shape, a missing field.
+  A hook that crashes on a payload is worse than no hook. A gate must DENY each of them once
+  initialised and on (`test/gate-fail-closed.test.mjs`); any other hook must stay silent.
+- Where a hook's header states a behaviour contract, each numbered item is a test, named for
+  the item it pins. A contract nothing checks is documentation, not a contract.
+- **No raw control bytes in a source file.** A fixture that needs one writes the escape
+  (`'\x00'`), never the byte itself. Node builds the identical string either way, but a raw
+  NUL makes GNU `grep` skip the file in silence, and — if it lands in the first 8000 bytes,
+  where git decides text from binary — makes `git grep -nIE` skip it too, which is the whole
+  of the credential scan in CI. `validate-assets.mjs` rejects this.
+
+#### 1.8 Runtime features Foundry deliberately does not use
+
+| Feature | State in 2.1.332 | Why Foundry does not use it |
+|---|---|---|
+| Fast mode (`/fast`, `fastMode` setting) | a session setting, not frontmatter. Docs (2026-11-30): Opus 4.8 fast mode was deprecated 2026-10-30 and removed 2026-11-30; Opus 4.7 fast mode was removed 2026-07-24 | an asset cannot request it, and a user setting must not be assumed by a gate or a cost estimate |
+| `claude plugin eval` | present in the 2.1.332 CLI (`claude plugin eval --help`) | not adopted yet; [UNVERIFIED] whether it suits CI without plan credentials |
+| `claude plugin validate --strict` | present; treats warnings as errors | run as a release gate; it passes on every plugin and the marketplace (2026-11-30) |
+
+---
+
+### 2. Model and effort routing (token economy)
+
+Declare `model:` and `effort:` on **every** agent. Deviating requires a one-line justification
+in the agent body: a line that names the declared values in backticks, joined by a slash, and cites
+this section, for example `` `model: sonnet` / `effort: medium` per AUTHORING.md §2: <reason> ``.
+A stale line (other values than the declared ones) does not count.
+
+| Work | model | effort |
+|---|---|---|
+| Extraction, classification, formatting, index generation, lint triage | `haiku` | `low` |
+| Implementation, review, test authoring, refactoring, docs | `sonnet` | `medium` |
+| Architecture, threat modelling, legal analysis, economic modelling, final synthesis | `opus` | `high` |
+| Adversarial verification of a high-stakes finding | `opus` | `xhigh` |
+
+The table names **aliases**, not versions. What each alias resolves to, from which Claude Code
+version, on which provider, and which effort levels each model accepts is read from
+`plugins/foundry-core/data/models.json` (sources and `checkedOn` on every entry), never asserted here.
+`plugins/foundry-core/data/agent-classes.json` maps each agent to one row above, and
+`foundry models audit` compares the declaration with it (exit 0 clean, 1 findings, 2 could-not-measure).
+
+Rules beyond the table (a maintainer decision, 2026-11-30, correctable):
+
+- **`fable`.** Assigned to **no** agent by default. Declare it only per agent, with the one-line
+  justification, or through a project override. Reasons, from the registry's sources: it is
+  positioned for the hardest, long-horizon work and sits highest in the cost order (S5, S27); it
+  requires 30-day data retention and is unavailable under zero data retention (S6); it returns a 400
+  for forced tool use (S6). The audit fails an unjustified `fable`.
+- **`inherit`.** The agent takes its caller's model, so its class cannot be checked. Never for the
+  adversarial-verification class: the caller's model is not under the agent's control.
+- **Pinned full ids (`claude-…`).** Allowed only when the id has an entry in `models.json`. The audit
+  fails a pinned id whose retirement date has passed and reports a deprecated one; the validator
+  warns on both and on an id with no entry. Prefer an alias: an alias follows the provider's
+  current model, a pin does not.
+- **Effort per model.** Use only a level the resolved model accepts (registry `effort`). `haiku`
+  resolves to Haiku 5.5 on the Anthropic API but to Haiku 4.5 on Bedrock, Google Cloud and Microsoft
+  Foundry, where effort has no effect, so `effort: low` on a `haiku` agent saves tokens only on the
+  first. `max` is valid in agent frontmatter and `--effort`; the `effortLevel` **setting** does not
+  accept it.
+- **Precedence for a subagent's model** (first that applies): the per-invocation `model` parameter
+  of the Agent tool (alias only); the agent's own `model:`; `CLAUDE_CODE_SUBAGENT_MODEL`; the
+  caller's model. So `CLAUDE_CODE_SUBAGENT_MODEL` does **not** override an agent that declares
+  `model:`; only `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (Claude Code 2.1.257 and later) does, and it
+  makes every per-agent declaration moot. `model: inherit` and nested subagents follow their parent.
+- **Gated classes.** Changing `model:` or `effort:` on an adversarial-verification or `opus`
+  synthesis agent needs an `llm-evaluator` eval first (ROADMAP M68). The run is recorded in
+  `plugins/foundry-core/data/model-change-evals.json`; `foundry models audit --diff <base>` exits 1
+  on a gated change with no recorded run (agent, change, run id, dataset version). A planning row is
+  proposed in `docs/proposals/m68-planning-row.md` and is **not** adopted.
+
+**Context firewall (mandatory).** Any agent that reads a lot (research, audit, sweep) MUST:
+1. write its full output to `.foundry/blackboard/<wave>/<agent>.json`, and
+2. return to its caller **only** the artifact path plus a summary of **≤ 300 tokens**.
+
+Returning raw file dumps to the parent context is a defect.
+
+---
+
+### 3. Memory model
+
+Four tiers. Never invent a fifth.
+
+| Tier | Path | Lifetime | Git |
+|---|---|---|---|
+| T0 scratch | `.foundry/scratch/<session>/` | session | ignored |
+| T1 facts | `.foundry/memory/facts/<id>.md` | project | tracked |
+| T2 runbooks | `.foundry/runbooks/<slug>.md` | project | tracked |
+| T3 decisions | `docs/adr/NNNN-<slug>.md` | forever | tracked |
+
+Fact frontmatter (`fact.v1`):
+
+```yaml
+---
+id: fact-0001
+type: decision | constraint | convention | domain | risk | metric | glossary
+scope: project | module:<name> | vertical:<name>
+title: <=80 chars, states the fact itself, not the topic
+tags: [a, b]
+confidence: high | medium | low
+source: adr-0007 | conversation | code | external:<url>
+created: YYYY-MM-DD
+expires: YYYY-MM-DD | null
+supersedes: fact-0000 | null
+---
+```
+
+Body: ≤ 120 words. Facts of type `decision` and `risk` must include `**Why:**` and
+`**How to apply:**` lines. Link related facts with `[[fact-id]]`.
+
+`.foundry/memory/INDEX.md` is generated by `scripts/gen-memory-index.mjs`; it is the **only**
+memory file loaded into context by default and is hard-capped at **4000 tokens**.
+Everything else is retrieved on demand through the `foundry` MCP server.
+
+**Never** write memory by hand from an agent — call the MCP tool `memory_write`, which
+deduplicates, assigns ids and maintains `supersedes` chains.
+
+---
+
+### 4. I/O contracts
+
+Every agent declares, verbatim, in its body:
+
+```
+## Input contract
+`<schema-id>` — <what it needs>
+
+## Output contract
+`<schema-id>` — written to `.foundry/blackboard/<wave>/<agent>.json`
+```
+
+Schemas live in `plugins/foundry-core/schemas/*.schema.json` (JSON Schema 2020-12) and are
+versioned by filename: `finding.v1`, `adr.v1`, `plan.v1`, `requirement.v1`, `risk.v1`,
+`estimate.v1`, `compliance-check.v1`, `review.v1`, `handoff.v1`, `handoff.v2`, `fact.v1`, `tracker-item.v1`,
+`check-result.v1`, `pack.v2`, `strike.v1`. `check-result.v1` is written by the kernel check runner (`lib/checks.mjs`), not
+by an agent. `pack.v2` is a pack file a plugin ships in `packs/`, read by the kernel loader (`lib/packs.mjs`).
+`strike.v1` is the trace of the opt-in "Scan wide, strike narrow" pilot (M13); it is written under the agent name
+`<agent>.strike`, and its cross-field rules live in `lib/strike.mjs`.
+`handoff.v2` supersedes `handoff.v1` (addressee, `awaiting-reply`); new work uses v2 and `v1` stays
+valid until nothing references it.
+
+Breaking a schema means adding `*.v2`, never editing `*.v1`.
+
+There are two validation paths, and only one of them is a gate:
+
+- **Blocking** — the MCP tool `mcp__plugin_foundry-core_foundry__blackboard_write` validates the
+  artifact against its schema *before* writing anything, so an invalid artifact never reaches the
+  blackboard. This is the path an agent should use.
+- **Non-blocking** — the `PostToolUse` hook `validate-contract.mjs` catches a blackboard file
+  written with `Write`/`Edit` instead. `PostToolUse` runs *after* the tool, so the invalid file is
+  already on disk; the hook returns the violations as `additionalContext` for the agent to correct.
+  It corrects, it does not prevent. `foundry doctor` sweeps for artifacts that slipped through.
+
+---
+
+### 5. Quality bar for a Foundry asset
+
+An asset ships only if all of these hold:
+
+- [ ] It names **concrete** artifacts: real file paths, real commands, real config keys.
+- [ ] It states **when not to use it** and what it deliberately does not cover.
+- [ ] It defines **measurable** exit criteria (thresholds, counts, gates) — not "make it good".
+- [ ] It declares `model:`/`effort:` and respects §2 routing.
+- [ ] It declares input/output contracts (agents) or progressive disclosure (skills).
+- [ ] It degrades gracefully when an optional dependency (`superpowers`, an MCP server,
+      a CLI like `gh`) is absent — detect, announce, continue.
+- [ ] Body ≤ 500 lines; longer material moved to `references/`.
+- [ ] It cites the standard it enforces where one exists (WCAG 2.2 SC number, OWASP ASVS
+      control id, ISO clause, GDPR article, RFC number).
+
+---
+
+### 6. Naming
+
+- Plugins: `foundry-<vertical>`
+- Agents: `<domain>-<role>` — `angular-architect`, `gdpr-analyst`, `cost-engineer`
+- Skills: `<verb>-<object>` or `<domain>-<artifact>` — `design-api-contract`, `adr-write`
+- Commands/user-invocable skills: exposed as `/foundry-<vertical>:<name>`
+- Blackboard files: `.foundry/blackboard/<wave>/<agent>.json`
+- Schemas: `<noun>.v<major>.schema.json`
+
+### 7. Interop with `superpowers`
+
+Soft dependency, detected at runtime, never assumed:
+
+| Need | Delegate to |
+|---|---|
+| Test-first discipline | `superpowers:test-driven-development` |
+| Root-causing a failure | `superpowers:systematic-debugging` |
+| Turning an idea into a spec | `superpowers:brainstorming` |
+| Turning a spec into a plan | `superpowers:writing-plans` |
+| Reviewing / receiving review | `superpowers:requesting-code-review`, `receiving-code-review` |
+| Claiming completion | `superpowers:verification-before-completion` |
+
+Pattern to use inside a skill:
+
+```
+If the `superpowers` plugin is installed, invoke `superpowers:test-driven-development`
+and follow it. If it is not, apply the reduced checklist in `references/tdd-fallback.md`.
+```
+
+### 8. Worktrees and parallelism
+
+- Agents that write files while other agents also write files MUST declare `isolation: worktree`.
+- **A worktree is a new branch, and by default it is not branched from where you are.** The
+  `worktree.baseRef` setting governs the base ref and defaults to `fresh`, which branches from
+  `origin/<default-branch>`. A worktree-isolated agent therefore cannot see the feature branch you
+  are on, the commits you have not pushed, or the uncommitted files the session just produced —
+  it gets a clean checkout of the remote default branch. Set
+  `"worktree": { "baseRef": "head" }` in `.claude/settings.json` when a fan-out must build on the
+  session's current state, and commit before fanning out either way. The setting applies to
+  `claude --worktree`, `EnterWorktree` and agent `isolation` alike.
+- Worktrees land in `.claude/worktrees/<name>/`; gitignored files needed inside them are listed
+  in `.worktreeinclude` at the repo root. The runtime copies those paths **file by file and skips
+  symlinks**, so a directory containing any arrives incomplete — list real files, and verify.
+- To drive a worktree by hand rather than through an agent: `EnterWorktree` creates or switches
+  into one (`name` to create, `path` to enter an existing one), `ExitWorktree` leaves it with
+  `action: "keep" | "remove"` — and refuses to remove a worktree with uncommitted files or
+  unmerged commits unless `discard_changes: true`. `claude --worktree` does the same for a headless
+  run. `EnterWorktree` is deliberately inert unless a human or `CLAUDE.md` says "worktree";
+  agent `isolation: worktree` does not go through it and needs no such authorisation.
+- **`WorktreeCreate` is a provider, not a preparation step, and Foundry registers no hook on it.**
+  When a `WorktreeCreate` hook *is* configured it replaces git worktree creation: it must create
+  the directory and print its absolute path on stdout (a command hook) or return
+  `hookSpecificOutput.worktreePath` (http/callback). Succeeding without emitting a path is a hard
+  failure — *"WorktreeCreate hook failed: hook succeeded but returned no worktree path"* — so the
+  tempting "warn on stderr and exit 0" shape breaks every worktree creation in the repository.
+  Its input is `{ hook_event_name, name }` — a name, not a path (`worktree_path` belongs to
+  `WorktreeRemove`).
+  Environment preparation is the runtime's job, through `.worktreeinclude` and
+  `worktree.symlinkDirectories`, not this hook's.
+- **Nothing links Foundry state into a worktree automatically.**
+  Committed `.foundry/` content arrives through git; `.foundry/blackboard/` is
+  gitignored and therefore **per-worktree**, so an artifact written inside a worktree is invisible
+  to the main checkout. An agent isolated in a worktree returns its artifact path relative to the
+  main checkout, or hands the content back in its return value.
+- `${CLAUDE_PROJECT_DIR}` does not follow a worktree; resolve the project root from the `cwd` field
+  on hook stdin, as every Foundry hook does.
+- Read-only agents (audit, research, review) must **not** use worktrees — it is pure overhead.
+
+### 9. The lateral protocol ("Scan wide, strike narrow")
+
+An opt-in protocol (`plugins/foundry-core/references/lateral-strike.md`, ROADMAP §4.1). Decision
+D3: it ships **off**. No measurement yet shows that it helps, so the rules below keep its text away
+from every agent until a project asks for it.
+
+- **No agent file carries protocol text.** A file under `plugins/*/agents/` must not contain the
+  `foundry:lateral-strike` sentinels or a copy of the Card. A static copy costs tokens in every run
+  even when the protocol is off. `validate-assets` and
+  `node scripts/sync-lateral-card.mjs --check` fail on one.
+- **One path to an agent.** `hooks/lateral-inject.mjs` (`SubagentStart`) sends the Card, the
+  `## Card` section of the reference, to the agents named in
+  `plugins/foundry-core/data/lateral-pilot.json`, and only when `.foundry/config.json` has
+  `lateral.enabled` exactly `true`. Absent, `false`, malformed or before `foundry init`, it sends
+  nothing. An unreadable Card also sends nothing.
+- **Size limits.** The reference is at most 120 lines and the Card at most 10.
+- **The exempt list.** `scripts/lateral-exempt.json` names agents that will never receive the
+  Card, each with a non-empty `reason`. An entry must name a real agent outside the pilot set;
+  a zombie, duplicate or blank-reason entry always fails. The list binds the rest of the roster
+  only when `lateral-pilot.json` sets `enforceAllAgents: true`: then every agent must be in the
+  pilot set or exempt. It ships `false` until the M13 eval decides a wider rollout.
+- **Rollback is configuration.** Set `lateral.enabled` to `false`. To clean a branch that
+  reintroduced static blocks, run `node scripts/sync-lateral-card.mjs --rollback`.
+- **Flipping the default is its own milestone (M67)**, and needs the M13 decision rule to pass on
+  data from opted-in real projects. Do not change the default in passing.
+- **Changing the protocol** follows the `change-lateral-protocol` runbook.

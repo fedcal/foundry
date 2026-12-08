@@ -1,160 +1,55 @@
 ---
 title: Gate
-description: Ogni gate con il suo evento hook e ciò che blocca, come i livelli di enforcement cambiano ciascuno e la via di override tramite .foundry/overrides.json.
+description: Come decidono i gate di Foundry (deny, ask, block), cosa cambia ogni livello di enforcement, come scadono gli override e dove sta la pagina di riferimento di ogni gate.
 sidebar:
   order: 6
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
-Un gate è un hook che ispeziona un'azione e restituisce una decisione. Ogni gate bloccante nomina la
-regola che è scattata e che cosa fare invece, perché un blocco senza via d'uscita è solo un
-ostacolo.
+Un gate è un hook che ispeziona un'azione e restituisce una decisione. Ogni gate bloccante nomina la regola scattata e cosa fare invece, perché un blocco senza via d'uscita è solo un ostacolo. I dettagli di ogni gate (evento dell'hook, messaggio esatto, id di override, cosa non intercetta) stanno in [una pagina di riferimento per gate](/foundry/it/reference/gates/); questa pagina spiega come si compongono.
 
-## Tutti i gate
+## I gate
 
-### Comandi distruttivi — `PreToolUse` e `PreSkillShellCommand` su `Bash`
+| Gate | Evento dell'hook | Decisione | Pagina |
+|---|---|---|---|
+| Nove regole Bash: `foundry-config-write`, `rm-recursive-force`, `git-push-force`, `git-reset-hard-remote`, `git-clean-force`, `db-drop`, `chmod-777`, `curl-pipe-shell`, `history-rewrite` | `PreToolUse` su `Bash` e `PowerShell`; `PreSkillShellCommand` | deny (ask con `warn`, tranne se iniettato da una skill: deny) | [indice](/foundry/it/reference/gates/) |
+| Rilevatori di segreti (dieci formati) | `PreToolUse` su `Write`, `Edit`, `NotebookEdit` | deny | [secrets](/foundry/it/reference/gates/secrets/) |
+| Percorsi protetti | idem | ask | [protected-path](/foundry/it/reference/gates/protected-path/) |
+| File di configurazione di Foundry | idem | ask, sempre | [foundry-config](/foundry/it/reference/gates/foundry-config/) |
+| Lettura prima della scrittura | idem | ask | [read-before-write](/foundry/it/reference/gates/read-before-write/) |
+| Gate dei connettori | `PreToolUse` su `mcp__.*` | ask; deny con `scale: enterprise` senza approvatore | [connector](/foundry/it/reference/gates/connector/) |
+| Dichiarazioni di completamento | `Stop` | block | [verify-before-claiming](/foundry/it/reference/gates/verify-before-claiming/) |
+| Ritorni dei subagenti | `SubagentStop` | block | [subagent-firewall](/foundry/it/reference/gates/subagent-firewall/) |
+| Traccia strike | `SubagentStop` | contesto o block; esce spento | [strike-check](/foundry/it/reference/gates/strike-check/) |
+| Input illeggibile, comando troppo lungo | `PreToolUse` | deny | [unreadable-input](/foundry/it/reference/gates/unreadable-input/), [command-too-long](/foundry/it/reference/gates/command-too-long/) |
 
-Otto espressioni regolari sulla stringa del comando, in `guard-bash.mjs`. Ognuna ha un id che puoi
-sovrascrivere. Lo stesso script gira anche su `PreSkillShellCommand` (da Claude Code 2.1.332),
-perché `PreToolUse` non vede mai un comando che una skill inietta mentre viene caricata.
+Le regole Bash sono confronti di pattern sul testo del comando, con un tokenizzatore che conosce la shell per `rm`, `git push`, `git reset` e `git clean`; non sono una sandbox. Un comando distruttivo nascosto dietro una variabile o un file di script non viene visto. I comandi che solo leggono o stampano testo (`grep`, `cat`, `echo`, `git log`, `git commit -m`) sono esenti, a meno che uno stadio della stessa pipeline sia distruttivo.
 
-| Id del gate | Corrisponde a | Perché blocca |
-|---|---|---|
-| `rm-recursive-force` | `rm` con `-r`/`-R` e `-f` insieme, in qualunque ordine o combinazione | Cancellazione ricorsiva forzata. Cancella percorsi specifici, o spostali prima in una directory di scratch |
-| `git-push-force` | `git push` con `--force` o `-f` — **non** `--force-with-lease` | Il force push riscrive storia condivisa. Usa `--force-with-lease`, e mai sul branch di default |
-| `git-reset-hard-remote` | `git reset --hard origin/…` o `upstream/…` | Scarta ogni commit locale e ogni modifica in corso. Prima fai stash o un branch |
-| `git-clean-force` | `git clean` con `-d`, `-f` o `-x` | Cancella file non tracciati e ignorati, inclusi i `.env`. Elencali prima con `git clean -n` |
-| `db-drop` | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE TABLE`, senza distinzione di maiuscole | Modifica distruttiva dello schema. Passala per una migrazione rivista |
-| `chmod-777` | `chmod 777` | Permessi scrivibili da chiunque. Concedi il modo più stretto che funziona |
-| `curl-pipe-shell` | `curl` o `wget` in pipe verso `sh`, `bash` o `sudo sh` | Esegue codice che nessuno ha letto: un download inviato in pipe a una shell o a un interprete, oppure (PowerShell) un comando codificato che non si può decodificare. Scarica o decodifica, leggi, poi esegui |
-| `history-rewrite` | `git filter-branch`, `git filter-repo`, `bfg` | Riscrive l'intera storia del repository. Prima coordinati con ogni collaboratore |
+`validate-contract.mjs` (`PostToolUse` su `Write` ed `Edit`) **non è un gate**: gira dopo la scrittura e restituisce le violazioni come contesto. Il percorso bloccante per i contratti è `blackboard_write`, che valida prima di scrivere. Vedi [Contratti](/foundry/it/concepts/contracts/).
 
-Il messaggio di blocco nomina la regola, dà il motivo e stampa il JSON esatto da aggiungere a
-`.foundry/overrides.json`.
+## Fail closed, e quando un gate tace
 
-Sono confronti di pattern sulla stringa grezza del comando, non un parser di shell. L'imprecisione è
-reale in entrambe le direzioni: un comando distruttivo nascosto dietro una variabile, un alias o un
-heredoc non corrisponde, e un `DROP TABLE` dentro un file di migrazione che ti capita di passare a
-`cat` a riga di comando corrisponde. Il gate è una cintura di sicurezza, non una sandbox.
+Un gate non dà parere finché il progetto non ha eseguito `foundry init`, e con `enforcement: "off"`. Superati questi interruttori, un payload che il gate non sa leggere è un deny, non un via libera, e un gate che lancia un'eccezione è un deny: [unreadable-input](/foundry/it/reference/gates/unreadable-input/). Cartelle `.git` annidate e `.foundry/` piantate non possono indebolire un gate: ogni `.foundry/` che governa vota e vince l'impostazione più severa.
 
-### Segreti — `PreToolUse` su `Write`, `Edit`, `NotebookEdit`
+## Cosa fa ogni livello di enforcement
 
-Otto rilevatori in `guard-write.mjs`, applicati al contenuto che sta per essere scritto.
-
-| Rilevatore | Corrisponde a |
-|---|---|
-| `aws-access-key` | `AKIA` seguito da 16 caratteri alfanumerici maiuscoli |
-| `github-token` | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` seguiti da 36 o più caratteri |
-| `anthropic-key` | `sk-ant-` seguito da 20 o più caratteri |
-| `openai-key` | `sk-` seguito da 32 o più alfanumerici |
-| `slack-token` | `xoxb-`, `xoxa-`, `xoxp-`, `xoxr-`, `xoxs-` seguiti da 10 o più caratteri |
-| `private-key` | Un blocco `-----BEGIN … PRIVATE KEY-----`, incluse le varianti RSA, EC, OPENSSH e PGP |
-| `jwt` | Tre segmenti base64url che iniziano con `eyJ` |
-| `connection-string` | Un URL `postgres`, `postgresql`, `mysql` o `mongodb` con password in linea |
-
-Una corrispondenza nega la scrittura e chiede di spostare il valore in una variabile d'ambiente o in
-un secret manager. Due esenzioni: i file che finiscono in `.example`, `.sample` o `.template`
-vengono saltati, e così tutto ciò che sta sotto `foundry-core/hooks/`, perché i rilevatori non
-blocchino le modifiche a se stessi.
-
-**Questo gate non ha una via di override.** `guard-write.mjs` non consulta `.foundry/overrides.json`
-per i segreti. Le vie documentate sono rendere il segnaposto palesemente finto — `REDACTED` — oppure
-usare un file `.example`. Impostare `secretScan: false` in `.foundry/config.json` disattiva tutti e
-otto i rilevatori insieme: è una decisione di progetto, non una decisione per singola scrittura.
-
-### Percorsi protetti — `PreToolUse` su `Write`, `Edit`, `NotebookEdit`
-
-I percorsi che corrispondono a un glob in `protectedPaths` **risalgono** invece di essere negati: ti
-viene chiesta conferma. L'insieme di default è `.github/workflows/**`, `**/*.lock`,
-`package-lock.json` e `db/migrations/**`; ogni profilo porta il proprio.
-
-Il messaggio nomina il pattern che ha corrisposto e perché quell'area conta: CI, integrità delle
-dipendenze o migrazioni già applicate.
-
-### Dichiarazioni di completamento — `Stop`
-
-`stop-verify.mjs` cerca nel messaggio finale dell'assistente affermazioni come "all tests pass",
-"fixed the bug", "build is green", "ready to ship", "done and tested". Quando ne trova una, esamina
-le ultime 400 righe del transcript in cerca di una chiamata Bash che esegua un comando di test,
-build, lint o E2E — `npm`, `pnpm`, `yarn`, `mvn`, `gradle`, `pytest`, `go test`, `cargo`, `jest`,
-`vitest`, `playwright`, `ng test`, `dotnet test`, `make`.
-
-Se nessun comando del genere è stato eseguito nel turno, lo stop viene negato:
-
-```
-Foundry gate `verify-before-claiming`: this turn states the work is complete or passing,
-but no test, build or lint command was run in it.
-Run the project verification command and report its real output — including failures —
-or restate the claim as unverified.
-```
-
-Non c'è un id di override. Si disattiva con `verifyOnStop: false`. Se il transcript non è leggibile,
-il gate si astiene, sul principio che non deve mai bloccare per mancanza di prove delle prove.
-
-### Ritorni dei subagenti — `SubagentStop`
-
-`subagent-firewall.mjs` stima i token del messaggio finale del subagente e nega qualunque cosa
-superi tre volte `handoffSummaryTokenBudget` — 900 token con il default di 300. La risposta deve
-essere il percorso dell'artefatto, un riassunto dentro il budget e le eventuali domande bloccanti.
-Vedi [Orchestrazione](/foundry/it/concepts/orchestration/).
-
-Nessun id di override. Ogni ritorno viene registrato come `subagent_return` nel file delle metriche,
-che passi o no.
-
-### Validazione dei contratti — `PostToolUse` su `Write`, `Edit`
-
-`validate-contract.mjs` valida i file `.json` scritti sotto `.foundry/blackboard/` contro il
-contratto nominato nel loro campo `schema`. **Non è un gate**: `PostToolUse` gira dopo la scrittura,
-quindi il file esiste già e l'hook restituisce le violazioni come contesto su cui l'agente può
-agire. È elencato qui perché è il meccanismo che tutti si aspettano sia un gate. La via bloccante
-per i contratti è `blackboard_write`, che valida prima di scrivere qualsiasi cosa. Vedi
-[Contratti](/foundry/it/concepts/contracts/).
-
-### Hook non bloccanti
-
-Non fanno da gate a nulla; sono elencati perché l'insieme degli hook sia completo.
-
-| Hook | Evento | Che cosa fa |
-|---|---|---|
-| `session-start.mjs` | `SessionStart` su `startup`, `resume`, `clear` | Inietta l'indice della memoria, l'elenco dei runbook e un riepilogo git di una riga. Si tronca da solo oltre circa 1500 token |
-| `prompt-context.mjs` | `UserPromptSubmit` | Inietta al massimo 5 fatti corrispondenti e ogni runbook attivato. Silenzioso sotto i 12 caratteri di prompt |
-| `precompact-persist.mjs` | `PreCompact` | Chiede che le decisioni non registrate siano scritte in memoria prima che il transcript venga riassunto |
-| `session-end.mjs` | `SessionEnd` | Registra una riga di telemetria. Tutti gli hook `SessionEnd` condividono un budget di 1,5 s, quindi non fa altro |
-
-## Che cosa fa davvero ciascun livello di enforcement
-
-`enforcement` sta in `.foundry/config.json` e vale `gate` di default. Il comportamento non è uniforme
-fra i gate, e le differenze contano più di quanto il nome suggerisca.
+`enforcement` in `.foundry/config.json` è `gate` (predefinito), `warn` o `off`.
 
 | Gate | `gate` | `warn` | `off` |
 |---|---|---|---|
-| Regole Bash (tutte e otto) | nega | **chiede** (iniettato da skill: **nega**) | nessuna opinione |
-| Rilevatori di segreti | nega | **nega** | nessuna opinione |
-| Percorsi protetti | risale | risale | nessuna opinione |
-| `verify-before-claiming` | nega | nega (richiede `verifyOnStop`) | non gira |
-| Context firewall dei subagenti | nega | nega | non gira |
-| Validazione dei contratti | segnala | segnala | segnala |
+| Regole Bash | deny | ask (iniettato da skill: deny) | nessun parere |
+| Rilevatori di segreti | deny | deny | nessun parere |
+| Percorsi protetti, `foundry-config`, `read-before-write` | ask | ask | nessun parere |
+| Gate dei connettori | ask | ask | nessun parere (spento anche con `connectors.gate: false`) |
+| `verify-before-claiming` | block | block (serve `verifyOnStop`) | non eseguito |
+| Firewall dei subagenti | block | block | non eseguito |
+| `strike-check` | secondo `lateralStrike` | secondo `lateralStrike` | non eseguito |
 
-Una riga va letta due volte: con `warn` i rilevatori di segreti continuano a negare in modo netto.
-Solo le regole Bash si addolciscono in una richiesta di conferma, perché una credenziale trapelata
-non si recupera andando veloci — va ruotata. Anche le regole Bash restano un diniego per un comando
-che una skill inietta mentre viene caricata: non c'è alcuna richiesta da mostrare, e Claude Code
-tratta `ask` su `PreSkillShellCommand` come un diniego, quindi Foundry lo dice invece di fingere di
-addolcirlo.
-
-`warn` deliberatamente **non** spegne il controllo di completamento né il context firewall. Quei due
-sono governati dalle proprie impostazioni, `verifyOnStop` e `handoffSummaryTokenBudget`. Una
-versione precedente li legava a `enforcement === 'gate'`: un progetto che impostava
-`verifyOnStop: true` insieme a `warn` non otteneva alcuna verifica e nessuna segnalazione del fatto
-— una configurazione che mentiva. Per spegnerli, spegni il loro flag, oppure imposta
-`enforcement: off`.
-
-La validazione dei contratti non legge mai `enforcement`, quindi segnala le violazioni a ogni
-livello, incluso `off`.
+Con `warn` i rilevatori di segreti continuano a negare, perché una credenziale trapelata va ruotata, non ritentata. Su un comando iniettato da una skill non si può chiedere conferma: Claude Code tratta `ask` su `PreSkillShellCommand` come deny, e il messaggio lo dice.
 
 ## Override
 
-`.foundry/overrides.json` viene creato vuoto da `foundry init`:
+`foundry init` crea `.foundry/overrides.json`:
 
 ```json
 {
@@ -163,55 +58,36 @@ livello, incluso `off`.
 }
 ```
 
-Aggiungi una voce che nomini il gate, il motivo e la scadenza:
+Una voce indica l'id del gate, un motivo e una data di scadenza:
 
 ```json
-{
-  "overrides": [
-    {
-      "gate": "git-push-force",
-      "reason": "Riscrittura di release/2.3 dopo un rebase sbagliato; il branch non è ancora condiviso",
-      "expires": "2026-09-10"
-    },
-    {
-      "gate": "protected-path",
-      "reason": "Migrazione di tutti i workflow alla nuova immagine di runner, tracciata in #482",
-      "expires": "2026-09-03"
-    }
-  ]
-}
+{ "overrides": [ { "gate": "git-push-force", "reason": "Rewriting release/2.3; not shared yet", "expires": "2026-09-10" } ] }
 ```
 
-Come si comportano:
+- Id aggirabili: i nove id delle regole Bash, `protected-path` (un solo id per l'intero elenco) e `read-before-write`. Segreti, `foundry-config`, `verify-before-claiming`, `subagent-firewall`, il gate dei connettori, `command-too-long` e `unreadable-input` non hanno id di override; ogni pagina indica la sua chiave di configurazione.
+- Vince la prima voce per un id. Una voce con `expires` passata, o mancante, non si applica: un override permanente non è esprimibile.
+- Un override conta solo se ogni `.foundry/` che governa lo ha attivo.
+- Usarne uno registra `gate_override_used` con il tuo motivo. `foundry doctor` fallisce sulle voci scadute ancora nel file.
+- `overrides.json` è a sua volta protetto: una scrittura Bash è negata da `foundry-config-write` e una Edit chiede conferma con `foundry-config`, quindi un agente non può concedersi un override. Modificalo tu, o in un commit rivisto.
 
-- Vince la **prima** voce il cui `gate` corrisponde. Le voci duplicate dopo la prima sono ignorate.
-- `protected-path` è un id unico che copre tutto l'insieme protetto, non un id per pattern.
-- Per le regole Bash, una voce il cui `expires` è passato non si applica e il gate scatta di nuovo
-  normalmente.
-- Usare un override registra `gate_override_used`, con il motivo che hai dichiarato, in
-  `.foundry/metrics/events.jsonl`. Gli override sono visibili, non invisibili.
-- `expires` è facoltativo nel codice, e una voce che non ce l'ha non scade mai e non può essere
-  segnalata. Metti sempre una data.
+## Cosa viene registrato
 
-:::caution[Un override protected-path scaduto continua a sopprimere la risalita]
-Il controllo sui percorsi protetti verifica solo se **esiste** una voce di override per quel gate,
-non se sia ancora valida. Una voce con `expires` passato continua quindi a sopprimere la risalita.
-I gate Bash invece la data la controllano. Rimuovi un override di percorso protetto quando hai
-finito, invece di lasciarlo scadere.
-:::
-
-`foundry doctor` fa fallire il controllo `no expired gate overrides still in the file` e nomina ogni
-`gate` rimasto indietro: è così che li trovi prima che contino.
-
-## Che cosa viene registrato
-
-Ogni decisione di un gate scrive una riga in `.foundry/metrics/events.jsonl`, che è in gitignore:
-`gate_blocked` con l'id del gate e lo strumento, `gate_escalated` con il file e
-`gate_override_used` con il motivo. Nulla lascia la macchina.
+Ogni decisione aggiunge una riga a `.foundry/metrics/events.jsonl` (in gitignore; nulla lascia la macchina): `gate_blocked` con id del gate e strumento, `gate_escalated` con file o strumento, `gate_override_used` con il motivo. Conta per gate:
 
 ```bash
-grep '"kind":"gate_blocked"' .foundry/metrics/events.jsonl | tail -20
+node plugins/foundry-core/bin/foundry.mjs gates report [--json]
 ```
 
-Un gate che scatta di continuo ti sta dicendo qualcosa: o sul lavoro, o su una regola sbagliata per
-questo progetto. Vale la pena agire in entrambi i casi.
+Exit `0` se misurato, `2` se il registro non è leggibile. Un gate che scatta di continuo ti dice qualcosa sul lavoro o su una regola sbagliata per questo progetto.
+
+## Hook non bloccanti
+
+| Hook | Evento | Cosa fa |
+|---|---|---|
+| `session-start.mjs` | `SessionStart` su `startup`, `resume`, `clear`, `compact`, `fork` | Inietta l'indice della memoria (tagliato oltre `indexTokenBudget`), l'elenco dei runbook e un riepilogo git di una riga |
+| `prompt-context.mjs` | `UserPromptSubmit` | Inietta fino a 5 fatti pertinenti e i runbook attivati |
+| `track-read.mjs` | `PostToolUse` | Riempie il registro di lettura per `read-before-write` |
+| `lateral-inject.mjs` | `SubagentStart` | Invia la scheda del protocollo laterale agli agenti pilota se `lateral.enabled` è `true` |
+| `precompact-persist.mjs` | `PreCompact` | Chiede di scrivere in memoria le decisioni non registrate |
+| `model-switch.mjs` | `PostModelSwitch` | Registra una metrica `model_switch` |
+| `session-end.mjs` | `SessionEnd` | Registra una riga di telemetria (budget 1,5 s) |
