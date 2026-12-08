@@ -20,7 +20,7 @@ Foundry is a framework built on Claude. It reproduces the technical, economic, s
 </div>
 
 
-Version 0.2.10, pre-1.0, one maintainer. Foundry is not [foundry-rs](https://github.com/foundry-rs/foundry), the Ethereum toolkit.
+Version 0.2.11, pre-1.0, one maintainer. Foundry is not [foundry-rs](https://github.com/foundry-rs/foundry), the Ethereum toolkit.
 
 ## The departments
 

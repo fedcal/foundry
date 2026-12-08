@@ -19,8 +19,33 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.11] — 2026-12-08
+
 ### Added
 
+- **The documentation site now tells the project.** A top navigation bar (Docs, Reference, Plugins,
+  Roadmap, Project, and the version), a home page that opens with the mission and shows every
+  department, and a Project section: About, Mission and vision, Project history, Principles,
+  Governance, Community and support. `GOVERNANCE.md` states who decides and how a decision is
+  recorded.
+- **A roadmap page and a decision log generated from `ROADMAP.md`** (`site/scripts/gen-roadmap.mjs`,
+  `gen-decisions.mjs`): every milestone with its status from its own exit criteria, progress per
+  phase, what is being worked on now, and every recorded decision with what it supersedes.
+  `npm run gen:check` fails when the progress table in `ROADMAP.md` disagrees with the recount.
+- **Foundry and superpowers**, a comparison page: Foundry takes each functional requirement of
+  superpowers as its own, and the page states for each one whether it is in Foundry today or
+  planned, with the milestone. Most are planned (M92, M93); the code still hands those disciplines
+  to an external plugin when one is installed.
+- **Roadmap revisions 2f and 2g.** Decisions D30 to D45; milestones M109 to M134. 2g adds the
+  departments of a consulting firm as Foundry's own requirements: a firm layer (mandate, department
+  directory, cross-department protocol, professional boundary, evidence-bound work, obligations
+  calendar) and one milestone per department, with industries as packs. Built from six analyses
+  under `docs/research/consulting/` and `docs/requirements/consulting-register.md` (276
+  requirements). None of these milestones is implemented by this release.
+- **ADR-0005 (security levels as category decisions) and ADR-0006 (configuration layers: global,
+  team and local), both accepted.** Neither is implemented by this release.
+- **Two security reviews** under `docs/reviews/`: the 0.2.10 release automation and the M82 shell
+  gates.
 - **Compatibility preflight: no protection is silently inactive on an older Claude Code**
   (ROADMAP M95, REQ-ECCX-032, REQ-EXT-006). Nothing used to check the Claude Code version, so
   below 2.1.332 the checks on commands that skills inject while loading did not run and nothing
