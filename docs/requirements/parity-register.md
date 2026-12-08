@@ -33,7 +33,7 @@ commitment to a date.
 | REQ-MKT | `parity/competitors-and-communication.md` §6 and §11 | 15 |
 | REQ-BENCH-E | `benchmarks/2026-12-08-measurement-quality.md` §7 | 18 |
 | REQ-BENCH-P | `benchmarks/2026-12-08-performance.md` §Requirements (merged as `867f7d3`) | 8 |
-| REQ-EXT | the external LLM review supplied by the maintainer (a digest kept outside the repository, in the session scratchpad); its claims about third parties are the reviewer's and unverified unless `competitors-and-communication.md` §11.2 verified them. REQ-EXT-CFG-001 is the maintainer's configuration-layer requirement of 2026-12-08 | 14 |
+| REQ-EXT | the external LLM review supplied by the maintainer (a digest kept outside the repository, in the session scratchpad); its claims about third parties are the reviewer's and unverified unless `competitors-and-communication.md` §11.2 verified them. REQ-EXT-CFG-001 is the maintainer's configuration-for-teams requirement of 2026-12-08 (amended the same day to three user-facing layers) | 14 |
 | REQ-DOC | the 2026-12-08 docs audit; each defect was verified in code by this revision (file and line in the row) | 3 |
 | REQ-ORCH | the 2026-12-08 orchestration finding (turn limits, ignored worktrees, network errors); branch `chore/agent-turn-limits`, commit `f32385c`, not merged | 3 |
 
@@ -130,7 +130,7 @@ A cluster groups requirements that state the same need, or interlocking parts of
 | CL-52 | Engineering and research breadth deferred: epic coordination, regulated-domain reviewers, code-level impact ledger, post-deploy checks, cited research and literature review, visual UI review, feature flags, chaos, tech debt, data pipelines | §9 | 11 | ECCA-013, ECCA-014, ECCS-012, ECCS-017, ECCS-020, ECCS-029, K410E-020, K410E-021, K410E-023, K410E-024, K410B-031 | — |
 | CL-53 | Runtime cost, measured and gated: hook timing, a bench command, a latency budget on three OSes, regression history, MCP latency, cold start | M100 | 7 | ECCP-005, BENCH-P-001, BENCH-P-002, BENCH-P-003, BENCH-P-004, BENCH-P-007, BENCH-P-008 | ECCP-005 = BENCH-P-003 (one hook latency budget on three operating systems); the performance benchmark proposed these as "M92 · Runtime cost, measured and gated" — M92 is the independence milestone in revision 2e, so they land in M100 |
 | CL-54 | Memory that stays fast as it grows (recall and writes not linear in fact count) | M102 | 1 | BENCH-P-005 | BENCH-P-005 fixes defects D1-D3 of the performance benchmark |
-| CL-55 | Configuration layers: framework defaults, global, project tracked, local untracked, with a stated precedence and visible loosening | M95 | 1 | EXT-CFG-001 | changes fact-0026 ("strictest wins" across governing .foundry/ directories) for the local layer; needs an ADR |
+| CL-55 | Configuration for teams: defaults, global, team (tracked) and local (untracked) layers, team locks, visible loosening | M95 | 1 | EXT-CFG-001 | keeps fact-0026 ("strictest wins") through team locks and fact-0025 (the CLI never widens permissions automatically); it changes fact-0026's scope, so it needs an ADR |
 
 ## 3. Rows
 
@@ -399,7 +399,7 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 | REQ-BENCH-P-006 | Measured, not estimated, plugin surface; folded descriptions counted (defect D4) | benchmarks/2026-12-08-performance.md (G4, D4) | P1 (planner-assigned) | CL-22 | M88 |
 | REQ-BENCH-P-007 | MCP tool latency is visible (p50/p95 per tool, measured) | benchmarks/2026-12-08-performance.md (G5) | P2 (planner-assigned) | CL-53 | M100 |
 | REQ-BENCH-P-008 | Cold start measured on Windows, apart from warm figures | benchmarks/2026-12-08-performance.md (G7) | P2 (planner-assigned) | CL-53 | M85 |
-| REQ-EXT-CFG-001 | Configuration layers: global (user-level) and local (per-project, untracked) layers over the tracked project config, with an explicit precedence model | maintainer decision 2026-12-08 (relayed by the coordinator) | P0 (planner-assigned) | CL-55 | M95 |
+| REQ-EXT-CFG-001 | Configuration for teams: framework defaults < global (per machine) < team (per project, tracked) < local (per user, untracked); team locks that no personal layer loosens; loosening is a human action; foundry config show --origin; an ADR, and migration of today's single project config file to the team layer | maintainer decision 2026-12-08, amended the same day (relayed by the coordinator) | P0 (planner-assigned) | CL-55 | M95 |
 
 ## 4. Id gaps (not missing rows)
 
