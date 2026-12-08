@@ -41,6 +41,18 @@ cannot lag the file. All plugins and the marketplace move in lockstep: one relea
 
 ### Fixed
 
+- **`memory_write` no longer hands out a fact id another checkout already holds, and says where it
+  wrote (#160).** The MCP server governs the checkout a session was opened in, and a tool call does
+  not carry the caller's working directory, so a session working in a git worktree wrote facts into
+  the main checkout, numbered from its highest id, and collided with facts the worktree's branch
+  held. Now every reply names the absolute file written and the governed root with its branch. The
+  server lists the other checkouts of the repository (`git worktree list`), allocates the new id
+  above the highest fact id found in any of them, and names them in the reply together with what it
+  cannot know: which checkout the caller works in, and what a branch checked out nowhere contains.
+  A new optional `cwd` argument lets the caller say where it works; the write is refused, and
+  nothing is written, when that is another checkout. Git is asked with a 1.5 s limit and never
+  blocks a write. Ids stay `fact-NNNN` (fact.v1 is unchanged), so two branches never checked out
+  side by side can still both hold the same id.
 - **`FOUNDRY_PROJECT_DIR` names the same directory for the CLI and the MCP server (#159).** The CLI
   used the value as the root; the MCP server walked up from it to the nearest `.foundry/` or
   `.git/`, so one value could name two directories. Both now call `resolveProjectRoot()` in

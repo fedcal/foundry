@@ -535,11 +535,16 @@ export function activeFacts(root, today = null) {
   return all.filter((f) => !superseded.has(f.id) && (!f.expires || f.expires >= now));
 }
 
-export function nextFactId(root) {
+/**
+ * The next free fact id. `floor` is a number the id must exceed whatever this root holds: the MCP
+ * server passes the highest fact number found in the other checkouts of the same repository, so
+ * a fact written here does not reuse an id another branch already gave away (issue #160).
+ */
+export function nextFactId(root, floor = 0) {
   const ids = listFacts(root)
     .map((f) => Number(String(f.id).replace('fact-', '')))
     .filter((n) => Number.isFinite(n));
-  const next = (ids.length ? Math.max(...ids) : 0) + 1;
+  const next = Math.max(ids.length ? Math.max(...ids) : 0, Number.isFinite(floor) ? floor : 0) + 1;
   return `fact-${String(next).padStart(4, '0')}`;
 }
 
@@ -599,12 +604,12 @@ function withFactLock(p, fn) {
   }
 }
 
-export function writeFact(root, fact, today = null, schemaDir = null) {
+export function writeFact(root, fact, today = null, schemaDir = null, { idFloor = 0 } = {}) {
   const p = ensureDirs(root);
-  return withFactLock(p, () => writeFactLocked(root, fact, today, schemaDir, p));
+  return withFactLock(p, () => writeFactLocked(root, fact, today, schemaDir, p, idFloor));
 }
 
-function writeFactLocked(root, fact, today, schemaDir, p) {
+function writeFactLocked(root, fact, today, schemaDir, p, idFloor = 0) {
   const created = today || new Date().toISOString().slice(0, 10);
   const existing = activeFacts(root);
   const fp = factFingerprint(fact.title, fact.body);
@@ -613,7 +618,7 @@ function writeFactLocked(root, fact, today, schemaDir, p) {
   if (identical) return { action: 'unchanged', id: identical.id, file: identical.file };
 
   const sameTitle = existing.find((f) => normalize(f.title) === normalize(fact.title));
-  const id = sameTitle ? nextFactId(root) : fact.id || nextFactId(root);
+  const id = sameTitle ? nextFactId(root, idFloor) : fact.id || nextFactId(root, idFloor);
 
   const data = {
     // A fact must validate against fact.v1 like any other artifact. Omitting these two
@@ -672,7 +677,7 @@ function writeFactLocked(root, fact, today, schemaDir, p) {
         break;
       } catch (err) {
         if (err.code !== 'EEXIST' || attempt >= 50) throw err;
-        data.id = nextFactId(root);
+        data.id = nextFactId(root, idFloor);
         file = path.join(p.facts, `${data.id}.md`);
       }
     }

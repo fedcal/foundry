@@ -121,14 +121,39 @@ Memorizza un fatto durevole atomico. Deduplica rispetto ai fatti esistenti, asse
 | `confidence` | `string` | no | `high` \| `medium` \| `low` | — |
 | `source` | `string` | no | — | adr-0007 | conversation | code | external:<url> |
 | `expires` | `string` | no | — | YYYY-MM-DD after which the fact stops being loaded. |
+| `cwd` | `string` | no | length 0–4096 | Absolute path of the directory you are working in. The write is refused when it belongs to another checkout than the one this server governs (a git worktree, another clone). |
 <!-- /gen:tool-memory_write -->
 
-Restituisce l'azione eseguita e il costo dell'indice:
+Restituisce l'azione eseguita, il costo dell'indice, il percorso assoluto del file e la radice governata dal server:
 
 ```
 created: fact-0016 (supersedes fact-0009)
 Index: 13/16 facts listed, ~1980 tokens, 3 omitted over budget.
+Wrote: /home/me/project/.foundry/memory/facts/fact-0016.md
+Project root: /home/me/project (branch main)
 ```
+
+### In quale checkout scrive
+
+Il server governa un solo checkout, fissato all'avvio (vedi
+[`FOUNDRY_PROJECT_DIR`](/foundry/it/reference/environment/)), e una chiamata a uno strumento non
+porta con sé la tua directory di lavoro. Una sessione che lavora in un worktree git scrive quindi
+comunque nel checkout in cui la sessione è stata aperta. Ciò che il server può controllare, lo controlla:
+
+- **Può sapere** la propria radice e il proprio branch, e gli altri checkout dello stesso
+  repository su questa macchina (`git worktree list`) con gli id dei fatti che contengono. Quando
+  ce n'è almeno uno, la risposta li elenca con branch e id più alto, e il nuovo id viene assegnato
+  sopra l'id più alto trovato in ciascuno, così non riusa un id già presente in quei branch.
+- **Non può sapere** in quale checkout stai lavorando, né cosa contiene un branch che non è
+  estratto da nessuna parte. Due branch mai estratti fianco a fianco possono ancora contenere
+  entrambi `fact-0016`.
+- **Passa `cwd`** (la directory assoluta in cui lavori) e la scrittura viene rifiutata, con
+  `isError`, quando quella directory appartiene a un checkout diverso da quello governato. Nulla
+  viene scritto. Apri la sessione nel checkout che intendi, oppure avvia il server con
+  `FOUNDRY_PROJECT_DIR` impostata su di esso.
+
+Senza git, o fuori da un repository, la risposta dice che gli altri checkout non sono stati cercati
+e la scrittura procede.
 
 L'indice viene ricostruito a ogni scrittura, quindi una chiamata separata a `memory_index` serve solo dopo
 aver modificato i fatti in altro modo.
