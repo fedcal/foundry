@@ -1,7 +1,6 @@
 # Foundry runtime performance benchmarks — 2026-12-08
 
 Status: **complete** for macOS arm64 (one machine). Raw numbers: `evals/perf/results/*.json`.
-`evals/perf/results/*.json`).
 
 ## Scope and method
 
@@ -88,7 +87,7 @@ Node start-up, which Foundry cannot remove except by not spawning.
 
 Decision mismatches across runs: 0. 1-min load average during the run: 1.26–1.94. Metrics log at end: 220497 bytes. Wall time 227.837 s.
 
-### Per tool call (N = 100; ms)
+## 2. Total added latency per tool call (N = 100; ms)
 
 | tool call | hooks (per event) | sequential p50 | p95 | p99 | concurrent-per-event p50 | p95 | p99 | max |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
