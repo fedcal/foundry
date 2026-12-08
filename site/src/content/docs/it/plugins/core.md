@@ -131,7 +131,7 @@ Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice n
 Quindici file JSON Schema 2020-12 in `plugins/foundry-core/schemas/`: `adr.v1`, `check-result.v1`,
 `compliance-check.v1`, `estimate.v1`, `fact.v1`, `finding.v1`, `handoff.v1`, `handoff.v2`, `pack.v2`,
 `plan.v1`, `requirement.v1`, `review.v1`, `risk.v1`, `strike.v1` e `tracker-item.v1`. Gli agenti
-`context-broker` e `foundry-orchestrator` restituiscono `handoff.v2`; gli altri due agenti del core
+`context-broker` e `foundry-orchestrator` restituiscono `handoff.v2`; gli altri agenti del core
 scrivono voci `fact.v1` o un file di runbook. L'elenco dei campi è in
 [Contratti](/foundry/it/reference/contracts/).
 

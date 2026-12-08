@@ -11,6 +11,8 @@ Le estensioni sono i plugin Foundry fuori dalla vetrina di [`foundry-core`](/fou
 Non è stato rimosso nulla. I gate e i contratti stanno in `foundry-core`; un'estensione aggiunge
 agenti e skill per un solo dominio.
 
+## Installare e abilitarne una
+
 <!-- count-exempt -->
 Installa e abilita ogni estensione separatamente. Ogni estensione è distribuita disabilitata,
 quindi installarla non basta:
@@ -22,6 +24,10 @@ quindi installarla non basta:
 
 Sostituisci `foundry-ops` con il plugin che ti serve. Ogni estensione dichiara
 `dependencies: [foundry-core]`, quindi installandone una arriva anche il kernel.
+
+## Cosa copre ogni estensione
+
+Ogni pagina di plugin elenca i suoi agenti (modello, effort, limite di turni, restrizioni sugli strumenti, contratto di output e percorso sulla blackboard), le sue skill (comando slash esatto e un esempio) e i suoi hook. Gli stessi dati per tutti i plugin sono nei riferimenti [agenti](/foundry/it/reference/agents/) e [skill](/foundry/it/reference/skills/).
 
 | Plugin | Copre |
 |---|---|

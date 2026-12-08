@@ -11,6 +11,8 @@ Extensions are the Foundry plugins outside the showcase of [`foundry-core`](/fou
 Nothing was removed. The gates and contracts live in `foundry-core`; an extension adds agents and
 skills for one domain.
 
+## Install and enable one
+
 <!-- count-exempt -->
 Install and enable each extension separately. Every extension ships disabled, so installing it is
 not enough:
@@ -22,6 +24,10 @@ not enough:
 
 Replace `foundry-ops` with the plugin you want. Each extension declares `dependencies: [foundry-core]`,
 so installing one pulls the kernel.
+
+## What each extension covers
+
+Every plugin page lists its agents (model, effort, turn limit, tool restrictions, output contract and blackboard path), its skills (exact slash command and one example) and its hooks. The same data for all plugins is in the [agents](/foundry/en/reference/agents/) and [skills](/foundry/en/reference/skills/) references.
 
 | Plugin | Covers |
 |---|---|
