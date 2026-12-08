@@ -1,6 +1,6 @@
 # Foundry roadmap
 
-Foundry is at **`0.3.0`**, released on 2026-12-08 (it was merged as `0.2.11` and renumbered before it was tagged, §2.4). This document says what has to be
+Foundry is at **`0.3.1`**, released on 2026-12-08. This document says what has to be
 **true** before each version number moves, and in what order the work is done. It does not say
 when. Every criterion below is measured or observed, and none of them is scheduled.
 
