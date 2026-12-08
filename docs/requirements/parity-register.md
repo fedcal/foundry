@@ -1,245 +1,409 @@
 # Parity requirements register (revision 2e, 2026-12-08)
 
-Status: **skeleton, being filled**. This file is written by the roadmap revision "2e"
-(`ROADMAP.md` §11). It lists every requirement id raised on 2026-12-08 by the parity analyses,
-the competitor analysis, the measurement benchmark and the external review, deduplicated into
-clusters, each with its home in `ROADMAP.md`.
+This register lists every requirement id raised on 2026-12-08 by the parity analyses, the competitor
+analysis, the measurement benchmark, the external review and the docs and orchestration findings.
+Each id is deduplicated into a cluster and given exactly one home in [`ROADMAP.md`](../../ROADMAP.md):
+an existing milestone that is extended, a new milestone (M92–M106, §5.14 of the roadmap), or an
+explicit decline in §9 with an allowed reason and a revisit condition. It is written by roadmap
+revision **2e** (`ROADMAP.md` §11) and is the traceability table behind it.
 
-## Rows (cluster and home being assigned)
+**Status of every row: proposed, not decided.** The maintainer's 2026-12-08 decision (independence
+from superpowers, D26 in `ROADMAP.md` §7.2) is decided; the homes, the ordering against the Track V
+gate (D24) and every placeholder threshold in the source documents are not. Nothing here is a
+commitment to a date.
 
-| Id | Title | Source file | Priority | Cluster | Home |
+## 0. Sources and method
+
+| Family | Source (path under `docs/research/` unless stated) | Ids |
+|---|---|---|
+| REQ-SP | `parity/superpowers.md` §4 (ids 007–009 were never issued) | 31 |
+| REQ-ECCA | `parity/ecc-agents-commands-rules.md` §4 | 17 |
+| REQ-ECCS | `parity/ecc-skills.md` §4 (ids 009, 013, 027, 028 were never issued) | 25 |
+| REQ-ECCP | `parity/ecc-platform.md` §4 | 36 |
+| REQ-ECCX | `parity/ecc-security-scanner.md` §4 | 32 |
+| REQ-K410E | `parity/claude-skills-engineering.md` §4 | 27 |
+| REQ-K410B | `parity/claude-skills-business.md` §4 | 33 |
+| REQ-MKT | `parity/competitors-and-communication.md` §6 and §11 | 15 |
+| REQ-BENCH-E | `benchmarks/2026-12-08-measurement-quality.md` §7 | 18 |
+| REQ-EXT | the external LLM review supplied by the maintainer (a digest kept outside the repository, in the session scratchpad); its claims about third parties are the reviewer's and unverified unless `competitors-and-communication.md` §11.2 verified them | 13 |
+| REQ-DOC | the 2026-12-08 docs audit; each defect was verified in code by this revision (file and line in the row) | 3 |
+| REQ-ORCH | the 2026-12-08 orchestration finding (turn limits, ignored worktrees, network errors); branch `chore/agent-turn-limits`, commit `f32385c`, not merged | 3 |
+
+Method:
+
+1. Ids, titles and source priorities were extracted by a script from the `REQ-…` headings of each
+   source (`#### REQ-X-NNN · Title`, and `**REQ-BENCH-E-NNN — Title.**` in the benchmark). Source
+   priorities are kept verbatim. The benchmark, the external review, the docs audit and the
+   orchestration finding give no P-level per id, so this revision assigned one and marks it
+   "planner-assigned".
+2. Each id was placed in one cluster. A cluster joins ids that state the same need (for example
+   REQ-ECCX-017 and REQ-ECCP-003 both gate `git commit --no-verify`) or that are interlocking parts
+   of one mechanism (the receipt, the stack's verify commands and the completion gate). The
+   "Deduplicated statements" column says which ids repeat which.
+3. Each cluster has a home. A row may override its cluster's home (business rows that belong to a
+   sibling department milestone, and the §9 declines).
+4. A generator checked that every id is unique, that every id is in exactly one cluster, and that
+   every §9 home carries a reason and a revisit condition. The counts in §1 are its output.
+
+Home types:
+
+- **existing milestone extended**: the milestone's section in `ROADMAP.md` gains boxes marked
+  "Added by revision 2e". Milestones where work has started (M82, M87) were not extended (trigger T2);
+- **new milestone**: M92–M106, in `ROADMAP.md` §5.14, all with target "unassigned (ordering open)";
+- **declined (§9)**: a row in `ROADMAP.md` §9 with one of the allowed reasons and a revisit
+  condition. A decline is never silent.
+
+## 1. Counts (computed by the generator; re-check with the commands in §6)
+
+- Requirement rows: **253** (234 from the eight parity and competitor documents and the measurement benchmark, plus 13 REQ-EXT, 3 REQ-DOC and 3 REQ-ORCH raised by this revision). The REQ-BENCH-P placeholder (§5) is **not** counted.
+- Clusters after deduplication: **52**.
+- By home type: new milestone **167**, existing milestone extended **70**, declined (§9) **16**.
+- By priority: P0 39, P1 122, P2 92 (source priorities kept verbatim; "planner-assigned" marks the ones this revision set).
+- By id family: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27, REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-EXT 13, REQ-DOC 3, REQ-ORCH 3.
+- By home: M93 25, M103 21, M96 19, M101 17, §9 16, M94 13, M95 11, M97 11, M84 10, M100 10, M66 9, M25 9, M105 8, M98 8, M92 6, M89 6, M104 6, M102 6, M88 6, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M26 1, M33 1, M39 1, M71 1, M29 1, M85 1, E1 1, E2 1.
+
+## 2. Clusters
+
+A cluster groups requirements that state the same need, or interlocking parts of one mechanism. The home is where the cluster's exit criteria live in `ROADMAP.md`; a row may override it (§3, "Home").
+
+| Cluster | Need | Home | Rows | Members | Deduplicated statements |
 |---|---|---|---|---|---|
-| REQ-SP-001 | Normative texts no longer declare a superpowers dependency | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-002 | No asset invokes a `superpowers:` skill | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-003 | Fallback files are retired once owned skills exist | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-004 | Outcome-eval arms measure Foundry without superpowers | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-005 | Coexistence with an installed superpowers is detected and configurable | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-006 | Bilingual site, README and NOTICE describe Foundry as self-contained | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-010 | Discipline routing is injected, budgeted and measured | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-011 | A change needing design cannot reach code before an approved design record | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-012 | Plans are a validated contract (`plan.v2`) with task interfaces and test steps | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-013 | Plan execution keeps a machine ledger that survives compaction | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-014 | Test-first evidence is checked by a gate, per project | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-015 | The completion gate is fresh, configurable and covers subagents | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-016 | Debugging sessions record hypotheses and stop after N failed fixes | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-017 | A general spec-and-quality reviewer works from a range-guarded review package | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-018 | Every review finding gets a recorded disposition | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-019 | Fix loops are capped, escalate by model tier, and end in recorded adjudication | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-020 | A plan executor runs tasks with per-task review and deterministic stop conditions | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-021 | Parallel fan-out is refused when declared file sets overlap | superpowers.md | P2 | TBD | TBD |
-| REQ-SP-022 | Worktree creation records isolation proof and a baseline test run | superpowers.md | P2 | TBD | TBD |
-| REQ-SP-023 | Finishing a branch is a fixed, evidence-gated decision | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-024 | Discipline assets ship with behavioural pressure tests | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-025 | Rationalisations are a data file used by assets and by gates | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-026 | Session diagnosis with cited evidence and redaction | superpowers.md | P2 | TBD | TBD |
-| REQ-SP-027 | Discipline settings live in `.foundry/config.json` with profiles | superpowers.md | P0 | TBD | TBD |
-| REQ-SP-028 | Rulings made on the human's behalf reach the human and memory | superpowers.md | P1 | TBD | TBD |
-| REQ-SP-029 | Visual companion for design decisions | superpowers.md | P2 | TBD | TBD |
-| REQ-SP-030 | Optional transcript recall without runtime dependencies | superpowers.md | P2 | TBD | TBD |
-| REQ-SP-031 | Discipline assets are harness-neutral in wording | superpowers.md | P2 | TBD | TBD |
-| REQ-SP-032 | Test-quality checks (mirror assertions, mock assertions) | superpowers.md | P2 | TBD | TBD |
-| REQ-SP-033 | Contribution policy for agent-authored PRs to Foundry | superpowers.md | P2 | TBD | TBD |
-| REQ-SP-034 | Published limits name what the disciplines cannot enforce | superpowers.md | P0 | TBD | TBD |
-| REQ-ECCA-001 | Language review packs on one review engine | ecc-agents-commands-rules.md | P1 | TBD | TBD |
-| REQ-ECCA-002 | Bounded, stack-aware build and type-error repair | ecc-agents-commands-rules.md | P1 | TBD | TBD |
-| REQ-ECCA-003 | Multi-dimension diff review with dedup and adversarial verification | ecc-agents-commands-rules.md | P0 | TBD | TBD |
-| REQ-ECCA-004 | Gated lifecycle playbooks: plan, test-first, change, fix, refine, finish | ecc-agents-commands-rules.md | P0 | TBD | TBD |
-| REQ-ECCA-015 | Brownfield comprehension: behaviour specs and codemaps | ecc-agents-commands-rules.md | P1 | TBD | TBD |
-| REQ-ECCA-005 | Deterministic stack detection that drives selection and verification | ecc-agents-commands-rules.md | P1 | TBD | TBD |
-| REQ-ECCA-006 | Installable, path-scoped rule packs with collision and drift checks | ecc-agents-commands-rules.md | P1 | TBD | TBD |
-| REQ-ECCA-007 | Every mechanisable rule becomes an enforced, tested check | ecc-agents-commands-rules.md | P0 | TBD | TBD |
-| REQ-ECCA-017 | Work modes enforced by tool policy | ecc-agents-commands-rules.md | P2 | TBD | TBD |
-| REQ-ECCA-008 | Skills are the command layer; a generated, collision-checked command index | ecc-agents-commands-rules.md | P2 | TBD | TBD |
-| REQ-ECCA-009 | Agent declaration audit: tools, triggers and harness changes | ecc-agents-commands-rules.md | P1 | TBD | TBD |
-| REQ-ECCA-010 | Delegation completion contract, enforced | ecc-agents-commands-rules.md | P1 | TBD | TBD |
-| REQ-ECCA-011 | Bounded autonomous loops with a scored evaluator | ecc-agents-commands-rules.md | P2 | TBD | TBD |
-| REQ-ECCA-012 | Verified checkpoints | ecc-agents-commands-rules.md | P2 | TBD | TBD |
-| REQ-ECCA-013 | Epic coordination across agents and people | ecc-agents-commands-rules.md | P2 | TBD | TBD |
-| REQ-ECCA-014 | Specialist reviewers for regulated, network and text-processing domains | ecc-agents-commands-rules.md | P2 | TBD | TBD |
-| REQ-ECCA-016 | Pre-publication sanitisation gate for open-sourcing a private codebase | ecc-agents-commands-rules.md | P2 | TBD | TBD |
-| REQ-ECCS-001 | Trigger-collision detection across the installed catalogue | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-002 | Freshness of version-sensitive facts inside assets | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-003 | Asset lifecycle states and supersession | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-004 | Per-project asset selection from repository evidence | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-005 | Behavioural compliance measurement per asset | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-006 | Authoring lint extensions for catalogue hygiene | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-007 | Machine-readable external-dependency declaration | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-008 | Reuse-before-build search | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-010 | Change-type delivery playbooks with right-sized ceremony | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-011 | Stack-aware verification runner that feeds the Stop gate | ecc-skills.md | P0 | TBD | TBD |
-| REQ-ECCS-012 | Code-level impact analysis and downstream regression ledger | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-015 | Bounded loop contract | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-016 | Measured improvement loop | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-017 | Post-deploy verification of a live target | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-026 | Defects and requirements linked to fixed test ids | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-014 | Project conventions captured and enforced | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-018 | Stack packs: extending stacks as data, with a published boundary | ecc-skills.md | P1 | TBD | TBD |
-| REQ-ECCS-019 | Locale-file consistency check | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-020 | General cited research with a reproducible search log | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-021 | Competitive landscape analysis with bias controls | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-022 | Voice profile as data, plus outbound-copy lint | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-023 | Approval ledger for agent-drafted outbound messages | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-024 | Evidence-based failure report for an agent run | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-029 | Visual UI review with screenshot evidence | ecc-skills.md | P2 | TBD | TBD |
-| REQ-ECCS-025 | Published limits for every declined domain | ecc-skills.md | P0 | TBD | TBD |
-| REQ-ECCP-001 | Every hook and gate is listed from one registry with its effective state | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-002 | Users add their own mechanical rules as data, enforced by the kernel | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-003 | Commands that bypass the project's own checks are gated | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-004 | Each hook's failure policy and input bounds are declared, tested and stated consistently | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-005 | Hook latency has a budget, measured on three operating systems | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-006 | MCP servers that keep failing are visible, and calls to them can be held | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-007 | Repeated friction becomes a reviewable learning candidate, derived from Foundry's own events | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-008 | Fact usefulness is measured, and confidence changes only through the curator with that evidence | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-009 | The next session knows what the last one did, from a mechanical recap | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-010 | Episodic recall: search what earlier sessions did, with citations | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-011 | Opt-in recall over raw local transcripts | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-012 | Memory can be exported and imported between projects, landing as candidates | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-013 | A user-scope fact root, read into projects only by opt-in | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-014 | Recurring memory can be turned into an asset proposal, never installed automatically | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-015 | Skill and agent health is measured from their outcomes | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-016 | The install shows its full plan, including hooks, settings edits and token cost, before writing anything | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-017 | Foundry recommends plugins and a profile from what the repository shows | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-018 | Doctor checks the user's whole instruction surface, not only Foundry's | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-019 | Doctor output is machine-readable, as check results, without a composite score | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-020 | The office shows which gates stopped whom, and why | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-021 | The office shows tokens, cost and context pressure per session and per agent, labelled | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-022 | The office shows memory and handoff state | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-023 | The office shows what is installed and whether it is intact | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-024 | The office can replay a past session and export a redacted snapshot | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-025 | The user is told when an agent needs them | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-026 | An optional Foundry statusline | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-027 | Context pressure is signalled, and a checkpoint can be required at a threshold | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-028 | Skill discovery stays within the eager-token budget at catalogue scale | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-029 | A harness capability matrix and adapter record exist before any pilot harness | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-030 | Foundry assets are emitted for a pilot harness from a neutral form, with degradation stated | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-031 | The kernel MCP server works from any MCP-capable harness | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-032 | The agent-surface audit covers other harnesses' configuration | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-033 | Every blocking gate has a measured false-block rate and a regression corpus | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCP-034 | Eval runs carry receipts and can be re-scored offline | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-035 | Parallel agents are warned before they edit the same code | ecc-platform.md | P2 | TBD | TBD |
-| REQ-ECCP-036 | Shipped assets contain no invisible Unicode, no personal paths and no unknown hook keys | ecc-platform.md | P1 | TBD | TBD |
-| REQ-ECCX-001 | `foundry scan`: a deterministic, zero-dependency agent-surface scanner | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-002 | Surface coverage: every place that executes, grants or instructs | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-003 | Rule catalogue as data, with configurable rule sets | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-004 | Source kind: separate "running now" from "shipped as an example" | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-005 | Severity by what the finding enables; no grade as a gate | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-006 | Output contracts: `finding` with rule identity, `check-result.v1`, `review.v1` | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-007 | Exit codes 0 / 1 / 2 with an explicit precedence and threshold | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-008 | Baseline and suppression file, owned, reasoned and expiring | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-009 | SARIF 2.1.0 for GitHub code scanning | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-010 | Provenance of plugins, marketplaces and MCP packages — offline first | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-011 | Repository leak sweep (pre-release sanitisation) | ecc-security-scanner.md | P2 | TBD | TBD |
-| REQ-ECCX-012 | Fix proposals with verify-after-fix; never apply permission changes unasked | ecc-security-scanner.md | P2 | TBD | TBD |
-| REQ-ECCX-013 | Hook-script writability and a trust anchor for third-party hooks | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-014 | Hidden content and instruction-shaped text in every instruction surface | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-015 | False-positive discipline and a detection corpus with measured rates | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-016 | CI and `doctor` integration | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-017 | Git hook-bypass gate | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-018 | Secret-bearing path reads | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-019 | Outbound network commands from the shell | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-020 | Unattended-run supervision: stop path and heartbeat | ecc-security-scanner.md | P2 | TBD | TBD |
-| REQ-ECCX-021 | Security event log: decisions, not only blocks | ecc-security-scanner.md | P2 | TBD | TBD |
-| REQ-ECCX-023 | Untrusted-content quarantine (extract, then act) | ecc-security-scanner.md | P2 | TBD | TBD |
-| REQ-ECCX-024 | CI workflow security rules | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-026 | User-defined gate rules, fail closed | ecc-security-scanner.md | P2 | TBD | TBD |
-| REQ-ECCX-022 | One decision per category, four named levels, default = today | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-025 | Presets and an at-a-glance view | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-027 | Merge, floors and compatibility rules for levels | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-ECCX-028 | Disclosure at install and an audit trail of level changes | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-029 | Every cell labelled enforced, partial or advisory — with its limit | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-030 | Additions to the published limits (M89) | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-031 | Release provenance for Foundry's own hooks: an anchor outside the plugin directory | ecc-security-scanner.md | P1 | TBD | TBD |
-| REQ-ECCX-032 | Compatibility preflight: no gate silently inactive | ecc-security-scanner.md | P0 | TBD | TBD |
-| REQ-K410E-001 | Activation eval runner for Foundry skills and agents | claude-skills-engineering.md | P0 | TBD | TBD |
-| REQ-K410E-002 | Description-change gate on pull requests | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-003 | Published activation register | claude-skills-engineering.md | P0 | TBD | TBD |
-| REQ-K410E-004 | Prompt-time routing hint for assets measured as silent | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-005 | Listing and description budget gate | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-006 | Asset self-test: bundled scripts, declared outputs and a periodic claims sweep | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-007 | Pre-install audit of third-party skills and plugins | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-008 | Authoring skill for Foundry assets, activation cases first | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-009 | Local asset usage ledger and evidence-backed retro | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-010 | Fail-first proof for bug fixes | claude-skills-engineering.md | P0 | TBD | TBD |
-| REQ-K410E-011 | Session forensics: check a summary against the record | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-012 | Diff-discipline measurements for change review | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-013 | External API claims backed by the installed version | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-014 | Plans checked against accepted decisions and the glossary | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-025 | Enforced human sign-off record | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-027 | Release-readiness verdict from the checks that already exist | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-015 | Ladder from a correction to an enforced rule, with provenance | claude-skills-engineering.md | P0 | TBD | TBD |
-| REQ-K410E-016 | Parallel attempts selected by an executable check | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-017 | Measured keep/revert loop with named end states | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-018 | Pilot-harness export with a published capability-loss matrix | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-019 | Write-time warning for insecure code patterns | claude-skills-engineering.md | P1 | TBD | TBD |
-| REQ-K410E-020 | Feature-flag lifecycle check | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-021 | Resilience experiments with abort criteria and authorisation | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-022 | Internationalisation completeness checks | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-023 | Technical-debt register from code signals | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-024 | Data-pipeline engineering: research first, then an owner | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410E-026 | Behaviour inventory from existing code, never presented as intent | claude-skills-engineering.md | P2 | TBD | TBD |
-| REQ-K410B-001 | Measured department routing | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-002 | Organisation profile with freshness and outbound redaction | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-003 | Isolated multi-role deliberation | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-004 | Pre-mortem and assumption register | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-005 | Decision cooling-off lock | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-006 | Metric registry | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-007 | Objective cascade and cadence | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-008 | Revenue metrics and forecast backtest | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-009 | Commercial policy, deal check and proposal trace | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-010 | Pricing analysis and versioned price book | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-011 | Evidence-backed questionnaire and RFP answers | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-012 | Customer health and retention signals | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-013 | Queue staffing model | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-014 | Experiment pre-registration and readout | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-015 | Campaign and channel performance from exports | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-016 | Tracking plan as data | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-017 | Built-site structure checks | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-018 | Outbound copy gate for company marketing | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-019 | Manipulative-design tripwire | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-020 | Channel copy limits as dated data | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-021 | Competitor evidence register | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-022 | User research plan and synthesis | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-023 | As-built requirement inventory from code | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-024 | Change-communication consistency | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-025 | Regulatory clocks beyond M39 | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-026 | Tamper-evident action ledger | claude-skills-business.md | P1 | TBD | TBD |
-| REQ-K410B-027 | Access review campaigns | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-028 | Catalogue rows for unlisted sector schemes | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-029 | Governed unattended runs | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-030 | Offline single-file rendering of artefacts | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-031 | Systematic literature review mode | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-032 | Pay band register | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-K410B-033 | Spend aggregation and vendor scorecards | claude-skills-business.md | P2 | TBD | TBD |
-| REQ-MKT-001 | Category-honest first screen against the nearest three alternatives | competitors-and-communication.md | P0 | TBD | TBD |
-| REQ-MKT-002 | Comparator arm for first-party hookify-style completion rules in the M83 corpus | competitors-and-communication.md | P0 | TBD | TBD |
-| REQ-MKT-003 | Evaluation reproducible with the platform's own `claude plugin eval` | competitors-and-communication.md | P1 | TBD | TBD |
-| REQ-MKT-004 | Install friction measured against the competitor set, reduced to the measured minimum | competitors-and-communication.md | P1 | TBD | TBD |
-| REQ-MKT-005 | A deterministic "which of my CLAUDE.md rules are enforced" audit | competitors-and-communication.md | P1 | TBD | TBD |
-| REQ-MKT-006 | Published context cost, matching what the platform shows for official-marketplace plugins | competitors-and-communication.md | P0 | TBD | TBD |
-| REQ-MKT-007 | Directory and list presence plan with preconditions | competitors-and-communication.md | P1 | TBD | TBD |
-| REQ-MKT-008 | Launch artefact built around one falsifiable, numbered claim from Foundry's own run file | competitors-and-communication.md | P0 | TBD | TBD |
-| REQ-MKT-009 | A dataset page about rule enforceability, from the M83 corpus | competitors-and-communication.md | P2 | TBD | TBD |
-| REQ-MKT-010 | Published, testable no-network and no-telemetry inventory | competitors-and-communication.md | P1 | TBD | TBD |
-| REQ-MKT-011 | Multi-harness stance decided with evidence, not promised | competitors-and-communication.md | P2 | TBD | TBD |
-| REQ-MKT-012 | M66 agent office: prior-art table and a differentiated scope, with a stop condition | competitors-and-communication.md | P2 | TBD | TBD |
-| REQ-MKT-013 | Affiliation, funding and commercial-layer disclosure rule | competitors-and-communication.md | P2 | TBD | TBD |
-| REQ-MKT-014 | Quarterly competitor and communication watch as a repeatable script | competitors-and-communication.md | P2 | TBD | TBD |
-| REQ-MKT-015 | Interoperate with other methods as an optional input, never a dependency | competitors-and-communication.md | P1 | TBD | TBD |
-| REQ-BENCH-E-001 | Gate events are joinable | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-002 | Match context is recorded and text is not executed code | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-003 | Escalation outcomes are recorded | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-004 | `gates report` prints precision | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-005 | read-before-write agrees with the harness | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-006 | Format detection is structural | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-007 | Usage is attributed per subagent | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-008 | Ingest totals match a golden fixture and are idempotent | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-009 | Measured cost per wave | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-010 | Stop reason is recorded | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-011 | Checkpoint warning before the cap | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-012 | Partial results are salvageable | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-013 | B1 is Foundry only | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-014 | Envelope from measured tokens | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-015 | Pilot before M84 | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-016 | `receipt.v1` re-derived from the transcript | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-018 | Run records identify the arms | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
-| REQ-BENCH-E-017 | Two-level scoring in eval reports | 2026-12-08-measurement-quality.md | P? (planner-assigned TBD) | TBD | TBD |
+| CL-01 | Independence from superpowers: normative texts, asset references, fallbacks, coexistence, contribution policy | M92 | 6 | SP-001, SP-002, SP-003, SP-005, SP-006, SP-033 | SP-002 and SP-003 are the asset-level half of SP-001; SP-005 is the coexistence check that replaces the dependency |
+| CL-02 | Discipline configuration (`disciplines` key, profiles) and discipline routing | M93 | 2 | SP-027, SP-010 | SP-010 routing is the discipline-scale case of CL-29 |
+| CL-03 | Design record before code, plans as a validated contract, execution ledger, reuse search, plan lint against decisions | M93 | 5 | SP-011, SP-012, SP-013, ECCS-008, K410E-014 | K410E-014 (plan lint against decisions) and ECCS-008 (reuse search) are fields of the SP-012 plan gate |
+| CL-04 | Lifecycle playbooks per change type, plan executor, evidence-gated finish and release readiness | M93 | 5 | SP-020, SP-023, ECCA-004, ECCS-010, K410E-027 | ECCA-004 = SP-020 + SP-023 at playbook level; ECCS-010 adds right-sized ceremony per change type; K410E-027 is the finish verdict |
+| CL-05 | General spec-and-quality review with dispositions, deduplication, adversarial verification and capped fix loops | M93 | 5 | SP-017, SP-018, SP-019, ECCA-003, K410E-012 | ECCA-003 = SP-017 (one reviewer, several dimensions, adversarial verification); SP-018 dispositions and SP-019 fix-loop cap close it; K410E-012 supplies its diff measurements |
+| CL-06 | Root-cause debugging and bounded, stack-aware build repair | M93 | 2 | SP-016, ECCA-002 | ECCA-002 is the build-error case of SP-016's failed-fix counter |
+| CL-07 | Rulings and sign-offs made on the human's behalf, recorded and surfaced | M93 | 2 | SP-028, K410E-025 | K410E-025 (sign-off record) and SP-028 (rulings) are one decision-fact pipeline |
+| CL-08 | Rationalisations as a data file read by assets and gates | M93 | 1 | SP-025 | — |
+| CL-09 | Brownfield comprehension: as-built behaviour inventory, never presented as intent | M93 | 3 | ECCA-015, K410E-026, K410B-023 | ECCA-015, K410E-026 and K410B-023 state one requirement three times: infer behaviour from code, label it observed, never intent |
+| CL-10 | Verification receipts and the stack-aware completion gate (receipt.v1, verify profiles, stack detection, subagent coverage, evidence classes, optional external acceptance sources) | M94 | 9 | SP-015, ECCS-011, ECCA-005, BENCH-E-016, EXT-002, EXT-009, K410E-013, K410E-011, MKT-015 | SP-015 = ECCS-011 = BENCH-E-016 = EXT-002 + EXT-009 (one gate: a completion claim needs a verified receipt); ECCA-005 supplies the stack's verify commands; K410E-011 and K410E-013 are evidence classes of the same receipt; MKT-015 lets a receipt cite an optional external acceptance source |
+| CL-11 | Test-first and fail-first evidence, test-quality checks, defects linked to test ids | M94 | 4 | SP-014, K410E-010, SP-032, ECCS-026 | K410E-010 (fail-first for bug fixes) is the bug-fix case of SP-014 (test-first order); ECCS-026 links the failing test id to the defect |
+| CL-12 | Compatibility preflight: no gate silently inactive | M95 | 2 | ECCX-032, EXT-006 | ECCX-032 = EXT-006 |
+| CL-13 | Hook and configuration registry: effective state, failure policy, input bounds, latency, MCP health, doctor surface, install preview, docs drift | M95 | 9 | ECCP-001, ECCP-004, ECCP-005, ECCP-006, ECCP-016, ECCP-018, ECCP-019, DOC-002, DOC-003 | DOC-002 and DOC-003 are instances of ECCP-001's "one registry, docs generated from data" |
+| CL-14 | Agent-surface scanner core: `foundry scan`, rule catalogue as data, source kind, severity, contracts, exit codes 0/1/2, baseline and suppressions, SARIF, false-positive corpus, CI and doctor | M96 | 11 | ECCX-001, ECCX-002, ECCX-003, ECCX-004, ECCX-005, ECCX-006, ECCX-007, ECCX-008, ECCX-009, ECCX-015, ECCX-016 | ECCX-001..009 are one scanner; ECCX-015 and -016 are its quality and CI halves |
+| CL-15 | Scanner extensions: plugin/MCP provenance offline, leak sweep, fix proposals, hook-script writability, hidden content, CI workflow rules, pre-install audit | M96 | 8 | ECCX-010, ECCX-011, ECCX-012, ECCX-013, ECCX-014, ECCX-024, ECCA-016, K410E-007 | ECCA-016 = ECCX-011 (pre-publication leak sweep); K410E-007 is ECCX-010 run before install instead of after |
+| CL-16 | Security levels per category (ADR-0005): four levels, presets, merge and floors, disclosure, enforced/partial/advisory labels | M97 | 5 | ECCX-022, ECCX-025, ECCX-027, ECCX-028, ECCX-029 | — |
+| CL-17 | New runtime gates: git hook bypass, secret-bearing path reads, outbound network commands, untrusted-content quarantine, write-time insecure patterns | M97 | 6 | ECCX-017, ECCP-003, ECCX-018, ECCX-019, ECCX-023, K410E-019 | ECCX-017 = ECCP-003 (gate `--no-verify` and `core.hooksPath`) |
+| CL-18 | The user's own rules, enforced: rules as data, fail-closed user gates, conventions, mechanisable-rule conversion, rule packs, correction-to-rule ladder, CLAUDE.md enforcement audit, work modes | M98 | 8 | ECCP-002, ECCX-026, ECCS-014, ECCA-007, ECCA-006, K410E-015, MKT-005, ECCA-017 | ECCP-002 = ECCX-026 = ECCS-014 (user rules as data, enforced by the existing guards); ECCA-007 and K410E-015 are the two routes into it (rule text, remembered correction); MKT-005 is its audit report; ECCA-006 packages rules; ECCA-017 is a rule kind (mode policy) |
+| CL-19 | Signed provenance and tamper-evident records: release anchor outside the plugin directory, hash-chained action ledger | M99 | 3 | ECCX-031, EXT-003, K410B-026 | ECCX-031 = EXT-003; K410B-026 applies the same anchor idea to the action ledger |
+| CL-20 | Gate telemetry that can answer "did the gate help": joinable events, match context, escalation outcomes, precision with intervals, false-block corpora, security decision log, tracked-over-time metrics | M100 | 8 | BENCH-E-001, BENCH-E-002, BENCH-E-003, BENCH-E-004, BENCH-E-005, ECCP-033, ECCX-021, EXT-012 | ECCP-033 (false-block corpus) and BENCH-E-001..005 produce the numbers EXT-012 asks to track; ECCX-021 is the security subset |
+| CL-21 | Run diagnosis with cited evidence and redaction | M100 | 2 | SP-026, ECCS-024 | SP-026 = ECCS-024 (diagnose a run from its record, cite, redact) |
+| CL-22 | Measured token overhead: structural format detection, per-subagent attribution, golden-fixture ingest, cost per wave, published context cost, recall threshold honoured | M88 | 6 | BENCH-E-006, BENCH-E-007, BENCH-E-008, BENCH-E-009, MKT-006, DOC-001 | BENCH-E-006..008 are the defects that keep M88's "measured" figure from being measured; DOC-001 sets the recall figure M88 budgets |
+| CL-23 | Orchestration resilience: turn budgets, stop reasons, checkpoint before the cap, salvage of partial work, delegation completion, context pressure, overlap and isolation proof, network-failure recovery | M101 | 11 | BENCH-E-010, BENCH-E-011, BENCH-E-012, ECCA-010, ECCP-027, ECCP-035, SP-021, SP-022, ORCH-001, ORCH-002, ORCH-003 | BENCH-E-010..012 = ORCH-001..003 measured; ECCA-010 is the completion half; ECCP-027 is the single-session checkpoint; SP-021 = ECCP-035 (overlap) and SP-022 = ORCH-002 (isolation proof) |
+| CL-24 | Bounded loops and measured improvement: loop contract, keep/revert, parallel attempts, verified checkpoints | M101 | 6 | ECCA-011, ECCA-012, ECCS-015, ECCS-016, K410E-016, K410E-017 | ECCA-011 = ECCS-015 (bounded loop contract); K410E-017 = ECCS-016 (keep/revert loop); K410E-016 and ECCA-012 are its variants |
+| CL-25 | Learning within the one memory model: event-derived candidates, fact usage, session recap, episodic recall over Foundry records, export/import as candidates, evolution proposals | M102 | 6 | ECCP-007, ECCP-008, ECCP-009, ECCP-010, ECCP-012, ECCP-014 | one memory model: every ECCP input enters as a candidate for memory-curator |
+| CL-26 | Raw-transcript recall and a user-scope fact root | §9 | 3 | SP-030, ECCP-011, ECCP-013 | — |
+| CL-27 | Activation (trigger) testing and behavioural compliance per asset | M103 | 5 | K410E-001, K410E-002, K410E-003, ECCS-005, SP-024 | K410E-001..003 = ECCS-005 + SP-024 at different granularity (activation vs behaviour under pressure); one runner |
+| CL-28 | Catalogue hygiene: collisions, freshness, lifecycle, lint, dependency declaration, self-test, authoring skill, declaration audit, command index, invisible Unicode | M103 | 10 | ECCS-001, ECCS-002, ECCS-003, ECCS-006, ECCS-007, K410E-006, K410E-008, ECCA-008, ECCA-009, ECCP-036 | ECCS-006 lint, ECCA-009 declaration audit and ECCP-036 hygiene are one validate-assets extension; ECCS-001 adds collisions |
+| CL-29 | Catalogue-scale routing, listing budget, department routing and asset health | M103 | 6 | K410E-004, K410E-005, ECCP-028, K410B-001, ECCP-015, K410E-009 | K410E-004 = ECCP-028 (route instead of loading eagerly); K410B-001 is the department case; ECCP-015 = K410E-009 (asset health from use) |
+| CL-30 | Stack packs as data, per-project selection, language review packs, locale and i18n checks | M104 | 6 | ECCS-018, ECCS-004, ECCP-017, ECCA-001, ECCS-019, K410E-022 | ECCS-019 = K410E-022 (locale and i18n completeness); ECCS-004 = ECCP-017 (select from repository evidence) |
+| CL-31 | Pilot harness and the portability decision | M105 | 8 | ECCP-029, ECCP-030, ECCP-031, ECCP-032, K410E-018, SP-031, MKT-011, EXT-007 | ECCP-029 = K410E-018 capability matrix; MKT-011 = EXT-007 (portability decided with evidence) |
+| CL-32 | Outcome evaluation redesign: Foundry-only B1, arm hashes, measured envelope, pilot, two-level scoring, eval receipts, platform eval reproduction | M84 | 10 | SP-004, BENCH-E-013, BENCH-E-014, BENCH-E-015, BENCH-E-017, BENCH-E-018, MKT-003, ECCP-034, EXT-004, EXT-011 | SP-004 = BENCH-E-013 (B1 is Foundry only); ECCP-034 = BENCH-E-018 (run receipts); EXT-011 = BENCH-E-017; EXT-004 is already an M84 box |
+| CL-33 | Rule-enforcement proof: first-party comparator arm and the enforceability dataset page | M83 | 2 | MKT-002, MKT-009 | — |
+| CL-34 | Published limits: disciplines, declined domains, security cells, network and telemetry inventory, affiliation, schema-valid is not correct | M89 | 6 | SP-034, ECCS-025, ECCX-030, MKT-010, MKT-013, EXT-001 | each is a line on the M89 limits page |
+| CL-35 | Category-honest first screen and positioning | M90 | 3 | MKT-001, EXT-008, EXT-013 | EXT-008 is tested against MKT-001's substitution test (competitors §11.3) |
+| CL-36 | Install friction against the competitor set | M85 | 1 | MKT-004 | — |
+| CL-37 | Launch artefact, directory presence and competitor watch | M91 | 3 | MKT-007, MKT-008, MKT-014 | — |
+| CL-38 | Agent office extensions: gate stops, cost and context, memory and handoffs, integrity, replay, notifications, statusline, prior art, visual companion | M66 | 9 | ECCP-020, ECCP-021, ECCP-022, ECCP-023, ECCP-024, ECCP-025, ECCP-026, MKT-012, SP-029 | MKT-012 sets the stop condition for the whole extension set |
+| CL-39 | Real-world validation evidence: external installs, contracts stressed by real runs | E1 | 2 | EXT-005, EXT-010 | EXT-005 restates E1 and issue #11; EXT-010 restates E2 and issue #12 |
+| CL-40 | Business shared context: organisation profile, metric registry, offline readable artefacts | M106 | 3 | K410B-002, K410B-006, K410B-030 | — |
+| CL-41 | Decision quality: isolated deliberation, pre-mortem, cooling-off lock, objective cascade | M32 | 4 | K410B-003, K410B-004, K410B-005, K410B-007 | — |
+| CL-42 | Commercial: revenue metrics, deal check, price book, evidence-backed questionnaire answers | M24 | 4 | K410B-008, K410B-009, K410B-010, K410B-011 | — |
+| CL-43 | Support: customer health and queue staffing | M27 | 2 | K410B-012, K410B-013 | — |
+| CL-44 | Product research and experiments | M31 | 2 | K410B-014, K410B-022 | — |
+| CL-45 | Marketing measurement and built-site checks | M25 | 3 | K410B-015, K410B-016, K410B-017 | — |
+| CL-46 | Outbound copy gate, approval ledger, voice profile, manipulative-design tripwire, channel limits, competitor evidence | M25 | 7 | K410B-018, K410B-019, K410B-020, K410B-021, ECCS-021, ECCS-022, ECCS-023 | ECCS-022 = K410B-018 (outbound copy gate); ECCS-023 is its approval ledger; ECCS-021 = K410B-021 (competitor evidence) |
+| CL-47 | People and procurement registers: access reviews, pay bands, spend and vendor scorecards | M28 | 3 | K410B-027, K410B-032, K410B-033 | — |
+| CL-48 | Change-communication consistency | M33 | 1 | K410B-024 | — |
+| CL-49 | Regulatory clocks beyond M39 | M39 | 1 | K410B-025 | — |
+| CL-50 | Catalogue rows for unlisted sector schemes | M71 | 1 | K410B-028 | — |
+| CL-51 | Unattended runs: governed scheduling, stop path and heartbeat | §9 | 2 | K410B-029, ECCX-020 | ECCX-020 is the supervision half of K410B-029 |
+| CL-52 | Engineering and research breadth deferred: epic coordination, regulated-domain reviewers, code-level impact ledger, post-deploy checks, cited research and literature review, visual UI review, feature flags, chaos, tech debt, data pipelines | §9 | 11 | ECCA-013, ECCA-014, ECCS-012, ECCS-017, ECCS-020, ECCS-029, K410E-020, K410E-021, K410E-023, K410E-024, K410B-031 | — |
+
+## 3. Rows
+
+Source paths are under `docs/research/` unless stated. "§9" homes carry the allowed reason and the revisit condition of `ROADMAP.md` §9.
+
+| Id | Title | Source | Priority | Cluster | Home |
+|---|---|---|---|---|---|
+| REQ-SP-001 | Normative texts no longer declare a superpowers dependency | parity/superpowers.md | P0 | CL-01 | M92 |
+| REQ-SP-002 | No asset invokes a `superpowers:` skill | parity/superpowers.md | P0 | CL-01 | M92 |
+| REQ-SP-003 | Fallback files are retired once owned skills exist | parity/superpowers.md | P0 | CL-01 | M92 |
+| REQ-SP-004 | Outcome-eval arms measure Foundry without superpowers | parity/superpowers.md | P0 | CL-32 | M84 |
+| REQ-SP-005 | Coexistence with an installed superpowers is detected and configurable | parity/superpowers.md | P0 | CL-01 | M92 |
+| REQ-SP-006 | Bilingual site, README and NOTICE describe Foundry as self-contained | parity/superpowers.md | P0 | CL-01 | M92 |
+| REQ-SP-010 | Discipline routing is injected, budgeted and measured | parity/superpowers.md | P0 | CL-02 | M93 |
+| REQ-SP-011 | A change needing design cannot reach code before an approved design record | parity/superpowers.md | P1 | CL-03 | M93 |
+| REQ-SP-012 | Plans are a validated contract (`plan.v2`) with task interfaces and test steps | parity/superpowers.md | P1 | CL-03 | M93 |
+| REQ-SP-013 | Plan execution keeps a machine ledger that survives compaction | parity/superpowers.md | P1 | CL-03 | M93 |
+| REQ-SP-014 | Test-first evidence is checked by a gate, per project | parity/superpowers.md | P0 | CL-11 | M94 |
+| REQ-SP-015 | The completion gate is fresh, configurable and covers subagents | parity/superpowers.md | P1 | CL-10 | M94 |
+| REQ-SP-016 | Debugging sessions record hypotheses and stop after N failed fixes | parity/superpowers.md | P1 | CL-06 | M93 |
+| REQ-SP-017 | A general spec-and-quality reviewer works from a range-guarded review package | parity/superpowers.md | P1 | CL-05 | M93 |
+| REQ-SP-018 | Every review finding gets a recorded disposition | parity/superpowers.md | P1 | CL-05 | M93 |
+| REQ-SP-019 | Fix loops are capped, escalate by model tier, and end in recorded adjudication | parity/superpowers.md | P1 | CL-05 | M93 |
+| REQ-SP-020 | A plan executor runs tasks with per-task review and deterministic stop conditions | parity/superpowers.md | P1 | CL-04 | M93 |
+| REQ-SP-021 | Parallel fan-out is refused when declared file sets overlap | parity/superpowers.md | P2 | CL-23 | M101 |
+| REQ-SP-022 | Worktree creation records isolation proof and a baseline test run | parity/superpowers.md | P2 | CL-23 | M101 |
+| REQ-SP-023 | Finishing a branch is a fixed, evidence-gated decision | parity/superpowers.md | P1 | CL-04 | M93 |
+| REQ-SP-024 | Discipline assets ship with behavioural pressure tests | parity/superpowers.md | P1 | CL-27 | M103 |
+| REQ-SP-025 | Rationalisations are a data file used by assets and by gates | parity/superpowers.md | P1 | CL-08 | M93 |
+| REQ-SP-026 | Session diagnosis with cited evidence and redaction | parity/superpowers.md | P2 | CL-21 | M100 |
+| REQ-SP-027 | Discipline settings live in `.foundry/config.json` with profiles | parity/superpowers.md | P0 | CL-02 | M93 |
+| REQ-SP-028 | Rulings made on the human's behalf reach the human and memory | parity/superpowers.md | P1 | CL-07 | M93 |
+| REQ-SP-029 | Visual companion for design decisions | parity/superpowers.md | P2 | CL-38 | M66 |
+| REQ-SP-030 | Optional transcript recall without runtime dependencies | parity/superpowers.md | P2 | CL-26 | §9: deliberately deferred trade (privacy surface, Track V pain #1; SP Q7); revisit after a threat model and the maintainer's answer to SP Q7 |
+| REQ-SP-031 | Discipline assets are harness-neutral in wording | parity/superpowers.md | P2 | CL-31 | M105 |
+| REQ-SP-032 | Test-quality checks (mirror assertions, mock assertions) | parity/superpowers.md | P2 | CL-11 | M94 |
+| REQ-SP-033 | Contribution policy for agent-authored PRs to Foundry | parity/superpowers.md | P2 | CL-01 | M92 |
+| REQ-SP-034 | Published limits name what the disciplines cannot enforce | parity/superpowers.md | P0 | CL-34 | M89 |
+| REQ-ECCA-001 | Language review packs on one review engine | parity/ecc-agents-commands-rules.md | P1 | CL-30 | M104 |
+| REQ-ECCA-002 | Bounded, stack-aware build and type-error repair | parity/ecc-agents-commands-rules.md | P1 | CL-06 | M93 |
+| REQ-ECCA-003 | Multi-dimension diff review with dedup and adversarial verification | parity/ecc-agents-commands-rules.md | P0 | CL-05 | M93 |
+| REQ-ECCA-004 | Gated lifecycle playbooks: plan, test-first, change, fix, refine, finish | parity/ecc-agents-commands-rules.md | P0 | CL-04 | M93 |
+| REQ-ECCA-015 | Brownfield comprehension: behaviour specs and codemaps | parity/ecc-agents-commands-rules.md | P1 | CL-09 | M93 |
+| REQ-ECCA-005 | Deterministic stack detection that drives selection and verification | parity/ecc-agents-commands-rules.md | P1 | CL-10 | M94 |
+| REQ-ECCA-006 | Installable, path-scoped rule packs with collision and drift checks | parity/ecc-agents-commands-rules.md | P1 | CL-18 | M98 |
+| REQ-ECCA-007 | Every mechanisable rule becomes an enforced, tested check | parity/ecc-agents-commands-rules.md | P0 | CL-18 | M98 |
+| REQ-ECCA-017 | Work modes enforced by tool policy | parity/ecc-agents-commands-rules.md | P2 | CL-18 | M98 |
+| REQ-ECCA-008 | Skills are the command layer; a generated, collision-checked command index | parity/ecc-agents-commands-rules.md | P2 | CL-28 | M103 |
+| REQ-ECCA-009 | Agent declaration audit: tools, triggers and harness changes | parity/ecc-agents-commands-rules.md | P1 | CL-28 | M103 |
+| REQ-ECCA-010 | Delegation completion contract, enforced | parity/ecc-agents-commands-rules.md | P1 | CL-23 | M101 |
+| REQ-ECCA-011 | Bounded autonomous loops with a scored evaluator | parity/ecc-agents-commands-rules.md | P2 | CL-24 | M101 |
+| REQ-ECCA-012 | Verified checkpoints | parity/ecc-agents-commands-rules.md | P2 | CL-24 | M101 |
+| REQ-ECCA-013 | Epic coordination across agents and people | parity/ecc-agents-commands-rules.md | P2 | CL-52 | §9: insufficient evidence of value; revisit when a Track V interview or E1 project names cross-agent epic coordination |
+| REQ-ECCA-014 | Specialist reviewers for regulated, network and text-processing domains | parity/ecc-agents-commands-rules.md | P2 | CL-52 | §9: insufficient evidence of value (ECCA Q6); revisit when a user or interview asks for clinical, network-device or script-aware review |
+| REQ-ECCA-016 | Pre-publication sanitisation gate for open-sourcing a private codebase | parity/ecc-agents-commands-rules.md | P2 | CL-15 | M96 |
+| REQ-ECCS-001 | Trigger-collision detection across the installed catalogue | parity/ecc-skills.md | P1 | CL-28 | M103 |
+| REQ-ECCS-002 | Freshness of version-sensitive facts inside assets | parity/ecc-skills.md | P1 | CL-28 | M103 |
+| REQ-ECCS-003 | Asset lifecycle states and supersession | parity/ecc-skills.md | P2 | CL-28 | M103 |
+| REQ-ECCS-004 | Per-project asset selection from repository evidence | parity/ecc-skills.md | P1 | CL-30 | M104 |
+| REQ-ECCS-005 | Behavioural compliance measurement per asset | parity/ecc-skills.md | P1 | CL-27 | M103 |
+| REQ-ECCS-006 | Authoring lint extensions for catalogue hygiene | parity/ecc-skills.md | P1 | CL-28 | M103 |
+| REQ-ECCS-007 | Machine-readable external-dependency declaration | parity/ecc-skills.md | P1 | CL-28 | M103 |
+| REQ-ECCS-008 | Reuse-before-build search | parity/ecc-skills.md | P2 | CL-03 | M93 |
+| REQ-ECCS-010 | Change-type delivery playbooks with right-sized ceremony | parity/ecc-skills.md | P1 | CL-04 | M93 |
+| REQ-ECCS-011 | Stack-aware verification runner that feeds the Stop gate | parity/ecc-skills.md | P0 | CL-10 | M94 |
+| REQ-ECCS-012 | Code-level impact analysis and downstream regression ledger | parity/ecc-skills.md | P2 | CL-52 | §9: no capacity in horizon; revisit when M15 is released and a user asks for code-level impact |
+| REQ-ECCS-015 | Bounded loop contract | parity/ecc-skills.md | P1 | CL-24 | M101 |
+| REQ-ECCS-016 | Measured improvement loop | parity/ecc-skills.md | P2 | CL-24 | M101 |
+| REQ-ECCS-017 | Post-deploy verification of a live target | parity/ecc-skills.md | P2 | CL-52 | §9: no capacity in horizon; revisit when M94 receipts ship and an E1 project deploys with Foundry |
+| REQ-ECCS-026 | Defects and requirements linked to fixed test ids | parity/ecc-skills.md | P1 | CL-11 | M94 |
+| REQ-ECCS-014 | Project conventions captured and enforced | parity/ecc-skills.md | P1 | CL-18 | M98 |
+| REQ-ECCS-018 | Stack packs: extending stacks as data, with a published boundary | parity/ecc-skills.md | P1 | CL-30 | M104 |
+| REQ-ECCS-019 | Locale-file consistency check | parity/ecc-skills.md | P2 | CL-30 | M104 |
+| REQ-ECCS-020 | General cited research with a reproducible search log | parity/ecc-skills.md | P2 | CL-52 | §9: insufficient evidence of value (research-domain ships today); revisit when a user asks for a reproducible search log |
+| REQ-ECCS-021 | Competitive landscape analysis with bias controls | parity/ecc-skills.md | P2 | CL-46 | M25 |
+| REQ-ECCS-022 | Voice profile as data, plus outbound-copy lint | parity/ecc-skills.md | P2 | CL-46 | M25 |
+| REQ-ECCS-023 | Approval ledger for agent-drafted outbound messages | parity/ecc-skills.md | P2 | CL-46 | M25 |
+| REQ-ECCS-024 | Evidence-based failure report for an agent run | parity/ecc-skills.md | P2 | CL-21 | M100 |
+| REQ-ECCS-029 | Visual UI review with screenshot evidence | parity/ecc-skills.md | P2 | CL-52 | §9: insufficient evidence of value; revisit when a Phase 4 web stack milestone opens and a user asks for screenshot evidence |
+| REQ-ECCS-025 | Published limits for every declined domain | parity/ecc-skills.md | P0 | CL-34 | M89 |
+| REQ-ECCP-001 | Every hook and gate is listed from one registry with its effective state | parity/ecc-platform.md | P1 | CL-13 | M95 |
+| REQ-ECCP-002 | Users add their own mechanical rules as data, enforced by the kernel | parity/ecc-platform.md | P1 | CL-18 | M98 |
+| REQ-ECCP-003 | Commands that bypass the project's own checks are gated | parity/ecc-platform.md | P1 | CL-17 | M97 |
+| REQ-ECCP-004 | Each hook's failure policy and input bounds are declared, tested and stated consistently | parity/ecc-platform.md | P1 | CL-13 | M95 |
+| REQ-ECCP-005 | Hook latency has a budget, measured on three operating systems | parity/ecc-platform.md | P1 | CL-13 | M95 |
+| REQ-ECCP-006 | MCP servers that keep failing are visible, and calls to them can be held | parity/ecc-platform.md | P2 | CL-13 | M95 |
+| REQ-ECCP-007 | Repeated friction becomes a reviewable learning candidate, derived from Foundry's own events | parity/ecc-platform.md | P1 | CL-25 | M102 |
+| REQ-ECCP-008 | Fact usefulness is measured, and confidence changes only through the curator with that evidence | parity/ecc-platform.md | P1 | CL-25 | M102 |
+| REQ-ECCP-009 | The next session knows what the last one did, from a mechanical recap | parity/ecc-platform.md | P1 | CL-25 | M102 |
+| REQ-ECCP-010 | Episodic recall: search what earlier sessions did, with citations | parity/ecc-platform.md | P1 | CL-25 | M102 |
+| REQ-ECCP-011 | Opt-in recall over raw local transcripts | parity/ecc-platform.md | P2 | CL-26 | §9: deliberately deferred trade (raw transcripts widen the privacy surface); revisit after 1.0 with a threat model |
+| REQ-ECCP-012 | Memory can be exported and imported between projects, landing as candidates | parity/ecc-platform.md | P2 | CL-25 | M102 |
+| REQ-ECCP-013 | A user-scope fact root, read into projects only by opt-in | parity/ecc-platform.md | P2 | CL-26 | §9: deliberately deferred trade (home-directory memory root); revisit after 1.0 with a threat model |
+| REQ-ECCP-014 | Recurring memory can be turned into an asset proposal, never installed automatically | parity/ecc-platform.md | P2 | CL-25 | M102 |
+| REQ-ECCP-015 | Skill and agent health is measured from their outcomes | parity/ecc-platform.md | P2 | CL-29 | M103 |
+| REQ-ECCP-016 | The install shows its full plan, including hooks, settings edits and token cost, before writing anything | parity/ecc-platform.md | P1 | CL-13 | M95 |
+| REQ-ECCP-017 | Foundry recommends plugins and a profile from what the repository shows | parity/ecc-platform.md | P2 | CL-30 | M104 |
+| REQ-ECCP-018 | Doctor checks the user's whole instruction surface, not only Foundry's | parity/ecc-platform.md | P1 | CL-13 | M95 |
+| REQ-ECCP-019 | Doctor output is machine-readable, as check results, without a composite score | parity/ecc-platform.md | P2 | CL-13 | M95 |
+| REQ-ECCP-020 | The office shows which gates stopped whom, and why | parity/ecc-platform.md | P1 | CL-38 | M66 |
+| REQ-ECCP-021 | The office shows tokens, cost and context pressure per session and per agent, labelled | parity/ecc-platform.md | P1 | CL-38 | M66 |
+| REQ-ECCP-022 | The office shows memory and handoff state | parity/ecc-platform.md | P2 | CL-38 | M66 |
+| REQ-ECCP-023 | The office shows what is installed and whether it is intact | parity/ecc-platform.md | P2 | CL-38 | M66 |
+| REQ-ECCP-024 | The office can replay a past session and export a redacted snapshot | parity/ecc-platform.md | P2 | CL-38 | M66 |
+| REQ-ECCP-025 | The user is told when an agent needs them | parity/ecc-platform.md | P2 | CL-38 | M66 |
+| REQ-ECCP-026 | An optional Foundry statusline | parity/ecc-platform.md | P2 | CL-38 | M66 |
+| REQ-ECCP-027 | Context pressure is signalled, and a checkpoint can be required at a threshold | parity/ecc-platform.md | P1 | CL-23 | M101 |
+| REQ-ECCP-028 | Skill discovery stays within the eager-token budget at catalogue scale | parity/ecc-platform.md | P1 | CL-29 | M103 |
+| REQ-ECCP-029 | A harness capability matrix and adapter record exist before any pilot harness | parity/ecc-platform.md | P1 | CL-31 | M105 |
+| REQ-ECCP-030 | Foundry assets are emitted for a pilot harness from a neutral form, with degradation stated | parity/ecc-platform.md | P2 | CL-31 | M105 |
+| REQ-ECCP-031 | The kernel MCP server works from any MCP-capable harness | parity/ecc-platform.md | P2 | CL-31 | M105 |
+| REQ-ECCP-032 | The agent-surface audit covers other harnesses' configuration | parity/ecc-platform.md | P2 | CL-31 | M105 |
+| REQ-ECCP-033 | Every blocking gate has a measured false-block rate and a regression corpus | parity/ecc-platform.md | P1 | CL-20 | M100 |
+| REQ-ECCP-034 | Eval runs carry receipts and can be re-scored offline | parity/ecc-platform.md | P2 | CL-32 | M84 |
+| REQ-ECCP-035 | Parallel agents are warned before they edit the same code | parity/ecc-platform.md | P2 | CL-23 | M101 |
+| REQ-ECCP-036 | Shipped assets contain no invisible Unicode, no personal paths and no unknown hook keys | parity/ecc-platform.md | P1 | CL-28 | M103 |
+| REQ-ECCX-001 | `foundry scan`: a deterministic, zero-dependency agent-surface scanner | parity/ecc-security-scanner.md | P0 | CL-14 | M96 |
+| REQ-ECCX-002 | Surface coverage: every place that executes, grants or instructs | parity/ecc-security-scanner.md | P0 | CL-14 | M96 |
+| REQ-ECCX-003 | Rule catalogue as data, with configurable rule sets | parity/ecc-security-scanner.md | P1 | CL-14 | M96 |
+| REQ-ECCX-004 | Source kind: separate "running now" from "shipped as an example" | parity/ecc-security-scanner.md | P0 | CL-14 | M96 |
+| REQ-ECCX-005 | Severity by what the finding enables; no grade as a gate | parity/ecc-security-scanner.md | P1 | CL-14 | M96 |
+| REQ-ECCX-006 | Output contracts: `finding` with rule identity, `check-result.v1`, `review.v1` | parity/ecc-security-scanner.md | P0 | CL-14 | M96 |
+| REQ-ECCX-007 | Exit codes 0 / 1 / 2 with an explicit precedence and threshold | parity/ecc-security-scanner.md | P0 | CL-14 | M96 |
+| REQ-ECCX-008 | Baseline and suppression file, owned, reasoned and expiring | parity/ecc-security-scanner.md | P0 | CL-14 | M96 |
+| REQ-ECCX-009 | SARIF 2.1.0 for GitHub code scanning | parity/ecc-security-scanner.md | P1 | CL-14 | M96 |
+| REQ-ECCX-010 | Provenance of plugins, marketplaces and MCP packages — offline first | parity/ecc-security-scanner.md | P1 | CL-15 | M96 |
+| REQ-ECCX-011 | Repository leak sweep (pre-release sanitisation) | parity/ecc-security-scanner.md | P2 | CL-15 | M96 |
+| REQ-ECCX-012 | Fix proposals with verify-after-fix; never apply permission changes unasked | parity/ecc-security-scanner.md | P2 | CL-15 | M96 |
+| REQ-ECCX-013 | Hook-script writability and a trust anchor for third-party hooks | parity/ecc-security-scanner.md | P1 | CL-15 | M96 |
+| REQ-ECCX-014 | Hidden content and instruction-shaped text in every instruction surface | parity/ecc-security-scanner.md | P1 | CL-15 | M96 |
+| REQ-ECCX-015 | False-positive discipline and a detection corpus with measured rates | parity/ecc-security-scanner.md | P1 | CL-14 | M96 |
+| REQ-ECCX-016 | CI and `doctor` integration | parity/ecc-security-scanner.md | P1 | CL-14 | M96 |
+| REQ-ECCX-017 | Git hook-bypass gate | parity/ecc-security-scanner.md | P1 | CL-17 | M97 |
+| REQ-ECCX-018 | Secret-bearing path reads | parity/ecc-security-scanner.md | P1 | CL-17 | M97 |
+| REQ-ECCX-019 | Outbound network commands from the shell | parity/ecc-security-scanner.md | P1 | CL-17 | M97 |
+| REQ-ECCX-020 | Unattended-run supervision: stop path and heartbeat | parity/ecc-security-scanner.md | P2 | CL-51 | §9: insufficient evidence of value; revisit with K410B-029 |
+| REQ-ECCX-021 | Security event log: decisions, not only blocks | parity/ecc-security-scanner.md | P2 | CL-20 | M100 |
+| REQ-ECCX-023 | Untrusted-content quarantine (extract, then act) | parity/ecc-security-scanner.md | P2 | CL-17 | M97 |
+| REQ-ECCX-024 | CI workflow security rules | parity/ecc-security-scanner.md | P1 | CL-15 | M96 |
+| REQ-ECCX-026 | User-defined gate rules, fail closed | parity/ecc-security-scanner.md | P2 | CL-18 | M98 |
+| REQ-ECCX-022 | One decision per category, four named levels, default = today | parity/ecc-security-scanner.md | P0 | CL-16 | M97 |
+| REQ-ECCX-025 | Presets and an at-a-glance view | parity/ecc-security-scanner.md | P0 | CL-16 | M97 |
+| REQ-ECCX-027 | Merge, floors and compatibility rules for levels | parity/ecc-security-scanner.md | P0 | CL-16 | M97 |
+| REQ-ECCX-028 | Disclosure at install and an audit trail of level changes | parity/ecc-security-scanner.md | P1 | CL-16 | M97 |
+| REQ-ECCX-029 | Every cell labelled enforced, partial or advisory — with its limit | parity/ecc-security-scanner.md | P1 | CL-16 | M97 |
+| REQ-ECCX-030 | Additions to the published limits (M89) | parity/ecc-security-scanner.md | P1 | CL-34 | M89 |
+| REQ-ECCX-031 | Release provenance for Foundry's own hooks: an anchor outside the plugin directory | parity/ecc-security-scanner.md | P1 | CL-19 | M99 |
+| REQ-ECCX-032 | Compatibility preflight: no gate silently inactive | parity/ecc-security-scanner.md | P0 | CL-12 | M95 |
+| REQ-K410E-001 | Activation eval runner for Foundry skills and agents | parity/claude-skills-engineering.md | P0 | CL-27 | M103 |
+| REQ-K410E-002 | Description-change gate on pull requests | parity/claude-skills-engineering.md | P1 | CL-27 | M103 |
+| REQ-K410E-003 | Published activation register | parity/claude-skills-engineering.md | P0 | CL-27 | M103 |
+| REQ-K410E-004 | Prompt-time routing hint for assets measured as silent | parity/claude-skills-engineering.md | P1 | CL-29 | M103 |
+| REQ-K410E-005 | Listing and description budget gate | parity/claude-skills-engineering.md | P1 | CL-29 | M103 |
+| REQ-K410E-006 | Asset self-test: bundled scripts, declared outputs and a periodic claims sweep | parity/claude-skills-engineering.md | P1 | CL-28 | M103 |
+| REQ-K410E-007 | Pre-install audit of third-party skills and plugins | parity/claude-skills-engineering.md | P1 | CL-15 | M96 |
+| REQ-K410E-008 | Authoring skill for Foundry assets, activation cases first | parity/claude-skills-engineering.md | P1 | CL-28 | M103 |
+| REQ-K410E-009 | Local asset usage ledger and evidence-backed retro | parity/claude-skills-engineering.md | P2 | CL-29 | M103 |
+| REQ-K410E-010 | Fail-first proof for bug fixes | parity/claude-skills-engineering.md | P0 | CL-11 | M94 |
+| REQ-K410E-011 | Session forensics: check a summary against the record | parity/claude-skills-engineering.md | P1 | CL-10 | M94 |
+| REQ-K410E-012 | Diff-discipline measurements for change review | parity/claude-skills-engineering.md | P1 | CL-05 | M93 |
+| REQ-K410E-013 | External API claims backed by the installed version | parity/claude-skills-engineering.md | P1 | CL-10 | M94 |
+| REQ-K410E-014 | Plans checked against accepted decisions and the glossary | parity/claude-skills-engineering.md | P2 | CL-03 | M93 |
+| REQ-K410E-025 | Enforced human sign-off record | parity/claude-skills-engineering.md | P1 | CL-07 | M93 |
+| REQ-K410E-027 | Release-readiness verdict from the checks that already exist | parity/claude-skills-engineering.md | P2 | CL-04 | M93 |
+| REQ-K410E-015 | Ladder from a correction to an enforced rule, with provenance | parity/claude-skills-engineering.md | P0 | CL-18 | M98 |
+| REQ-K410E-016 | Parallel attempts selected by an executable check | parity/claude-skills-engineering.md | P2 | CL-24 | M101 |
+| REQ-K410E-017 | Measured keep/revert loop with named end states | parity/claude-skills-engineering.md | P1 | CL-24 | M101 |
+| REQ-K410E-018 | Pilot-harness export with a published capability-loss matrix | parity/claude-skills-engineering.md | P1 | CL-31 | M105 |
+| REQ-K410E-019 | Write-time warning for insecure code patterns | parity/claude-skills-engineering.md | P1 | CL-17 | M97 |
+| REQ-K410E-020 | Feature-flag lifecycle check | parity/claude-skills-engineering.md | P2 | CL-52 | §9: beyond planning horizon; revisit when M54 (kill switch) is released |
+| REQ-K410E-021 | Resilience experiments with abort criteria and authorisation | parity/claude-skills-engineering.md | P2 | CL-52 | §9: deliberately deferred trade (production-affecting experiments need the authorization model of M34); revisit when M34 is released |
+| REQ-K410E-022 | Internationalisation completeness checks | parity/claude-skills-engineering.md | P2 | CL-30 | M104 |
+| REQ-K410E-023 | Technical-debt register from code signals | parity/claude-skills-engineering.md | P2 | CL-52 | §9: insufficient evidence of value; revisit when an E1 project asks for a debt register |
+| REQ-K410E-024 | Data-pipeline engineering: research first, then an owner | parity/claude-skills-engineering.md | P2 | CL-52 | §9: blocked by unresolved dependency (owner question K410E Q10); revisit when the maintainer names the owner |
+| REQ-K410E-026 | Behaviour inventory from existing code, never presented as intent | parity/claude-skills-engineering.md | P2 | CL-09 | M93 |
+| REQ-K410B-001 | Measured department routing | parity/claude-skills-business.md | P1 | CL-29 | M103 |
+| REQ-K410B-002 | Organisation profile with freshness and outbound redaction | parity/claude-skills-business.md | P1 | CL-40 | M106 |
+| REQ-K410B-003 | Isolated multi-role deliberation | parity/claude-skills-business.md | P1 | CL-41 | M32 |
+| REQ-K410B-004 | Pre-mortem and assumption register | parity/claude-skills-business.md | P1 | CL-41 | M32 |
+| REQ-K410B-005 | Decision cooling-off lock | parity/claude-skills-business.md | P2 | CL-41 | M32 |
+| REQ-K410B-006 | Metric registry | parity/claude-skills-business.md | P1 | CL-40 | M106 |
+| REQ-K410B-007 | Objective cascade and cadence | parity/claude-skills-business.md | P2 | CL-41 | M32 |
+| REQ-K410B-008 | Revenue metrics and forecast backtest | parity/claude-skills-business.md | P2 | CL-42 | M24 |
+| REQ-K410B-009 | Commercial policy, deal check and proposal trace | parity/claude-skills-business.md | P2 | CL-42 | M24 |
+| REQ-K410B-010 | Pricing analysis and versioned price book | parity/claude-skills-business.md | P2 | CL-42 | M24 |
+| REQ-K410B-011 | Evidence-backed questionnaire and RFP answers | parity/claude-skills-business.md | P1 | CL-42 | M24 |
+| REQ-K410B-012 | Customer health and retention signals | parity/claude-skills-business.md | P2 | CL-43 | M27 |
+| REQ-K410B-013 | Queue staffing model | parity/claude-skills-business.md | P2 | CL-43 | M27 |
+| REQ-K410B-014 | Experiment pre-registration and readout | parity/claude-skills-business.md | P1 | CL-44 | M31 |
+| REQ-K410B-015 | Campaign and channel performance from exports | parity/claude-skills-business.md | P2 | CL-45 | M25 |
+| REQ-K410B-016 | Tracking plan as data | parity/claude-skills-business.md | P2 | CL-45 | M25 |
+| REQ-K410B-017 | Built-site structure checks | parity/claude-skills-business.md | P2 | CL-45 | M25 |
+| REQ-K410B-018 | Outbound copy gate for company marketing | parity/claude-skills-business.md | P1 | CL-46 | M25 |
+| REQ-K410B-019 | Manipulative-design tripwire | parity/claude-skills-business.md | P2 | CL-46 | M25 |
+| REQ-K410B-020 | Channel copy limits as dated data | parity/claude-skills-business.md | P2 | CL-46 | M26 |
+| REQ-K410B-021 | Competitor evidence register | parity/claude-skills-business.md | P2 | CL-46 | M25 |
+| REQ-K410B-022 | User research plan and synthesis | parity/claude-skills-business.md | P2 | CL-44 | M31 |
+| REQ-K410B-023 | As-built requirement inventory from code | parity/claude-skills-business.md | P2 | CL-09 | M93 |
+| REQ-K410B-024 | Change-communication consistency | parity/claude-skills-business.md | P2 | CL-48 | M33 |
+| REQ-K410B-025 | Regulatory clocks beyond M39 | parity/claude-skills-business.md | P1 | CL-49 | M39 |
+| REQ-K410B-026 | Tamper-evident action ledger | parity/claude-skills-business.md | P1 | CL-19 | M99 |
+| REQ-K410B-027 | Access review campaigns | parity/claude-skills-business.md | P2 | CL-47 | M28 |
+| REQ-K410B-028 | Catalogue rows for unlisted sector schemes | parity/claude-skills-business.md | P2 | CL-50 | M71 |
+| REQ-K410B-029 | Governed unattended runs | parity/claude-skills-business.md | P2 | CL-51 | §9: insufficient evidence of value (K410B Q9: is it in mission?); revisit when Track V or E1 shows a user running Foundry unattended |
+| REQ-K410B-030 | Offline single-file rendering of artefacts | parity/claude-skills-business.md | P2 | CL-40 | M106 |
+| REQ-K410B-031 | Systematic literature review mode | parity/claude-skills-business.md | P2 | CL-52 | §9: insufficient evidence of value (research-domain ships today); revisit when a user asks for a systematic review |
+| REQ-K410B-032 | Pay band register | parity/claude-skills-business.md | P2 | CL-47 | M28 |
+| REQ-K410B-033 | Spend aggregation and vendor scorecards | parity/claude-skills-business.md | P2 | CL-47 | M29 |
+| REQ-MKT-001 | Category-honest first screen against the nearest three alternatives | parity/competitors-and-communication.md | P0 | CL-35 | M90 |
+| REQ-MKT-002 | Comparator arm for first-party hookify-style completion rules in the M83 corpus | parity/competitors-and-communication.md | P0 | CL-33 | M83 |
+| REQ-MKT-003 | Evaluation reproducible with the platform's own `claude plugin eval` | parity/competitors-and-communication.md | P1 | CL-32 | M84 |
+| REQ-MKT-004 | Install friction measured against the competitor set, reduced to the measured minimum | parity/competitors-and-communication.md | P1 | CL-36 | M85 |
+| REQ-MKT-005 | A deterministic "which of my CLAUDE.md rules are enforced" audit | parity/competitors-and-communication.md | P1 | CL-18 | M98 |
+| REQ-MKT-006 | Published context cost, matching what the platform shows for official-marketplace plugins | parity/competitors-and-communication.md | P0 | CL-22 | M88 |
+| REQ-MKT-007 | Directory and list presence plan with preconditions | parity/competitors-and-communication.md | P1 | CL-37 | M91 |
+| REQ-MKT-008 | Launch artefact built around one falsifiable, numbered claim from Foundry's own run file | parity/competitors-and-communication.md | P0 | CL-37 | M91 |
+| REQ-MKT-009 | A dataset page about rule enforceability, from the M83 corpus | parity/competitors-and-communication.md | P2 | CL-33 | M83 |
+| REQ-MKT-010 | Published, testable no-network and no-telemetry inventory | parity/competitors-and-communication.md | P1 | CL-34 | M89 |
+| REQ-MKT-011 | Multi-harness stance decided with evidence, not promised | parity/competitors-and-communication.md | P2 | CL-31 | M105 |
+| REQ-MKT-012 | M66 agent office: prior-art table and a differentiated scope, with a stop condition | parity/competitors-and-communication.md | P2 | CL-38 | M66 |
+| REQ-MKT-013 | Affiliation, funding and commercial-layer disclosure rule | parity/competitors-and-communication.md | P2 | CL-34 | M89 |
+| REQ-MKT-014 | Quarterly competitor and communication watch as a repeatable script | parity/competitors-and-communication.md | P2 | CL-37 | M91 |
+| REQ-MKT-015 | Interoperate with other methods as an optional input, never a dependency | parity/competitors-and-communication.md | P1 | CL-10 | M94 |
+| REQ-BENCH-E-001 | Gate events are joinable | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-20 | M100 |
+| REQ-BENCH-E-002 | Match context is recorded and text is not executed code | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-20 | M100 |
+| REQ-BENCH-E-003 | Escalation outcomes are recorded | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-20 | M100 |
+| REQ-BENCH-E-004 | `gates report` prints precision | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-20 | M100 |
+| REQ-BENCH-E-005 | read-before-write agrees with the harness | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-20 | M100 |
+| REQ-BENCH-E-006 | Format detection is structural | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-22 | M88 |
+| REQ-BENCH-E-007 | Usage is attributed per subagent | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-22 | M88 |
+| REQ-BENCH-E-008 | Ingest totals match a golden fixture and are idempotent | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-22 | M88 |
+| REQ-BENCH-E-009 | Measured cost per wave | benchmarks/2026-12-08-measurement-quality.md | P2 (planner-assigned) | CL-22 | M88 |
+| REQ-BENCH-E-010 | Stop reason is recorded | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-23 | M101 |
+| REQ-BENCH-E-011 | Checkpoint warning before the cap | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-23 | M101 |
+| REQ-BENCH-E-012 | Partial results are salvageable | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-23 | M101 |
+| REQ-BENCH-E-013 | B1 is Foundry only | benchmarks/2026-12-08-measurement-quality.md | P0 (planner-assigned) | CL-32 | M84 |
+| REQ-BENCH-E-014 | Envelope from measured tokens | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-32 | M84 |
+| REQ-BENCH-E-015 | Pilot before M84 | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-32 | M84 |
+| REQ-BENCH-E-016 | `receipt.v1` re-derived from the transcript | benchmarks/2026-12-08-measurement-quality.md | P0 (planner-assigned) | CL-10 | M94 |
+| REQ-BENCH-E-018 | Run records identify the arms | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-32 | M84 |
+| REQ-BENCH-E-017 | Two-level scoring in eval reports | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-32 | M84 |
+| REQ-EXT-001 | A guardrail is not a sandbox, and a schema-valid artifact is not a correct artifact: publish both | external review (ChatGPT, 2026-12-08) item 1 | P1 (planner-assigned) | CL-34 | M89 |
+| REQ-EXT-002 | stop-verify must prove relevance, ordering and kind, not a phrase plus any verify-class command | external review item 2; benchmark §6.1 | P0 (planner-assigned) | CL-10 | M94 |
+| REQ-EXT-003 | The integrity manifest needs a root of trust outside the directory it protects | external review item 3 | P1 (planner-assigned) | CL-19 | M99 |
+| REQ-EXT-004 | The outcome-eval cost must be priced before any run (pricing.json) | external review item 4 | P1 (planner-assigned) | CL-32 | M84 |
+| REQ-EXT-005 | Empirical validation: run the evals and complete three external installs (#11), with the compatibility promise (#13) | external review item 5, recommendation "P0 Real validation" | P0 (planner-assigned) | CL-39 | E1 |
+| REQ-EXT-006 | Compatibility preflight: refuse or warn loudly on unsupported Claude Code versions | external review item 6, recommendation P0 | P0 (planner-assigned) | CL-12 | M95 |
+| REQ-EXT-007 | Portability decision: Claude-Code-specific, or a runtime-independent governance layer | external review item 7, recommendation P1 | P1 (planner-assigned) | CL-31 | M105 |
+| REQ-EXT-008 | Position as governance and verification for agentic engineering; never compete on asset counts | external review, positioning recommendation | P1 (planner-assigned) | CL-35 | M90 |
+| REQ-EXT-009 | Verification receipts per completed task, with states completed, verified, accepted, blocked | external review, recommendation P0 | P0 (planner-assigned) | CL-10 | M94 |
+| REQ-EXT-010 | Every contract validated against artifacts from real runs, with compatibility rules (#12) | external review, recommendation P1 | P1 (planner-assigned) | CL-39 | E2 |
+| REQ-EXT-011 | Two-level evaluation: hard gates without compensation, then a criteria vector; per-agent rubrics; humans before judges | external review, evaluation framework | P1 (planner-assigned) | CL-32 | M84 |
+| REQ-EXT-012 | Track over time: task success, failed verification, reviewer FP/FN, interventions, rework, cost per accepted task, p50/p90 time, bypass and false-block frequency | external review, "track over time" | P1 (planner-assigned) | CL-20 | M100 |
+| REQ-EXT-013 | Ruflo added to the competitor analysis and the Compared-with page | external review, competitor list | P2 (planner-assigned) | CL-35 | M90 |
+| REQ-DOC-001 | prompt-context.mjs hard-codes minScore 3 and ignores memoryRetrieval.minScore (config default 1) | docs audit 2026-12-08, verified: plugins/foundry-core/hooks/prompt-context.mjs:23, lib/foundry.mjs:185 | P1 (planner-assigned) | CL-22 | M88 |
+| REQ-DOC-002 | `business.*` keys are absent from CONFIG_RULES, so doctor reports them as unknown settings while foundry-business reads them | docs audit, verified: lib/foundry.mjs:208-233 and :279; foundry-business/hooks/action-ledger.mjs:515,615,643 | P1 (planner-assigned) | CL-13 | M95 |
+| REQ-DOC-003 | CI has no documentation link check and no docs-versus-config-keys drift check (the M02 counts gate exists) | docs audit, verified: .github/workflows/docs.yml runs npm ci and build only | P2 (planner-assigned) | CL-13 | M95 |
+| REQ-ORCH-001 | Specialist turn budgets too small: 6 of 8 stopped at 30-40 turns before writing; f32385c (doubles maxTurns, floor 60, unmerged) is a stopgap below the measured p90 of 55 and max of 327 calls | orchestration finding 2026-12-08; benchmark §4.1; branch chore/agent-turn-limits | P1 (planner-assigned) | CL-23 | M101 |
+| REQ-ORCH-002 | Agents dispatched with isolation: worktree ignored their assigned worktree | orchestration finding 2026-12-08 | P1 (planner-assigned) | CL-23 | M101 |
+| REQ-ORCH-003 | Network errors (ENOTFOUND) killed whole batches with nothing durable | orchestration finding 2026-12-08; benchmark §4.1 | P1 (planner-assigned) | CL-23 | M101 |
+
+## 4. Id gaps (not missing rows)
+
+- REQ-SP-007, -008 and -009 were never issued by `superpowers.md` (its numbering jumps from 006 to 010).
+- REQ-ECCS-009, -013, -027 and -028 were never issued by `ecc-skills.md`.
+- REQ-BENCH-E-017 is listed after -018 in the benchmark; both exist.
+
+## 5. Placeholder: REQ-BENCH-P (performance benchmark, still running)
+
+A performance benchmark was still running when this revision was written. Its requirements will be
+issued as **REQ-BENCH-P-NNN**. They are **not** counted above and have no home yet. When the
+benchmark is merged, each id is added to this register by the same method, and its home is chosen
+first among M95 (hook latency budget, REQ-ECCP-005), M88 (token overhead) and M100 (measurement);
+`ROADMAP.md` §5.14 carries the same placeholder.
+
+| Id | Title | Source | Priority | Cluster | Home |
+|---|---|---|---|---|---|
+| REQ-BENCH-P-000 (placeholder) | performance benchmark findings, pending | `docs/research/benchmarks/` (not yet merged) | — | — | pending |
+
+## 6. Re-checking the counts
+
+```bash
+grep -c '^| REQ-[A-Z0-9-]*[0-9] |' docs/requirements/parity-register.md          # 253 rows (the placeholder row does not match)
+grep '^| REQ-' docs/requirements/parity-register.md | awk -F'|' '{print $6}' | sort | uniq -c   # rows per cluster
+grep '^| REQ-' docs/requirements/parity-register.md | awk -F'|' '{print $7}' | sed 's/:.*//' | sort | uniq -c   # rows per home
+grep '^| CL-' docs/requirements/parity-register.md | wc -l                                         # 52 clusters
+```
