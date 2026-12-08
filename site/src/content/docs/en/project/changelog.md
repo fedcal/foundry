@@ -27,6 +27,15 @@ cannot lag the file. All plugins and the marketplace move in lockstep: one relea
 
 ### Fixed
 
+- **`product.desktop-app` is a fact of the pack vocabulary (#162).** The EU control
+  `eu-en301549-conformance` applies to web, mobile and desktop software and named
+  `product.desktop-app`, which `skills/compliance-scan/references/profile-derivation.md` derives
+  (Electron, Tauri, a native desktop build target) but `PACK-FORMAT.md` §4 did not list, so
+  `validate-assets` and `foundry packs list` warned on every run and the control could only ever
+  evaluate as unknown for a desktop product. The fact is added to §4 and to the loader vocabulary,
+  following the rule §4 itself gives for adding one; the pack is unchanged. `deployment.desktop-app`
+  stays in the vocabulary: no shipped control uses it and the profile derivation has no signal for it.
+  `validate-assets` prints no warning.
 - **`foundry doctor` no longer calls plugin-owned settings unknown (#164).** `business.*` and
   `growth.*` in `.foundry/config.json` failed the check `every setting in config.json has the right
   type` although the `foundry-business` and `foundry-growth` hooks read them. A plugin now declares
