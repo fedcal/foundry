@@ -35,7 +35,7 @@ not covered are recorded in the note column and, where they matter, absorbed by 
 A copy row always takes the verdict of its twin.
 
 **What "GAP" means here.** 102 rows are GAP, but most of them do not ask for a new department.
-Of the 33 requirements, 19 **extend a named milestone or a shipped asset** (column "Extends" in §4.0):
+Of the 33 requirements, 20 **extend a named milestone** and 6 more extend a shipped asset (column "Extends" in §4.0):
 they add a check, a computed metric or a data file to something the roadmap already plans. The
 GAP count is high because the source spreads one capability over many skills (sixteen routers
 map to one requirement, six channel-analytics skills to another).
@@ -209,6 +209,413 @@ A DECLINE is not silence. Every DECLINE that a user could reasonably expect Foun
 line in the weakness register (§6) with either a requirement or a published limit.
 
 The full per-item table is in the [appendix](#appendix-a-per-item-verdicts).
+
+---
+
+## 4. Requirements
+
+### 4.0 Conventions and index
+
+- Ids continue from nothing: no `REQ-K410B-*` existed before this document.
+- **Owner** of every requirement is the Foundry maintainer, the one person who decides whether it is
+  satisfied. Ordering is "proposed, not decided" (brief); each requirement names the phase or track
+  it would naturally join.
+- **Priority** uses the brief's scale. No requirement is P0: with Track V gating Phase 2 to
+  Phase 5 (D24), no release is cancelled for lack of any of them. P1 = 10 of 33 (30%), inside the
+  60% cap of `write-requirements`.
+- **No legal value appears in a requirement or criterion.** Durations, dates and thresholds are
+  pack or config data with `source` and `checkedOn`; fixtures use invented values. The legal
+  values the source states are listed in §6.3 as items for runtime verification.
+- Acceptance criteria name a command. Where the script does not exist yet, the command names the
+  file the requirement creates; "exits 0/1/2" follows Foundry's check convention (pass, finding,
+  could-not-measure).
+
+| REQ | Title | Kind | Extends | Phase / track | Priority |
+|---|---|---|---|---|---|
+| 001 | Measured department routing | functional | shipped `prompt-context.mjs` | Phase 1 kernel, after Track V | P1 |
+| 002 | Organisation profile with freshness and outbound redaction | functional | M16 profile facts | Phase 2 opener | P1 |
+| 003 | Isolated multi-role deliberation | functional | shipped `decision-steward` | Phase 2 (M32 neighbour) | P1 |
+| 004 | Pre-mortem and assumption register | functional | shipped `decision-steward`, `risk.v1` | Phase 2 | P1 |
+| 005 | Decision cooling-off lock | functional | shipped `review-decisions` | Phase 2 | P2 |
+| 006 | Metric registry | functional | M32 (KR measurement source) | Phase 2 | P1 |
+| 007 | Objective cascade and cadence | functional | M32 | Phase 2 | P2 |
+| 008 | Revenue metrics and forecast backtest | functional | M24 | Phase 2 | P2 |
+| 009 | Commercial policy, deal check and proposal trace | functional | M24 | Phase 2 | P2 |
+| 010 | Pricing analysis and versioned price book | functional | M24, M15 | Phase 2 | P2 |
+| 011 | Evidence-backed questionnaire and RFP answers | functional | M24, compliance-scan | Phase 2 | P1 |
+| 012 | Customer health and retention signals | functional | M27 | Phase 2 | P2 |
+| 013 | Queue staffing model | functional | M27 | Phase 2 | P2 |
+| 014 | Experiment pre-registration and readout | functional | new (foundry-data) | Phase 2 | P1 |
+| 015 | Campaign and channel performance from exports | functional | M25, M26 | Phase 2 | P2 |
+| 016 | Tracking plan as data | functional | M25 | Phase 2 | P2 |
+| 017 | Built-site structure checks | functional | M25 | Phase 2 | P2 |
+| 018 | Outbound copy gate for company marketing | functional | M25, growth `guard-claims` | Phase 2 | P1 |
+| 019 | Manipulative-design tripwire | regulatory | new (legal + ux) | Phase 2 | P2 |
+| 020 | Channel copy limits as dated data | constraint | M26, M54 | Phase 2 | P2 |
+| 021 | Competitor evidence register | functional | new | Phase 2 | P2 |
+| 022 | User research plan and synthesis | functional | new | Phase 2 | P2 |
+| 023 | As-built requirement inventory from code | functional | shipped `write-requirements` | Phase 1 or 2 | P2 |
+| 024 | Change-communication consistency | functional | new | Phase 2 (M33 neighbour) | P2 |
+| 025 | Regulatory clocks beyond M39 | regulatory | M39, M62 | Phase 3 | P1 |
+| 026 | Tamper-evident action ledger | non-functional | M17 | Track V or Phase 1 hardening | P1 |
+| 027 | Access review campaigns | functional | M28, M75 F21 | Phase 2 / 5 | P2 |
+| 028 | Catalogue rows for unlisted sector schemes | constraint | M71 seed | Phase 5 | P2 |
+| 029 | Governed unattended runs | functional | new (M17, M69 inputs) | after Track V | P2 |
+| 030 | Offline single-file rendering of artefacts | functional | new | Phase 2 | P2 |
+| 031 | Systematic literature review mode | functional | shipped `research-domain` | any | P2 |
+| 032 | Pay band register | functional | M28 | Phase 2 | P2 |
+| 033 | Spend aggregation and vendor scorecards | functional | M29 | Phase 2 | P2 |
+
+Counted from the table: 20 requirements extend a named milestone, 6 extend a shipped asset only,
+7 are new.
+
+### 4.1 Discovery and shared context
+
+#### REQ-K410B-001 · Measured department routing
+
+- **Source items.** The sixteen router skills: rows 7, 14, 36, 43, 69, 82, 92, 108, 147, 149, 177,
+  191, 216, 247, 256, 265; and the five `UserPromptSubmit` router hooks (§2.2).
+- **User problem.** With up to 24 plugins (plugin map §3.3), a user who types a plain request
+  cannot tell which plugin, skill or agent owns it, and a wrong pick wastes a session.
+- **Requirement.** Foundry adds a routing index as data (`plugins/foundry-core/data/routes.json`:
+  pattern, target skill or agent, owning plugin, `checkedOn`), read by the existing
+  `prompt-context.mjs` hook, which already matches prompts against runbook triggers. It emits at
+  most one hint per prompt, names only installed and enabled plugins, and never blocks. Better than
+  the source: one index instead of sixteen router skills that each cost context; routes for disabled
+  plugins are never suggested; and **routing precision and recall are measured** on a frozen,
+  labelled prompt set in CI, with the figures published rather than asserted. The same index maps
+  each C-suite role of the source to the Foundry owner plugin, so a user asking "the CFO view"
+  reaches `foundry-economics`.
+- **Configuration surface.** `routing.hints` on/off (default on after `foundry init`), per-plugin
+  opt-out, maximum hints per session.
+- **Acceptance criteria.**
+  1. Given the labelled prompt set `plugins/foundry-core/test/fixtures/routing-prompts.json`, when
+     `node --test plugins/foundry-core/test/routing.test.mjs` runs, then it prints precision and
+     recall and fails when either is below the threshold stored in the test's fixture header (the
+     threshold value is an open question, §7 Q1).
+  2. Given a route whose target plugin is disabled in `.foundry/config.json`, when a matching prompt
+     is piped into the hook, then no hint names that plugin.
+  3. Given `routing.hints: false`, when any prompt is piped in, then the hook adds no routing line.
+  4. Given an unparseable `routes.json`, when the hook runs, then the prompt proceeds, and `doctor`
+     reports the routing index as unreadable.
+- **Home.** `foundry-core` (data plus the existing hook). **Depends on:** none. **Priority:** P1;
+  discovery cost grows with every Phase 2 plugin, and the mechanism already exists.
+
+#### REQ-K410B-002 · Organisation profile with freshness and outbound redaction
+
+- **Source items.** Rows 49 (`context-engine`), 53 (`cs-onboard`), 86 (`onboard`),
+  144 (`marketing-context`).
+- **User problem.** Every business skill asks the same questions (stage, size, markets, ICP,
+  voice), and an answer given months ago is silently treated as current.
+- **Requirement.** The organisation profile is a set of `fact.v1` entries (types already used by
+  the profile derivation of `compliance-scan` and the M16 `scale` key) written through
+  `memory_write`, each carrying `checkedOn` and an `expires`. An onboarding skill asks only for
+  missing or expired fields. Better than the source: the profile lives in the project, under git,
+  next to the evidence it qualifies, not in a home-directory file; staleness is per field, not per
+  file; a field marked `sensitive` (runway, revenue, headcount plans) is never included in a
+  payload that leaves the machine through a Tier 2 connector without an `ask`.
+- **Configuration surface.** Expiry per field (default is an open question, §7 Q2); the list of
+  sensitive fields.
+- **Acceptance criteria.**
+  1. Given a profile fact whose `expires` is past, when the onboarding skill's check script runs,
+     then it lists that field as expired and exits 1.
+  2. Given a complete, unexpired profile, when the check runs, then it exits 0 and asks nothing.
+  3. Given a fixture Tier 2 connector call whose input contains the value of a `sensitive` field,
+     when the connector gate runs, then it returns `ask` with a reason naming the field.
+  4. Given no profile at all, when the check runs, then it exits 2 and names the onboarding skill.
+- **Home.** `foundry-core` facts plus a `foundry-business` onboarding skill. **Depends on:** M16.
+  **Priority:** P1; every Phase 2 department reads it.
+
+### 4.2 Decisions and strategy
+
+#### REQ-K410B-003 · Isolated multi-role deliberation
+
+- **Source items.** Rows 28 (`hard-call`), 35 (`board-meeting`), 67 (`boardroom`), 68 (`brief`).
+- **User problem.** A founder facing a cross-functional decision gets one blended answer in which
+  the loudest consideration wins and dissent disappears.
+- **Requirement.** A `foundry-business` skill runs a deliberation in four steps: a one-page brief
+  (question, options including doing nothing, reversibility, success measure); **independent role
+  views, each produced by a separate subagent that receives the brief and the evidence but not the
+  other views**; an adversarial critique by a different agent; a synthesis that keeps every
+  dissent with its reason. The human decides; `decision-steward` records the decision with its
+  expected result, review date and the dissent list. Better than the source: isolation is
+  structural (separate contexts) instead of an instruction to "not look"; role views are the real
+  Foundry owner agents (`business-case-analyst`, `positioning-strategist`, `security-architect`,
+  `privacy-engineer`…), not personas; every claim in a view carries an evidence grade from
+  `grade-evidence`, and synthetic input cannot carry a grade.
+- **Configuration surface.** Roles per decision type (data); minimum number of views; whether the
+  critique step may be skipped for reversible decisions.
+- **Acceptance criteria.**
+  1. Given a fixture deliberation record, when `node plugins/foundry-business/scripts/deliberation-lint.mjs <file>`
+     runs, then it exits 1 if any role view references another role view's text, if a dissent in a
+     view is absent from the synthesis, or if no human decision field is filled.
+  2. Given a record whose views each cite graded evidence and whose synthesis lists the dissents,
+     when the lint runs, then it exits 0.
+  3. Given a completed deliberation, when `review-due.mjs` runs after the review date, then the
+     decision appears as overdue.
+- **Home.** `foundry-business`. **Depends on:** REQ-002 (context), `grade-evidence`.
+  **Priority:** P1; it is the source's signature feature and Foundry already owns both ends of it.
+
+#### REQ-K410B-004 · Pre-mortem and assumption register
+
+- **Source items.** Rows 26 (`challenge`), 27 (`executive-mentor`), 30 (`stress-test`).
+- **User problem.** Plans are committed on assumptions nobody wrote down, so nobody notices when
+  one fails.
+- **Requirement.** A pre-mortem skill assumes the plan failed at a stated horizon, derives the
+  assumptions that would explain the failure, and writes each as an assumption row: statement,
+  evidence grade, the observation that would falsify it, the command or source that measures it,
+  and a check date. Rows with grade D or E and no falsifying observation are emitted as `risk.v1`
+  and as kill criteria on the decision. Better than the source: the output is a register that
+  `review-due.mjs` sweeps, not a conversation; untestable assumptions are flagged rather than
+  narrated.
+- **Configuration surface.** Horizon; maximum assumptions per plan; which grades force a kill
+  criterion.
+- **Acceptance criteria.**
+  1. Given a fixture assumption register with a row lacking a falsifying observation, when
+     `node plugins/foundry-business/scripts/assumption-lint.mjs` runs, then it exits 1 naming the row.
+  2. Given a row past its check date with no measurement recorded, when `review-due.mjs` runs, then
+     the row is listed as overdue.
+  3. Given a valid register, when the skill finishes, then each grade-E row has a matching
+     `risk.v1` that validates with `contract_validate`.
+- **Home.** `foundry-business`. **Depends on:** REQ-003 (shares the brief), `risk.v1`.
+  **Priority:** P1; it turns the source's adversarial persona panels (rows 198, 208 declined) into
+  a checkable artefact.
+
+#### REQ-K410B-005 · Decision cooling-off lock
+
+- **Source items.** Row 83 (`freeze`).
+- **User problem.** After a hard decision, the same question is reopened under pressure before
+  the decision had a chance to produce its result.
+- **Requirement.** A decision may carry `lockedUntil` and named release triggers (verify clauses).
+  `decision-steward` refuses to open a superseding decision before `lockedUntil` unless a trigger's
+  verify command reports it fired, or the human records a release reason. Better than the source:
+  the lock is checked by the agent that writes decisions, and a release leaves a record.
+- **Configuration surface.** Lock length per decision type (no default shipped; §7 Q4).
+- **Acceptance criteria.**
+  1. Given a locked fixture decision, when a superseding decision is proposed with no fired trigger
+     and no release reason, then `node plugins/foundry-business/scripts/review-due.mjs --check-locks` exits 1.
+  2. Given the same with a recorded release reason, then it exits 0 and the reason is in the record.
+- **Home.** `foundry-business`. **Depends on:** REQ-004 for triggers. **Priority:** P2.
+
+#### REQ-K410B-006 · Metric registry
+
+- **Source items.** Row 188 (`product-analytics`); metric definitions used across rows 10, 112, 128.
+- **User problem.** "Churn", "activation" or "ARR" means something different in each report, and
+  a key result cannot be measured the same way twice.
+- **Requirement.** A registry file (`metrics.json` in the project) defines each metric: id, formula
+  over named export columns, unit, window, owner, source export, `checkedOn`. A metric is computed
+  by a stdlib script from the raw export; a typed figure without a registry id is a finding. M32's
+  key results, REQ-008, REQ-012, REQ-014 and REQ-015 reference metric ids instead of redefining
+  them. Better than the source: one definition, computed, owned; benchmark values may appear only
+  with a source and a date.
+- **Configuration surface.** Location of the registry; allowed formula operators.
+- **Acceptance criteria.**
+  1. Given a fixture key result whose measurement names an unknown metric id, when `okr-lint.mjs`
+     (M32) runs, then it exits 1.
+  2. Given a fixture export and a registry formula, when `node plugins/foundry-business/scripts/metric-compute.mjs --metric <id>`
+     runs, then it prints the value with its window and source file, and exits 2 when a named
+     column is missing.
+  3. Given a report fixture that states a metric value not produced by the script, when the lint
+     runs, then it exits 1.
+- **Home.** `foundry-business`. **Depends on:** M32. **Priority:** P1; five other requirements reuse it.
+
+#### REQ-K410B-007 · Objective cascade and cadence
+
+- **Source items.** Rows 47 (`company-os`), 64 (`strategic-alignment`), 192 (`product-strategist`).
+- **User problem.** Team objectives are written without a parent, and the review rhythm exists only
+  in someone's calendar.
+- **Requirement.** Extend M32's `okr-lint.mjs`: every non-top objective names a parent id; orphan
+  objectives and parents with no children are reported; each objective set carries a review date
+  swept by `review-due.mjs`. Better than the source: alignment is a lint result, not a diagram.
+- **Configuration surface.** Cascade depth; whether orphans are `fail` or `review`.
+- **Acceptance criteria.**
+  1. Given a fixture with one objective whose parent id does not exist, when `okr-lint.mjs` runs,
+     then it exits 1 naming it.
+  2. Given a set past its review date, when `review-due.mjs` runs, then it is listed.
+- **Home.** `foundry-business`. **Depends on:** M32, REQ-006. **Priority:** P2.
+
+### 4.3 Revenue, commercial and customer
+
+#### REQ-K410B-008 · Revenue metrics and forecast backtest
+
+- **Source items.** Rows 10 (`revenue-operations`), 52 (`cro-advisor`), 77 (`cro-review`),
+  90 (`commercial-forecaster`), 112 (`saas-metrics-coach`).
+- **User problem.** Recurring-revenue figures and forecasts are typed into decks, and nobody knows
+  how accurate last quarter's forecast was.
+- **Requirement.** `foundry-sales` (M24) computes recurring-revenue metrics from a subscription
+  export through REQ-006 ids, and produces a forecast by category (categories as config), then
+  **backtests**: each closed period's forecast is compared with the actual from the export, and the
+  error is reported with the forecast. Better than the source: the accuracy of the method is
+  measured on the user's own history before the number is used; industry benchmarks appear only
+  with source and date.
+- **Configuration surface.** Forecast categories; stage-to-category mapping; backtest window.
+- **Acceptance criteria.**
+  1. Given fixture exports for four closed periods, when `node plugins/foundry-sales/scripts/forecast.mjs --backtest`
+     runs, then it prints the per-period error and exits 0.
+  2. Given an export with a deal lacking a currency code, then it exits 1 (reuses M24's check).
+  3. Given fewer closed periods than the configured minimum, then it exits 2 and prints no forecast.
+- **Home.** `foundry-sales`. **Depends on:** M24, REQ-006. **Priority:** P2.
+
+#### REQ-K410B-009 · Commercial policy, deal check and proposal trace
+
+- **Source items.** Rows 8 (`contract-and-proposal-writer`, proposal part), 89, 91, 93, 94.
+- **User problem.** Discounts are granted outside anyone's authority, and proposal figures drift
+  from the estimate and the price book.
+- **Requirement.** A discount policy file (bands, approver role per band, partner terms) is data.
+  A deal check reads a deal export and fails a discount above the preparer's band without a
+  recorded approver distinct from the preparer (the M18 segregation pattern). A proposal or SOW
+  check fails any amount not traceable to an `estimate.v1` or a price-book version. Contract
+  clauses are out of scope and are routed to `foundry-legal` as a `signal.v1`. Better than the
+  source: authority is checked, not scored; Foundry never "approves".
+- **Configuration surface.** Bands, roles, approval evidence file.
+- **Acceptance criteria.**
+  1. Given a fixture deal over its band with approver equal to preparer, when
+     `node plugins/foundry-sales/scripts/deal-check.mjs` runs, then it exits 1.
+  2. Given a proposal fixture with a figure absent from the referenced `estimate.v1`, then
+     `proposal-trace.mjs` exits 1 and names the figure.
+  3. Given a missing policy file, then `deal-check.mjs` exits 2.
+- **Home.** `foundry-sales`. **Depends on:** M24, M18 pattern. **Priority:** P2.
+
+#### REQ-K410B-010 · Pricing analysis and versioned price book
+
+- **Source items.** Rows 95 (`pricing-strategist`), 156 (`pricing-strategy`).
+- **User problem.** Prices are chosen from intuition, and the analysis behind a price cannot be
+  re-run.
+- **Requirement.** The price book is versioned data; a willingness-to-pay analysis is computed only
+  from raw survey responses (never from summarised percentages); a price change goes through M15's
+  `change-impact.v1`. Better than the source: the analysis is reproducible from raw input, and the
+  Phase 2 gate's end-to-end pricing fixture covers its effects.
+- **Configuration surface.** Survey column mapping; analysis method from a declared list.
+- **Acceptance criteria.**
+  1. Given a fixture with summary percentages and no raw responses, when
+     `node plugins/foundry-sales/scripts/wtp.mjs` runs, then it exits 2.
+  2. Given a price-book change with no `change-impact.v1`, when `check-change-impact.mjs` runs,
+     then it exits 1.
+- **Home.** `foundry-sales`. **Depends on:** M15, M24. **Priority:** P2.
+
+#### REQ-K410B-011 · Evidence-backed questionnaire and RFP answers
+
+- **Source items.** Rows 11 (`sales-engineer`), 96 (`rfp-responder`).
+- **User problem.** Security questionnaires and tenders are answered "yes" from memory, which
+  creates contractual claims nobody can back.
+- **Requirement.** A skill parses a questionnaire into rows (mandatory, weighted, informational).
+  Each answer cites a `compliance-check.v1`, a `check-result.v1` or a file path with a date. A row
+  with no evidence is answered "not evidenced" and listed for a human; it is **never** answered
+  "yes" (`fact-0006`: absence of evidence is not compliance). Sending the answers is a Tier 2 action
+  (M17). Better than the source: answers are bound to Foundry's own evidence records, and a
+  win-probability score is not produced.
+- **Configuration surface.** Input formats (CSV, XLSX exported to CSV); evidence age limit.
+- **Acceptance criteria.**
+  1. Given a fixture questionnaire row answered "yes" with no evidence reference, when
+     `node plugins/foundry-sales/scripts/answers-lint.mjs` runs, then it exits 1.
+  2. Given evidence older than the configured age, then the row is reported `review`.
+  3. Given every answered row cites an existing record, then it exits 0.
+- **Home.** `foundry-sales` with `foundry-legal` (read-only `compliance-engine`). **Depends on:**
+  M24, compliance-scan. **Priority:** P1; it is where a false compliance claim does the most harm.
+
+#### REQ-K410B-012 · Customer health and retention signals
+
+- **Source items.** Rows 9, 23, 41, 71, 129.
+- **User problem.** Churn is noticed at renewal, and health scores are opaque weightings.
+- **Requirement.** `foundry-support` (M27) computes a health score whose components and weights
+  are declared data, each component a REQ-006 metric; the output lists each account's components,
+  not only the total. A cancel-flow description is passed to REQ-019. Better than the source: the
+  formula is visible and versioned, and a weighting change is a recorded decision.
+- **Configuration surface.** Components, weights, thresholds.
+- **Acceptance criteria.**
+  1. Given a fixture account export and a weight file whose weights do not sum to the configured
+     total, when `health.mjs` runs, then it exits 2.
+  2. Given a valid fixture, then each output row lists every component value.
+- **Home.** `foundry-support`. **Depends on:** M27, REQ-006. **Priority:** P2.
+
+#### REQ-K410B-013 · Queue staffing model
+
+- **Source items.** Row 15 (`capacity-planner`); staffing part of rows 12–13.
+- **User problem.** Support headcount is argued from tickets per agent rather than from arrival
+  rates and service targets.
+- **Requirement.** A stdlib script computes staffing per interval with a standard queueing model
+  from an arrival export, handle time, target service level, shrinkage and an occupancy cap, all
+  from config; it prints every assumption next to the result. The model's name and its source are
+  recorded in the script's reference file. Better than the source: no assumption has a default.
+- **Configuration surface.** All model inputs.
+- **Acceptance criteria.**
+  1. Given a missing occupancy cap, when `staffing.mjs` runs, then it exits 2.
+  2. Given a fixture whose expected staffing was computed independently and stored with the fixture,
+     then the script's output matches it.
+- **Home.** `foundry-support`. **Depends on:** M27. **Priority:** P2.
+
+### 4.4 Marketing and growth measurement
+
+#### REQ-K410B-014 · Experiment pre-registration and readout
+
+- **Source items.** Rows 120 (`ab-test-setup`), 186 (`experiment-designer`).
+- **User problem.** Tests are stopped when the chart looks good, and the "winning" variant is noise.
+- **Requirement.** Before a test starts, a pre-registration file states hypothesis, primary metric
+  (REQ-006 id), minimum detectable effect, computed sample size and stop rule; it is committed
+  before the start date. The readout script refuses to report before the registered sample is
+  reached, and reports effect size with a confidence interval, never a bare p-value (the
+  `data-analyst` rule). Better than the source: peeking is blocked by the script, not discouraged.
+- **Configuration surface.** Significance level and power (no default; §7 Q5).
+- **Acceptance criteria.**
+  1. Given a registration committed after the start date (git log), when `readout.mjs` runs, then it
+     exits 1.
+  2. Given an export below the registered sample, then it exits 2 and prints no verdict.
+  3. Given a complete export, then it prints effect size and interval and exits 0.
+- **Home.** `foundry-data`, consumed by marketing and product. **Depends on:** REQ-006.
+  **Priority:** P1; every conversion recommendation in this slice relies on it.
+
+#### REQ-K410B-015 · Campaign and channel performance from exports
+
+- **Source items.** Rows 128, 145, 153, 165, 168, 173.
+- **User problem.** Channel performance is quoted from platform dashboards that define metrics
+  differently and cannot be re-run.
+- **Requirement.** `foundry-marketing` computes spend-efficiency and engagement metrics from saved
+  exports or Tier 1 reads (M70), through REQ-006; the attribution model is named in every output
+  and never implicit. Better than the source: the metric source and the attribution model travel
+  with the number.
+- **Configuration surface.** Attribution model from a declared list; export column maps.
+- **Acceptance criteria.**
+  1. Given a report fixture with no attribution model named, when `campaign-report.mjs --check`
+     runs, then it exits 1.
+  2. Given an export missing spend, then it exits 2.
+- **Home.** `foundry-marketing`. **Depends on:** M25, M26, M70, REQ-006. **Priority:** P2.
+
+#### REQ-K410B-016 · Tracking plan as data
+
+- **Source items.** Row 124 (`analytics-tracking`).
+- **User problem.** Event names drift between the plan, the code and the analytics property, and
+  personal data leaks into event properties.
+- **Requirement.** A tracking plan file lists events, properties, consent category and owner. A
+  check scans built pages and source for analytics calls and reports events absent from the plan,
+  plan events never emitted, and property names on a configured personal-data list. Better than
+  the source: the plan is checked against the code instead of documented beside it.
+- **Configuration surface.** Call patterns to scan; personal-data property names.
+- **Acceptance criteria.**
+  1. Given a fixture page emitting an unplanned event, when `tracking-check.mjs` runs, then it
+     exits 1.
+  2. Given an event property on the personal-data list, then it exits 1.
+  3. Given no plan file, then it exits 2.
+- **Home.** `foundry-marketing`. **Depends on:** M25. **Priority:** P2.
+
+#### REQ-K410B-017 · Built-site structure checks
+
+- **Source items.** Rows 143, 157, 160, 163.
+- **User problem.** Pages exist that nothing links to, templated pages duplicate each other, and
+  structured data does not parse.
+- **Requirement.** Extend M25's SEO lint on built HTML with: orphan pages (no internal inbound
+  link), link depth above a configured value, duplicate titles across templated pages, JSON-LD
+  blocks that fail `JSON.parse`, and organisation contact details that differ between pages.
+  Vocabulary validation against schema.org is out of scope until a stdlib-readable source is
+  verified. Better than the source: one implementation inside M25 (its exit criterion already
+  demands a single owner).
+- **Configuration surface.** Depth limit; contact fields to compare; page globs.
+- **Acceptance criteria.**
+  1. Given a fixture site with an orphan page, when the M25 lint runs, then it exits 1 naming it.
+  2. Given a malformed JSON-LD block, then it exits 1.
+  3. Given an empty build directory, then it exits 2.
+- **Home.** `foundry-marketing`. **Depends on:** M25. **Priority:** P2.
+
+<!-- S4B -->
 
 ---
 
