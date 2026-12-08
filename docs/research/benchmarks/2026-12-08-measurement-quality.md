@@ -1,6 +1,6 @@
 # Measurement quality and outcome evidence — 2026-12-08
 
-Status: in progress (sections are committed as they are finished).
+Status: complete for this slice (2026-12-08).
 Author: `foundry-ai:llm-evaluator` slice of the 2026-12-08 benchmark activity.
 Branch: `bench/eval-2026-12-08` (= `phase1/integration` at `8faf139`).
 Constraint: no paid model runs. No `run.mjs --execute`, no `claude -p`.
@@ -358,3 +358,117 @@ receipt state rather than by phrase matching).
 - **Track over time** (from the review): false-block rate and bypass rate — these are section 1's
   numbers, which the telemetry cannot produce today; REQ-BENCH-E-001..004 fix that.
 
+## 7. Requirements
+
+Homes refer to ROADMAP §5.13 Track V: M83 rule-enforcement proof, M84 outcome eval, M87 (gates
+report shipped under it), M88 token overhead. "New" means no current milestone owns it; the
+maintainer assigns. Confidence: medium (derived from one project's dogfood data, single labeller).
+
+### Gate telemetry (home: M87 follow-up, feeds M83)
+
+**REQ-BENCH-E-001 — Gate events are joinable.** Given any gate fires, when the event is written to
+`metrics/events.jsonl`, then it carries `session`, `agentType` (or `main`), `toolUseId`,
+`rulesetVersion` and `enforcement`. Check: `node --test` fixture fires each built-in gate and
+asserts the five fields are non-empty on every `gate_*` event.
+
+**REQ-BENCH-E-002 — Match context is recorded and text is not executed code.** Given a Bash
+command whose dangerous token appears only inside a quoted heredoc body, a quoted string or a JS
+property access, when guard-bash evaluates it, then it does not block, and every block records
+`matchContext ∈ {command, heredoc-body, quoted-string, path-arg}`. Check: the 7 non-executed cases
+of §1.3 (classes, not contents) added to `shell-readonly.jsonl`; `node --test` passes with 0
+blocks on them and still blocks the 4 pattern-correct ones.
+
+**REQ-BENCH-E-003 — Escalation outcomes are recorded.** Given a gate escalates, when the user
+approves, denies or the call times out, then a `gate_decision {toolUseId, decision}` event is
+written. Check: hook test simulating PostToolUse after an `ask` writes `approved`; a
+PermissionDenied path writes `denied`.
+
+**REQ-BENCH-E-004 — `gates report` prints precision.** Given `gate-labels.v1.jsonl` (event id →
+`tp|fp|ambiguous`, labeller, date), when `foundry gates report --labels <file>` runs, then it
+prints per gate n, pattern precision and harm precision with Wilson 95 % intervals and the
+labeller count, and says "single labeller: not a kappa" when there is one. Check: fixture with the
+23 labels of §1.3 reproduces the §1.4 table.
+
+**REQ-BENCH-E-005 — read-before-write agrees with the harness.** Given an agent Read or Wrote a
+file (including in a subagent), when it Edits it, then `read-before-write` does not escalate.
+Check: fixture replaying the 10 escalations of §1.3 yields 0 escalations; a genuinely unread edit
+still escalates. If the gate cannot see subagent reads, it is demoted to `warn` until it can.
+
+### Token measurement (home: M88)
+
+**REQ-BENCH-E-006 — Format detection is structural.** Given a transcript whose text contains
+`resourceMetrics`, when ingested, then it is parsed as a transcript, and a file that yields 0
+usage events exits non-zero with a message naming the file. Check: `node --test` fixture; ingest of
+the two affected subagent files records > 0 events.
+
+**REQ-BENCH-E-007 — Usage is attributed per subagent.** Given transcripts under
+`<session>/subagents/agent-<id>.jsonl`, when ingested, then each event carries `agent` (subagent
+type, resolved from the parent's dispatch tool_use) and `foundry tokens` prints a `byAgent` block.
+Check: on this project's transcripts `byAgent` is non-empty and its sum equals the session total.
+
+**REQ-BENCH-E-008 — Ingest totals match a golden fixture and are idempotent.** Given a committed
+golden transcript with a hand-computed usage total, when ingested twice, then the totals equal the
+golden values exactly and the second ingest adds 0 events. Check: `node --test`.
+
+**REQ-BENCH-E-009 — Measured cost per wave.** Given a wave id in the blackboard, when its
+subagents' transcripts are ingested, then `foundry tokens --wave <id>` reports measured tokens
+without a manual `--wave` flag per file. Check: fixture wave with two subagents.
+
+### Orchestration reliability (home: new, Phase 1 close-out or Track V; pairs with the orchestrator)
+
+**REQ-BENCH-E-010 — Stop reason is recorded.** Given a subagent stops, when SubagentStop fires (or
+the next parent turn observes a missing return), then `subagent_return` carries `turns`,
+`maxTurns`, `stopReason ∈ {completed, turn-limit, error}` and `artifactWritten: bool`. Check: hook
+test per stop reason; `foundry orchestration report` prints durable-output, turn-limit and salvage
+rates per wave (§4.3).
+
+**REQ-BENCH-E-011 — Checkpoint warning before the cap.** Given a subagent with a declared turn
+budget, when it reaches 70 % of it, then a hook injects "write and commit your partial result now
+as `handoff.v2` status `partial`". Check: hook test counts tool calls per agent id and emits the
+context at the threshold (verify the agent id is present in hook input on the pinned Claude Code
+version first; if not, record that as a blocker).
+
+**REQ-BENCH-E-012 — Partial results are salvageable.** Given a subagent that stopped at the cap
+with a `partial` handoff, when the orchestrator re-dispatches, then the new prompt contains the
+handoff path and the unfinished scope only. Check: orchestrate-skill eval item with a forced low
+`maxTurns`; second dispatch completes with ≤ 50 % of the first's turns.
+
+### Outcome evidence (home: M84)
+
+**REQ-BENCH-E-013 — B1 is Foundry only.** Given `run.mjs`, when `--arms B0,B1` is planned, then
+B1 installs no superpowers, `--superpowers-dir` is required only for B2/B1+S, and the dry run
+labels B2 "competitor". Check: `node evals/outcome/run.mjs --arms B0,B1` prints a plan without the
+flag; harness test on `armSpec('B1')`.
+
+**REQ-BENCH-E-014 — Envelope from measured tokens.** Given `pricing.json` and ingested transcripts,
+when the dry run prints the plan, then token figures are labelled `measured` (p50/p90 per run from
+the pilot or from transcripts), not `ASSUMED`, and the cost envelope is in currency. Check: dry run
+output contains no `ASSUMED` and no `UNPRICED` once both inputs exist.
+
+**REQ-BENCH-E-015 — Pilot before M84.** Given maintainer approval, when the §5 pilot runs, then
+`evals/runs/<date>-<hash>.json` holds 54 per-run records with tokens, turns, stop reason and every
+harm metric, and the four §5 decision rules are evaluated in the run summary. Check: `node -e`
+schema check on the run file; summary lists each rule as pass/fail.
+
+### Verification receipts (home: new P0; stop-verify successor)
+
+**REQ-BENCH-E-016 — `receipt.v1` re-derived from the transcript.** Given an agent ends a turn
+claiming completion in any wording, when Stop fires, then a receipt is built from git and
+tool_use/tool_result pairs with the §6.2 fields, and the turn is blocked unless the state is
+`verified` (all claimed-kind commands exit 0 and started after the last edit). Check: hook tests:
+lint-only run + "tests pass" → blocked; test run before the last Edit → blocked; Italian "fatto,
+i test passano" with no run → blocked; fresh passing test run → `verified`.
+
+**REQ-BENCH-E-017 — Two-level scoring in eval reports.** Given an outcome run, when reported,
+then Level 1 hard gates are a per-run pass/fail and Level 2 criteria are reported as a per-stratum
+vector with CIs; any composite is labelled non-gating; any LLM-judged criterion shows its kappa,
+judge model id and prompt hash, or "uncalibrated — not a measurement". Check: report renderer test.
+
+## 8. What this means for "can Foundry produce benchmark results?"
+
+Today: **no, not about itself.** Gate telemetry exists but cannot label one event without
+transcript archaeology; token measurement works for sessions but is blind to the subagents that
+spend 91 % of output tokens; both evals are well-built at the deterministic tier but have never
+run, are underpowered (outcome) and unpriced. The cheapest path to a first real number is, in
+order: REQ-BENCH-E-006/007 (free, code), REQ-BENCH-E-001/002/004 (free, code), REQ-BENCH-E-013
+(free), then the §5 pilot (paid, needs approval).
