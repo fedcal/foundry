@@ -13,7 +13,7 @@ Chiede conferma per una scrittura su workflow CI, lockfile, migrazioni applicate
 | | |
 |---|---|
 | Script dell'hook | `guard-write.mjs` |
-| Registrato su | `PreToolUse` (Matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registrato su | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
 | Decisione | ask con `gate` e con `warn` |
 | Id di override | `protected-path` in `.foundry/overrides.json`, con motivo e data di scadenza |
 | Chiave di configurazione | `protectedPaths: []` |

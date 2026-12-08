@@ -13,7 +13,7 @@ Asks you to confirm an MCP tool call classified outward or irreversible; under `
 | | |
 |---|---|
 | Hook script | `connector-gate.mjs` |
-| Registered on | `PreToolUse` (Matcher `mcp__.*`, 15 s) |
+| Registered on | `PreToolUse` (matcher `mcp__.*`, 15 s) |
 | Decision | ask at `gate` and at `warn`; deny under `scale: enterprise` without an approver |
 | Override id | none |
 | Config switch | `connectors.gate: false` |

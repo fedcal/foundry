@@ -13,7 +13,7 @@ Always asks before a Write, Edit or NotebookEdit touches `.foundry/config.json`,
 | | |
 |---|---|
 | Hook script | `guard-write.mjs` |
-| Registered on | `PreToolUse` (Matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registered on | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
 | Decision | ask at `gate` and at `warn` |
 | Override id | none |
 | Config switch | `enforcement: "off"` |

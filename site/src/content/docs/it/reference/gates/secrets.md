@@ -13,7 +13,7 @@ Nega una Write, Edit o NotebookEdit il cui testo contiene una credenziale in uno
 | | |
 |---|---|
 | Script dell'hook | `guard-write.mjs` |
-| Registrato su | `PreToolUse` (Matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registrato su | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
 | Decisione | deny con `gate` e con `warn` |
 | Id di override | nessuno |
 | Chiave di configurazione | `secretScan: false` |

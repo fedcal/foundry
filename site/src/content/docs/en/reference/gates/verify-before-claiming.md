@@ -13,7 +13,7 @@ Blocks a Stop whose final message claims the work is done or passing when no ver
 | | |
 |---|---|
 | Hook script | `stop-verify.mjs` |
-| Registered on | `Stop` (Matcher `-`, 25 s) |
+| Registered on | `Stop` (matcher `-`, 25 s) |
 | Decision | block (strike-check: add context at `warn`) |
 | Override id | none |
 | Config switch | `verifyOnStop: false` |

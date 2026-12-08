@@ -13,7 +13,7 @@ Chiede conferma per la prima scrittura su un file esistente che la sessione non 
 | | |
 |---|---|
 | Script dell'hook | `guard-write.mjs (ledger: track-read.mjs)` |
-| Registrato su | `PreToolUse` (Matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registrato su | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
 | Decisione | ask con `gate` e con `warn` |
 | Id di override | `read-before-write` in `.foundry/overrides.json`, con motivo e data di scadenza |
 | Chiave di configurazione | `readBeforeWrite: false` |

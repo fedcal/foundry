@@ -13,7 +13,7 @@ Rileva un subagente pilota la cui risposta non ha la riga di traccia `STRIKE:` d
 | | |
 |---|---|
 | Script dell'hook | `strike-check.mjs` |
-| Registrato su | `SubagentStop` (Matcher `-`, 10 s) |
+| Registrato su | `SubagentStop` (matcher `-`, 10 s) |
 | Decisione | block (strike-check: aggiunge contesto con `warn`) |
 | Id di override | nessuno |
 | Chiave di configurazione | `lateralStrike: "off"` (default) |

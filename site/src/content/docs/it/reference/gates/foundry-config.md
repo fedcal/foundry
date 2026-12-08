@@ -13,7 +13,7 @@ Chiede sempre conferma prima che una Write, Edit o NotebookEdit tocchi `.foundry
 | | |
 |---|---|
 | Script dell'hook | `guard-write.mjs` |
-| Registrato su | `PreToolUse` (Matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registrato su | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
 | Decisione | ask con `gate` e con `warn` |
 | Id di override | nessuno |
 | Chiave di configurazione | `enforcement: "off"` |

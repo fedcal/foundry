@@ -13,7 +13,7 @@ Blocca uno Stop il cui messaggio finale dichiara il lavoro finito o riuscito qua
 | | |
 |---|---|
 | Script dell'hook | `stop-verify.mjs` |
-| Registrato su | `Stop` (Matcher `-`, 25 s) |
+| Registrato su | `Stop` (matcher `-`, 25 s) |
 | Decisione | block (strike-check: aggiunge contesto con `warn`) |
 | Id di override | nessuno |
 | Chiave di configurazione | `verifyOnStop: false` |

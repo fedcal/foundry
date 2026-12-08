@@ -13,7 +13,7 @@ Denies a Write, Edit or NotebookEdit whose text contains a credential in one of 
 | | |
 |---|---|
 | Hook script | `guard-write.mjs` |
-| Registered on | `PreToolUse` (Matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registered on | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
 | Decision | deny at `gate` and at `warn` |
 | Override id | none |
 | Config switch | `secretScan: false` |

@@ -13,7 +13,7 @@ Chiede conferma per una chiamata a uno strumento MCP classificato outward o irre
 | | |
 |---|---|
 | Script dell'hook | `connector-gate.mjs` |
-| Registrato su | `PreToolUse` (Matcher `mcp__.*`, 15 s) |
+| Registrato su | `PreToolUse` (matcher `mcp__.*`, 15 s) |
 | Decisione | ask con `gate` e con `warn`; deny con `scale: enterprise` senza approvatore |
 | Id di override | nessuno |
 | Chiave di configurazione | `connectors.gate: false` |
