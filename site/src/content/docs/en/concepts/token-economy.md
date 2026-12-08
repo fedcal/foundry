@@ -3,7 +3,7 @@ title: Token economy
 description: Seven mechanisms that reduce what a session costs, in order of impact, each with the code that implements it — and an honest account of how the estimate is computed.
 sidebar:
   order: 3
-last_reviewed: "2026-09-03"
+last_reviewed: "2026-12-08"
 ---
 
 Cost control is an engineering problem with measurable levers, not an attitude. Foundry implements
@@ -100,19 +100,26 @@ Two views on the same numbers.
 foundry tokens
 ```
 
-```
+```text
 Foundry token accounting
 
-  memory index (always loaded)   ~142 tokens  (budget 4000)
-  facts, retrieved on demand     ~860 tokens across 9 facts
-  runbooks, retrieved on demand  ~0 tokens
-  blackboard artifacts           ~0 tokens (never loaded wholesale)
+  memory index (always loaded)   ~49 tokens  (budget 4000) [estimated]
+  facts, retrieved on demand     ~0 tokens across 0 facts [estimated]
+  runbooks, retrieved on demand  ~0 tokens [estimated]
+  blackboard artifacts           ~0 tokens (never loaded wholesale) [estimated]
+  plugin surface (always loaded)  ~969 tokens — 4 agent and 8 skill descriptions across 1 enabled plugin [estimated]
 
-  eager loading would cost       ~860 tokens per session
-  index-first costs              ~142 tokens per session
-  saving                         ~718 tokens per session (83%)
+  eager loading would cost       ~0 tokens per session [estimated]
+  index-first costs              ~49 tokens per session [estimated]
+
+  The saving above is about memory only. Foundry also adds ~969 tokens [estimated]
+  of plugin surface to every session; disable the verticals you are not using.
 
 Estimates use ~4 characters per token. For billed usage see /cost and /usage.
+
+Measured usage (from OpenTelemetry metrics or transcripts you ingested)
+  none recorded, so every figure above is [estimated]. Collect real counts with the file exporter in
+  docs/reference/token-accounting, then run: foundry usage ingest <file>
 ```
 
 In-session, the `token_report` tool of the `foundry` MCP server prints the same accounting plus a
@@ -136,9 +143,9 @@ project's configuration costs, never what Anthropic billed you.
 
 ## What is recorded
 
-`.foundry/metrics/events.jsonl` gets one JSON line per event, and is gitignored. The kinds written
-are `memory_search`, `memory_write`, `blackboard_write`, `contract_valid`, `contract_violation`,
-`gate_blocked`, `gate_escalated`, `gate_override_used`, `subagent_return` and `session_end`.
+`.foundry/metrics/events.jsonl` gets one JSON line per event, and is gitignored. The kinds written are `memory_search`, `memory_write`, `blackboard_write`, `contract_valid`, `contract_violation`, `gate_blocked`, `gate_escalated`, `gate_override_used`, `subagent_return`, `model_switch`, `strike_trace`, `usage` and `session_end`.
+
+`tokenBudgets` in `.foundry/config.json` sets warn-only budgets per wave or workflow: `{ "<name>": { "tokens": 200000, "mode": "warn", "scope": "wave" } }`. `mode: "stop"` is rejected with a message, because no hook is verified to stop a running wave; an entry with a non-positive `tokens` is ignored and reported by `foundry doctor`.
 
 Telemetry writes are wrapped so a failure can never break a session, which also means a full disk
 loses metrics silently. Nothing leaves the machine, and nothing here is sent anywhere.

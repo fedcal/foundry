@@ -3,7 +3,7 @@ title: Architettura
 description: Un kernel e dodici verticali, perché ogni verticale dichiara una dipendenza dal kernel e che cosa vive davvero in ciascuna directory.
 sidebar:
   order: 1
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 import { FileTree, Aside } from '@astrojs/starlight/components';
@@ -51,14 +51,14 @@ verticale che fissa il vecchio intervallo continua a funzionare con il vecchio k
 
 | Plugin | Agenti | Skill | Ambito |
 |---|---|---|---|
-| `foundry-core` | 4 | 7 | Orchestrazione, curatela della memoria, brokeraggio del contesto, scrittura di runbook — più il meccanismo su cui gira tutto il resto |
+| `foundry-core` | 4 | 8 | Orchestrazione, curatela della memoria, brokeraggio del contesto, scrittura di runbook — più il meccanismo su cui gira tutto il resto |
 | `foundry-research` | 5 | 5 | Ricerca di dominio, valutazione tecnologica, verifica delle evidenze, ingegneria della documentazione |
 | `foundry-ai` | 4 | 4 | Pipeline di retrieval misurate su set di query etichettate, suite di valutazione LLM, architettura di agenti e strumenti, prompt engineering |
 | `foundry-data` | 4 | 4 | Analisi esplorativa che arriva a un verdetto, baseline prima dei modelli, valutazione oltre l'accuratezza, MLOps dal notebook alla produzione |
 | `foundry-dev` | 19 | 17 | Architettura, modellazione del dominio, protocolli, integrazioni, identità, sicurezza, supply chain, UX e accessibilità, Angular, Spring Boot, database e migrazioni, versionamento delle API |
 | `foundry-quality` | 6 | 5 | Strategia di test, contract ed E2E testing, performance, observability, pratica SRE |
 | `foundry-ops` | 6 | 5 | GitHub Actions, container, Kubernetes, Terraform, target cloud e PaaS, release engineering |
-| `foundry-pmo` | 6 | 6 | Roadmap, backlog, requisiti, rischi, operazioni su GitHub, rendicontazione della delivery |
+| `foundry-pmo` | 10 | 12 | Roadmap, backlog, requisiti, rischi, operazioni su GitHub, rendicontazione della delivery |
 | `foundry-business` | 3 | 4 | Progetto dei ruoli con dormienza falsificabile, registro scritto dalla macchina delle azioni verso l'esterno e irreversibili, decisioni portate al loro esito misurato, gradazione A-E delle evidenze |
 | `foundry-economics` | 5 | 5 | Ingegneria dei costi di progetto, FinOps, controllo della spesa AI, business case, finanziamenti |
 | `foundry-legal` | 5 | 4 | Motore di compliance più cinque pacchetti di giurisdizione: `global-baseline`, `eu`, `it`, `north-america`, `uk-apac-latam` |
@@ -81,12 +81,12 @@ e gli altri quattro per lavorare.
   - lib/
     - foundry.mjs Tutto il kernel: percorsi, config, memoria, indice, validatore, stima dei token, plumbing degli hook
   - bin/
-    - foundry.mjs CLI — `init`, `doctor`, `memory`, `tokens`, `runbooks`, `validate`, `profile`
+    - foundry.mjs CLI — `init`, `doctor`, `memory`, `tokens`, `usage ingest`, `models audit`, `gates report`, `packs`, `runbooks`, `validate`, `profile`, `uninstall`, `repair`
   - mcp/
     - server.mjs Server JSON-RPC su stdio che espone nove strumenti e tre tipi di risorsa
   - .mcp.json Registra il server con il nome `foundry`
   - hooks/
-    - hooks.json Tredici script di hook su dieci eventi
+    - hooks.json Quattordici script di hook su undici eventi
     - session-start.mjs
     - prompt-context.mjs
     - guard-bash.mjs
@@ -96,7 +96,7 @@ e gli altri quattro per lavorare.
     - stop-verify.mjs
     - precompact-persist.mjs
     - session-end.mjs
-  - schemas/ Quattordici contratti JSON Schema 2020-12, versionati nel nome del file
+  - schemas/ Quindici contratti JSON Schema 2020-12, versionati nel nome del file
   - agents/ foundry-orchestrator, memory-curator, context-broker, runbook-author
   - skills/ orchestrate, memory, token-budget, runbook, contracts, handoff, foundry-init
   - workflows/ feature-delivery.js, audit-sweep.js, compliance-sweep.js
