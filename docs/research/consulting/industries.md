@@ -681,3 +681,282 @@ do it; the reason is in the row). *(norm.)* marks a cell that is the analyst's n
 |---|---|---|---|---|---|---|
 | XI-01 | Proprietary industry platforms and accelerators | licensed products and accelerators | product organisations | IQVIA (SmartSolve; Vigilance Platform; Healthcare-grade AI, IQV-SOL), Cognizant (TriZetto Unify, CTS-HC), DXC (FirstPoint RIM.AI; DXC Assure, DXC-LS, DXC-INS), LTTS (named accelerators, LTTS-IND), HCLTech (VisionX; TraceX; SmarTwin, HCL-PHYS), Cyient (CyBUILD.AI; CyAUDIT.AI, CYI-HLS), CGI (named solutions, CGI-IND) | OUT OF REACH | proprietary products; Foundry ships no vendored third-party content (AUTHORING §0 rule 2) |
 | XI-02 | Industry business-process outsourcing | operated processes | operations centres | Cognizant ("Business process services", CTS-LS), Wipro (Medicaid as a Service, WIP-HC) | OUT OF REACH | staffed operations |
+
+## 4. Domain standards and regulators, by industry
+
+How to read these tables. "Read on 2026-12-08" holds only what a retrieved page, regulation text
+or regulator database showed, with its source id. `[UNVERIFIED]` marks a designation that no page
+read today confirmed: it is the analyst's pointer for the pack author, who must read it at the
+publisher before it enters a pack (REQ-CONS-IND-013). "Proposed class" uses the roadmap's five
+classes (ROADMAP §4.14.1): `law`, `mss`, `req` (requirements), `gui` (guidance), `fwk` (framework);
+every class and every "who can attest" value below is the analyst's proposal and is `[UNVERIFIED]`,
+exactly as the roadmap treats its own seed rows.
+
+### 4.1 Healthcare and life sciences
+
+| Family | Designation and publisher | Read on 2026-12-08 | Proposed class | Where the current text is published |
+|---|---|---|---|---|
+| Medical-device software lifecycle | IEC 62304 (IEC) | IEC webstore: "IEC 62304:2006+AMD1:2015 CSV", "Medical device software - Software life cycle processes", Edition 1.1, publication date 2015-06-26, stability date 2028 (STD-IEC62304). FDA recognises "IEC 62304 Edition 1.1 2015-06 CONSOLIDATED VERSION", recognition number 13-79, extent "Complete", entry dated 01/14/2019 (FDA-RCS) | req | webstore.iec.ch (paid text) |
+| Health-software product safety | IEC 82304-1 (IEC) | FDA recognises "IEC 82304-1 Edition 1.0 2016-10", "Health software - Part 1: General requirements for product safety", number 13-97, 08/21/2017 (FDA-RCS). IEC page not read | req | webstore.iec.ch |
+| Security in the health-software lifecycle | IEC 81001-5-1 (IEC) | FDA recognises "IEC 81001-5-1 Edition 1.0 2021-12", "Health software and health IT systems safety, effectiveness and security - Part 5-1: Security - Activities in the product life cycle", number 13-122, 12/19/2022 (FDA-RCS) | req | webstore.iec.ch |
+| Risk management for devices | ISO 14971 (ISO); AAMI CR34971; IEC TR 80002-1 | FDA recognises "ISO 14971 Third Edition 2019-12", number 5-125, 12/23/2019; "AAMI CR34971:2022 Guidance on the Application of ISO 14971 to Artificial Intelligence and Machine Learning", 13-124; "IEC TR 80002-1 Edition 1.0 2009-09 … Guidance on the application of ISO 14971 to medical device software", 13-34 (FDA-RCS). ISO's page not read | req; the two others gui | iso.org (403 to this client); aami.org |
+| Usability engineering | IEC 62366-1 (IEC) | FDA recognises "IEC 62366-1 Edition 1.1 2020-06 CONSOLIDATED VERSION", 5-129, 07/06/2020 (FDA-RCS) | req | webstore.iec.ch |
+| Electrical safety of medical equipment | IEC 60601-1 and collaterals (IEC) | FDA recognises "IEC 60601-1 Edition 3.2 2020-08 CONSOLIDATED VERSION … recognized with relevant US national differences applied", 19-49, 04/03/2023 (FDA-RCS) | req | webstore.iec.ch |
+| Quality management system for devices | ISO 13485 (ISO) | The FDA-RCS query for "13485" returned no row. 21 CFR Part 820 is titled "Quality Management System Regulation" (STD-ECFR-21-11) and its text reads "The definitions in ISO 13485 and in Clause 3 of ISO 9000 (incorporated by reference, see § 820.7) apply to this part" (STD-ECFR-820, eCFR as of 2026-12-04). Which edition § 820.7 names was not extracted. ISO's page not read. Bertrandt calls itself "ISO 13485-certified" (BER-MED) | mss; certification | iso.org; ecfr.gov for Part 820 |
+| EU device law | Regulation (EU) 2017/745 (MDR); Regulation (EU) 2017/746 (IVDR) | MDR text as published (STD-CELLAR-MDR): the definition of "medical device" lists "software"; Annex I section 17 is headed "Electronic programmable systems — devices that incorporate electronic programmable systems and software that are devices in themselves" and 17.2 reads that such software "shall be developed and manufactured in accordance with the state of the art taking into account the principles of development life cycle, risk management, including information security, verification and validation"; the classification rule for software in Annex VIII contains the sentences "Software intended to provide information which is used to take decisions with diagnosis or therapeutic purposes is classified as class IIa, except if such decisions have an impact that may cause:" and "All other software is classified as class I." The text also defines "authorised representative", "notified body", "clinical evaluation" and "post-market surveillance", and a recital names "a person responsible for regulatory compliance". IVDR text retrieved (STD-CELLAR-IVDR); nothing quoted from it. Consolidated versions and later amendments: not read | law | eur-lex.europa.eu (consolidated); Cellar by CELEX number |
+| EU device guidance | MDCG endorsed documents (European Commission) | Titles and dates listed on the Commission page (STD-EC-MDCG): "Qualification and classification of software - Regulation (EU) 2017/745 and Regulation (EU) 2017/746" (June 2025); "Is your software a Medical Device?" (March 2021); "Guidance on clinical evaluation (MDR) / Performance evaluation (IVDR) of medical device software" (March 2020); "Guidance on cybersecurity for medical devices" (July 2020); "Medical Device Software (MDSW) – Hardware combinations" (October 2023); "Guidance on the safe making available of medical device software (MDSW) apps on online platforms" (June 2025); "FAQ on Interplay between the Medical Devices Regulation (MDR) & In vitro Diagnostic Medical Devices Regulation (IVDR) and the Artificial Intelligence Act (AIA)" (June 2025); "UDI assignment to medical device software" (October 2018). Document numbers were not captured | gui | health.ec.europa.eu |
+| US device and records rules | 21 CFR (FDA) | Part titles read in the eCFR structure (STD-ECFR-21-11): Part 11 "Electronic Records; Electronic Signatures"; Part 50 "Protection of Human Subjects"; Part 56 "Institutional Review Boards"; Part 58 "Good Laboratory Practice for Nonclinical Laboratory Studies"; Parts 210 and 211 (current good manufacturing practice for drugs and finished pharmaceuticals); Part 312; Part 314; Part 803 "Medical Device Reporting"; Part 806; Part 812 "Investigational Device Exemptions"; Part 820; Part 830 "Unique Device Identification". Part 11 § 11.1(b) read: the part "applies to records in electronic form that are created, modified, maintained, archived, retrieved, or transmitted, under any records requirements set forth in agency regulations" (STD-ECFR-11). FDA's guidance pages on software as a medical device, AI, cybersecurity and computer software assurance: **not retrieved** (HTTP 404 on the URLs tried) | law | ecfr.gov; fda.gov |
+| UK device regulation for software | MHRA "Software and AI as a Medical Device Change Programme" | Programme page and roadmap retrieved; the roadmap states the programme "includes eleven work packages across two workstreams" (STD-MHRA-SAMD, STD-MHRA-ROADMAP). NHS clinical-risk standard DCB0129 and the DTAC criteria: **not retrieved** (HTTP 403; no response) | gui (programme); law for the regulations themselves, not read | gov.uk; digital.nhs.uk |
+| Good practice ("GxP") | ICH guidelines; EudraLex Volume 4; ISPE GAMP; ISO 14155 | ICH guideline index retrieved; "E6(R3) Annex 2" appears on it (STD-ICH-E). EudraLex Volume 4 page retrieved; "Annex 11" is listed (STD-EC-EUDRALEX4). EMA good-manufacturing-practice page retrieved (STD-EMA-GMP). ISPE: "GAMP 5: A Risk-Based Approach to Compliant GxP Computerized Systems (Second Edition)", "Published: July 2022" (STD-ISPE-GAMP5). FDA recognises "ISO 14155 Third edition 2020-07", "Clinical investigation of medical devices for human subjects - Good clinical practice", 2-282 (FDA-RCS) | gui (ICH, GAMP); law (EudraLex is the EU rule book; its legal force per annex was not read) | ich.org; health.ec.europa.eu; ispe.org |
+| Health-data protection, EU | Regulation (EU) 2016/679 (GDPR); Regulation (EU) 2025/327 (European Health Data Space) | GDPR text (STD-CELLAR-GDPR): the definition "'data concerning health' means personal data related to the physical or mental health of a natural person, including the provision of health care services, which reveal information about his or her health status", and the sentence that processing of the special categories, "data concerning health" among them, "shall be prohibited" (the exceptions follow it in the text). EHDS: Commission page states the regulation "enters into force on 26 March 2025" and gives "March 2029", "March 2031" and "March 2035" as application steps (STD-EC-EHDS); the text speaks of "a mandatory conformity self-assessment scheme for the harmonised software components of EHR systems" (STD-CELLAR-EHDS) | law | eur-lex.europa.eu; `plugins/foundry-legal/packs/eu.json` already carries GDPR controls |
+| Health-data protection, US | 45 CFR Parts 160, 162, 164 (HIPAA rules, HHS) | Part titles read (STD-ECFR-45-164): 160 "General Administrative Requirements"; 162 "Administrative Requirements"; 164 "Security and Privacy". Text read in Part 164 (STD-ECFR-45-164X): "Assigned security responsibility. Identify the security official who is responsible for the development and implementation of the policies and procedures required by this subpart for the covered entity or business associate", and the de-identification standard at "§ 164.514(a) and (b)". HHS's own pages: **not retrieved** (HTTP 403) | law | ecfr.gov; hhs.gov |
+| Health-IT certification and interoperability, US | 45 CFR Part 170 and 171 (ONC); CMS interoperability rules | Part 170 title: "Health Information Technology Standards, Implementation Specifications, and Certification Criteria and Certification Programs for Health Information Technology"; Part 171 "Information Blocking" (STD-ECFR-45-164). § 170.215 text: "HL7 Fast Healthcare Interoperability Resources (FHIR) Release 4.0.1 (incorporated by reference, see § 170.299)"; "HL7 FHIR US Core Implementation Guide STU 6.1.0"; for STU 3.1.1, "The adoption of this standard expires on January 1, 2026" (STD-ECFR-45-170). ONC certification page and CMS interoperability page retrieved (STD-ONC-CERT, STD-CMS-INTEROP) | law | ecfr.gov; healthit.gov; cms.gov |
+| Data-exchange and terminology standards | HL7 FHIR; DICOM; IHE profiles; SNOMED CT; WHO ICD; LOINC; ISO/IEEE 11073 | hl7.org/fhir: "FHIR Specification (v5.0.0: R5 …). This is the current published version" (STD-HL7-FHIR, STD-FHIR-HIST). **The publisher's current version (R5) differs from the version the US rule incorporates (Release 4.0.1)**: a pack must carry the version per regulatory context, never "the latest". DICOM, IHE, SNOMED and WHO ICD pages retrieved, no edition extracted (STD-DICOM, STD-IHE, STD-SNOMED, STD-WHO-ICD). LOINC: not retrieved (403). FDA recognises several ISO/IEEE 11073 parts (FDA-RCS) | req (specifications); terminologies are licensed code systems | hl7.org; dicomstandard.org; ihe.net; snomed.org; who.int; loinc.org |
+| Software practice guidance recognised for devices | AAMI TIR45; AAMI TIR57; UL 2900-1; ISO/IEC/IEEE 29119-1; ISO/IEC 30111; ISO/IEC 29147; ISO 20417; ISO 15223-1 | FDA-RCS rows: "AAMI TIR45:2023 Guidance on the use of AGILE practices in the development of medical device software" (13-143, 05/26/2025); "AAMI TIR57:2016 Principles for medical device security - Risk management" (13-83); "UL 2900-1 First Edition 2017" (13-96); "ISO IEC IEEE 29119-1 Second edition 2022-01" (13-129, 10/09/2023); "ISO IEC 30111 First edition 2013-11-01 (R2019)" (13-78); "ISO IEC 29147 First edition 2014-02-15" (13-77); "ISO 20417 Second edition 2026-03" (5-149, 05/25/2026); "ISO 15223-1 Fourth edition 2021-07 [Including AMD1: 2025]" (5-148) | gui / req | as per each publisher |
+| AI in health products | Regulation (EU) 2024/1689 (AI Act) | Text as published retrieved (STD-CELLAR-AIACT); its recitals name Regulation (EU) 2017/745 and Directive 2006/42/EC as examples of Union harmonisation legislation applying to the same product. The roadmap records an amendment (Regulation (EU) 2026/1744, ROADMAP §4.14.5) that this text predates, so **no AI Act date is stated here**; M62 owns them | law | eur-lex.europa.eu; `foundry-legal` (D21) |
+
+Roles the texts themselves name (each read today, sources as above): manufacturer, authorised
+representative, notified body, person responsible for regulatory compliance (MDR); security
+official, covered entity, business associate (45 CFR Part 164); institutional review board
+(21 CFR Part 56 title). Roles on firm pages: "Quality Management & Regulatory Affairs" as a service
+(BER-MED), "Quality & Regulatory Assurance (QARA)" (LTTS-MED), "GLOBAL REGULATORY AFFAIRS",
+"DRUG SAFETY AND PHARMACOVIGILANCE", "MEDICAL INFORMATION" (IQV-COMP, IQV-REG).
+
+### 4.2 Robotics, industrial automation and manufacturing
+
+| Family | Designation and publisher | Read on 2026-12-08 | Proposed class | Where the current text is published |
+|---|---|---|---|---|
+| EU machinery law | Directive 2006/42/EC; Regulation (EU) 2023/1230 | Regulation text as published (STD-CELLAR-MACH): "'safety component' means a physical or digital component, including software, of a product within the scope of this Regulation, which is designed or intended to fulfil a safety function"; an annex lists "Safety components with fully or partially self-evolving behaviour using machine learning approaches ensuring safety functions" and machinery embedding such systems; the risk-assessment text covers hazards arising "as an intended evolution of its fully or partially self-evolving behaviour or logic as a result of the machinery or related product designed to operate with varying levels of autonomy"; a recital limits third-party assessment of safety software to self-evolving systems and excludes "software incapable of learning or evolving". **Application date, two readings:** the text as published says "It shall apply from 14 January 2027" (STD-CELLAR-MACH); the Commission's machinery page says the Regulation "applies on a mandatory basis as of 20 January 2027" and that machinery placed on the market "before 20 January 2027 must comply with the current Machinery Directive 2006/42/EC" (STD-EC-MACH). The instrument that explains the difference was not read: Q7. The same page says the application guide for the Regulation is "expected to be fully finalised in the course of 2027" | law | eur-lex.europa.eu; single-market-economy.ec.europa.eu |
+| Harmonised standards under machinery law | references published by Commission implementing decisions | "Since 1 December 2018 the references of harmonised standards are published in, and withdrawn from the Official Journal of the European Union by means of 'Commission implementing decisions'" (STD-EC-MACH-HS). The list itself was not read | law (the decisions); req (the standards) | Official Journal, L series |
+| US workplace rules for robots | OSHA | "There are currently no specific OSHA standards for the robotics industry." (STD-OSHA-ROBOT). OSHA's standards page lists national consensus standards: "ANSI/ISO 12100-2012, Safety of Machinery – General Principles for Design, RA and Risk Reduction"; "R15.06, Industrial Robots and Robot Systems - Safety Requirements"; RIA TR R15.306 (task-based risk assessment), R15.406 (safeguarding), R15.506, R15.606 ("Collaborative Robot Safety"), R15.706, R15.806 (testing methods for power-and-force-limited collaborative applications); "ANSI/UL1740-2019, Standard for Safety: Robots and Robotic Equipment" (STD-OSHA-ROBOT-STD) | law (29 CFR 1910, general industry); req (the consensus standards) | osha.gov; ansi.org; automate.org (403 to this client) |
+| Functional safety, generic | IEC 61508 series (IEC) | "IEC 61508-1:2010", "Functional safety of electrical/electronic/programmable electronic safety-related systems - Part 1: General requirements", Edition 2.0, publication date 2010-04-30, stability date 2027; "IEC 61508-3:2010 … Part 3: Software requirements", same edition and dates (STD-IEC-61508-1, STD-IEC-61508-3) | req | webstore.iec.ch |
+| Functional safety of machine control | IEC 62061 (IEC); ISO 13849-1 `[UNVERIFIED]` | "IEC 62061:2021", "Safety of machinery - Functional safety of safety-related control systems", Edition 2.0, 2021-03-22, stability date 2028 (STD-IEC-62061). ISO 13849-1: not read on any page | req | webstore.iec.ch; iso.org |
+| Electrical equipment of machines | IEC 60204-1 (IEC) | "IEC 60204-1:2016", Edition 6.0, 2016-10-13, stability date 2027 (STD-IEC-60204-1) | req | webstore.iec.ch |
+| Process-industry safety systems | IEC 61511-1 (IEC) | "IEC 61511-1:2016", "Functional safety - Safety instrumented systems for the process industry sector - Part 1", Edition 2.0, 2016-02-24, stability date 2029 (STD-IEC-61511-1) | req | webstore.iec.ch |
+| Controller programming languages | IEC 61131-3 (IEC); PLCopen | "IEC 61131-3:2025", "Programmable controllers – Part 3: Programming languages", Edition 4.0, 2025-05-22, stability date 2027 (STD-IEC-61131-3). PLCopen page retrieved (STD-PLCOPEN) | req | webstore.iec.ch; plcopen.org |
+| Industrial-automation security | IEC 62443 series (IEC, ISA) | "IEC 62443-3-3:2013 … Part 3-3: System security requirements and security levels", Edition 1.0, 2013-08-07; "IEC 62443-4-1:2018 … Part 4-1: Secure product development lifecycle requirements", Edition 1.0, 2018-01-15; both with stability date 2027 (STD-IEC-62443-3-3, STD-IEC-62443-4-1). ISA's series page retrieved (STD-ISA-62443) | req | webstore.iec.ch; isa.org |
+| Robot safety, international | ISO 10218-1, ISO 10218-2, ISO/TS 15066, ISO 3691-4, ISO 13482, ISO 8373 (ISO/TC 299) — all `[UNVERIFIED]` | **None read.** ISO's catalogue and the committee page answered 403 and 400 (STD-ISO-TC299, STD-ISO-TC299-C). ISO 12100 is confirmed only as the US adoption named by OSHA above | req | iso.org |
+| Robot software platform | ROS 2 (Open Robotics); REP-2004 | Release list in the documentation source names Lyrical Luth, Jazzy Jalisco, Humble Hawksbill and Rolling Ridley (STD-ROS2-REL-GH); support windows were not extracted. "REP: 2004", "Title: Package Quality Categories", "Status: Active", "Created: 17-Dec-2019"; it defines "Quality Level 1" and further levels (STD-ROS-REP2004-GH). Reply names ROS 2 on its practice page (REPLY-ROBO) | fwk (a project's own convention, self-declared) | docs.ros.org (bot wall to this client); github.com/ros2, github.com/ros-infrastructure/rep |
+| Industrial interoperability | OPC UA (OPC Foundation); ISA-95 `[UNVERIFIED]` | OPC Foundation page retrieved, no edition extracted (STD-OPCUA). ISA-95 is named on a firm page (CGI-LS); its publisher page was not fetched | req | opcfoundation.org; isa.org |
+| Coding rules for critical embedded software | MISRA guidelines; AUTOSAR | Publisher pages retrieved, no edition extracted (STD-MISRA, STD-AUTOSAR) | gui / req | misra.org.uk; autosar.org |
+| Autonomous products | UL 4600 (UL Standards & Engagement) | "UL 4600, the Standard for Safety for Evaluation of Autonomous Products, calls for manufacturers to consider various safety case scenarios" (STD-UL4600) | req | ulse.org |
+| Collaborative-robot measurement | NIST programme "Performance of Collaborative Robot Systems" | Programme page retrieved (STD-NIST-ROBOT) | fwk | nist.gov |
+| Drones | EU and national aviation rules — `[UNVERIFIED]` | **Not retrieved** (EASA answered with a challenge page; the Commission page returned 404) | law | easa.europa.eu |
+| Products with digital elements; AI | Regulation (EU) 2024/2847 (CRA); Regulation (EU) 2024/1689 (AI Act) | Commission pages retrieved (STD-EC-CRA, STD-EC-AIACT). Dates: ROADMAP M62 holds the CRA dates it read; none is restated here | law | `foundry-legal` (D21) |
+
+Roles named in the texts read: manufacturer, notified body (machinery regulation text); employer
+(OSHA's scope). Firm-side role names are not published on the robotics pages read.
+
+### 4.3 Financial services
+
+| Family | Designation and publisher | Read on 2026-12-08 | Proposed class |
+|---|---|---|---|
+| Card-payment security | PCI DSS (PCI Security Standards Council) | "PCI DSS v4.0.1" appears in the Council's document library (STD-PCI-DSS, STD-PCI-DOCS); the same edition is in ROADMAP §4.14.5 | req; assessment |
+| Prudential framework | Basel Framework (BIS) | Framework page retrieved (STD-BIS-BASEL) | fwk / law through national transposition |
+| EU digital operational resilience | Regulation (EU) 2022/2554 (DORA) | Not re-read; ROADMAP M62 holds it. The EBA page tried returned 404 (STD-EBA-DORA) | law |
+| EU markets and insurance | MiFID II (ESMA interactive single rulebook); Solvency II (EIOPA) | Both pages retrieved (STD-ESMA-MIFID, STD-EIOPA-S2) | law |
+| Insurance accounting | IFRS 17 Insurance Contracts (IFRS Foundation) | Standard page retrieved (STD-IFRS17) | req |
+| Payment messaging; anti-money-laundering; payment services | ISO 20022; FATF Recommendations; PSD2 — `[UNVERIFIED]` | **Not retrieved** (iso20022.org answered "site off-line", FATF 403; PSD2 not fetched) | req; fwk; law |
+
+Roles *(norm.)*: compliance officer, money-laundering reporting officer, qualified security
+assessor, actuary, internal auditor. None was read on a page today.
+
+### 4.4 Public sector and defence
+
+| Family | Designation and publisher | Read on 2026-12-08 | Proposed class |
+|---|---|---|---|
+| Protecting controlled unclassified information | NIST SP 800-171 Rev. 3 | "SP 800-171 Rev. 3, Protecting Controlled Unclassified Information in Nonfederal Systems and Organizations", "Date Published: May 2024" (STD-NIST-171) | req |
+| US federal cloud authorisation | FedRAMP | Site retrieved (STD-FEDRAMP) | fwk; authorisation by the programme |
+| US defence supplier maturity | CMMC — `[UNVERIFIED]` | **Not retrieved** (403) | req |
+| EU electronic identification and trust services | eIDAS Regulation | Commission page retrieved (STD-EC-EIDAS) | law |
+| Accessibility of public services | WCAG 2.2; EN 301 549 | Not re-read; ROADMAP §4.14.5 and M62 | req |
+| Network and information security | NIS2 | Commission page retrieved (STD-EC-NIS2); controls keyed on `sector.public` exist in `eu.json` and `it.json` | law |
+| Export control, classified information | national regimes | none read; named only as a reason for OUT OF REACH (PS-03) | law |
+
+### 4.5 Energy, utilities and resources
+
+| Family | Designation and publisher | Read on 2026-12-08 | Proposed class |
+|---|---|---|---|
+| North American grid reliability | NERC Reliability Standards (the critical-infrastructure-protection family `[UNVERIFIED]`) | Standards page retrieved (STD-NERC); no family name extracted | law (mandatory standards) |
+| Substation communication | IEC 61850 | IEC's site for the standard retrieved (STD-IEC61850) | req |
+| Control-system security | IEC 62443 | see §4.2 | req |
+| EU electricity network codes | ENTSO-E network codes | Page retrieved (STD-ENTSOE-NC) | law |
+| Energy management | ISO 50001 | ROADMAP §4.14.5 (2018); not repository-observable (ROADMAP §9) | mss |
+| Network and information security | NIS2 | `sector.energy` and `sector.water` controls exist in `eu.json` and `it.json` | law |
+
+### 4.6 Retail and consumer goods
+
+| Family | Designation and publisher | Read on 2026-12-08 | Proposed class |
+|---|---|---|---|
+| Card payments | PCI DSS | see §4.3 | req |
+| Product identification and data | GS1 standards | Standards page retrieved (STD-GS1) | req |
+| EU product safety; sustainable-product and product-passport rules | General Product Safety Regulation; Ecodesign for Sustainable Products Regulation — `[UNVERIFIED]` | **Not retrieved** (404 on both Commission URLs) | law |
+| Consumer contract and commercial-practice law | CRD, UCPD | ROADMAP M30 | law |
+
+### 4.7 Telecommunications, and media and entertainment
+
+| Family | Designation and publisher | Read on 2026-12-08 | Proposed class |
+|---|---|---|---|
+| Mobile system specifications | 3GPP releases | Release page retrieved; it lists descriptions for Release 15 to Release 19 (STD-3GPP) | req |
+| European telecom standards | ETSI | Standards page retrieved (STD-ETSI) | req |
+| Operator architecture and security practice | TM Forum Open Digital Architecture; GSMA security — `[UNVERIFIED]` | **Not retrieved** (403 on both) | fwk |
+| Network and information security | NIS2 | `sector.telecom`, `sector.digital-infrastructure` controls exist in `eu.json` and `it.json` | law |
+| Content provenance | C2PA specifications | Specification site retrieved at the 2.2 path (STD-C2PA) | req |
+| Online platforms; audiovisual media | Digital Services Act; Audiovisual Media Services Directive | Commission pages retrieved (STD-EC-DSA, STD-EC-AVMSD) | law |
+
+### 4.8 Automotive and mobility, aerospace
+
+| Family | Designation and publisher | Read on 2026-12-08 | Proposed class |
+|---|---|---|---|
+| Automotive software process assessment | Automotive SPICE (VDA QMC) | "The current version 4.1 including the associated guideline" (STD-VDA-ASPICE). Tata Elxsi names ASPICE (ELXSI-HOME) | fwk; assessment |
+| Automotive software architecture | AUTOSAR | Standards page retrieved (STD-AUTOSAR) | req |
+| Automotive quality management | IATF 16949 — `[UNVERIFIED]` | **Not retrieved** (no response). Named on a firm page (AKK-MFG) | mss; certification |
+| Automotive information-security assessment | TISAX (ENX Association) | Page retrieved (STD-ENX-TISAX) | assessment |
+| Road-vehicle functional safety, cybersecurity engineering, safety of the intended functionality | ISO 26262; ISO/SAE 21434; ISO 21448 — `[UNVERIFIED]` | **None read** (ISO catalogue 403) | req |
+| Vehicle type-approval rules on cybersecurity and software update | UNECE WP.29 regulations — `[UNVERIFIED]` | **Not retrieved** (403) | law |
+| Autonomous products | UL 4600 | see §4.2 | req |
+| Airborne software | RTCA DO-178C and supplements | "The current version, DO-178C, was published in 2011"; "DO-331, DO-332 and DO-333 are intended to be used with either DO-178C or DO-278A" (STD-RTCA). EASA pages: not retrieved | req; accepted by aviation authorities as a means of compliance — acceptance text not read |
+| European space engineering | ECSS active standards | List page retrieved (STD-ECSS) | req |
+| Aerospace quality management | AS9100 series (IAQG) — `[UNVERIFIED]` | **Not retrieved** (403) | mss; certification |
+
+### 4.9 Transport and logistics, real estate and construction, education, agriculture and food
+
+| Industry | Family | Read on 2026-12-08 | Proposed class |
+|---|---|---|---|
+| Transport | Rail safety and software standards (CENELEC EN 5012x family `[UNVERIFIED]`); EU rail agency safety management | **Not retrieved** (CENELEC body "Page not found"; ERA 404) | req; law |
+| Transport | Maritime safety (IMO) | Page retrieved (STD-IMO) | law through flag states |
+| Logistics | IATA ONE Record (air-cargo data sharing) | Page retrieved (STD-IATA) | req |
+| Logistics | Electronic freight transport information (EU) `[UNVERIFIED]`; GS1 | eFTI page 404; GS1 retrieved | law; req |
+| Construction | UK BIM Framework standards | Page retrieved (STD-UKBIM) | req / gui |
+| Construction | buildingSMART Industry Foundation Classes `[UNVERIFIED]` | **Not retrieved** (403) | req |
+| Real estate | Energy Performance of Buildings Directive | Commission page retrieved (STD-EC-EPBD) | law |
+| Education | FERPA (US Department of Education) | Student-privacy page retrieved (STD-FERPA) | law |
+| Education | 1EdTech standards | Page retrieved (STD-1EDTECH) | req |
+| Education | US children's online privacy rule; xAPI — `[UNVERIFIED]` | **Not retrieved** (404; no response) | law; req |
+| Food | Codex Alimentarius codes of practice | Page retrieved (STD-CODEX) | gui (international food code) |
+| Food | EU General Food Law | Commission page retrieved (STD-EC-FOODLAW) | law |
+| Food | 21 CFR Part 117 | Title read: "Current Good Manufacturing Practice, Hazard Analysis, and Risk-Based Preventive Controls for Human Food" (STD-ECFR-21-11) | law |
+| Food | ISO 22000 `[UNVERIFIED]`; GLOBALG.A.P. `[UNVERIFIED]` | **Not retrieved** | mss; scheme |
+| Agriculture | Tractor-implement data bus (ISO 11783, "ISOBUS") `[UNVERIFIED]` | **Not retrieved** (404) | req |
+
+## 5. Mapping to Foundry
+
+### 5.1 Verdict classes and totals
+
+| Verdict | Meaning in this slice | Rows |
+|---|---|--:|
+| EXISTS | a tracked asset under `plugins/` does the work at generic level; the industry adds content, not capability | 11 |
+| PLANNED | a roadmap milestone covers it | 9 |
+| GAP | no asset and no milestone; a requirement in §7 or §8 | 30 |
+| OUT OF REACH | a coding agent cannot do it: the work is physical, organisational, performed under a licence or authorisation, or rests on proprietary products or data | 56 |
+| **Total** | | **106** |
+
+Counts are taken by the command in §12 over the tables of §3.
+
+### 5.2 What exists today that an industry mechanism must build on
+
+| Existing or planned element | Where | Consequence for this slice |
+|---|---|---|
+| A `sector.` fact namespace with eleven facts: `health`, `finance`, `insurance`, `public`, `education`, `energy`, `transport`, `telecom`, `water`, `digital-infrastructure`, `manufacturing` | `plugins/foundry-legal/packs/PACK-FORMAT.md` §4 | Industry membership is **already** a profile fact. The mechanism extends this vocabulary; it does not invent a parallel one |
+| Controls keyed on those facts. Occurrences of the fact string by `grep` (§12): `sector.health` 2 in `eu.json`, 1 in `it.json`, 3 in `north-america.json`; `sector.finance` 3 and 1 (`eu.json`, `north-america.json`); `sector.insurance` 3 (`eu.json`); `sector.public`, `energy`, `transport`, `telecom`, `water`, `digital-infrastructure`, `manufacturing` 2 each in `eu.json` and 1 each in `it.json`; `sector.education` 0 | `plugins/foundry-legal/packs/*.json` | Sector law is already loaded by sector fact. An industry pack must **link** to these controls (D21), never restate them |
+| `pack.v2` with a closed `kind` enum: `jurisdiction`, `tax`, `standard` | `plugins/foundry-core/schemas/pack.v2.schema.json` | An industry kind needs a new pack version; `pack.v2` is published and never edited (CLAUDE.md, ROADMAP §4.7) |
+| Kernel pack loader, pack rules and check runner | `plugins/foundry-core/lib/packs.mjs`, `pack-rules.mjs`, `checks.mjs`; `foundry packs list`, `foundry packs show` | Any plugin can ship packs; no cross-plugin dependency is needed |
+| The compliance engine and its project profile | `plugins/foundry-legal/agents/compliance-engine.md`; `.foundry/compliance/profile.json` | The profile file is where sector facts live today |
+| Standards catalogue, integrated management-system core, flow register, certification readiness, edition watch | ROADMAP M71, M72, M73–M79, M80, M81 (Phase 5; M71, M72 and M74–M81 deferred behind the Track V gate by D24) | Sector standards belong in the catalogue as rows; an industry pack references catalogue ids. The evidence-state rules of §4.14 ("evidence-complete, not compliant"; `attested`, never `pass`) are reused unchanged |
+| "Stack packs as data" | ROADMAP M104 (after the Track V gate) | The closest precedent: a new pack version carrying a non-legal kind, with selection proposed by `foundry init` from repository evidence and "nothing is enabled without confirmation" |
+| Organisation profile with expiry dates | ROADMAP M106 | Where organisation-level industry facts would live for the business departments |
+| Sector-specific standards are **"not now"** | ROADMAP §9: "Sector-specific standards: medical-device software, automotive functional safety, industrial control security, food safety, aerospace and medical-device quality systems — beyond planning horizon: none was researched, and each needs a sector practitioner"; §4.14.1 "in §9 until a real user (E1) needs one" | The brief's decision ("construction starts now for all service lines", industry verticals named) conflicts with this row and with D24. This document does not resolve it: Q2 |
+| Specialist reviewers for regulated domains are "not now" | ROADMAP §9, row citing REQ-ECCA-014 | Same conflict: Q2 |
+
+### 5.3 Reading of the totals
+
+- The OUT OF REACH share is large because most of what firms sell under an industry name is a
+  programme inside a regulated or physical organisation. That is not a weakness of the mapping; it
+  is the boundary of a coding agent, and §9 turns it into rules.
+- Every EXISTS row is generic. In no industry does a Foundry asset today carry domain content.
+- The GAP rows cluster in two places: evidence for regulated software products (healthcare,
+  robotics, automotive, aerospace) and industry data conventions (health-data exchange, product
+  identifiers, education and food data). Both are data-shaped, which is the argument of §6.
+
+## 6. Design decision: is an industry a department, a pack, or both?
+
+### 6.1 The decision
+
+**An industry is a pack. Two departments exist beside the packs, and neither is "an industry".**
+
+1. **Every industry is an industry pack**: a data file that any department loads when the
+   project's `sector.*` and `product.*` facts say so. It holds what is specific to the industry
+   and belongs to nobody else: the facts and the questions that establish them, the glossary, a
+   lens for each existing role, the list of records the industry expects with the role that owns
+   each, references to law and standards, the words Foundry must never use, and what makes sense
+   at personal-project scale.
+2. **One department owns the packs and the assurance work they imply**: `foundry-industry`
+   **(new plugin; proposed name, Q3)**. Its owner is the person accountable for a regulated
+   product's quality and regulatory evidence — the function the engineering firms publish as
+   "Quality Management & Regulatory Affairs" (BER-MED) and "Quality & Regulatory Assurance"
+   (LTTS-MED), and IQVIA as regulatory, quality and safety compliance (IQV-COMP). In a personal
+   project it is the maintainer in that role.
+3. **One department owns engineering of software that moves physical things**:
+   `foundry-robotics` **(new plugin; proposed name, Q3)**, for robot and embedded software. Its
+   owner is the robotics or embedded engineer.
+4. **The remaining thirteen industries get a pack and no department.**
+
+### 6.2 Justification
+
+**Why a pack.**
+
+- *The firms do it this way.* Industry is the second axis over horizontal service lines (§2.3
+  item 1). An industry page re-sells the firm's ordinary services with industry content. A
+  department per industry would copy each existing Foundry department fifteen times.
+- *The owner test fails for an industry department* (ROADMAP §3.1: "would the person who opens
+  that plugin today run this new check as part of the same job?"). A privacy check on health data
+  is run by the person who opens `foundry-legal`; a payer-interface contract is designed by the
+  person who opens `foundry-dev`; a health-app launch is planned by the person who opens
+  `foundry-growth`. "Healthcare" names no single owner; it changes what each owner must know.
+- *The roadmap already treats regulation and stacks as data.* Jurisdiction, tax and standard packs
+  (M12), stack packs (M104) and the standards catalogue (M71) all encode "what applies" as dated
+  data loaded by facts. `sector.*` facts already gate controls (§5.2). An industry is the same
+  shape one level up: it selects which law controls, which standards and which records apply.
+- *It bounds the role-file risk.* The 2026-10-29 fleet audit found 47 of 121 role files never
+  used. Fifteen industries with even four roles each would add sixty files. Packs add zero agents
+  per industry; a role's industry knowledge is a lens inside the pack (REQ-CONS-IND-005).
+
+**Why composition and not a pack full of controls.** An industry pack that carried its own copy of
+MDR controls or IEC 62304 requirements would duplicate two owners: law stays in `foundry-legal`
+packs and is only linked (D21), and standards live as `kind: standard` packs or catalogue rows
+under `adopts.*` facts with `edition`, `class` and `certifiable` (ROADMAP §4.7, §4.14.1). The
+industry pack therefore **references** law controls and catalogue ids and holds none of either
+(REQ-CONS-IND-003). The alternative — a self-contained pack — was rejected because two copies of
+one control drift, and because the dangerous values (`certifiable`, editions) would then exist in
+two places with two review dates.
+
+**Why two departments anyway.** The owner test passes twice:
+
+| Candidate owner | Would an existing plugin's owner do this job? | Result |
+|---|---|---|
+| The person who keeps a regulated product's evidence: intended-purpose record, hazard-to-control-to-verification trace, lifecycle records, change records, the index of what a submission or a technical file needs | Counsel (`foundry-legal`) reviews obligations and does not keep a design history. The quality manager of `foundry-standards` (planned, M55) runs a management system across the organisation; this job is per product and per release. The application engineer (`foundry-dev`) writes the code and is the party whose work is being evidenced | New owner → `foundry-industry`. It also owns the pack data, because pack content is this person's knowledge |
+| The engineer of robot and embedded software | The application engineer of `foundry-dev` does not cross-compile firmware, launch a robot graph or run a simulation gate; "deploy" here ends in physical motion, which no rollback undoes — the same argument that gave mobile its own plugin (ROADMAP §3.3, `foundry-mobile`: "Store release has no rollback") | New owner → `foundry-robotics` |
+| A "healthcare engineer", a "banking engineer", a "retail engineer" | Yes: health, banking and retail software is written, tested, deployed and reviewed by the existing departments with the pack loaded | No department |
+
+This matches the firms' own structure: regulated product engineering is the one place where a
+separate organisation appears (§2.3 item 2), and quality-and-regulatory work is the one function
+the specialists publish as its own service.
+
+**Why the gates are in the kernel.** The rule that Foundry never claims safety, clinical validity
+or clearance must hold when `foundry-industry` is disabled. The roadmap's own reasoning applies
+("a gate must not disappear when a vertical is disabled", §3.2; the engagement gate, §3.4). The
+claim check, the human-decision check, the protected-data rule and the actuation rule class are
+therefore proposed for `foundry-core`, with their data supplied by packs (REQ-CONS-IND-008 to
+-012).
+
+### 6.3 Alternatives considered and rejected
+
+| Alternative | Rejected because |
+|---|---|
+| One plugin per industry (`foundry-health`, `foundry-banking`, …) | Fifteen plugins, each re-hosting every department's work; fails the owner test; multiplies role files against the audit finding |
+| Industry content inside each existing plugin (a health section in `privacy-engineer`, another in `integration-architect`, …) | The same fact (a standard's edition, a term's definition) would be written in many agent bodies with no single review date; an agent body cannot be loaded by fact |
+| Industry packs hosted by `foundry-standards` | That plugin does not exist yet and is deferred (D24). Its owner test is adoption of a voluntary standard; an industry is not adopted, it is a fact about the product and its market. An industry pack also references law and stack content, which are not standards |
+| Industry packs hosted by `foundry-legal` | Counsel does not own a robot's simulation evidence or a glossary of clinical terms |
+| Fold robot and embedded software into `foundry-dev` | The owner differs, and R13 already records `foundry-dev`'s size as a risk |
+| A robotics industry pack only, no engineering department | The pack can say which records are expected; it cannot review a launch graph or a firmware build. Without the engineering roles the robotics pack would produce `undetermined` for most of its evidence |
+| A healthcare engineering department | Health software is ordinary software plus evidence. The evidence owner is `foundry-industry`; no distinct engineering owner was found |
