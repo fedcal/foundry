@@ -23,6 +23,17 @@ is its own commit.
   tool and run it by path.
 - Keep three invariants and re-check them after each section: the `#### M` heading count, the
   ticked-box count, and the per-`### 5.n` box counts (the progress table's rule).
-- D and Q numbers share one number space in §7.2; R and T continue their own sequences.
+- From revision 2f (2026-12-08), D and Q are two separate sequences in §7.2 (D30–D42 exist beside
+  Q30–Q37); always write the letter. R, T and W continue their own sequences.
+- Every `- [ ]` box must sit inside its milestone's `**Exit criteria**` block, before the next
+  bold-led line: `scripts/lib/roadmap-parse.mjs` reads nothing else, so a box placed after
+  "Depends on" is counted by the progress table and invisible to the generated issues.
+- The maintainer's rule (D37): nothing provisional is published. Write a decided thing with its
+  D-number; write an undecided thing as a numbered question, in question form. The parser labels
+  a milestone `status:proposed` when its section matches "is proposed" or "proposed, not decided".
+- The start-now table in §5.14.1 (one row per milestone id, a fixed state vocabulary) is the one
+  machine-readable place for what is current work; regenerate it by script from the headings.
+- Run `node scripts/github-roadmap-sync.mjs ROADMAP.md` (dry run) before the last commit and
+  report its ISSUES and WRITES lines; the workflow's write ceiling is 60, the script default 25.
 - Boxes added to a milestone that has not started are prefixed "Added by revision <id>";
   milestones where work has started are not extended (trigger T2).
