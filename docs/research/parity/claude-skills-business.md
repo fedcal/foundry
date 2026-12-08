@@ -7,13 +7,13 @@
 | Source | `alirezarezvani/claude-skills` (the catalogue the maintainer calls "the 410") |
 | Local copy read | `~/.claude/plugins/marketplaces/claude-code-skills` |
 | Commit | `ea7b5ab8da93bbba8880152d9ccb8c9979f12252` (commit date 2026-11-23), read with `git log -1` |
-| Marketplace version | `2.14.16`, the top-level `version` in `.claude-plugin/marketplace.json` at that commit |
+| Marketplace version | `2.14.16`, the `metadata.version` field of `.claude-plugin/marketplace.json` at that commit (each plugin entry carries its own version) |
 | Licence | MIT, "Copyright (c) 2025 Alireza Rezvani", read from `LICENSE` |
 | Skill count claimed by the source | the README says 434 skills across 21 domains. That is the source's claim and was not recounted here; this document counts only its own inventory file. |
 | This slice | every `SKILL.md` outside `engineering/` and `engineering-team/`, `.gemini/` copies excluded: the inventory file `k410-skills.biz.tsv` of the parity brief |
 | Items analysed | **270 rows** (`wc -l`), **253 distinct skill names** (`cut -f2 \| sort -u \| wc -l`). The 17 names that appear twice are byte-identical copies (one MD5 per pair, all 17 pairs hashed), shipped once in a bundle plugin and once as a standalone plugin. |
-| Verdicts over 270 rows | EXISTS **73** · PLANNED **34** · GAP **102** · DECLINE **61** |
-| Verdicts over 253 names | EXISTS **68** · PLANNED **29** · GAP **97** · DECLINE **59** |
+| Verdicts over 270 rows | EXISTS **70** · PLANNED **30** · GAP **102** · DECLINE **68** |
+| Verdicts over 253 names | EXISTS **65** · PLANNED **25** · GAP **97** · DECLINE **66** |
 | Requirements raised | 33, `REQ-K410B-001` to `REQ-K410B-033` (§4) |
 | Foundry baseline | worktree branch `research/parity-k410-biz`, based on `phase1/integration` at `8faf139`; roadmap read: `ROADMAP.integration.md` of the same branch |
 | Date | 2026-12-08 |
@@ -62,7 +62,8 @@ Counted over the 19 top-level folders this slice draws from (`find … | wc -l`)
 | `hooks.json` files | 7 | five prompt routers, one session hand-off pair, one opt-in launch-goal pair |
 | Agent definitions (`agents/*.md`) | 66 | the virtual C-suite (13), research and productivity agents, and one per department plugin |
 | Command definitions (`commands/*.md`) | 101 | slash commands that call the skills |
-| `SKILL.md` files declaring a `build_pattern` | 42 | the newer, script-first skills (see §2.4) |
+| `SKILL.md` files declaring a `build_pattern` | 42 | a provenance note; it marks both script-first skills and prompt conversions |
+| `SKILL.md` files describing script exit codes | 25 | a `grep` heuristic for wording such as "blocking exit codes", "0 on time" or "0 ready"; these are the script-first skills of §2.4 |
 
 ### 2.2 Activation
 
@@ -98,8 +99,7 @@ first.
    procedure written for the model, with an optional calculator script (a scorer, a calculator, a
    generator) whose output the model interprets.
 2. **Script-first skills** (`nis2-readiness`, `cra-readiness`, `dora-readiness`,
-   `access-lifecycle`, `support-ops`, `video-conform`, `month-end-close` and the others carrying a
-   `build_pattern` field): deterministic standard-library scripts with **blocking exit codes**
+   `access-lifecycle`, `support-ops`, `video-conform` and the others among the 25 counted in §2.1): deterministic standard-library scripts with **blocking exit codes**
    (0 ready, 2 gaps, 3 or 4 blocked or overdue), inputs taken from exports the user saved, and a
    rule that policy periods must be passed as flags with no default. These are the closest in
    spirit to Foundry's checks.
@@ -149,7 +149,7 @@ move towards deterministic scripts. Nothing in this slice gates an agent's actio
 
 | Source folder | Rows | EXISTS | PLANNED | GAP | DECLINE |
 |---|---|---|---|---|---|
-| `marketing-skill` | 52 | 15 | 6 | 21 | 10 |
+| `marketing-skill` | 52 | 13 | 3 | 21 | 15 |
 | `c-level-advisor` | 46 | 13 | 7 | 18 | 8 |
 | `ra-qm-team` | 31 | 3 | 10 | 10 | 8 |
 | `c-level-agents` | 22 | 11 | 0 | 8 | 3 |
@@ -162,13 +162,13 @@ move towards deterministic scripts. Nothing in this slice gates an agent's actio
 | `finance` | 8 | 2 | 2 | 2 | 2 |
 | `business-growth` | 7 | 0 | 2 | 5 | 0 |
 | `business-operations` | 7 | 1 | 1 | 5 | 0 |
-| `marketing` (landing, LinkedIn) | 7 | 2 | 1 | 2 | 2 |
+| `marketing` (landing, LinkedIn) | 7 | 2 | 0 | 2 | 3 |
 | `agent-launcher` | 6 | 2 | 0 | 4 | 0 |
-| `research-ops` | 6 | 2 | 0 | 3 | 1 |
+| `research-ops` | 6 | 1 | 0 | 3 | 2 |
 | `markdown-html` | 5 | 0 | 0 | 5 | 0 |
 | `video` | 4 | 0 | 0 | 0 | 4 |
 | `loop-library` | 1 | 1 | 0 | 0 | 0 |
-| **Total** | **270** | **73** | **34** | **102** | **61** |
+| **Total** | **270** | **70** | **30** | **102** | **68** |
 
 ### 3.2 Where the PLANNED verdicts land
 
@@ -176,20 +176,20 @@ Counted by the **first** milestone each PLANNED row cites (several rows cite mor
 
 | First milestone cited | Rows | What it already plans for these items |
 |---|---|---|
-| M18 (with M23, M76 F22) | 2 | period close: journals balance, period lock, dated reconciliations; accruals and cut-off in M23 |
-| M25 | 4 | marketing: campaign links, SEO lint on built HTML, consent basis per EU segment |
-| M26 | 3 | social content-calendar checks with per-channel limits from config |
+| M18 | 2 | period close: journals balance, period lock, dated reconciliations; accruals and cut-off in M23 |
+| M25 | 2 | marketing: campaign links, built pages, consent basis |
+| M26 | 1 | social content-calendar checks |
 | M27 | 2 | support SLA computed on the M10 business calendar |
 | M32 | 3 | OKR and board-pack lint |
 | M33 | 1 | process register; a runbook is the SOP |
-| M39 (with M62) | 2 | the NIS2 incident clock in check A6; re-read of NIS2, DORA and CRA controls |
+| M39 | 2 | the NIS2 incident clock in check A6; re-read of NIS2, DORA and CRA controls (M62) |
 | M54 | 1 | store listing limits |
 | M56 | 3 | ISO/IEC 27001 family pack |
 | M57 | 2 | SOC 2 scheme language and evidence |
 | M60 | 3 | ISO/IEC 42001 and AI Act dates as data |
 | M71 | 1 | the standards catalogue |
 | M72 | 7 | one integrated management system: documents (I5), audit programme (I7), management review (I8), nonconformity (I9), `.foundry/ims/` in git |
-| **Total** | **34** | |
+| **Total** | **30** | |
 
 ### 3.3 Where the DECLINE verdicts come from
 
@@ -202,8 +202,8 @@ Each DECLINE row is classed by the reason its citation gives first.
 | Legal or investment advice, legal interpretation, M&A | 7 |
 | Media production | 6 |
 | Unsafe: data egress to other model providers, profiling of private individuals, per-person behaviour measurement, unpublished platform limits, third-party downloaders, hiding model authorship, driving a third-party UI behind a login | 7 |
-| Low value, unfalsifiable or better covered elsewhere: persona verdicts, idea lists, composite scores from self-reported input, a deprecated alias, prose generation, stack scaffolds, vendor design guidance | 15 |
-| **Total** | **61** |
+| Low value, native model capability or covered elsewhere: persona verdicts, idea lists, composite scores from self-reported input, a deprecated alias, prose writing and editing (copy, posts, emails, articles), a market size Foundry deliberately does not produce, stack scaffolds, vendor design guidance | 22 |
+| **Total** | **68** |
 
 A DECLINE is not silence. Every DECLINE that a user could reasonably expect Foundry to cover has a
 line in the weakness register (§6) with either a requirement or a published limit.
@@ -312,7 +312,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   `memory_write`, each carrying `checkedOn` and an `expires`. An onboarding skill asks only for
   missing or expired fields. Difference from the source: the profile lives in the project, under git,
   next to the evidence it qualifies, not in a home-directory file; staleness is per field, not per
-  file; a field marked `sensitive` (runway, revenue, headcount plans) is never included in a
+  file; a fact tagged `sensitive` in its existing `tags` field (runway, revenue, headcount plans) is never included in a
   payload that leaves the machine through a Tier 2 connector without an `ask`.
 - **Configuration surface.** Expiry per field (default is an open question, §7 Q2); the list of
   sensitive fields.
@@ -320,7 +320,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   1. Given a profile fact whose `expires` is past, when the onboarding skill's check script runs,
      then it lists that field as expired and exits 1.
   2. Given a complete, unexpired profile, when the check runs, then it exits 0 and asks nothing.
-  3. Given a fixture Tier 2 connector call whose input contains the value of a `sensitive` field,
+  3. Given a fixture Tier 2 connector call whose input contains the value of a fact tagged `sensitive`,
      when the connector gate runs, then it returns `ask` with a reason naming the field.
   4. Given no profile at all, when the check runs, then it exits 2 and names the onboarding skill.
 - **Home.** `foundry-core` facts plus a `foundry-business` onboarding skill. **Depends on:** M16.
@@ -386,7 +386,8 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Source items.** Row 83 (`freeze`).
 - **User problem.** After a hard decision, the same question is reopened under pressure before
   the decision had a chance to produce its result.
-- **Requirement.** A decision may carry `lockedUntil` and named release triggers (verify clauses).
+- **Requirement.** A decision record may carry a `lockedUntil:` line beside its four review lines,
+  and named release triggers (verify clauses).
   `decision-steward` refuses to open a superseding decision before `lockedUntil` unless a trigger's
   verify command reports it fired, or the human records a release reason. Difference from the source:
   the lock is checked by the agent that writes decisions, and a release leaves a record.
@@ -617,8 +618,8 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 
 #### REQ-K410B-018 · Outbound copy gate for company marketing
 
-- **Source items.** Rows 126 (`brand-guidelines`), 137 (`copy-editing`); batch use of row 167
-  (`source-audit`, EXISTS as `evidence-verifier`).
+- **Source items.** Rows 126 (`brand-guidelines`), 167 (`source-audit`: `evidence-verifier` checks
+  one claim at a time and is not for whole documents, so the draft-wide mode is new here).
 - **User problem.** Marketing copy ships with numbers and superiority claims nobody can back, links
   that do not say what the sentence says, and off-brand terms.
 - **Requirement.** `foundry-marketing` gets a `PreToolUse(Write|Edit)` gate of the same shape as
@@ -681,7 +682,8 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** A register of competitor claims: competitor, claim, source URL, retrieval date,
   evidence grade (`grade-evidence`), expiry. Positioning (`position-project`) and REQ-018 read it;
   an expired row cannot back a published claim. `domain-researcher` keeps its stated exclusion of
-  competitor pricing; this register is owned by marketing.
+  competitor pricing; this register is owned by marketing. Difference from the source: claims about
+  competitors carry a retrieval date, a grade and an expiry, instead of a teardown that ages unseen.
 - **Configuration surface.** Expiry per claim type.
 - **Acceptance criteria.**
   1. Given a row with no retrieval date, when `competitor-lint.mjs` runs, then it exits 1.
@@ -714,13 +716,14 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   behaviour nobody listed.
 - **Requirement.** `write-requirements` gains an inventory mode that lists observed behaviours
   (routes, forms, validation messages, states) each with a source locator, as candidates labelled
-  `observed`. A candidate becomes an accepted `requirement.v1` only with an owner's confirmation,
+  `observed` in an inventory file (not in `requirement.v1`, whose schema has no status field). A
+  candidate is promoted to a `requirement.v1` only with an owner's confirmation,
   and the ambiguity checklist still applies. Difference from the source: observed behaviour is never
   presented as intended behaviour.
 - **Configuration surface.** Stacks to scan (detected, not assumed).
 - **Acceptance criteria.**
-  1. Given the inventory output, when `contract_validate` runs on an `observed` candidate marked
-     accepted with no owner, then validation fails.
+  1. Given an inventory fixture with a candidate marked promoted and no owner recorded, when
+     `node plugins/foundry-pmo/scripts/inventory-lint.mjs` runs, then it exits 1.
   2. Given a candidate whose locator file does not exist, then the inventory check exits 1.
 - **Home.** `foundry-pmo`. **Depends on:** none. **Priority:** P2.
 
@@ -794,7 +797,9 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** A campaign file lists systems, the export used, reviewer, decisions per account
   and a close date. Checks: every account in an export has a decision; accounts without a human
   owner are listed; review and inactivity periods are required inputs with no default (the
-  source's own rule, kept). Findings map to controls through `mapsTo`.
+  source's own rule, kept). Findings map to controls through `mapsTo`. Difference from the source:
+  the campaign reuses M75's F21 exports and the integrated audit evidence instead of a separate
+  framework mapper.
 - **Configuration surface.** Periods; systems; owner attribute names.
 - **Acceptance criteria.**
   1. Given an export account with no decision, when `access-review.mjs` runs, then it exits 1.
@@ -810,7 +815,9 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** Add catalogue rows (`pack: none`, with the §9 revisit trigger as the reason) for
   the schemes the source covers and the M71 seed lacks, so `standards-list.mjs` prints them as
   "catalogued, no checks". Each row follows the §4.14.1 evidence rule. Adding a domain changes M71's
-  "25 of 25" measure, so the domain question is §7 Q8.
+  "25 of 25" measure, so the domain question is §7 Q8. Difference from the source: Foundry lists
+  these schemes as visible limits with a revisit trigger instead of shipping unreviewed
+  assessments for them.
 - **Configuration surface.** None.
 - **Acceptance criteria.**
   1. Given the catalogue, when `standards-list.mjs --domain <new>` runs, then each added row prints
@@ -862,6 +869,8 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   exclusions were never written down.
 - **Requirement.** `research-domain` gains a protocol mode: search strings per source, run dates,
   inclusion and exclusion criteria, and counts at each screening stage, recorded before synthesis.
+  Difference from the source: the protocol is a lint-checked file that reconciles its counts, not
+  only a search plan, and it is source-neutral.
 - **Configuration surface.** Sources list.
 - **Acceptance criteria.**
   1. Given a synthesis whose stage counts do not reconcile, when `review-protocol-lint.mjs` runs,
@@ -873,7 +882,8 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Source items.** Row 44 (`chro-advisor`).
 - **User problem.** A job ad's pay range is chosen without reference to the internal band.
 - **Requirement.** A band register (role, level, range, currency, `approvedOn`) is data; M28's
-  job-ad check additionally fails a range outside the band for the role.
+  job-ad check additionally fails a range outside the band for the role. Difference from the
+  source: pay bands become data that a check reads, instead of advice in a conversation.
 - **Configuration surface.** Register path.
 - **Acceptance criteria.**
   1. Given an ad range above its band, when the M28 check runs, then it exits 1.
@@ -906,7 +916,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 |---|---|---|
 | Memory (`fact.v1`, `memory_write`, index-first retrieval) | 002, 003, 005 | the organisation profile and every decision are facts; nothing lives in a home-directory file |
 | `prompt-context.mjs` (UserPromptSubmit) | 001 | routing reuses the hook that already flags runbooks, so no second prompt hook is added |
-| Contracts | 003, 004 (`risk.v1`), 011 (`compliance-check.v1`, `check-result.v1`), 019 (`signal.v1`), 023 (`requirement.v1`), 010 (`change-impact.v1`) | no new contract is required by this slice; a deliberation record is a file checked by a lint, and becomes a contract only if a second plugin consumes it (the M66 rule) |
+| Contracts | 004 (`risk.v1`), 011 (`compliance-check.v1`, `check-result.v1`), 019 (`signal.v1`), 010 (`change-impact.v1`), 023 (`requirement.v1` on promotion only) | no published schema is edited. Four requirements carry new fields, and each puts them where a schema already allows or outside any schema: REQ-002 uses the existing `expires` field of `fact.v1` and a `sensitive` entry in its `tags`; REQ-005 adds a `lockedUntil:` line to the plain review lines of the decision record (`review-decisions/references/decision-fields.md`), as the four review fields already do because `adr.v1` forbids extra properties; REQ-003 keeps dissent in its own deliberation file and a `dissent:` line in the decision record; REQ-023 keeps `observed` candidates in an inventory file, because `requirement.v1` has `additionalProperties: false` and no status field. A deliberation record becomes a contract only if a second plugin consumes it (the M66 rule) |
 | Check runner and exit convention 0/1/2 | 006–010, 012–017, 020–022, 024–028, 031–033 | every computed metric or register is a check with fixtures, so it can join M73–M79 flows as evidence |
 | Connector tiers and action ledger (M17) | 002, 011, 024, 026, 029 | sensitive profile fields raise `ask`; sends stay Tier 2; the ledger gains a hash chain; headless runs fail closed |
 | `review-due.mjs` sweep | 004, 005, 007 | assumptions, locks and objective reviews are dated rows swept by the existing script |
@@ -982,9 +992,9 @@ published limit.
 | F9 | Incident clocks cover three regimes; CRA, DORA and subject requests have none | REQ-025 |
 | F10 | The action ledger can be edited after the fact without detection | REQ-026 |
 | F11 | Medical-device, defence-contracting and other sector schemes are not covered | published limit: ROADMAP §9 sector row; visibility through REQ-028 |
-| F12 | No "virtual C-suite" personas; a user who expects one finds role owners instead | published limit, to be stated on the site: Foundry maps each executive question to the owning agent (REQ-001) and does not role-play executives |
-| F13 | No legal advice, contract drafting, patent opinions or investment screening | published limit: `compliance-engine` and `licence-analyst` exclusions; ROADMAP §10 and `fact-0006` |
-| F14 | No personal-productivity, email, learning or media-production assets | published limit: out of mission (§3.3); to be listed on the "what Foundry is not" page |
+| F12 | No "virtual C-suite" personas; a user who expects one finds role owners instead | published limit, proposed for the M89 limits page: Foundry maps each executive question to the owning agent (REQ-001) and does not role-play executives |
+| F13 | No legal advice, contract drafting, patent opinions or investment screening | published limit (proposed for M89): `compliance-engine` and `licence-analyst` exclusions; ROADMAP §10 and `fact-0006` |
+| F14 | No personal-productivity, email, learning, media-production or copy-writing assets | published limit: out of mission or native model capability (§3.3); proposed for the M89 limits page |
 | F15 | Artefacts are markdown only, unreadable for many business stakeholders | REQ-030 |
 | F16 | No governed way to run a workflow without a human present | REQ-029 |
 | F17 | Every computed business metric depends on exports the user saves; with no connector, figures can be stale | published limit: Tier 0 states its read time (M17, M70); REQ-002 expiry rules |
@@ -1060,7 +1070,7 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 10 | `revenue-operations` | `business-growth/skills/revenue-operations/SKILL.md` | GAP | REQ-K410B-008 | pipeline coverage and forecast accuracy; M24 lints the pipeline but does not forecast |
 | 11 | `sales-engineer` | `business-growth/skills/sales-engineer/SKILL.md` | GAP | REQ-K410B-011 | RFP coverage and questionnaire answers |
 | 12 | `support-ops` | `business-growth/skills/support-ops/SKILL.md` | PLANNED | M27 scope "the SLA calculator, which uses the M10 business calendar" | staffing part extends via REQ-K410B-013 |
-| 13 | `support-ops` | `business-growth/support-ops/skills/support-ops/SKILL.md` | PLANNED | M27 (as row 12) | byte-identical copy of row 12 |
+| 13 | `support-ops` | `business-growth/support-ops/skills/support-ops/SKILL.md` | PLANNED | M27 scope "the SLA calculator, which uses the M10 business calendar" (as row 12) | byte-identical copy of row 12 |
 | 14 | `business-operations-skills` | `business-operations/skills/business-operations-skills/SKILL.md` | GAP | REQ-K410B-001 | router skill |
 | 15 | `capacity-planner` | `business-operations/skills/capacity-planner/SKILL.md` | GAP | REQ-K410B-013 | queue staffing model |
 | 16 | `internal-comms` | `business-operations/skills/internal-comms/SKILL.md` | GAP | REQ-K410B-024 | change announcement consistency |
@@ -1068,7 +1078,7 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 18 | `process-mapper` | `business-operations/skills/process-mapper/SKILL.md` | PLANNED | M33 scope "process/SOP register check in foundry-business" | process register |
 | 19 | `procurement-optimizer` | `business-operations/skills/procurement-optimizer/SKILL.md` | GAP | REQ-K410B-033 | spend aggregation is not in M29 scope |
 | 20 | `vendor-management` | `business-operations/skills/vendor-management/SKILL.md` | GAP | REQ-K410B-033 | vendor scorecards and service credits; the register itself is M29 |
-| 21 | `arquiteto-de-empresa` | `c-level-advisor/arquiteto-de-empresa/skills/arquiteto-de-empresa/SKILL.md` | PLANNED | M72 .foundry/ims/ tracked in git; Phase 2 registers (M29, M30, M32, M33) | byte-identical copy of row 33 |
+| 21 | `arquiteto-de-empresa` | `c-level-advisor/arquiteto-de-empresa/skills/arquiteto-de-empresa/SKILL.md` | PLANNED | M72 scope ".foundry/ims/ (new, D19; tracked in git)"; Phase 2 registers (M29, M30, M32, M33) | byte-identical copy of row 33 |
 | 22 | `chief-ai-officer-advisor` | `c-level-advisor/chief-ai-officer-advisor/skills/chief-ai-officer-advisor/SKILL.md` | EXISTS | foundry-legal/agents/ai-governance-analyst.md; foundry-ai/agents/agent-architect.md; foundry-economics/agents/ai-cost-controller.md | byte-identical copy of row 40 |
 | 23 | `chief-customer-officer-advisor` | `c-level-advisor/chief-customer-officer-advisor/skills/chief-customer-officer-advisor/SKILL.md` | GAP | REQ-K410B-012 | byte-identical copy of row 41 |
 | 24 | `chief-data-officer-advisor` | `c-level-advisor/chief-data-officer-advisor/skills/chief-data-officer-advisor/SKILL.md` | EXISTS | foundry-legal/agents/privacy-engineer.md; foundry-dev/agents/solution-architect.md; foundry-research/agents/tech-scout.md | byte-identical copy of row 42 |
@@ -1080,8 +1090,8 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 30 | `stress-test` | `c-level-advisor/executive-mentor/skills/stress-test/SKILL.md` | GAP | REQ-K410B-004 | assumption stress test |
 | 31 | `general-counsel-advisor` | `c-level-advisor/general-counsel-advisor/skills/general-counsel-advisor/SKILL.md` | DECLINE | legal advice: foundry-legal compliance-engine excludes drafting contracts and giving legal advice | contract register is PLANNED in M30; byte-identical copy of row 58 |
 | 32 | `agent-protocol` | `c-level-advisor/skills/agent-protocol/SKILL.md` | EXISTS | foundry-core/skills/orchestrate; skills/handoff; blackboard contracts (handoff.v2) | text-level invocation syntax replaced by contracts |
-| 33 | `arquiteto-de-empresa` | `c-level-advisor/skills/arquiteto-de-empresa/SKILL.md` | PLANNED | M72 .foundry/ims/ tracked in git; Phase 2 registers (M29, M30, M32, M33) | company as versioned files |
-| 34 | `board-deck-builder` | `c-level-advisor/skills/board-deck-builder/SKILL.md` | PLANNED | M32 board pack lint | board deck |
+| 33 | `arquiteto-de-empresa` | `c-level-advisor/skills/arquiteto-de-empresa/SKILL.md` | PLANNED | M72 scope ".foundry/ims/ (new, D19; tracked in git)"; Phase 2 registers (M29, M30, M32, M33) | company as versioned files |
+| 34 | `board-deck-builder` | `c-level-advisor/skills/board-deck-builder/SKILL.md` | PLANNED | M32 outcome "leadership can lint OKRs and a board pack" | board deck |
 | 35 | `board-meeting` | `c-level-advisor/skills/board-meeting/SKILL.md` | GAP | REQ-K410B-003 | multi-role deliberation |
 | 36 | `c-level-skills` | `c-level-advisor/skills/c-level-skills/SKILL.md` | GAP | REQ-K410B-001 | router skill |
 | 37 | `ceo-advisor` | `c-level-advisor/skills/ceo-advisor/SKILL.md` | DECLINE | persona advisor with no artefact; its checkable parts exist in decision-steward, business-case-analyst, fundraising-strategist | duplicate of better items |
@@ -1092,12 +1102,12 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 42 | `chief-data-officer-advisor` | `c-level-advisor/skills/chief-data-officer-advisor/SKILL.md` | EXISTS | foundry-legal/agents/privacy-engineer.md; foundry-dev/agents/solution-architect.md; foundry-research/agents/tech-scout.md | training-data rights and data architecture |
 | 43 | `chief-of-staff` | `c-level-advisor/skills/chief-of-staff/SKILL.md` | GAP | REQ-K410B-001 | routing plus convening deliberation (REQ-K410B-003) |
 | 44 | `chro-advisor` | `c-level-advisor/skills/chro-advisor/SKILL.md` | GAP | REQ-K410B-032 | comp bands and headcount plan; job-ad pay check is M28 |
-| 45 | `ciso-advisor` | `c-level-advisor/skills/ciso-advisor/SKILL.md` | PLANNED | M56, M57, M80 (27001, SOC 2, readiness); risk-manager prices risk in money | security programme roadmap |
-| 46 | `cmo-advisor` | `c-level-advisor/skills/cmo-advisor/SKILL.md` | PLANNED | M25 (foundry-marketing); positioning EXISTS in foundry-growth/skills/position-project | marketing department owner |
+| 45 | `ciso-advisor` | `c-level-advisor/skills/ciso-advisor/SKILL.md` | PLANNED | M56 outcome "edition-pinned ISO/IEC 27001-family controls"; M57 outcome "an attestation is not a certificate"; M80 readiness set | security programme roadmap |
+| 46 | `cmo-advisor` | `c-level-advisor/skills/cmo-advisor/SKILL.md` | PLANNED | M25 outcome "lint its campaign links and built pages, and prove a consent basis"; positioning EXISTS in foundry-growth/skills/position-project | marketing department owner |
 | 47 | `company-os` | `c-level-advisor/skills/company-os/SKILL.md` | GAP | REQ-K410B-007 | operating cadence and objective cascade |
 | 48 | `competitive-intel` | `c-level-advisor/skills/competitive-intel/SKILL.md` | GAP | REQ-K410B-021 | competitor tracking |
 | 49 | `context-engine` | `c-level-advisor/skills/context-engine/SKILL.md` | GAP | REQ-K410B-002 | company context with staleness |
-| 50 | `coo-advisor` | `c-level-advisor/skills/coo-advisor/SKILL.md` | PLANNED | M32 (OKR lint), M33 (process register) | operations leadership |
+| 50 | `coo-advisor` | `c-level-advisor/skills/coo-advisor/SKILL.md` | PLANNED | M32 scope okr-lint.mjs (KR fields, measurement command); M33 exit "a register check with fixtures ships, or a §9 entry records the reason" | operations leadership |
 | 51 | `cpo-advisor` | `c-level-advisor/skills/cpo-advisor/SKILL.md` | EXISTS | foundry-pmo/agents/roadmap-planner.md; foundry-business/agents/evidence-grader.md | PMF claims graded, roadmap outcomes |
 | 52 | `cro-advisor` | `c-level-advisor/skills/cro-advisor/SKILL.md` | GAP | REQ-K410B-008 | forecasting and quotas |
 | 53 | `cs-onboard` | `c-level-advisor/skills/cs-onboard/SKILL.md` | GAP | REQ-K410B-002 | first-run interview for context |
@@ -1145,19 +1155,19 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 95 | `pricing-strategist` | `commercial/skills/pricing-strategist/SKILL.md` | GAP | REQ-K410B-010 | pricing model choice and willingness to pay |
 | 96 | `rfp-responder` | `commercial/skills/rfp-responder/SKILL.md` | GAP | REQ-K410B-011 | RFP and questionnaire answering |
 | 97 | `ai-act-readiness` | `compliance-os/skills/ai-act-readiness/SKILL.md` | EXISTS | foundry-legal/packs/eu.json (9 eu-aiact-* controls); skills/compliance-scan; agents/ai-governance-analyst.md | dates as data are PLANNED in M60 |
-| 98 | `aims-audit` | `compliance-os/skills/aims-audit/SKILL.md` | PLANNED | M60 (ISO/IEC 42001 pack); M72 internal audit (I7) |  |
-| 99 | `compliance-os` | `compliance-os/skills/compliance-os/SKILL.md` | PLANNED | M71 catalogue, M72 one IMS with mapsTo reuse | mock audit part declined: ROADMAP §9 "Acting as, or replacing, the auditor" |
-| 100 | `compliance-readiness` | `compliance-os/skills/compliance-readiness/SKILL.md` | PLANNED | M72 audit-programme.json (I7); M80 readiness | annual audit calendar |
+| 98 | `aims-audit` | `compliance-os/skills/aims-audit/SKILL.md` | PLANNED | M60 outcome (ISO/IEC 42001, 23894, 22989 packs); M72 I7 audit programme |  |
+| 99 | `compliance-os` | `compliance-os/skills/compliance-os/SKILL.md` | PLANNED | M71 outcome "see every standard Foundry knows of"; M72 outcome "one scope, one policy set, one risk register" | mock audit part declined: ROADMAP §9 "Acting as, or replacing, the auditor" |
+| 100 | `compliance-readiness` | `compliance-os/skills/compliance-readiness/SKILL.md` | PLANNED | M72 I7 audit-programme.json; M80 readiness "audit programme results" | annual audit calendar |
 | 101 | `fda-qsr-audit-prep` | `compliance-os/skills/fda-qsr-audit-prep/SKILL.md` | DECLINE | ROADMAP §9 row "Sector-specific standards: medical-device software ... medical-device quality systems" | visibility via REQ-K410B-028 |
 | 102 | `gdpr-audit-prep` | `compliance-os/skills/gdpr-audit-prep/SKILL.md` | EXISTS | foundry-legal/skills/privacy-review; skills/compliance-scan; eu.json eu-gdpr-* controls |  |
 | 103 | `iso13485-audit-prep` | `compliance-os/skills/iso13485-audit-prep/SKILL.md` | DECLINE | ROADMAP §9 sector-specific row (medical-device quality systems) | visibility via REQ-K410B-028 |
-| 104 | `iso27001-audit-prep` | `compliance-os/skills/iso27001-audit-prep/SKILL.md` | PLANNED | M56 (27001 family), M80 (readiness set) |  |
-| 105 | `soc2-audit-prep` | `compliance-os/skills/soc2-audit-prep/SKILL.md` | PLANNED | M57 (SOC 2 TSC), M80 |  |
+| 104 | `iso27001-audit-prep` | `compliance-os/skills/iso27001-audit-prep/SKILL.md` | PLANNED | M56 outcome "edition-pinned ISO/IEC 27001-family controls"; M80 SoA and readiness set |  |
+| 105 | `soc2-audit-prep` | `compliance-os/skills/soc2-audit-prep/SKILL.md` | PLANNED | M57 scope "SOC 2 TSC, 2017 with revised points of focus 2022"; M80 |  |
 | 106 | `business-investment-advisor` | `finance/business-investment-advisor/skills/business-investment-advisor/SKILL.md` | EXISTS | foundry-economics/agents/business-case-analyst.md; skills/tco-model | NPV, IRR, payback, build vs buy |
-| 107 | `month-end-close` | `finance/month-end-close/skills/month-end-close/SKILL.md` | PLANNED | M18 (period lock, dated reconciliations), M23 (accruals, cut-off), M76 F22 | byte-identical copy of row 110 |
+| 107 | `month-end-close` | `finance/month-end-close/skills/month-end-close/SKILL.md` | PLANNED | M18 scope "period lock" and "every balance-sheet account has a dated reconciliation"; M23 "accrual and cut-off check"; M76 F22 | byte-identical copy of row 110 |
 | 108 | `finance-skills` | `finance/skills/finance-skills/SKILL.md` | GAP | REQ-K410B-001 | router skill |
 | 109 | `financial-analyst` | `finance/skills/financial-analyst/SKILL.md` | EXISTS | foundry-economics/agents/business-case-analyst.md; skills/budget-tracking | valuation, variance |
-| 110 | `month-end-close` | `finance/skills/month-end-close/SKILL.md` | PLANNED | M18, M23, M76 F22 | period close |
+| 110 | `month-end-close` | `finance/skills/month-end-close/SKILL.md` | PLANNED | M18 scope "period lock" and "every balance-sheet account has a dated reconciliation"; M23 "accrual and cut-off check"; M76 F22 | period close |
 | 111 | `passive-deal-screener` | `finance/skills/passive-deal-screener/SKILL.md` | DECLINE | investment screening for a limited partner; out of mission |  |
 | 112 | `saas-metrics-coach` | `finance/skills/saas-metrics-coach/SKILL.md` | GAP | REQ-K410B-008 | metrics computed from raw exports through REQ-K410B-006 |
 | 113 | `stock-analysis` | `finance/skills/stock-analysis/SKILL.md` | DECLINE | securities valuation; out of mission |  |
@@ -1172,21 +1182,21 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 122 | `aeo` | `marketing-skill/skills/aeo/SKILL.md` | DECLINE | no published, verifiable ranking mechanism for answer engines; checkable parts (crawlability, structured data) are in REQ-K410B-017 |  |
 | 123 | `ai-decision-authority` | `marketing-skill/skills/ai-decision-authority/SKILL.md` | EXISTS | foundry-core/hooks/connector-gate.mjs; data/outward-tools.json; foundry-business/hooks/action-ledger.mjs | enforced, not advised (M17 shipped) |
 | 124 | `analytics-tracking` | `marketing-skill/skills/analytics-tracking/SKILL.md` | GAP | REQ-K410B-016 | tracking plan |
-| 125 | `app-store-optimization` | `marketing-skill/skills/app-store-optimization/SKILL.md` | PLANNED | M54 (store metadata limits, CJK byte-vs-character fixture) |  |
+| 125 | `app-store-optimization` | `marketing-skill/skills/app-store-optimization/SKILL.md` | PLANNED | M54 exit "A CJK keyword fixture over 100 bytes but under 100 characters exits 1" |  |
 | 126 | `brand-guidelines` | `marketing-skill/skills/brand-guidelines/SKILL.md` | GAP | REQ-K410B-018 | brand terms checked on outbound copy |
 | 127 | `business-name-fit` | `marketing-skill/skills/business-name-fit/SKILL.md` | EXISTS | foundry-growth/agents/positioning-strategist.md | name checks verified at runtime against registries |
 | 128 | `campaign-analytics` | `marketing-skill/skills/campaign-analytics/SKILL.md` | GAP | REQ-K410B-015 | ROAS, CPA, attribution |
 | 129 | `churn-prevention` | `marketing-skill/skills/churn-prevention/SKILL.md` | GAP | REQ-K410B-012 | cancel flow and dunning; cancel-flow patterns also feed REQ-K410B-019 |
 | 130 | `cinematic-shot-prompting` | `marketing-skill/skills/cinematic-shot-prompting/SKILL.md` | DECLINE | prompting for AI video generators; out of mission |  |
-| 131 | `cold-email` | `marketing-skill/skills/cold-email/SKILL.md` | PLANNED | M25 consent basis per EU segment; ePrivacy Art. 13 control via M30; sends are Tier 2 (M17) |  |
+| 131 | `cold-email` | `marketing-skill/skills/cold-email/SKILL.md` | DECLINE | writing the copy is a native model capability, treated as row 138; the checkable parts are PLANNED: M25 consent basis per EU segment, sends Tier 2 (M17) |  |
 | 132 | `competitor-alternatives` | `marketing-skill/skills/competitor-alternatives/SKILL.md` | GAP | REQ-K410B-021 | comparison pages need a dated competitor evidence register |
 | 133 | `content-creator` | `marketing-skill/skills/content-creator/SKILL.md` | DECLINE | deprecated alias in the source itself |  |
 | 134 | `content-humanizer` | `marketing-skill/skills/content-humanizer/SKILL.md` | DECLINE | purpose is removing the markers of model-written text; Foundry does not optimise copy to hide model authorship | disclosure duties flagged, not ruled (eu-aiact-transparency-users) |
-| 135 | `content-production` | `marketing-skill/skills/content-production/SKILL.md` | EXISTS | foundry-growth/skills/build-audience; foundry-research/agents/technical-writer.md | SEO lint on built pages PLANNED in M25 |
+| 135 | `content-production` | `marketing-skill/skills/content-production/SKILL.md` | DECLINE | end-to-end article writing is prose generation, treated as row 138; M25 plans the SEO lint on built HTML and REQ-K410B-018 the claim gate |  |
 | 136 | `content-strategy` | `marketing-skill/skills/content-strategy/SKILL.md` | EXISTS | foundry-growth/skills/build-audience | editorial backlog from real artefacts |
-| 137 | `copy-editing` | `marketing-skill/skills/copy-editing/SKILL.md` | GAP | REQ-K410B-018 | editing pass becomes a gate |
+| 137 | `copy-editing` | `marketing-skill/skills/copy-editing/SKILL.md` | DECLINE | editing prose is a native model capability, treated as row 138; the checkable part is the gate in REQ-K410B-018 |  |
 | 138 | `copywriting` | `marketing-skill/skills/copywriting/SKILL.md` | DECLINE | prose generation is a native model capability; the value Foundry adds is the gate (REQ-K410B-018) and the messaging hierarchy (position-project) |  |
-| 139 | `email-sequence` | `marketing-skill/skills/email-sequence/SKILL.md` | PLANNED | M25 consent basis per segment; soft opt-in objection right (C-24) |  |
+| 139 | `email-sequence` | `marketing-skill/skills/email-sequence/SKILL.md` | DECLINE | writing the copy is a native model capability, treated as row 138; M25 scope plans the consent basis per segment and the soft opt-in objection right (C-24) |  |
 | 140 | `form-cro` | `marketing-skill/skills/form-cro/SKILL.md` | EXISTS | foundry-dev/skills/ux-review; agents/ux-architect.md | form design and abandonment |
 | 141 | `free-tool-strategy` | `marketing-skill/skills/free-tool-strategy/SKILL.md` | DECLINE | traffic and lead estimates with no evidence source; ROI on given inputs exists in business-case-analyst |  |
 | 142 | `launch-strategy` | `marketing-skill/skills/launch-strategy/SKILL.md` | EXISTS | foundry-growth/skills/plan-launch |  |
@@ -1208,20 +1218,20 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 158 | `prompt-engineer-toolkit` | `marketing-skill/skills/prompt-engineer-toolkit/SKILL.md` | EXISTS | foundry-ai/agents/prompt-engineer.md; skills/harden-prompt | eval diff before a prompt ships |
 | 159 | `referral-program` | `marketing-skill/skills/referral-program/SKILL.md` | EXISTS | foundry-economics/agents/business-case-analyst.md | payout and ROI on given inputs |
 | 160 | `schema-markup` | `marketing-skill/skills/schema-markup/SKILL.md` | GAP | REQ-K410B-017 | JSON-LD parse validity |
-| 161 | `seo-audit` | `marketing-skill/skills/seo-audit/SKILL.md` | PLANNED | M25 SEO lint on built HTML |  |
+| 161 | `seo-audit` | `marketing-skill/skills/seo-audit/SKILL.md` | PLANNED | M25 scope "the SEO lint on built HTML (title, meta description, canonical, robots, sitemap)" |  |
 | 162 | `signup-flow-cro` | `marketing-skill/skills/signup-flow-cro/SKILL.md` | EXISTS | foundry-dev/skills/ux-review |  |
 | 163 | `site-architecture` | `marketing-skill/skills/site-architecture/SKILL.md` | GAP | REQ-K410B-017 | orphan pages, link depth |
-| 164 | `social-content` | `marketing-skill/skills/social-content/SKILL.md` | PLANNED | M26 content-calendar checks, per-channel limits from config |  |
+| 164 | `social-content` | `marketing-skill/skills/social-content/SKILL.md` | DECLINE | writing the copy is a native model capability, treated as row 138; M26 scope plans the calendar checks and per-channel limits from config |  |
 | 165 | `social-media-analyzer` | `marketing-skill/skills/social-media-analyzer/SKILL.md` | GAP | REQ-K410B-015 | engagement computed from exports |
-| 166 | `social-media-manager` | `marketing-skill/skills/social-media-manager/SKILL.md` | PLANNED | M26 |  |
-| 167 | `source-audit` | `marketing-skill/skills/source-audit/SKILL.md` | EXISTS | foundry-research/agents/evidence-verifier.md | draft-wide batch mode added by REQ-K410B-018 |
+| 166 | `social-media-manager` | `marketing-skill/skills/social-media-manager/SKILL.md` | PLANNED | M26 scope checks on content-calendar.csv (date, channel, owner, status, asset link; disclosure flag) |  |
+| 167 | `source-audit` | `marketing-skill/skills/source-audit/SKILL.md` | GAP | REQ-K410B-018 | evidence-verifier checks one claim at a time and is not for whole documents; the draft-wide batch mode is part of REQ-018 |
 | 168 | `webinar-marketing` | `marketing-skill/skills/webinar-marketing/SKILL.md` | GAP | REQ-K410B-015 | event funnel stages |
 | 169 | `x-twitter-growth` | `marketing-skill/skills/x-twitter-growth/SKILL.md` | EXISTS | foundry-growth/skills/build-audience | channel matching and signal metric |
 | 170 | `youtube-full` | `marketing-skill/skills/youtube-full/SKILL.md` | DECLINE | needs third-party download tools outside the zero-dependency rule, and the platform terms were not reviewed; any platform read belongs in the M70 connector catalogue |  |
 | 171 | `video-content-strategist` | `marketing-skill/video-content-strategist/skills/video-content-strategist/SKILL.md` | DECLINE | video production is out of mission | captions on published video are covered by foundry-dev/skills/audit-accessibility |
 | 172 | `landing` | `marketing/landing/skills/landing/SKILL.md` | DECLINE | generates a stack-specific animated page; positioning and front-end engineering exist elsewhere |  |
 | 173 | `linkedin-analytics` | `marketing/linkedin/skills/linkedin-analytics/SKILL.md` | GAP | REQ-K410B-015 | post performance from exports |
-| 174 | `linkedin-content` | `marketing/linkedin/skills/linkedin-content/SKILL.md` | PLANNED | M26 |  |
+| 174 | `linkedin-content` | `marketing/linkedin/skills/linkedin-content/SKILL.md` | DECLINE | writing the copy is a native model capability, treated as row 138; M26 plans the calendar checks |  |
 | 175 | `linkedin-engagement` | `marketing/linkedin/skills/linkedin-engagement/SKILL.md` | DECLINE | relies on an observed, unpublished platform limit for outreach volume; outreach is governed by consent (M25) and Tier 2 (M17) |  |
 | 176 | `linkedin-profile` | `marketing/linkedin/skills/linkedin-profile/SKILL.md` | EXISTS | foundry-growth/skills/audit-personal-brand |  |
 | 177 | `linkedin-skills` | `marketing/linkedin/skills/linkedin-skills/SKILL.md` | GAP | REQ-K410B-001 | router skill |
@@ -1270,11 +1280,11 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 220 | `access-lifecycle` | `ra-qm-team/access-lifecycle/skills/access-lifecycle/SKILL.md` | GAP | REQ-K410B-027 | byte-identical copy of row 228 |
 | 221 | `cmmc-readiness` | `ra-qm-team/cmmc-readiness/skills/cmmc-readiness/SKILL.md` | GAP | REQ-K410B-028 | byte-identical copy of row 231 |
 | 222 | `eu-ai-act-specialist` | `ra-qm-team/compliance-team-eu-ai-act/skills/eu-ai-act-specialist/SKILL.md` | EXISTS | foundry-legal/packs/eu.json eu-aiact-*; agents/ai-governance-analyst.md | byte-identical copy of row 234 |
-| 223 | `iso42001-specialist` | `ra-qm-team/compliance-team-iso42001/skills/iso42001-specialist/SKILL.md` | PLANNED | M60 | byte-identical copy of row 239 |
+| 223 | `iso42001-specialist` | `ra-qm-team/compliance-team-iso42001/skills/iso42001-specialist/SKILL.md` | PLANNED | M60 outcome (ISO/IEC 42001, 23894, 22989 packs) | byte-identical copy of row 239 |
 | 224 | `cra-readiness` | `ra-qm-team/cra-readiness/skills/cra-readiness/SKILL.md` | GAP | REQ-K410B-025 | byte-identical copy of row 232 |
 | 225 | `dora-readiness` | `ra-qm-team/dora-readiness/skills/dora-readiness/SKILL.md` | GAP | REQ-K410B-025 | byte-identical copy of row 233 |
 | 226 | `medical-device-software` | `ra-qm-team/medical-device-software/skills/medical-device-software/SKILL.md` | DECLINE | ROADMAP §9 sector-specific row (medical-device software) | byte-identical copy of row 241 |
-| 227 | `nis2-readiness` | `ra-qm-team/nis2-readiness/skills/nis2-readiness/SKILL.md` | PLANNED | M39 check A6 (NIS2 Art. 23(4) clock), M62 re-read | byte-identical copy of row 242 |
+| 227 | `nis2-readiness` | `ra-qm-team/nis2-readiness/skills/nis2-readiness/SKILL.md` | PLANNED | M39 scope check A6 "NIS2 Art. 23(4)" clock; M62 re-read of NIS2 Art. 21 and 23 | byte-identical copy of row 242 |
 | 228 | `access-lifecycle` | `ra-qm-team/skills/access-lifecycle/SKILL.md` | GAP | REQ-K410B-027 | review campaigns and orphan accounts beyond M75 F21 |
 | 229 | `agent-decision-receipts` | `ra-qm-team/skills/agent-decision-receipts/SKILL.md` | GAP | REQ-K410B-026 | tamper evidence for the action ledger |
 | 230 | `capa-officer` | `ra-qm-team/skills/capa-officer/SKILL.md` | PLANNED | M72 I9 (nonconformity with root cause and effectiveness-check date) |  |
@@ -1284,12 +1294,12 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 234 | `eu-ai-act-specialist` | `ra-qm-team/skills/eu-ai-act-specialist/SKILL.md` | EXISTS | foundry-legal/packs/eu.json eu-aiact-*; agents/ai-governance-analyst.md | risk-class ruling deliberately left to a human |
 | 235 | `fda-consultant-specialist` | `ra-qm-team/skills/fda-consultant-specialist/SKILL.md` | DECLINE | ROADMAP §9 sector-specific row | visibility via REQ-K410B-028 |
 | 236 | `gdpr-dsgvo-expert` | `ra-qm-team/skills/gdpr-dsgvo-expert/SKILL.md` | EXISTS | foundry-legal/skills/privacy-review; agents/privacy-engineer.md | subject-request clock added by REQ-K410B-025 |
-| 237 | `information-security-manager-iso27001` | `ra-qm-team/skills/information-security-manager-iso27001/SKILL.md` | PLANNED | M56 |  |
+| 237 | `information-security-manager-iso27001` | `ra-qm-team/skills/information-security-manager-iso27001/SKILL.md` | PLANNED | M56 scope "27001:2022 with Amd 1:2024" and the missing Annex A controls |  |
 | 238 | `isms-audit-expert` | `ra-qm-team/skills/isms-audit-expert/SKILL.md` | PLANNED | M72 I7, M80 SoA |  |
-| 239 | `iso42001-specialist` | `ra-qm-team/skills/iso42001-specialist/SKILL.md` | PLANNED | M60 |  |
+| 239 | `iso42001-specialist` | `ra-qm-team/skills/iso42001-specialist/SKILL.md` | PLANNED | M60 outcome (ISO/IEC 42001, 23894, 22989 packs) |  |
 | 240 | `mdr-745-specialist` | `ra-qm-team/skills/mdr-745-specialist/SKILL.md` | DECLINE | ROADMAP §9 sector-specific row | visibility via REQ-K410B-028 |
 | 241 | `medical-device-software` | `ra-qm-team/skills/medical-device-software/SKILL.md` | DECLINE | ROADMAP §9 sector-specific row (medical-device software) | visibility via REQ-K410B-028 |
-| 242 | `nis2-readiness` | `ra-qm-team/skills/nis2-readiness/SKILL.md` | PLANNED | M39 A6, M62 |  |
+| 242 | `nis2-readiness` | `ra-qm-team/skills/nis2-readiness/SKILL.md` | PLANNED | M39 scope check A6 "NIS2 Art. 23(4)" clock; M62 re-read of NIS2 Art. 21 and 23 |  |
 | 243 | `qms-audit-expert` | `ra-qm-team/skills/qms-audit-expert/SKILL.md` | DECLINE | ROADMAP §9 sector-specific row (medical-device quality systems) | internal audit mechanics for any mss are PLANNED in M72 I7 |
 | 244 | `quality-documentation-manager` | `ra-qm-team/skills/quality-documentation-manager/SKILL.md` | PLANNED | M72 I5 (documented information and its control) | e-signature regulation part falls under the §9 sector row |
 | 245 | `quality-manager-qmr` | `ra-qm-team/skills/quality-manager-qmr/SKILL.md` | PLANNED | M72 I8 (management review), M58 |  |
@@ -1297,10 +1307,10 @@ Generated from the verdict mapping by script. `#` is the row number in `k410-ski
 | 247 | `ra-qm-skills` | `ra-qm-team/skills/ra-qm-skills/SKILL.md` | GAP | REQ-K410B-001 | router skill |
 | 248 | `regulatory-affairs-head` | `ra-qm-team/skills/regulatory-affairs-head/SKILL.md` | DECLINE | ROADMAP §9 sector-specific row |  |
 | 249 | `risk-management-specialist` | `ra-qm-team/skills/risk-management-specialist/SKILL.md` | DECLINE | ROADMAP §9 sector-specific row (device risk management); generic risk register EXISTS in foundry-pmo/agents/risk-manager.md |  |
-| 250 | `soc2-compliance` | `ra-qm-team/skills/soc2-compliance/SKILL.md` | PLANNED | M57, M80 |  |
+| 250 | `soc2-compliance` | `ra-qm-team/skills/soc2-compliance/SKILL.md` | PLANNED | M57 scope "SOC 2 TSC"; M80 exit "the six artefacts are generated" |  |
 | 251 | `clinical-research` | `research-ops/skills/clinical-research/SKILL.md` | DECLINE | clinical study design; out of mission |  |
 | 252 | `interview-mapper` | `research-ops/skills/interview-mapper/SKILL.md` | GAP | REQ-K410B-022 | verbatim-grounded coding |
-| 253 | `market-research` | `research-ops/skills/market-research/SKILL.md` | EXISTS | foundry-business/skills/grade-evidence; foundry-economics/skills/business-plan | sizing arithmetic only from graded inputs |
+| 253 | `market-research` | `research-ops/skills/market-research/SKILL.md` | DECLINE | deliberately not produced: foundry-economics/skills/business-plan will not produce a market size it was not given; inputs are graded by grade-evidence |  |
 | 254 | `product-research` | `research-ops/skills/product-research/SKILL.md` | GAP | REQ-K410B-022 | method and participant count |
 | 255 | `research-finance` | `research-ops/skills/research-finance/SKILL.md` | EXISTS | foundry-economics/agents/funding-analyst.md; skills/budget-tracking | capitalise vs expense is an accounting-policy pointer (M18) |
 | 256 | `research-ops-skills` | `research-ops/skills/research-ops-skills/SKILL.md` | GAP | REQ-K410B-001 | router skill |
