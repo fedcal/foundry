@@ -550,8 +550,8 @@ tool input, tool output or assistant messages beyond what M09 already does.
 - **User problem:** the same gate fires on the same kind of action session after session, the same
   contract is violated, the same override is renewed — and nobody turns that pattern into a
   convention, a rule or a runbook.
-- **Requirement:** `foundry memory candidates --derive` **(new)**, also run at `SessionStart` (cheap,
-  offline), scans `.foundry/metrics/events.jsonl` for patterns over allowlisted fields only — the
+- **Requirement:** `foundry memory candidates --derive` **(new)**, also run at `SessionStart` (offline, no
+  model call, within the REQ-ECCP-005 latency budget), scans `.foundry/metrics/events.jsonl` for patterns over allowlisted fields only — the
   same `gate` id blocked or escalated in ≥ N distinct sessions, the same override id renewed, the
   same `contract_violation` schema repeated, `verify-before-claiming` firing repeatedly, repeated
   `rule:<id>` hits (REQ-ECCP-002) — and appends **pattern candidates** to
@@ -876,7 +876,8 @@ tool input, tool output or assistant messages beyond what M09 already does.
   always-loaded instruction source Claude Code documents for the project and user (CLAUDE.md chain,
   `.claude/rules/`, settings-layer hooks, enabled plugins' descriptions) and reports: estimated
   eager tokens per source (labelled), references to files, scripts, agents or skills that do not
-  exist, hook commands whose script is missing, exact and near-duplicate rule lines across files,
+  exist, hook commands whose script is missing, rule lines duplicated across files (identical after lower-casing and whitespace
+  normalisation),
   and which rule lines are mechanically enforced by a Foundry gate or project rule (REQ-ECCP-002)
   versus prose only. Every check uses ok / fail / could-not-measure.
 - **Improvement over ECC:** ECC splits this across a Python checker that always exits 0 and a scorer
@@ -1112,7 +1113,7 @@ control actions, airspace canvas and plan canvas are declined (rows S09a, S15).
   **routed mode**: only a core set (chosen from REQ-ECCP-015 usage and the profile) stays eagerly
   described; the rest are discoverable through a Foundry MCP tool `skill_search` **(new)** backed by
   an offline lexical index over names, descriptions and triggers, and `prompt-context.mjs` suggests
-  at most K routed skills when a prompt matches strongly. A CI gate holds routing quality on a frozen
+  at most K routed skills when a prompt's score passes the routing threshold (Q-13). A CI gate holds routing quality on a frozen
   prompt corpus (top-1, top-3, zero wrong suggestions) and M88's measured eager figure.
 - **Improvement over ECC:** ECC's figures are byte estimates over metadata and explicitly
   unobserved (E13). Foundry's eager figure is measured (M88), routing quality is gated in CI, and the
@@ -1310,8 +1311,168 @@ control actions, airspace canvas and plan canvas are declined (rows S09a, S15).
     key.
 - **Proposed home:** `scripts/validate-assets.mjs`.
 - **Depends on:** none.
-- **Priority:** P1 — cheap, and an injection vector matters more once hundreds of absorbed skills
+- **Priority:** P1 — three validator rules, and an injection vector matters more once hundreds of absorbed skills
   arrive.
+
+
+## 5. Puzzle fit
+
+### 5.1 How the requirements attach to the kernel
+
+| Kernel piece (exists today) | Requirements that attach to it | How they attach |
+|---|---|---|
+| **Gates** (`guard-bash`, `guard-write`, `connector-gate`, `stop-verify`, `subagent-firewall`, `.foundry/overrides.json`, `enforcement`) | 001, 002, 003, 004, 005, 006, 033 | 001 makes every gate and hook listable from one registry; 002 lets the user add gates as data, reusing the existing decision functions, override file and metric kinds; 003 adds rules to the existing `guard-bash` table; 004 and 005 set the failure and latency contract every gate (old and new) must meet; 033 proves each gate's false-block rate before its default is raised. Nothing adds a second decision path. |
+| **Metrics log** (`.foundry/metrics/events.jsonl`, `recordMetric`, the M87 allowlisted `gates report`) | 007, 008, 009, 015, 020, 021, 024 | Every new signal is a new allowlisted event `kind` on the same log, never a new file per feature. Learning candidates (007), fact-usage statistics (008), skill outcomes (015) and the office panels (020, 021) are all *reads* of that log. This keeps one redaction boundary. |
+| **Memory** (`fact.v1`, `memory_write`, `memory_search`, `memory_index`, `INDEX.md` ≤ 4000 tokens, `memory-curator`, correction candidates M09) | 007, 008, 010, 012, 013, 014 | Everything new enters as a **candidate** in gitignored scratch, beside the M09 correction candidates, and only `memory-curator` promotes it. Confidence stays the `high/medium/low` enum of `fact.v1` (frozen); usage statistics live in events, not in the fact. User scope (013) is a second *root* for the same T1 tier, not a fifth tier. Episodic recall (010) searches records that already exist. |
+| **Contracts** (`handoff.v2`, `check-result.v1`, `plan.v1`, `requirement.v1`) | 009, 019, 027, 034 | The session recap (009) and the context checkpoint (027) are written as `handoff.v2` artifacts where they hand work on, so the orchestrator and M66 read them with no new contract. Doctor JSON (019) emits `check-result.v1`. Eval receipts (034) may need a new contract version; the rule "never edit a published schema, add vN+1" applies. |
+| **Runbooks** (`runbook_list`, `runbook_get`, prompt-context trigger) | 014, 018 | Evolution proposals (014) can draft a runbook; instruction-surface health (018) checks runbook references the way it checks rule references. |
+| **Orchestration** (`foundry-orchestrator`, playbooks, waves, `subagent-firewall`, worktrees) | 027, 035 | The context checkpoint is the single-session analogue of a wave boundary; the overlap advisory (035) runs at wave convergence. |
+| **Install record and doctor** (M06, M07, `integrity.json`) | 016, 017, 018, 019, 032 | The plan preview (016) is the dry-run of the same operations `install-state.json` records; doctor gains sections, not a second tool. |
+| **Token accounting** (M69 `usage`/`model_switch`, `foundry tokens`, M88 budgets) | 005, 021, 027, 028 | Every figure keeps the `estimated`/`measured` label. 028 is the mechanism that keeps M88's eager budget true once hundreds of absorbed skills exist. |
+| **M66 office** (record-only hooks, `events.jsonl`, reducer, two renderers) | 020–026 | All are reducer extensions over allowlisted events: no new hook decides anything, the office stays outside every gate, and its validator rule (no `permissionDecision`) still holds. |
+
+### 5.2 How the requirements depend on each other
+
+```
+004 failure policy ──┬─> 001 registry ──> 002 project rules ──> 033 gate eval
+005 latency budget ──┘          │                └──> 014 evolution (drafts rules)
+                                └──> 026 statusline, 023 capability view
+M09 candidates ──> 007 event candidates ──> 008 fact usage ──> 012 export/import ──> 013 user scope
+009 session recap ──> 010 episodic recall ──> 011 transcript recall (opt-in)
+                 └──> 024 office history
+M69 usage ──> 021 office cost ──> 027 context pressure ──> 026 statusline
+015 asset health ──> 028 skill routing (which skills stay eager)
+029 capability matrix ──> 030 IR emitters ──> 031 kernel MCP across harnesses ──> 032 cross-harness inventory
+016 plan preview <── 028 (token cost per plugin) ; 017 recommender ──> 016
+036 asset hygiene — independent, can ship first
+```
+
+### 5.3 Where each would naturally land (proposed, not decided)
+
+| Phase / track | Requirements | Why there |
+|---|---|---|
+| **Track V (now, Phase 1 tail)** — only what supports the D22 mechanism and its honesty | 004, 003, 033, 036, 018 | They harden or measure the gates that Track V puts in front of testers, and fix a published-limit contradiction (004) before M89 ships it. |
+| **Phase 1 kernel, after M69** | 001, 005, 007, 008, 009, 016, 027 | Kernel-only, no new plugin, no new contract; each reads an existing log or adds an allowlisted event kind. |
+| **M66 extension (Phase 2 start)** | 020, 021, 022, 023, 024, 025, 026 | M66 is the first Phase 2 milestone and is opt-in; these are additions to its reducer and panels. |
+| **Phase 2 (after the Track V gate)** | 002, 010, 012, 014, 015, 017, 019, 028, 035, 006 | Feature breadth; 002 and 028 are the largest and most valuable. |
+| **After Track V, with the pilot-harness milestone (D24)** | 029 first, then 030, 031, 032 | D24 allows 1–2 pilot harnesses only after the gate; 029 is the research artefact that milestone needs. |
+| **After 1.0 or on demand** | 011, 013 | Both widen the privacy surface (raw transcripts, a home-directory memory root) and need their own threat model. |
+
+### 5.4 Memory: each ECC function and its Foundry shape
+
+| ECC function | ECC mechanism | Foundry shape (one model) | Requirement |
+|---|---|---|---|
+| Notice repeated behaviour | observations of every tool call + background model | counted patterns over allowlisted gate/contract/override events | 007 |
+| Hold a learned pattern | instinct file with model-written confidence | `fact.v1` written by `memory-curator` from a candidate | 007 (existing curator) |
+| Strengthen or weaken a pattern | documented, not implemented | recall/injection statistics per fact id → curator proposals | 008 |
+| Load relevant patterns | SessionStart injection, ≤ 6, ranked | `prompt-context.mjs` targeted recall, ≤ 5 per prompt (exists) | — (EXISTS) |
+| Carry state to the next session | session `.tmp` files with user messages, LLM summaries | mechanical allowlisted session record; `handoff.v2` for real handoffs | 009 |
+| Recall past sessions | none (id/alias lookup only) | `memory_search source: episodes` with citations; opt-in transcript recall | 010, 011 |
+| Share across projects | instinct export/import, global promotion | hash-checked bundle → candidates; opt-in user-scope root, same tier | 012, 013 |
+| Turn patterns into assets | `/evolve --generate` without approval | validated, cited, inert proposals (rule, runbook, skill) | 014 |
+| Know which skills work | skill-run tracker and health | skill/agent outcome events and `foundry assets health` | 015 |
+| Share across harnesses | memory vault with harness fields | the kernel MCP server under other harnesses | 031 |
+
+## 6. Weaknesses register ("no weak points" turned into a list)
+
+Each weakness gets either a requirement that removes it or a published limit. None is claimed away.
+
+### 6.1 Weaknesses of ECC's platform machinery (what Foundry must not copy)
+
+| # | Weakness (observed at commit 4adeee6) | Evidence | Foundry stance |
+|---|---|---|---|
+| E1 | Four memory systems (observations, instincts, session files, vault) with four storages and no shared retrieval | §2.4 | One memory model; every new input is a candidate in the same pipeline (007–014) |
+| E2 | Documented confidence reinforcement and decay are not implemented; the model writes the number | `observer.md`, SKILL.md vs `instinct-cli.py` | 008: usage is measured from events; confidence changes only through the curator |
+| E3 | Instinct import has no signature, author or trust check; bodies imported verbatim | `instinct-cli.py` import | 012: imports land as candidates with a content hash; text is labelled untrusted; never injected before review |
+| E4 | Evolution writes generated skills/agents with no approval step | `/evolve --generate` | 014: proposals only, under scratch, validator-checked, human acceptance |
+| E5 | Observations record tool input and output (5000 chars each); activity rows record full Bash commands, truncated Write content, file paths and diff previews; protection is regex redaction | `observe.sh`, `session-activity-tracker.js` | Allowlist, not denylist: Foundry events carry ids and counts, never tool input (M66, M69, M87 pattern). 007 derives learning from its own events only |
+| E6 | Session summary files have no secret redaction found; LLM summaries send the last 25 turns to a model via `claude -p` | `session-end.js`, `llm-summary.js` | 009 is mechanical and allowlisted; no model call |
+| E7 | Hooks fail open on any error (except named safety hooks) | dispatcher code | Foundry already fails closed on gate crash and unreadable input (`failClosedOnCrash`, `failClosed` in `lib/foundry.mjs`); 004 publishes the per-hook policy |
+| E8 | Metrics hooks (cost tracker, metrics bridge) run even under the `minimal` profile; activity is per Claude session, never per subagent | `hooks.json`, dispatcher | Foundry metrics exist only after `foundry init`; M66 attributes per `agent_id` |
+| E9 | Control pane actions are on by default and `--host` is not checked for loopback; no auth token, no CSP | `control-pane/server.js` | M66 is read-only, refuses non-loopback binds, requires a per-run token and a CSP (already in M66 exit criteria); 023–025 keep it read-only |
+| E10 | Plan canvas loads a script from a public CDN | `plan-canvas` | M66 "nothing fetched from outside" test; declined for Foundry |
+| E11 | Setup silently writes `includeCoAuthoredBy: false` into user settings | `claude-commit-attribution.js` | 016: every settings edit is listed in the plan before it happens; Foundry never edits user settings outside `foundry profile` with a printed diff |
+| E12 | Auto-update pulls the source clone with no signature, tag or commit pinning | `auto-update.js` | Declined; updates go through the plugin marketplace; integrity manifest (M07) detects drift |
+| E13 | Context-profile token savings are estimates (bytes ÷ 4) and explicitly unobserved | `context-profiles.js`, design doc | 028 and M88: measured figures with method and date, or labelled `estimated` |
+| E14 | Composite readiness scores (0–10 per category) from file-presence checks | `harness-audit.js` | Declined: Foundry reports checks and counts with `could-not-measure`, never a composite score (019) |
+| E15 | Code and docs disagree in several places (prompts said to be captured but are not; governance capture said to write a table but prints to stderr; hooks copied to harnesses the matrix says have none) | memory and dashboard read-outs | 001 and 029 derive documentation from data that CI checks |
+| E16 | Two SQLite state stores with overlapping `sessions` tables and no retention | `state.db`, `ecc2.db` | Foundry keeps JSONL logs with caps; no database dependency (kernel stays stdlib) |
+| E17 | Platform breadth before depth: 19 install targets, ten without any hook delivery, a Rust alpha and an unused Python library in the same repository | §2.6, §2.7 | D24 ordering; 029 states per harness what is lost |
+
+### 6.2 Weaknesses of Foundry in this area
+
+| # | Weakness | Evidence | Requirement or published limit |
+|---|---|---|---|
+| F1 | The published limit "hooks fail open on unreadable input" (M89 limit 5) contradicts the code, which denies (`failClosed`, `failClosedOnCrash`); the record-only hooks do fail open | `lib/foundry.mjs` lines ~1099–1130; ROADMAP M89 | **004 (P0)** — publish the per-hook truth before M89 ships |
+| F2 | No stdin idle deadline: a caller that never closes stdin leaves a gate waiting until the harness timeout | not found in `hooks/*.mjs` | 004 |
+| F3 | No single place lists every hook with its id, class, current effective state and the key that changes it; `gates.md` is hand-written | `site/.../concepts/gates.md` | 001 |
+| F4 | Users cannot add their own mechanical rules without writing a hook | — | 002 |
+| F5 | `git commit --no-verify` and `core.hooksPath` overrides are not gated, so the project's own pre-commit checks can be skipped silently | `guard-bash.mjs` rule table | 003 |
+| F6 | Hook latency is measured only for the planned office hooks (M66), not for the gates every user pays for | ROADMAP M66 | 005 |
+| F7 | Nothing records which facts are actually retrieved per id (`memory_search` logs only a hit count), so `prune`'s "never retrieved" cannot be exact | `mcp/server.mjs` `recordMetric(... hits)` | 008 |
+| F8 | A new session does not know what the last one did beyond facts and git; there is no session recap | `session-start.mjs` | 009 |
+| F9 | No episodic recall of any kind | — | 010, 011 |
+| F10 | No install dry-run: `install.mjs` writes on first run | `scripts/install.mjs` | 016 |
+| F11 | Doctor checks the Foundry layer, not the user's whole instruction surface (CLAUDE.md chain, rules, settings hooks) for broken references and size | `bin/foundry.mjs doctor` | 018 |
+| F12 | Absorbing hundreds of skills (decision 2026-12-08) will break M88's eager budget unless discovery is routed | M88 budget ≤ 1,000 eager tokens for three plugins | 028 |
+| F13 | Claude Code only | M89 limit 8 | 029–032 after Track V; until then the limit stays published |
+| F14 | False-block rates of the gates are not measured on benign corpora (M83 measures prevention, not false blocks) | ROADMAP M83 | 033 |
+| F15 | No validator rejects invisible or bidirectional Unicode or personal absolute paths in shipped assets | `scripts/validate-assets.mjs` (grep found none) | 036 |
+| F16 | The office (M66) will show work but not gate outcomes, cost or context pressure | ROADMAP M66 outcome list | 020, 021 |
+| F17 | The hook surface is decided by the harness: shell writes route around `Write|Edit` hooks | R26, M82 | M82 (planned); limit stays published |
+| F18 | Hooks are not a sandbox | M89 limit 1 | published limit; 002 inherits it and must say so |
+
+## 7. Open questions for the maintainer
+
+Each question blocks a default value or a scope choice. None is answered here on the maintainer's
+behalf. Format: question — what it blocks — awaiting.
+
+| # | Question | Blocks | Awaiting |
+|---|---|---|---|
+| Q-1 | What per-regex time limit should project rules have? ECC uses 25 ms; is that the number, and is a timeout on a `warn` rule silent or reported? | REQ-ECCP-002 | maintainer |
+| Q-2 | Are 1 MiB maximum payload and 3000 ms stdin idle deadline acceptable defaults for every hook, and may users lower but never raise them? | REQ-ECCP-004 | maintainer |
+| Q-3 | Is the M66 ADR threshold (p95 ≤ 100 ms per hook on Windows) the budget for **all** Foundry hooks, or only for the office's record-only hooks? Is there a per-event total? | REQ-ECCP-005 | maintainer |
+| Q-4 | After how many consecutive MCP failures, in what window, should calls to that server be held (asked)? | REQ-ECCP-006 | maintainer |
+| Q-5 | How many distinct sessions make a pattern worth a candidate (ECC's prompt says 3)? | REQ-ECCP-007 | maintainer |
+| Q-6 | Over how many sessions is usage measured, and after how many sessions without recall is a fact proposed for retirement? | REQ-ECCP-008 | maintainer |
+| Q-7 | Session recap: token cap for the injected block, maximum age for injection, and retention of records? | REQ-ECCP-009 | maintainer |
+| Q-8 | Maximum import bundle size? | REQ-ECCP-012 | maintainer |
+| Q-9 | How many related facts make an evolution proposal? | REQ-ECCP-014 | maintainer |
+| Q-10 | Asset health windows and the "declining" threshold (ECC: 7/30 days, 0.1)? | REQ-ECCP-015 | maintainer |
+| Q-11 | How long may an agent wait on an approval before the office notifies? | REQ-ECCP-025 | maintainer |
+| Q-12 | Context-pressure tiers (ECC mixes 35%/25% remaining, 90%/96% used)? Should `checkpoint` ever be the default? | REQ-ECCP-027 | maintainer |
+| Q-13 | Routing: how many suggestions per prompt, and are ECC's routing thresholds (top-3 ≥ 0.88, top-1 ≥ 0.80, zero wrong loads) the bar? Which skills form the eager core? | REQ-ECCP-028 | maintainer |
+| Q-14 | §9 rejects "automatic skills learned from logged prompts". Does the maintainer agree that REQ-ECCP-007 (counted events, curator review, no prompts) is outside that rejection, or does it need a §11 revision entry first? | REQ-ECCP-007, 014 | maintainer |
+| Q-15 | Should project rules (REQ-ECCP-002) committed to git be trusted by default? ECC distrusts tracked rules because opening a repository must not activate its instructions; in Foundry, rules can only restrict, but their messages still reach the model. | REQ-ECCP-002 | maintainer |
+| Q-16 | A third-party episodic-memory plugin is installed on the maintainer's machine. Should Foundry's episodic recall (010/011) stay limited to Foundry's own records, so the two do not compete, or replace it? | REQ-ECCP-010, 011 | maintainer |
+| Q-17 | Which one or two pilot harnesses (D24) should REQ-ECCP-029 research first? No harness milestone exists in the roadmap today (§11 open item). | REQ-ECCP-029–032 | maintainer |
+| Q-18 | M89 limit 5 says hooks fail open on unreadable input, but the gates deny (`failClosed`). Which statement is intended? REQ-ECCP-004 assumes the code is right and the page is stale. | REQ-ECCP-004 (P0) | maintainer |
+| Q-19 | Should the statusline (026) and notifications (025) live in `foundry-office` (opt-in, outside gates) or in the kernel CLI? | REQ-ECCP-025, 026 | maintainer |
+
+### 7.1 Facts proposed for memory (not written — the brief confines this agent to its worktree)
+
+These are candidates for `memory-curator`, to be written through `memory_write` from the main
+checkout if the maintainer agrees:
+
+- `constraint` — "ECC 2.2.3 (commit 4adeee6) implements no code that changes instinct confidence
+  after creation; reinforcement and decay exist only in its documentation." Source: this file §2.6.
+- `constraint` — "Foundry gates deny on crash and on unreadable input (`failClosed`,
+  `failClosedOnCrash` in `plugins/foundry-core/lib/foundry.mjs`); only record-only hooks fail open."
+  Source: code read 2026-12-08; contradicts M89 limit 5 as drafted.
+- `decision` candidate — "ECC capabilities are absorbed as candidates, usage statistics and
+  allowlisted records within the single `fact.v1` model; no second memory system." Needs the
+  maintainer's confirmation (Q-14).
+
+### 7.2 Traceability status
+
+- No `requirement.v1` artifacts were written to `.foundry/blackboard/` and no facts were written:
+  the brief allows one deliverable file and forbids touching the main checkout, where the MCP server
+  writes. The 36 requirements are therefore **not yet contract-validated**; validating them is the
+  first step when they are accepted.
+- Requirement → test traceability: none of the 36 has a test yet (all are proposed). The
+  `@REQ-[0-9]{4}` tag convention does not match the `REQ-ECCP-NNN` format; tests for accepted
+  requirements should carry `@REQ-ECCP-NNN` and the traceability grep in the `write-requirements`
+  skill must be widened to that pattern. Until then the matrix is **unverified**.
 
 ## Appendix A — Inventory with one verdict per row
 
