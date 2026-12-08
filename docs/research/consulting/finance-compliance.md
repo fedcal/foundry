@@ -11,7 +11,7 @@
 | Offerings inventoried | 78 normalised offerings in 10 service lines (§3.2) |
 | Verdicts | EXISTS 10, PLANNED 22, GAP 35, OUT OF REACH 11; 42 offerings have a reserved professional core (§4) |
 | Requirements raised | 46, `REQ-CONS-FIN-001` to `REQ-CONS-FIN-046` (§6) |
-| Departments designed | 11, hosted in 5 existing or planned plugins and 3 proposed new plugins (§6.0) |
+| Departments designed | 11, hosted in 4 existing or planned plugins (`foundry-accounting`, `foundry-economics`, `foundry-legal`, `foundry-business`) and 3 proposed new plugins (§6.0) |
 | Foundry baseline | worktree branch `research/consulting-finance` at `0c23f71`; `ROADMAP.md`, `AUTHORING.md` and `.foundry/runbooks/author-new-plugin.md` of that commit |
 | Author role | `requirements-analyst` (foundry-pmo) |
 | Status | proposed, not decided. ROADMAP §9 defers Phase 2 to Phase 5 until the Track V gate passes (D24); the maintainer's decision of 2026-12-08 to start construction for every service line is recorded in the brief and conflicts with that row (question Q1) |
@@ -23,7 +23,7 @@
 
 **What was not done.** No firm fact in this document comes from recall. Where a page could not be
 retrieved the document says "not retrieved" and makes no claim. Crowe, Alvarez & Marsal and WTW
-were named in the task and could not be read today (§2.5), so no service of theirs is stated.
+were named in the task and could not be read today (§2.5; eight attempts on Crowe, two each on the others), so no service of theirs is stated.
 
 **How to read the numbers.** The counts in this header are produced by the commands in §13 over
 this file. A count that the commands do not reproduce is a defect of this document.
@@ -54,12 +54,10 @@ SHA-256 prefix of the body. The tables in §2.4 and §2.5 are generated from tha
   identifier and a verbatim quotation.
 - **Neutral references** are the standards bodies' and regulators' own pages (§2.3). They are used
   for structure and for the boundary section, never for a rate or a deadline.
-- **Nine PDF sources** could not be parsed by the script, which has no PDF text extractor. Seven
-  (transparency reports of PwC, EY, KPMG, Deloitte, BDO and Grant Thornton member firms or
-  networks) were downloaded by the script and their text extracted locally with the operating
-  system's PDF library; §2.4 lists them with kind `pdf-unparsed`. Two (the OECD guidelines and
-  one PCAOB rule file) were read through the harness's page-fetch tool and are recorded by hand
-  below the generated table.
+- **Six PDF sources** (four transparency reports, the OECD guidelines and one PCAOB rule file)
+  could not be parsed by the script, because the machine has no PDF text extractor in the
+  standard toolchain. They were read through the harness's page-fetch tool instead; §2.4 marks
+  them `pdf-unparsed` or lists them in the hand-recorded table.
 - **A service named only in a navigation menu** counts as offered by that firm. The menu is the
   firm's own catalogue; the document does not infer what the service contains beyond the
   published name.
@@ -82,7 +80,7 @@ SHA-256 prefix of the body. The tables in §2.4 and §2.5 are generated from tha
 | F07 | RSM | Global network; US careers page | 15 / 15 | covered |
 | F08 | Baker Tilly | Global network | 8 / 9 | covered |
 | F09 | Forvis Mazars | Global network (group site) | 13 / 13 | covered |
-| F10 | Crowe | Global network | 0 / 6 | not retrieved |
+| F10 | Crowe | Global network | 0 / 8 | not retrieved |
 | F11 | Kroll | Global; valuation, risk and restructuring administration | 1 / 3 | covered |
 | F12 | Alvarez & Marsal | Global; restructuring and performance improvement | 0 / 2 | not retrieved |
 | F13 | FTI Consulting | Global; disputes, investigations, restructuring, valuation | 5 / 5 | covered |
@@ -112,7 +110,7 @@ SHA-256 prefix of the body. The tables in §2.4 and §2.5 are generated from tha
 | F37 | Chevez | Mexico | 1 / 1 | covered |
 
 37 firms were attempted and 31 are covered. Six returned no readable page from any attempted URL:
-Crowe (HTTP 403 on four `crowe.com` paths and one regional path, 404 on `crowe.co.uk/services`),
+Crowe (HTTP 403 on seven `crowe.com` paths including the root, 404 on `crowe.co.uk/services`),
 Alvarez & Marsal (403), WTW (429), HLB International (403), Kreston Global (403) and Yamada
 Consulting Group (403). The brief's "Marsh McLennan" is read as the Marsh group: the group's
 pages retrieved today use the name "Marsh" for the group and present Mercer and Guy Carpenter
@@ -414,6 +412,8 @@ Two sources were read only through the page-fetch tool and have no row in the sc
 | `M-CROWE-04` | Crowe | <https://www.crowe.com/uk/services> | 403 | 2026-12-08T12:22:18Z |
 | `M-CROWE-05` | Crowe | <https://www.crowe.co.uk/services> | 404 | 2026-12-08T12:28:13Z |
 | `M-CROWE-06` | Crowe | <https://www.crowe.ie/services/> | 403 | 2026-12-08T12:28:13Z |
+| `M-CROWE-07` | Crowe | <https://www.crowe.co.uk/> | 403 | 2026-12-08T12:52:40Z |
+| `M-CROWE-08` | Crowe | <https://www.crowe.com/> | 403 | 2026-12-08T12:52:40Z |
 | `M-DEL-06` | Deloitte | <https://www.deloitte.com/global/en/services/audit-assurance/services/assurance.html> | 404 | 2026-12-08T12:22:15Z |
 | `M-DEL-07` | Deloitte | <https://www.deloitte.com/global/en/services/consulting-risk/services/risk-regulatory-forensic.html> | 404 | 2026-12-08T12:22:15Z |
 | `M-DEL-08` | Deloitte | <https://www.deloitte.com/global/en/services/consulting-financial/services/strategy-transactions.html> | 404 | 2026-12-08T12:22:15Z |
@@ -642,7 +642,7 @@ never imitate, because each is tied to a licence or to independence:
 | Quality Review Partner | assigned to "audits of high profile clients, public interest entities and engagements identified as high risk" | `C-PWC-01` |
 | Lead audit partner, key audit partners | subject to rotation; the firm's own description of the applicable rule is in the source and is not restated here | `C-EY-01` |
 | Partner (US firm) | "equity owners and licensed CPAs" | `C-CAR-KPMG-02` |
-| Licensed insolvency practitioner | "Only a licensed Insolvency Practitioner can be appointed as: trustee in bankruptcy" (UK register page) | `C-UK-01` |
+| Licensed insolvency practitioner | "Only a licensed Insolvency Practitioner can be appointed as:", followed by a list that begins "trustee in bankruptcy or, in Scotland, sequestration" (UK register page) | `C-UK-01` |
 | Credentialed actuary | "300+ credentialed actuaries" | `A-OW-02` |
 | Company secretary, law graduate, chartered accountant | the professions staffing a secretarial team in India | `B-GTBHARAT-03` |
 | Chief audit executive | works "closely with the board to establish the internal audit function, position it independently, and oversee its performance" | `C-IIA-01` |
@@ -727,7 +727,7 @@ reserved act is touched (`REQ-CONS-FIN-001`); monitoring becomes the usage and o
 | Service-organisation controls reporting | "a suite of service offerings CPAs may provide" | `C-AICPA-01` | FIN-A03 |
 | Internal control and enterprise risk | A framework for objectives "related to operations, reporting, and compliance"; a separate enterprise risk management framework | `C-COSO-01`, `C-COSO-02` | FIN-E01, FIN-E02 |
 | Valuation | Seven general standards (framework, scope of work, bases of value, approaches, data and inputs, models, documentation and reporting) and eight asset standards | `C-IVSC-01` | FIN-F05 |
-| Transfer pricing | Guidelines built on "the 'arm's length principle'" | `C-OECD-03` | FIN-C04 |
+| Transfer pricing | Guidelines built on the arm's length principle, which they call "the international consensus on the valuation of cross‑border transactions between associated enterprises" | `C-OECD-03` | FIN-C04 |
 | Financial and sustainability reporting | Two boards under one foundation, one for accounting standards and one for sustainability disclosure standards | `C-IFRS-01` | FIN-A07, FIN-A04 |
 | Actuarial practice | "model standards of actuarial practice and, as such, are not binding on any actuary"; they work through national associations | `C-IAA-02` | FIN-H01, FIN-H02 |
 | Cross-border insolvency | A model law for States; it does not unify substantive insolvency law | `C-UNCITRAL-01` | FIN-F10 |
@@ -744,10 +744,27 @@ stated jurisdiction (`REQ-CONS-FIN-005`, `REQ-CONS-FIN-009`).
 
 ### 4.1 Rules for the verdicts
 
-Read before deciding: `ROADMAP.md` §2.3, §2.6, §3 (the plugin map), §4.11, the milestones M18 to
-M33, M39, M43, M55 to M62 and M71 to M81, and §9; the agents and skills of `foundry-economics`,
-`foundry-legal`, `foundry-business`, `foundry-growth` and `foundry-pmo`; the five pack files under
-`plugins/foundry-legal/packs/`.
+**What was read before deciding**, on the worktree at `0c23f71`:
+
+- `ROADMAP.md` §2.3, §2.5, §2.6, §3 (the whole plugin map), §4.11, §4.14.2 to §4.14.4 (the
+  integrated management system, evidence by construction, and the register of 41 flows) and §9;
+- the full text of milestones M18 to M23, M28 to M30, M32, M33, M39, M43, M56 to M62, M72, M76 and
+  M78 to M80;
+- for M24 to M27, M31, M34 to M38, M40 to M42, M55, M63 to M65, M71, M73 to M75, M77 and M81: the
+  heading and, where a flow row of §4.14.4 names them, that row. Their full text was **not**
+  read, and no verdict cites them;
+- the description of every shipped agent, the frontmatter and section headings of
+  `funding-analyst` and `compliance-engine`, the opening of the `foundry-economics`,
+  `foundry-legal` and `foundry-business` READMEs with their "Not for" lists, the skill directories
+  of `foundry-economics`, `foundry-legal`, `foundry-business`, `foundry-growth` and `foundry-pmo`,
+  the data-room steps of `prepare-fundraise`, and the header of
+  `foundry-growth/hooks/guard-claims.mjs`;
+- every control identifier of the five pack files under `plugins/foundry-legal/packs/` (40, 39,
+  16, 26 and 26 controls). No pack holds a control on money laundering, sanctions, whistleblowing,
+  bribery, tax or bookkeeping; `north-america.json` holds `na-sox-itgc`, `na-sox-records-retention`
+  and `na-glba-safeguards`, `eu.json` holds `eu-dora-third-party`, and `it.json` holds
+  `it-digital-preservation`;
+- the schema directory: 15 schemas, with no `signal.v1` and no `engagement.v1` yet (M15, M34).
 
 1. **One verdict per offering, and it judges the client-side counterpart.** A firm sells a
    professional act; a person running a project is on the other side of that act. The verdict
@@ -804,7 +821,7 @@ department requirements of §6.3 to §6.13. No GAP row asks Foundry to perform a
 | FIN-A02 | Financial statement review and compilation engagements | yes | GAP | REQ-CONS-FIN-014 | Same client-side file as A01; the report itself is a practitioner's. |
 | FIN-A03 | Controls reports on service organisations | yes | PLANNED | M57, M80 | Readiness evidence is planned; the attestation is never Foundry's. |
 | FIN-A04 | Sustainability and non-financial assurance | yes | PLANNED | M61, M79 | Planned controls are repoObservable none and report undetermined; no assurance is produced. |
-| FIN-A05 | Internal audit | no | GAP | REQ-CONS-FIN-014, REQ-CONS-FIN-015 | M72 plans the internal audit of an adopted management system only; a risk-based audit of any process is not planned. |
+| FIN-A05 | Internal audit | no | GAP | REQ-CONS-FIN-014, REQ-CONS-FIN-015 | M72 plans one audit programme file for adopted management-system standards (element I7), with the auditor distinct from the area owner; examining any process or another department's work product is not planned. |
 | FIN-A06 | Other assurance and independent assurance reviews | yes | PLANNED | M80 | The planned evidence pack is the counterpart; the report is a practitioner's. |
 | FIN-A07 | Accounting advisory, IFRS and corporate reporting | no | PLANNED | M18, M76 | Planned as policy pointers only: no accounting standard is encoded as a rule. |
 | FIN-A08 | Capital markets and IPO readiness | yes | GAP | REQ-CONS-FIN-010 | Recorded exclusion at personal-project scale. |
@@ -840,12 +857,12 @@ department requirements of §6.3 to §6.13. No GAP row asks Foundry to perform a
 | FIN-D09 | Real estate law | yes | GAP | REQ-CONS-FIN-010 | Recorded exclusion. |
 | FIN-D10 | Director appointments, non-executive directorships and fiduciary services | yes | OUT OF REACH | — | A personal office with legal duties. |
 | FIN-E01 | Enterprise risk management | no | PLANNED | M59 | plugins/foundry-pmo/agents/risk-manager.md already keeps a project risk register; the enterprise lint is planned. |
-| FIN-E02 | Internal control design and testing, SOX attestation support | no | PLANNED | M76 | Control matrix flow F24. |
+| FIN-E02 | Internal control design and testing, SOX attestation support | no | PLANNED | M76 | Control matrix flow F24; the pack controls na-sox-itgc and na-sox-records-retention exist in plugins/foundry-legal/packs/north-america.json. |
 | FIN-E03 | Regulatory compliance and compliance management | no | PLANNED | M61, M78 | Obligations register flow F35; plugins/foundry-legal/agents/compliance-engine.md assesses product law today. |
 | FIN-E04 | Financial risk: credit, market and liquidity risk, risk and data modelling | no | GAP | REQ-CONS-FIN-038 | The model-review counterpart; institution-scale risk functions are excluded. |
 | FIN-E05 | Financial crime: anti-money laundering, sanctions, enhanced due diligence | yes | GAP | REQ-CONS-FIN-029, REQ-CONS-FIN-030 | Programme file for a project that is itself an obliged entity; reporting to an authority is reserved to the named officer. |
-| FIN-E06 | Third-party risk and third-party due diligence | no | PLANNED | M29, M76 | Vendor register and flow F25. |
-| FIN-E07 | Business continuity, crisis and resilience | no | PLANNED | M59, M43 | Continuity standards pack and restore-drill evidence. |
+| FIN-E06 | Third-party risk and third-party due diligence | no | PLANNED | M29, M76 | Vendor register and flow F25; the pack control eu-dora-third-party exists today. |
+| FIN-E07 | Business continuity, crisis and resilience | no | PLANNED | M43, M59 | Restore-drill evidence (M43) and the continuity standards pack (M59). |
 | FIN-E08 | Technology risk, IT audit and information systems assurance | no | EXISTS | `plugins/foundry-dev/skills/security-review/SKILL.md` | Also skills/threat-model; cyber services are named only, they belong to another slice. |
 | FIN-E09 | Contract compliance and major project advisory | no | PLANNED | M30 | Obligation register with a renewal sweep. |
 | FIN-E10 | Sustainability, climate and ESG risk advisory | no | PLANNED | M61 | Reported undetermined without site facts. |
@@ -868,7 +885,7 @@ department requirements of §6.3 to §6.13. No GAP row asks Foundry to perform a
 | FIN-F15 | Infrastructure, real estate and project finance advisory | no | GAP | REQ-CONS-FIN-010 | Recorded exclusion. |
 | FIN-F16 | Agency, trustee, issuer, restructuring-administration and settlement-administration services | yes | OUT OF REACH | — | Appointed administration roles. |
 | FIN-G01 | Fraud, corruption, financial-reporting and regulatory investigations | no | GAP | REQ-CONS-FIN-035, REQ-CONS-FIN-036 | An internal fact-finding file with an evidence log; conclusions on liability belong to counsel. |
-| FIN-G02 | Digital forensics, forensic technology and discovery | no | PLANNED | M39 | Incident response and DFIR in foundry-security. |
+| FIN-G02 | Digital forensics, forensic technology and discovery | no | PLANNED | M39 | M39 plans an evidence-preservation preflight on incident runbooks and a clock calculator; forensic analysis itself is not planned. |
 | FIN-G03 | Dispute advisory, expert witness and damages quantification | yes | OUT OF REACH | — | Testimony by a named independent expert. |
 | FIN-G04 | Ethics and compliance programmes, anti-bribery and corruption, monitorships | no | PLANNED | M61, M78 | Anti-bribery and compliance-management packs; speak-up flow F36. |
 | FIN-G05 | Fraud risk management and prevention | no | PLANNED | M18, M76 | Preparer-approver separation and the control matrix; the fraud risk assessment is added by REQ-CONS-FIN-036. |
@@ -887,9 +904,11 @@ department requirements of §6.3 to §6.13. No GAP row asks Foundry to perform a
    the control matrix, the evidence log. Firms call the client's share "prepared by client"
    material; it is the natural territory of a coding agent, and it is where the 24 department
    gaps sit.
-2. **Foundry's existing finance and legal assets are advisory and model-shaped.**
-   `foundry-economics` builds estimates, business cases and TCO models; `foundry-legal` assesses a
-   codebase against packs. Neither keeps a period, a ledger, a calendar of obligations or a file
+2. **Foundry's existing finance and legal assets are advisory and model-shaped, and say so.**
+   `foundry-economics` builds estimates, business cases and TCO models, and its README lists
+   under "Not for": "Accounting or tax advice. These are engineering estimates, not audited
+   financial statements." `foundry-legal` assesses a codebase against packs and is not for "Legal
+   counsel. It produces evidence and gaps, not opinions of law." Neither keeps a period, a ledger, a calendar of obligations or a file
    for a third party. The planned `foundry-accounting` (M18) is the first asset that will.
 3. **Risk advisory is the best-planned line and deals the least.** Eight of twelve risk rows are
    planned through the standards work. No deals row is planned by any milestone; four exist only
@@ -973,6 +992,16 @@ updated in every place the runbook lists; `profiles/full.json` lists the plugin;
 `validate-assets` clean, the full test glob, `foundry doctor`, `claude plugin validate` and the
 site build in both languages. Gates that enforce a boundary live in `foundry-core`, "because a
 gate must not disappear when a vertical is disabled" (ROADMAP §3.3).
+
+**Two dependencies on unshipped kernel work.** `signal.v1` is planned by M15 and is not in
+`plugins/foundry-core/schemas/` at this commit; every signal path in §6 and §7 depends on M15.
+The connector tiers and the action ledger rows for Tier 2 actions depend on M17.
+
+**The freeze.** `foundry-economics`, `foundry-legal` and `foundry-business` are `stable`, and
+ROADMAP §2.5 says a stable plugin may not rename or remove an asset in a patch. A role agent
+added to one of them enters that rule at once, which makes the removal of an unused agent
+(`REQ-CONS-FIN-008`) slower there than in an incubating plugin. D3, D5, D10 and D11 add five
+agents to stable plugins; Q13 asks whether they should incubate elsewhere first.
 
 **Order of construction inside a department** follows ROADMAP §2.3: checks first, then the
 contract or gate, then the agents. Each department below therefore has three requirements: the
@@ -1068,7 +1097,7 @@ is mistaken for a member of a profession.
 
 1. **Given** the shipped register, **when** `node plugins/foundry-core/scripts/reserved-acts-check.mjs` runs, **then** it exits 0 and prints sixteen act identifiers.
 2. **Given** a fixture register in which one entry with a non-null `jurisdiction` has an empty `sources[]`, **when** the check runs, **then** it exits 1 and names the entry.
-3. **Given** a fixture in which a source's `expires` is earlier than the run date, **when** the check runs, **then** it exits 1 with result `review`, not `pass` (boundary: a source that expires on the run date is still valid).
+3. **Given** a fixture in which a source's `expires` is earlier than the run date, **when** the check runs, **then** it exits 1 with status `fail` (boundary: a source that expires on the run date is still valid).
 4. **Given** no register file, **when** the check runs, **then** it exits 2 ("could not measure"), never 0.
 5. **Given** the inventory of §4.3, **when** `grep -c '| yes |'` counts reserved rows and each is looked up in the register's `rows[]` cross-reference, **then** all 42 resolve to an act.
 6. **Given** an agent file whose `name` contains a word of the register's `protectedTitles[]` (the first edition lists `auditor`, `accountant`, `lawyer`, `attorney`, `solicitor`, `notary`, `actuary`, `secretary`, `officer`, `valuer`, `trustee`, `liquidator`), **when** `node scripts/validate-assets.mjs` runs, **then** it fails and names the agent.
@@ -1128,7 +1157,7 @@ Traces to: `funding-analyst` ("never the current rates, thresholds or deadlines 
 
 | Kind | Priority | Host | Extends | Owner |
 |---|---|---|---|---|
-| functional | must | `foundry-core` (`schemas/workpaper.v1.schema.json`, cross-field rules in `lib/`) | a new contract; no existing schema is edited (ROADMAP §4.11) | maintainer |
+| functional | must | `foundry-core` (`schemas/workpaper.v1.schema.json`, cross-field rules in `lib/`) | a new contract, no existing schema is edited (ROADMAP §4.11); the review block follows the human-attestation record of ROADMAP §4.14.3 | maintainer |
 
 Every department emits prepared work as a `workpaper.v1`. Fields: `schema`, `producedBy`,
 `mandate` (identifier, `REQ-CONS-FIN-005`), `department`, `title`, `period`, `inputs[]` (path and
@@ -1137,7 +1166,10 @@ SHA-256), `sources[]`, `body` (path of the document), `computed[]` (figure, form
 `internal-use-only`, `prepared-for-professional-review`, `reviewed-by-named-professional`) and
 `professionalReview` (`required`, `reviewerRole`, `status` in `not-requested`, `requested`,
 `reviewed`, `rejected`; `reviewer`, `date`, `reviewerStatement`). The reviewer is a human named by
-the user; Foundry records the review and never produces it.
+the user. As with the attestation record of ROADMAP §4.14.3, Foundry records who said it and
+when, and never verifies or produces it. A workpaper is evidence, so after validation it is kept
+in `.foundry/workpapers/`, a directory tracked in git like `.foundry/ims/` (decision D19), and
+not only on the blackboard, which is not tracked.
 
 1. **Given** a workpaper with `reservedAct: "tax-return-filing"` and `professionalReview.required: false`, **when** it is written through `blackboard_write`, **then** the write is refused and nothing reaches the blackboard.
 2. **Given** `status: "reviewed"` with no `reviewer` or no `date`, **when** it is written, **then** the write is refused.
@@ -1145,6 +1177,7 @@ the user; Foundry records the review and never produces it.
 4. **Given** an input file changed after the workpaper was written, **when** `node plugins/foundry-core/scripts/workpaper-verify.mjs <workpaper>` runs, **then** it exits 1 and names the file whose hash differs.
 5. **Given** `reservedAct: null` and `reliance: "internal-use-only"`, **when** it is written with every required field, **then** it validates (boundary: the smallest valid workpaper).
 6. **Given** a workpaper with zero `inputs[]`, **when** it is written, **then** the write is refused: a work product with no stated input cannot be re-performed.
+7. **Given** a freshly initialised project, **when** `git check-ignore .foundry/workpapers/x.json` runs, **then** it exits 1 (the path is not ignored).
 
 Traces to: §3.3 (preparer, reviewer, signatory), `C-PWC-01` (Quality Review Partners), `C-EY-01` (engagement quality reviewer).
 
@@ -1234,7 +1267,7 @@ for a local adviser instead of an analysis.
 
 1. **Given** a mandate with jurisdiction `IN` and no tax pack for it, **when** a tax check runs, **then** it exits 2 with the text "no tax pack for IN".
 2. **Given** a mandate with jurisdictions `IT` and `IN`, **when** the check runs, **then** it reports a result for `IT` and "could not measure" for `IN`, and the overall exit code is 2.
-3. **Given** a pack whose `expires` has passed, **when** a check loads it, **then** the result is `review` and the exit code is 1.
+3. **Given** a pack whose `expires` has passed, **when** a check loads it, **then** the status is `fail`, the exit code is 1 and the message names the expired pack.
 
 Traces to: FIN-C13; `B-GTBHARAT-02`, `B-DHRUVA-02`, `B-TAG-03`, `B-PITCHER-02`.
 
@@ -1258,7 +1291,7 @@ which it is revisited.
 
 | Kind | Priority | Host | Extends | Owner |
 |---|---|---|---|---|
-| functional | should | `foundry-core` | `handoff.v2`; `signal.v1` (M15) | maintainer |
+| functional | should | `foundry-core` | `handoff.v2` (shipped); `signal.v1` (planned by M15, not in the schema directory at `0c23f71`; this requirement depends on it) | maintainer |
 
 Departments communicate in three ways and no others. **A request for work** is a `handoff.v2`
 with an addressee and `awaiting-reply`. **An observation that concerns another department** is a
@@ -1297,8 +1330,9 @@ advisory and which block.
 Each department records one Track E row naming the profession that reviews its fixtures and
 workpaper templates: an auditor for D1; an accountant or *commercialista* for D2, D3 and D4; a
 lawyer for D5; a compliance officer for D6 and D8; a corporate-finance adviser for D7; an actuary
-for D9; a grant auditor for D10. A department is not promoted to `stable` without the review
-record. The review is of Foundry's assets, and is not a review of any user's work.
+for D9; a grant auditor for D10. No department's assets sit in a `stable` plugin without the
+review record: for a new plugin that blocks promotion, and for D3, D5, D10 and D11, whose hosts
+are `stable` today, it blocks the release that adds them. The review is of Foundry's assets, and is not a review of any user's work.
 
 1. **Given** a host plugin with `metadata.foundry.status: "stable"` and a department with no review record, **when** `node scripts/validate-assets.mjs` runs, **then** it fails and names the department.
 2. **Given** a review record without the reviewer's profession and the date, **when** the validator runs, **then** it fails.
@@ -1307,7 +1341,10 @@ record. The review is of Foundry's assets, and is not a review of any user's wor
 
 Each of §6.3 to §6.13 gives: the charter; the role agents (name, when to use, model and effort,
 tools, role); the skills (exact invocation and the artifact returned); the checks, which exit 0,
-1 or 2 as ROADMAP §2.3 requires; and three requirements. An agent's reason to exist and its usage
+1 or 2 as ROADMAP §2.3 requires; and three requirements. Results follow ROADMAP §4.14.4: the `status` enum of
+`check-result.v1` is closed (`pass`, `review`, `fail`, `could-not-measure`); `undetermined` and
+`not-applicable` are report labels that travel with status `review` and exit 0; a missing or
+unreadable input is `could-not-measure` and exit 2. An agent's reason to exist and its usage
 signal are in the register of §10. "Reused" agents exist in the tree today and gain no new file.
 
 ### 6.3 D1 · Assurance and internal audit (`foundry-assurance`, new)
@@ -1338,13 +1375,13 @@ Reused: `compliance-engine` (foundry-legal) for readiness against packs; `eviden
 |---|---|---|
 | `scripts/request-list-check.mjs` | an item of `audit/request-list.csv` has neither a file with a hash nor "not applicable" with a reason | the list is missing or unparseable |
 | `scripts/control-test-check.mjs` | a test record lacks control id, period, population, sample, selection method or result; the tester equals the control owner; the sample exceeds the population | no test record exists |
-| `scripts/audit-plan-check.mjs` | an auditable unit has no risk rating or no last-examined date | the audit universe file is missing |
+| `scripts/audit-plan-check.mjs` | an auditable unit has no risk rating or no last-examined date; the examiner of a unit is its owner. It reads `.foundry/ims/audit-programme.json` of M72 when that file exists, so that no second audit programme is kept | the audit universe file is missing |
 
 #### REQ-CONS-FIN-014 · Assurance: audit file, control tests and audit plan checks
 
 | Kind | Priority | Host | Extends | Owner |
 |---|---|---|---|---|
-| functional | must | `foundry-assurance` | M76 (control matrix, F24); M80 (evidence pack) | maintainer |
+| functional | must | `foundry-assurance` | M72 (element I7: one audit programme file, auditor distinct from the area owner); M76 (control matrix, F24); M80 (evidence pack) | maintainer |
 
 As a person whose project is about to be examined, I want the requested file assembled and
 checked for completeness before the examiner opens it, so that the examination is spent on the
@@ -1552,7 +1589,7 @@ assigns; `funding-analyst` for incentive principles.
 | `scripts/tax-calendar-check.mjs` | an obligation lacks jurisdiction, tax type, period, owner or a due-date rule with a dated source; an obligation is past due with no filing evidence | the calendar is missing, or no pack exists for a listed jurisdiction |
 | `scripts/tax-workpaper-check.mjs` | a figure does not tie to the trial balance hash it cites; an adjustment has no basis reference | a rate cell is empty and no rate table is configured (as M19 requires) |
 | `scripts/position-register-check.mjs` | a position lacks facts, an authority pointer with a dated source, an uncertainty level or an adviser question | the register is missing |
-| `scripts/crossborder-facts-check.mjs` | a declared fact contradicts another register (an entity listed here and absent from the entity register of D5) | a required fact is unanswered: the result is `undetermined` with an `ask:` |
+| `scripts/crossborder-facts-check.mjs` | a declared fact contradicts another register (an entity listed here and absent from the entity register of D5) | the facts register is missing. An unanswered fact is not a failure: it is reported `undetermined` with an `ask:` (status `review`, exit 0) |
 
 #### REQ-CONS-FIN-023 · Tax: calendar and position register checks
 
@@ -1597,7 +1634,7 @@ obligations to the calendar of D11; a `signal.v1` to D5 when a cross-border fact
 first customer, employee or server in a new country). Configuration: `finance.tax.warnDays`,
 `finance.tax.calendarPath`, `finance.tax.rateTables`.
 
-1. **Given** a cross-border facts register in which the question "where are staff located" is unanswered, **when** `crossborder-facts-check.mjs` runs, **then** the result is `undetermined` with an `ask:` and the exit code is 2.
+1. **Given** a cross-border facts register in which the question "where are staff located" is unanswered, **when** `crossborder-facts-check.mjs` runs, **then** that fact is reported `undetermined` with an `ask:`, the status is `review` and the exit code is 0; with the register file absent the exit code is 2.
 2. **Given** a new country added to the facts register, **when** the wave closes, **then** a `signal.v1` addressed to D5 exists.
 3. **Given** a connector call that submits a return or a payment to a tax authority, **when** the connector gate evaluates it, **then** it asks for confirmation, states the review status of the related workpaper, and adds a ledger row.
 4. **Given** a position memo that states a rate with no `[src:]` reference, **when** `dated-values-check.mjs` runs, **then** it exits 1.
@@ -1721,7 +1758,7 @@ code tied to a test and to the obligation it serves, so that an examiner can fol
 the obligation to the running control.
 
 1. **Given** a rule inventory with twelve rules and eleven tests, **when** `node plugins/foundry-risk/scripts/fincrime-file-check.mjs` runs, **then** it exits 1 and names the untested rule.
-2. **Given** a profile in which `org.aml-obliged` is unset, **when** the check runs, **then** it exits 2 with an `ask:`; with the fact `false` it exits 0 and reports "not applicable".
+2. **Given** a profile in which `org.aml-obliged` is unset, **when** the check runs, **then** it exits 2 and names the missing fact; with the fact `false` it exits 0 and reports "not applicable".
 3. **Given** an obligation that maps to no control, **when** `obligations-map-check.mjs` runs, **then** it exits 1.
 4. **Given** a risk whose review date is the run date, **when** `risk-register-check.mjs` runs, **then** it exits 0; one day earlier it exits 1 (boundary).
 5. **Given** a critical activity with no recovery objective, **when** `continuity-check.mjs` runs, **then** it exits 1.
@@ -1868,7 +1905,7 @@ Reused: `evidence-grader` (foundry-business), `evidence-verifier` (foundry-resea
 
 | Kind | Priority | Host | Extends | Owner |
 |---|---|---|---|---|
-| functional | could | `foundry-risk` | M39 (incident response and DFIR) for the same log shape | maintainer |
+| functional | could | `foundry-risk` | new; M39 plans an evidence-preservation preflight on incident runbooks and defines no evidence log | maintainer |
 
 1. **Given** an evidence log in which line 7's link does not match line 6, **when** `node plugins/foundry-risk/scripts/evidence-log-check.mjs` runs, **then** it exits 1 and names line 7.
 2. **Given** an evidence file modified after collection, **when** the check runs, **then** it exits 1 and names the file.
@@ -2026,7 +2063,7 @@ Configuration: `finance.grants.rulesPath`, `finance.grants.dailyCapacityHours`,
 `finance.grants.timesheetPath`.
 
 1. **Given** a connector call that submits a claim or a report to a funder's portal, **when** the connector gate evaluates it, **then** it asks for confirmation and adds a ledger row.
-2. **Given** a rules file whose `expires` has passed, **when** a cost-statement check loads it, **then** the result is `review` and the exit code is 1.
+2. **Given** a rules file whose `expires` has passed, **when** a cost-statement check loads it, **then** the status is `fail` and the exit code is 1.
 
 ### 6.13 D11 · Managed compliance (`foundry-business`, exists)
 
@@ -2204,8 +2241,8 @@ entries (`-041`); the reviewer did not prepare the pack (`-007`).
 
 Gates on this path: the room is complete or says "none exists" by name (`-032`); a value stated
 as a single figure fails (`-034`); with a counterparty among the intended users a workpaper
-without a required review cannot be written (`-005`, `-004`); personal data in the room raises a
-signal to `privacy-engineer`.
+without a required review cannot be written (`-005`, `-004`). Personal data in the room ought to
+reach `privacy-engineer`; no mechanism does that yet (rule B12 of §8.2, Q8).
 
 ### 7.4 Scenario D: the cash forecast shows the runway ending
 
@@ -2254,12 +2291,12 @@ Every entry with `jurisdiction: null` is a design classification.
 | `assurance-report` | AICPA: SOC is "a suite of service offerings CPAs may provide"; a report is "issued by a licensed, independent CPA" (`C-AICPA-01`, `C-AICPA-03`). IAASB: the sustainability assurance standard is "designed for use by both professional accountants and non-accountant assurance practitioners" (`C-IAASB-04`), so who may assure differs by subject and country. | readiness evidence, a gap list per control, the system description draft | "reasonable assurance"; "limited assurance"; "SOC 2 compliant"; "certified"; "attested" | the assurance practitioner |
 | `review-or-compilation-report` | The IAASB keeps review engagements and related services as standard families of their own (`C-IAASB-05`); firms sell "financial statement compilations" and "financial statement reviews" (`M-GT-02`). | a statements draft tied to the trial balance | "we have reviewed"; "nothing has come to our attention"; "compiled in accordance with" | the practitioner engaged |
 | `tax-return-filing` | EY: its professionals "prepare, manage and execute on tax filings" (`M-EY-13`). TAG-Audit: "preparation and submission of tax and zakat returns" (`B-TAG-03`). | the calendar, workpapers tied to the closed period, a records pack, a question list | "the tax due is" without a computed marker and a reviewed workpaper; "no tax is payable"; "this is deductible" | the taxpayer's adviser, or the taxpayer |
-| `tax-representation` | United States: "'Practice before the IRS' means all matters involving a presentation to the IRS, or any of its officers or employees, relating to a taxpayer's rights, privileges, or liabilities", and includes "giving oral or written tax advice; and representing a client at conferences, hearings and meetings with the IRS" (`C-IRS-01`, an FAQ answer marked updated March 5, 2025; jurisdiction `US`). | the position file and its dated evidence | any text addressed to a tax authority as if from a representative; "we represent" | a person entitled to practise before that authority |
+| `tax-representation` | United States: practice before the IRS "means all matters involving a presentation to the IRS, or any of its officers or employees, relating to a taxpayer’s rights, privileges, or liabilities", and includes "giving oral or written tax advice; and representing a client at conferences, hearings and meetings with the IRS" (`C-IRS-01`, an FAQ answer marked updated March 5, 2025; jurisdiction `US`). | the position file and its dated evidence | any text addressed to a tax authority as if from a representative; "we represent" | a person entitled to practise before that authority |
 | `legal-advice` | FTI Consulting: "is not a certified public accounting firm or a law firm" (`A-FTI-01`). Andersen Global's legal services are "Provided by the member firms" (`B-ANDERSEN-02`). No bar or law-society source was read. | registers, calendars, a list of deviations from the user's own playbook, question lists | "this clause is enforceable / unenforceable / valid / void"; "you are entitled to"; "you are legally required to" without a dated source and the words of the source | a lawyer admitted where the question arises |
 | `legal-representation` | Firms list "Litigation and dispute resolution" as a legal service (`M-BT-01`, `M-FM-04`, `B-ANDERSEN-02`). | a chronology and a document index | any filing or correspondence in a dispute presented as from counsel | counsel |
 | `valuation-for-reliance` | IVSC: the general standards "set requirements for the conduct of all valuation assignments, including establishing the terms of a valuation engagement, bases of value, valuation approaches and methods, and reporting" (`C-IVSC-01`). KPMG sells "independent valuation opinions" (`M-KPMG-15`); a vendor due diligence report is "a robust and independent report to be used by the purchaser and their funders" (`M-GT-10`). | an indicative range for the owner's own decision, with every assumption sourced or signed | "the fair value is"; "the market value is"; "valuation report"; a single figure | a valuer engaged for the purpose |
 | `fairness-opinion` | EY: "An independent fairness opinion can help the board mitigate risk" (`M-EY-14`). FTI: "we issue fairness opinions" (`A-FTI-03`). Kroll counts the fairness opinions it has rendered (`A-KROLL-01`). | nothing; the inputs come from the valuation workbook | "the transaction is fair"; "fair from a financial point of view" | an independent adviser to the board |
-| `insolvency-appointment` | United Kingdom: "Only a licensed Insolvency Practitioner can be appointed as: trustee in bankruptcy", and as "liquidator, provisional liquidator, administrator or administrative receiver in relation to a company" (`C-UK-01`; jurisdiction `GB`). UNCITRAL's model law coordinates national laws and does not unify them (`C-UNCITRAL-01`). | the weekly cash forecast, the creditor register without ranking, a question list | "the company is insolvent / solvent"; "wrongful trading"; "creditor X ranks ahead of"; "the directors must" | an insolvency professional authorised where the entity is |
+| `insolvency-appointment` | United Kingdom: "Only a licensed Insolvency Practitioner can be appointed as:", followed by a list that includes "trustee in bankruptcy or, in Scotland, sequestration" and "liquidator, provisional liquidator, administrator or administrative receiver in relation to a company" (`C-UK-01`; jurisdiction `GB`). UNCITRAL's model law coordinates national laws and does not unify them (`C-UNCITRAL-01`). | the weekly cash forecast, the creditor register without ranking, a question list | "the company is insolvent / solvent"; "wrongful trading"; "creditor X ranks ahead of"; "the directors must" | an insolvency professional authorised where the entity is |
 | `actuarial-opinion` | IAA: its standards are "model standards of actuarial practice and, as such, are not binding on any actuary", applied through member associations (`C-IAA-02`). The US tax regulator lists "enrolled actuaries" among those enrolled to practise (`C-IRS-01`). Oliver Wyman counts "credentialed actuaries" (`A-OW-02`). | the assumptions register, a reproduction of the model's results, a list of challenged assumptions | "the reserves are adequate"; "actuarially sound"; "the scheme is fully funded" | an actuary credentialed where the opinion is used |
 | `suspicious-activity-report` | RSM sells "Independent testing and audit" and "Look-back projects" for anti-money-laundering programmes (`M-RSM-08`). **No neutral source was retrieved** (the FATF pages returned 403), so this entry rests on design caution alone. | the programme file, the rule inventory with a test per rule, alert statistics | "no report is required"; "this activity is not suspicious"; "this customer is cleared" | the responsible officer the user names |
 | `expert-testimony` | KPMG: expert evidence "as a party-appointed, jointly engaged or court/tribunal-appointed independent expert witness" (`M-KPMG-15`). FTI: "valuation opinions, expert testimony and damages calculations" (`A-FTI-03`). | calculations and their inputs, for the expert | "expert report"; "in my expert opinion" | the expert instructed |
@@ -2362,8 +2399,9 @@ states the one task for which no existing agent fits, and a signal that a comman
 
 **The signal.** For every agent: the number of validated artifacts on the blackboard whose
 `producedBy` equals the agent's name and whose `schema` is the contract in the table, inside the
-configured window. `risk.v1` and `review.v1` carry `producedBy` today; `workpaper.v1` is specified
-with it (`REQ-CONS-FIN-004`). The count is produced by
+configured window, on the blackboard and under `.foundry/workpapers/`. `review.v1`, `risk.v1`,
+`plan.v1` and `tracker-item.v1` carry `producedBy` today (`grep -c '"producedBy"'` on each
+schema returns 2); `workpaper.v1` is specified with it (`REQ-CONS-FIN-004`). The count is produced by
 `node plugins/foundry-business/scripts/fleet-usage.mjs --report` (`REQ-CONS-FIN-008`), and until
 that script exists by `grep -l '"producedBy": "<agent>"' .foundry/blackboard/*/*.json | wc -l`.
 An agent with zero artifacts for the configured number of windows is a candidate for removal or
@@ -2532,6 +2570,10 @@ REQ-CONS-FIN-044 — blocked on "window" in "due inside the window"
 12. **Q12. Who is the practitioner.** `REQ-CONS-FIN-013` needs a named reviewer per profession
     for the Track E rows. Does the maintainer have an accountant, a lawyer and a grant auditor
     willing to review fixtures?
+13. **Q13. New agents in stable plugins.** ROADMAP §2.5 forbids removing an asset of a stable
+    plugin in a patch. Should the five agents this design adds to `foundry-economics`,
+    `foundry-legal` and `foundry-business` ship first in an incubating plugin, so that
+    `REQ-CONS-FIN-008` can remove the unused ones quickly?
 
 ---
 
@@ -2544,21 +2586,32 @@ Run in the worktree on 2026-12-08, with `D=docs/research/consulting/finance-comp
 | Firms attempted | `grep -cE '^\| F[0-9]{2} \|' $D` | 37 |
 | Firms covered | `grep -cE '^\| F[0-9]{2} \|.*\| covered \|$' $D` | 31 |
 | Sources retrieved by the script | ``grep -cE '^\| `[MABC]-[A-Z-]+-[0-9]+` \| .* \| 200 \|' $D`` | 221 (plus 2 recorded by hand in §2.4) |
-| Attempts with no usable page | ``grep -cE '^\| `[MABC]-[A-Z-]+-[0-9]+` \| .* \| (4[0-9]{2}\|no response\|202\|429) \|' $D`` | 48 |
+| Attempts with no usable page | ``grep -cE '^\| `[MABC]-[A-Z-]+-[0-9]+` \| .* \| (4[0-9]{2}\|no response\|202\|429) \|' $D`` | 50 |
 | Inventory rows with a verdict | `grep -cE '^\| FIN-[A-J][0-9]{2} \| .* \| (yes\|no) \| (EXISTS\|PLANNED\|GAP\|OUT OF REACH) \|' $D` | 78 |
 | EXISTS / PLANNED / GAP / OUT OF REACH | the same pattern with one verdict | 10 / 22 / 35 / 11 |
 | Rows with a reserved core | the same pattern with `yes` | 42 |
 | Requirements | `grep -c '^#### REQ-CONS-FIN-' $D` | 46 |
 | Index rows | `grep -cE '^\| REQ-CONS-FIN-[0-9]{3} \|' $D` | 46 |
+| Host plugins of the 11 departments | distinct values of the host column of the table in §6.0 | 7: four existing or planned, three proposed |
 | Role register rows | `grep -cE '^\| R[0-9]{2} \|' $D` | 21 |
 | New skills | distinct `/foundry-<plugin>:<skill>` invocations in the skill tables of §6 | 33 |
 | Department checks | rows of the check tables of §6 that start with `scripts/` | 29 |
-| Provisional wording | `grep -ciE '\bTBD\b\|placeholder\|to be defined\|to be decided' $D` | 0 |
+| Provisional wording | `grep -ciE '\bTBD\b\|placeholder\|to be defined\|to be decided' $D` | 1: this row, which contains the pattern; 0 elsewhere |
 | Blocked words in §6 | the regular expression of `write-requirements` step 5 over §6 | 2 lines, both the manifest value `stable` |
 | Source identifiers cited outside §2.5 that were not retrieved | every identifier in backticks compared with the log | 0 |
 | Existing asset paths cited in §4.3 | `test -f` on each of the ten `plugins/…` paths | 10 of 10 exist |
 
-Not checked by command: that each firm attribution in §3.2 matches the page. The author read
-each `M-` page; the `A-`, `B-` and `C-` attributions rest on the three research agents' notes,
-whose quotations the agents report as machine-checked against the saved page text. A second
-reader has not verified them.
+**Quotations.** A script took every quoted string of 25 characters or more that stands next to a
+source identifier in §3 to §12 and searched for it, with whitespace and typographic quotes
+normalised, in the saved text of the sources cited in the same paragraph or table row
+(`text/<id>.txt` and the PDF extractions). 103 strings were examined. Those not found fall in
+three groups, each checked by hand: text between two quotations that the script paired wrongly;
+the example phrases of §8.1 that Foundry must never write, which are this document's and not a
+source's; and quotations in a table whose source identifier is in the header row (the EY and PwC
+columns of §3.5), which were then searched one by one and found. Three quotations were reworded
+after the check so that no quotation nests another.
+
+**Not checked by command:** that a firm listed against an offering in §3.2 on the strength of a
+menu entry sells what the normalised row describes; that is the author's reading of each menu. The
+`A-`, `B-` and `C-` notes were written by three research agents and their quotations were
+re-checked only where this document quotes them.
