@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  projectRoot, paths, ensureDirs, config, configIssues,
+  resolveProjectRoot, paths, ensureDirs, config, configIssues,
   activeFacts, listFacts, searchFacts, buildIndex, listRunbooks,
   estimateTokens, validate, loadSchema, mergePermissions,
   configState, DEFAULT_PROTECTED_PATHS, gatePolicy, KERNEL_CONFIG_KEYS,
@@ -50,14 +50,13 @@ const SCHEMA_DIR = path.join(HERE, '..', 'schemas');
 // operator who named a directory. `foundry init` inside a package of a monorepo initialised
 // the whole checkout instead. FOUNDRY_PROJECT_DIR is Foundry's own explicit override, so it
 // pins the root rather than seeding a search; CLAUDE_PROJECT_DIR keeps the walk-up, because
-// the runtime sets it on every session and the hooks resolve it the same way.
+// the runtime sets it on every session and the hooks resolve it the same way. The rule lives in
+// resolveProjectRoot() (lib/foundry.mjs), which the MCP server calls too (issue #159).
 // The root is canonicalised so the `Project root:` line names the real tree, not a symlink
 // to it (macOS reports /var/folders/... for /private/var/folders/...); a path that does not
 // exist yet is kept as given, so `foundry init` can still create it.
 const canonical = (dir) => { try { return fs.realpathSync(dir); } catch { return dir; } };
-const ROOT = canonical(process.env.FOUNDRY_PROJECT_DIR
-  ? path.resolve(process.env.FOUNDRY_PROJECT_DIR)
-  : projectRoot(process.env.CLAUDE_PROJECT_DIR || process.cwd()));
+const ROOT = canonical(resolveProjectRoot());
 const P = paths(ROOT);
 
 const [, , cmd = 'help', ...rest] = process.argv;

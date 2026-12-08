@@ -12,14 +12,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readEvents, summarizeUsage } from '../lib/usage.mjs';
 import {
-  projectRoot, paths, ensureDirs, config,
+  resolveProjectRoot, paths, ensureDirs, config,
   searchFacts, writeFact, buildIndex, activeFacts,
   listRunbooks, recordMetric, validate, loadSchema, estimateTokens,
 } from '../lib/foundry.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCHEMA_DIR = path.join(HERE, '..', 'schemas');
-const ROOT = projectRoot(process.env.FOUNDRY_PROJECT_DIR || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+// The same resolver as the CLI (issue #159): FOUNDRY_PROJECT_DIR pins, CLAUDE_PROJECT_DIR and the
+// working directory are walked up from. .mcp.json passes CLAUDE_PROJECT_DIR.
+const ROOT = resolveProjectRoot();
 const P = paths(ROOT);
 /** insideDir() returns real paths, so the path we print must be relative to a real root. */
 const ROOT_REAL = realpath(ROOT);

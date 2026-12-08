@@ -28,6 +28,26 @@ export function projectRoot(cwd) {
 }
 
 /**
+ * The project root of a process that has no hook payload: the CLI and the MCP server (issue #159).
+ * One function, so one variable means one directory in both.
+ *
+ *  - FOUNDRY_PROJECT_DIR is Foundry's own explicit override and PINS the root: the value is the
+ *    answer, not the start of a search. An operator who names a package of a monorepo gets that
+ *    package, not the checkout around it.
+ *  - CLAUDE_PROJECT_DIR is set by the runtime on every session to the directory it was started
+ *    in, so it is WALKED UP from, like a hook's `cwd`: a session opened in a subdirectory still
+ *    finds the governing `.foundry/`. The plugin's .mcp.json passes this variable to the server.
+ *  - With neither, the working directory is walked up from.
+ *
+ * The MCP server used to walk up from FOUNDRY_PROJECT_DIR while the CLI pinned it, so the same
+ * value could name two different directories.
+ */
+export function resolveProjectRoot({ env = process.env, cwd = process.cwd() } = {}) {
+  if (env.FOUNDRY_PROJECT_DIR) return path.resolve(env.FOUNDRY_PROJECT_DIR);
+  return projectRoot(env.CLAUDE_PROJECT_DIR || cwd);
+}
+
+/**
  * The `.foundry/` directories that govern a gate at `cwd`, nearest first.
  *
  * projectRoot() stops at the first `.git`, so `mkdir x/.git && cd x` — or any submodule, or a

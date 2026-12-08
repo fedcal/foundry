@@ -33,6 +33,15 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Fixed
 
+- **`FOUNDRY_PROJECT_DIR` names the same directory for the CLI and the MCP server (#159).** The CLI
+  used the value as the root; the MCP server walked up from it to the nearest `.foundry/` or
+  `.git/`, so one value could name two directories. Both now call `resolveProjectRoot()` in
+  `lib/foundry.mjs`: `FOUNDRY_PROJECT_DIR` pins the root, `CLAUDE_PROJECT_DIR` and the working
+  directory are walked up from. The plugin's `.mcp.json` now passes `CLAUDE_PROJECT_DIR` to the
+  server instead of copying it into `FOUNDRY_PROJECT_DIR`, so a session opened in a subdirectory
+  finds the governing `.foundry/` exactly as before. Changed behaviour: a `FOUNDRY_PROJECT_DIR`
+  exported in the shell that starts Claude Code now reaches the MCP server and pins its root, as it
+  always did for the CLI.
 - **`product.desktop-app` is a fact of the pack vocabulary (#162).** The EU control
   `eu-en301549-conformance` applies to web, mobile and desktop software and named
   `product.desktop-app`, which `skills/compliance-scan/references/profile-derivation.md` derives
