@@ -3,7 +3,7 @@
 This register lists every requirement id raised on 2026-12-08 by the parity analyses, the competitor
 analysis, the measurement benchmark, the external review and the docs and orchestration findings.
 Each id is deduplicated into a cluster and given exactly one home in [`ROADMAP.md`](../../ROADMAP.md):
-an existing milestone that is extended, a new milestone (M92–M106, §5.14 of the roadmap), or an
+an existing milestone that is extended, a new milestone (M92–M108, §5.14 of the roadmap), or an
 explicit decline in §9 with an allowed reason and a revisit condition. It is written by roadmap
 revision **2e** (`ROADMAP.md` §11) and is the traceability table behind it.
 
@@ -13,7 +13,9 @@ preflight, gate fixes including false-block fixes and telemetry) starts now alon
 catalogue breadth waits for the Track V gate; **D27**, the paid outcome-eval pilot is approved
 (B0 against B1, Foundry only); **D28**, superpowers is removed totally, every one of its capabilities
 is absorbed and improved, and there is no coexistence testing and no optional interop with it; and
-the configuration-layer requirement REQ-EXT-CFG-001 (P0). The home of each row and every
+the configuration-layer requirement REQ-EXT-CFG-001 (P0). The same day the maintainer asked for
+graphify to be integrated as a project plugin with all its functionality; whether its first slice
+starts now is not decided (`ROADMAP.md` §7.2, Q107). The home of each row and every
 placeholder threshold in the source documents remain proposals. The milestones that carry the D26
 and D28 work (M92, M93, M94, M95, M100, M101) are P0 as milestones, whatever the source priority of
 an individual row says; row priorities are kept verbatim from their sources. Nothing here is a
@@ -33,6 +35,7 @@ commitment to a date.
 | REQ-MKT | `parity/competitors-and-communication.md` §6 and §11 | 15 |
 | REQ-BENCH-E | `benchmarks/2026-12-08-measurement-quality.md` §7 | 18 |
 | REQ-BENCH-P | `benchmarks/2026-12-08-performance.md` §Requirements (merged as `867f7d3`) | 8 |
+| REQ-GRAPH | `parity/graphify.md` §4 (merged as `55b21d4`): the project-graph plugin, proposed name `foundry-graph` | 33 |
 | REQ-EXT | the external LLM review supplied by the maintainer (a digest kept outside the repository, in the session scratchpad); its claims about third parties are the reviewer's and unverified unless `competitors-and-communication.md` §11.2 verified them. REQ-EXT-CFG-001 is the maintainer's configuration-for-teams requirement of 2026-12-08 (amended the same day to three user-facing layers) | 14 |
 | REQ-DOC | the 2026-12-08 docs audit; each defect was verified in code by this revision (file and line in the row) | 3 |
 | REQ-ORCH | the 2026-12-08 orchestration finding (turn limits, ignored worktrees, network errors); branch `chore/agent-turn-limits`, commit `f32385c`, not merged | 3 |
@@ -57,20 +60,20 @@ Home types:
 
 - **existing milestone extended**: the milestone's section in `ROADMAP.md` gains boxes marked
   "Added by revision 2e". Milestones where work has started (M82, M87) were not extended (trigger T2);
-- **new milestone**: M92–M106, in `ROADMAP.md` §5.14. Their targets read "unassigned"; D26 decides
-  which of them start now (M92–M95, M100), and §5.14.1 says what is still not placed. M107 is a
-  reserved slot with no row;
+- **new milestone**: M92–M108, in `ROADMAP.md` §5.14. Their targets read "unassigned"; D26 decides
+  which of them start now (M92–M95, M100), and §5.14.1 says what is still not placed. M107 and M108
+  are the project-graph plugin: its P0 slice (M107) is proposed to start now and is **not decided**;
 - **declined (§9)**: a row in `ROADMAP.md` §9 with one of the allowed reasons and a revisit
   condition. A decline is never silent.
 
 ## 1. Counts (computed by the generator; re-check with the commands in §6)
 
-- Requirement rows: **262** (234 from the eight parity and competitor documents and the measurement benchmark, 8 from the performance benchmark, 14 REQ-EXT including REQ-EXT-CFG-001, 3 REQ-DOC and 3 REQ-ORCH).
-- Clusters after deduplication: **55**.
-- By home type: new milestone **172**, existing milestone extended **72**, declined (§9) **18**.
-- By priority: P0 40, P1 127, P2 95 (source priorities kept verbatim; "planner-assigned" marks the ones this revision set).
-- By id family: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27, REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-EXT 13, REQ-DOC 3, REQ-ORCH 3, REQ-BENCH-P 8, REQ-EXT-CFG 1.
-- By home: M93 26, M103 20, M96 19, §9 18, M101 17, M100 16, M94 12, M95 11, M97 11, M84 10, M66 9, M25 9, M105 8, M98 8, M102 7, M88 7, M89 6, M104 6, M92 5, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M85 2, M26 1, M33 1, M39 1, M71 1, M29 1, E1 1, E2 1.
+- Requirement rows: **295** (234 from the eight parity and competitor documents and the measurement benchmark, 8 from the performance benchmark, 33 from the graphify analysis, 14 REQ-EXT including REQ-EXT-CFG-001, 3 REQ-DOC and 3 REQ-ORCH).
+- Clusters after deduplication: **63**.
+- By home type: new milestone **205**, existing milestone extended **72**, declined (§9) **18**.
+- By priority: P0 54, P1 139, P2 102 (source priorities kept verbatim; "planner-assigned" marks the ones this revision set).
+- By id family: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27, REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-GRAPH 33, REQ-EXT 13, REQ-DOC 3, REQ-ORCH 3, REQ-BENCH-P 8, REQ-EXT-CFG 1.
+- By home: M93 26, M103 20, M96 19, M108 19, §9 18, M101 17, M100 16, M107 14, M94 12, M95 11, M97 11, M84 10, M66 9, M25 9, M105 8, M98 8, M102 7, M88 7, M89 6, M104 6, M92 5, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M85 2, M26 1, M33 1, M39 1, M71 1, M29 1, E1 1, E2 1.
 
 ## 2. Clusters
 
@@ -133,6 +136,14 @@ A cluster groups requirements that state the same need, or interlocking parts of
 | CL-53 | Runtime cost, measured and gated: hook timing, a bench command, a latency budget on three OSes, regression history, MCP latency, cold start | M100 | 7 | ECCP-005, BENCH-P-001, BENCH-P-002, BENCH-P-003, BENCH-P-004, BENCH-P-007, BENCH-P-008 | ECCP-005 = BENCH-P-003 (one hook latency budget on three operating systems); the performance benchmark proposed these as "M92 · Runtime cost, measured and gated" — M92 is the independence milestone in revision 2e, so they land in M100 |
 | CL-54 | Memory that stays fast as it grows (recall and writes not linear in fact count) | M102 | 1 | BENCH-P-005 | BENCH-P-005 fixes defects D1-D3 of the performance benchmark |
 | CL-55 | Configuration for teams: defaults, global, team (tracked) and local (untracked) layers, team locks, visible loosening | M95 | 1 | EXT-CFG-001 | keeps fact-0026 ("strictest wins") through team locks and fact-0025 (the CLI never widens permissions automatically); it changes fact-0026's scope, so it needs an ADR |
+| CL-56 | Project graph, the contract and the deterministic build: graph.v1, standard-library extractors with stated blind spots, incremental rebuild by content hash, scope and sensitive-file rules, edge basis and evidence, a derived and canonical artefact | M107 | 6 | GRAPH-001, GRAPH-002, GRAPH-004, GRAPH-005, GRAPH-006, GRAPH-028 | the graph is a derived cache, not a fifth memory tier; graph.v1 lives in the kernel schemas directory because it has consumers outside its producer |
+| CL-57 | Project graph, asking it safely: a command-line query surface with exit codes and a token budget; a stale or missing graph is could-not-measure | M107 | 2 | GRAPH-007, GRAPH-009 | — |
+| CL-58 | Project graph as orientation, measured: context-broker uses the graph when fresh; the token effect is measured before any claim | M107 | 2 | GRAPH-010, GRAPH-011 | GRAPH-011 is the claim rule for GRAPH-010: no sentence about tokens before a run file exists |
+| CL-59 | Project graph, trust and packaging: nothing leaves the machine, published limits, packaging by the runbook, the clean-room rule | M107 | 4 | GRAPH-029, GRAPH-031, GRAPH-032, GRAPH-033 | GRAPH-029 and GRAPH-031 add entries to the M89 limits page; GRAPH-033 answers the source's licence change (MIT at 0.8.25, Apache-2.0 at 0.9.128) |
+| CL-60 | Project graph, depth and reach: symbol tier, external-index importers, Foundry records as nodes, deterministic grouping, several roots, the opt-in reading pass, non-code inputs | M108 | 7 | GRAPH-003, GRAPH-022, GRAPH-012, GRAPH-020, GRAPH-025, GRAPH-023, GRAPH-024 | GRAPH-022 is the route to languages the zero-dependency rule keeps out of the standard-library tier |
+| CL-61 | Project graph, consumers: MCP tools, impact of a change, the kernel blast-radius gate, the lateral probe, review scope, tests and traceability | M108 | 6 | GRAPH-008, GRAPH-013, GRAPH-014, GRAPH-015, GRAPH-016, GRAPH-017 | GRAPH-013 is the structural half of ECCS-012 (declined in CL-52); GRAPH-014 is a kernel gate and depends on M82; GRAPH-015 extends the lateral eval (M13, M14) |
+| CL-62 | Project graph, outputs for people: a local viewer, a report and a token-bounded map, text exports | M108 | 3 | GRAPH-018, GRAPH-019, GRAPH-021 | GRAPH-019 implements the token-bounded map of ECCA-015(b) (CL-09); GRAPH-018 adds one panel to CL-38 (M66) |
+| CL-63 | Project graph, operating it: freshness without a daemon, settings in the three layers, measured size and time | M108 | 3 | GRAPH-026, GRAPH-027, GRAPH-030 | GRAPH-027 places its keys in the layers of EXT-CFG-001 (CL-55) and adds nothing to the layer model; GRAPH-030 uses the bench surface of CL-53 |
 
 ## 3. Rows
 
@@ -374,6 +385,39 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 | REQ-BENCH-E-016 | `receipt.v1` re-derived from the transcript | benchmarks/2026-12-08-measurement-quality.md | P0 (planner-assigned) | CL-10 | M94 |
 | REQ-BENCH-E-018 | Run records identify the arms | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-32 | M84 |
 | REQ-BENCH-E-017 | Two-level scoring in eval reports | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-32 | M84 |
+| REQ-GRAPH-001 | One versioned contract for a project graph | parity/graphify.md | P0 | CL-56 | M107 |
+| REQ-GRAPH-002 | Standard-library extractors, each with a statement of what it cannot see | parity/graphify.md | P0 | CL-56 | M107 |
+| REQ-GRAPH-003 | Symbol tier: definitions, exports and labelled heuristic call edges | parity/graphify.md | P1 | CL-60 | M108 |
+| REQ-GRAPH-004 | Incremental rebuild keyed by content hash, identical to a full build | parity/graphify.md | P0 | CL-56 | M107 |
+| REQ-GRAPH-005 | Scope, ignore and sensitive-file rules | parity/graphify.md | P0 | CL-56 | M107 |
+| REQ-GRAPH-006 | Each edge says how it was obtained and where; no model-assigned score | parity/graphify.md | P0 | CL-56 | M107 |
+| REQ-GRAPH-007 | A command-line query surface with exit codes, a token budget and no invented matches | parity/graphify.md | P0 | CL-57 | M107 |
+| REQ-GRAPH-008 | MCP tools in a plugin-local server, with their description cost measured | parity/graphify.md | P1 | CL-61 | M108 |
+| REQ-GRAPH-009 | A stale or missing graph is "could not measure", never an answer | parity/graphify.md | P0 | CL-57 | M107 |
+| REQ-GRAPH-010 | `context-broker` orients through the graph when it is fresh, and says which path it took | parity/graphify.md | P0 | CL-58 | M107 |
+| REQ-GRAPH-011 | The token effect is measured against the real alternative, and no claim precedes a run | parity/graphify.md | P0 | CL-58 | M107 |
+| REQ-GRAPH-012 | Foundry's own records are nodes: facts, runbooks, ADRs, requirements, assets | parity/graphify.md | P1 | CL-60 | M108 |
+| REQ-GRAPH-013 | Impact of a change: the files, tests and records that depend on it | parity/graphify.md | P1 | CL-61 | M108 |
+| REQ-GRAPH-014 | A kernel gate escalates a write whose blast radius reaches a protected path | parity/graphify.md | P1 | CL-61 | M108 |
+| REQ-GRAPH-015 | The lateral protocol may use one graph lookup as its probe | parity/graphify.md | P2 | CL-61 | M108 |
+| REQ-GRAPH-016 | Review scope computed from the diff | parity/graphify.md | P1 | CL-61 | M108 |
+| REQ-GRAPH-017 | Tests and requirement ids are in the graph, so traceability is computed | parity/graphify.md | P1 | CL-61 | M108 |
+| REQ-GRAPH-018 | A local viewer that makes no request and has a text equivalent | parity/graphify.md | P2 | CL-62 | M108 |
+| REQ-GRAPH-019 | A report and a token-bounded map, computed and cited | parity/graphify.md | P1 | CL-62 | M108 |
+| REQ-GRAPH-020 | Grouping into subsystems that is the same on each run | parity/graphify.md | P2 | CL-60 | M108 |
+| REQ-GRAPH-021 | Text exports: GraphML, DOT, Mermaid, SVG | parity/graphify.md | P2 | CL-62 | M108 |
+| REQ-GRAPH-022 | Other languages and parser-grade edges through indexes the user's tools produce | parity/graphify.md | P1 | CL-60 | M108 |
+| REQ-GRAPH-023 | An opt-in reading pass by the host session: concepts and inferred edges | parity/graphify.md | P2 | CL-60 | M108 |
+| REQ-GRAPH-024 | Papers, images, office files, audio and video through the host's reading and text sidecars | parity/graphify.md | P2 | CL-60 | M108 |
+| REQ-GRAPH-025 | Several roots and several repositories in one graph | parity/graphify.md | P2 | CL-60 | M108 |
+| REQ-GRAPH-026 | Freshness without a daemon and without touching the user's git hooks | parity/graphify.md | P1 | CL-63 | M108 |
+| REQ-GRAPH-027 | Graph settings live in the global, team and local layers, with team locks | parity/graphify.md | P1 | CL-63 | M108 |
+| REQ-GRAPH-028 | The graph artefact is derived, canonical, untracked by default and checkable when tracked | parity/graphify.md | P0 | CL-56 | M107 |
+| REQ-GRAPH-029 | Nothing leaves the machine, and the graph holds names, not contents | parity/graphify.md | P0 | CL-59 | M107 |
+| REQ-GRAPH-030 | Size and time are measured on three operating systems, with a stated behaviour past the limit | parity/graphify.md | P1 | CL-63 | M108 |
+| REQ-GRAPH-031 | The graph's limits are published, each tied to a test | parity/graphify.md | P0 | CL-59 | M107 |
+| REQ-GRAPH-032 | The plugin is added by the author-new-plugin runbook, opt-in and incubating | parity/graphify.md | P0 | CL-59 | M107 |
+| REQ-GRAPH-033 | Clean-room rule: no text, code or data structure is taken from graphify | parity/graphify.md | P0 | CL-59 | M107 |
 | REQ-EXT-001 | A guardrail is not a sandbox, and a schema-valid artifact is not a correct artifact: publish both | external review (ChatGPT, 2026-12-08) item 1 | P1 (planner-assigned) | CL-34 | M89 |
 | REQ-EXT-002 | stop-verify must prove relevance, ordering and kind, not a phrase plus any verify-class command | external review item 2; benchmark §6.1 | P0 (planner-assigned) | CL-10 | M94 |
 | REQ-EXT-003 | The integrity manifest needs a root of trust outside the directory it protects | external review item 3 | P1 (planner-assigned) | CL-19 | M99 |
@@ -421,8 +465,8 @@ benchmark was dropped.
 ## 6. Re-checking the counts
 
 ```bash
-grep -c '^| REQ-[A-Z0-9-]*[0-9] |' docs/requirements/parity-register.md          # 262 rows
+grep -c '^| REQ-[A-Z0-9-]*[0-9] |' docs/requirements/parity-register.md          # 295 rows
 grep '^| REQ-' docs/requirements/parity-register.md | awk -F'|' '{print $6}' | sort | uniq -c   # rows per cluster
 grep '^| REQ-' docs/requirements/parity-register.md | awk -F'|' '{print $7}' | sed 's/:.*//' | sort | uniq -c   # rows per home
-grep '^| CL-' docs/requirements/parity-register.md | wc -l                                         # 55 clusters
+grep '^| CL-' docs/requirements/parity-register.md | wc -l                                         # 63 clusters
 ```
