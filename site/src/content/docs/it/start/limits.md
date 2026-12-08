@@ -3,7 +3,7 @@ title: Limiti
 description: Che cosa fanno rispettare i gate di Foundry, che cosa non vedono, i modi noti per aggirarli e che cosa Foundry non è. Leggila prima di fare affidamento su un gate.
 sidebar:
   order: 5
-last_reviewed: "2026-12-05"
+last_reviewed: "2026-12-08"
 ---
 
 Foundry applica un insieme fisso di regole tramite gli hook di Claude Code. Questa pagina dice dove
@@ -19,6 +19,50 @@ risposta dei subagenti e la validazione dei contratti in `blackboard_write`. Non
 arbitrario del tuo `CLAUDE.md`, di una skill o di un file di regole in una regola applicata. Pochi
 gate sono configurabili (`protectedPaths`, `connectors.toolClasses` e gli override); gli altri sono
 fissi. I [Gate](/foundry/it/concepts/gates/) li elencano tutti.
+
+## Ogni regola, il suo interruttore e la sua deroga
+
+Generata dalle pagine sotto [Gate](/foundry/it/reference/gates/). Una regola con un id di deroga accetta una voce a scadenza in `.foundry/overrides.json`; una regola "nessuno" no. Le nove regole Bash sono `foundry-config-write`, `rm-recursive-force`, `git-push-force`, `git-reset-hard-remote`, `git-clean-force`, `db-drop`, `chmod-777`, `curl-pipe-shell` and `history-rewrite`.
+
+| Regola | Script hook | Decisione | Deroga | Interruttore |
+|---|---|---|---|---|
+| [`chmod-777`](/foundry/it/reference/gates/chmod-777/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`command-too-long`](/foundry/it/reference/gates/command-too-long/) | `guard-bash.mjs` | deny | nessuno | `enforcement: "off"` |
+| [`connector`](/foundry/it/reference/gates/connector/) | `connector-gate.mjs` | ask at `gate` and at `warn`; deny under `scale: enterprise` without an approver | nessuno | `connectors.gate: false` |
+| [`curl-pipe-shell`](/foundry/it/reference/gates/curl-pipe-shell/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`db-drop`](/foundry/it/reference/gates/db-drop/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`foundry-config-write`](/foundry/it/reference/gates/foundry-config-write/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`foundry-config`](/foundry/it/reference/gates/foundry-config/) | `guard-write.mjs` | ask at `gate` and at `warn` | nessuno | `enforcement: "off"` |
+| [`git-clean-force`](/foundry/it/reference/gates/git-clean-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`git-push-force`](/foundry/it/reference/gates/git-push-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`git-reset-hard-remote`](/foundry/it/reference/gates/git-reset-hard-remote/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`history-rewrite`](/foundry/it/reference/gates/history-rewrite/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`protected-path`](/foundry/it/reference/gates/protected-path/) | `guard-write.mjs` | ask at `gate` and at `warn` | `overrides.json` | `protectedPaths: []` |
+| [`read-before-write`](/foundry/it/reference/gates/read-before-write/) | `guard-write.mjs` | ask at `gate` and at `warn` | `overrides.json` | `readBeforeWrite: false` |
+| [`rm-recursive-force`](/foundry/it/reference/gates/rm-recursive-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`secrets`](/foundry/it/reference/gates/secrets/) | `guard-write.mjs` | deny at `gate` and at `warn` | nessuno | `secretScan: false` |
+| [`skill-shell-command`](/foundry/it/reference/gates/skill-shell-command/) | `guard-bash.mjs` | deny at `gate` and at `warn` | `overrides.json` | `enforcement: "off"` |
+| [`strike-check`](/foundry/it/reference/gates/strike-check/) | `strike-check.mjs` | block (strike-check: add context at `warn`) | nessuno | `lateralStrike: "off"` (default) |
+| [`subagent-firewall`](/foundry/it/reference/gates/subagent-firewall/) | `subagent-firewall.mjs` | block (strike-check: add context at `warn`) | nessuno | `enforcement: "off"` |
+| [`unreadable-input`](/foundry/it/reference/gates/unreadable-input/) | `guard-bash.mjs`, `guard-write.mjs`, `connector-gate.mjs` | deny at `gate` and at `warn` | nessuno | `enforcement: "off"` |
+| [`verify-before-claiming`](/foundry/it/reference/gates/verify-before-claiming/) | `stop-verify.mjs` | block (strike-check: add context at `warn`) | nessuno | `verifyOnStop: false` |
+
+## Che cosa il gate di completamento non dimostra
+
+`verify-before-claiming` (`hooks/stop-verify.mjs`) dimostra una cosa sola: un comando Bash con la forma di un test, di una build o di un lint è terminato senza risultato d'errore prima, nello stesso turno. Non dimostra:
+
+- **Che i test siano quelli pertinenti.** Conta qualunque comando corrispondente, quindi `npm run lint` soddisfa un'affermazione su una correzione. Non sa se i test coprono la modifica.
+- **Che la suite completa sia stata eseguita.** Conta anche l'esecuzione di un solo file.
+- **Che ogni requisito sia coperto.** Non legge requisiti, ticket o diff.
+- **Che l'esecuzione sia successiva all'ultima modifica.** Il gate risale fino al messaggio utente che ha aperto il turno e accetta qualunque comando di verifica riuscito in quel turno, anche eseguito prima di modifiche successive.
+- **Affermazioni in altre lingue.** Il pattern è un'espressione regolare inglese, senza distinzione tra maiuscole e minuscole, su queste frasi: `all tests pass`, `tests are passing`, `everything works`, `it works now`, `fixed the bug`, `fixed the issue`, `build is green`, `build green`, `build is passing`, `build passing`, `verified and working`, `verified and passing`, `verified that it works`, `verified that they pass`, `verified that everything works`, `ready to merge`, `ready to ship`, `ready to deploy`, `fully working` and `done and tested`. "Fatto." o un'affermazione in italiano non lo attivano.
+- **Runner non riconosciuti.** Riconosce `npm`, `pnpm`, `yarn`, `mvn`, `gradle`, `cargo` e `make` seguiti da `test`, `verify`, `check`, `build`, `lint`, `e2e` o `ci`, più `pytest`, `go test`, `dotnet test`, `ng test`, `bun test`, `node --test`, `./gradlew`, `./mvnw`, `jest`, `vitest` e `playwright`. Un'esecuzione di `bazel`, `tox`, `rspec` o `swift test` non conta. Un comando che inizia con `echo`, `grep`, `cat` o un sottocomando `git` di sola lettura non conta mai.
+
+Legge le ultime 400 righe della trascrizione, si astiene se la trascrizione non è leggibile e si fa da parte in un turno che è già la continuazione di un blocco precedente.
+
+## Quando un hook non riesce a girare
+
+Quattro registrazioni `PreToolUse` e le due `PreSkillShellCommand` in `hooks.json` portano `"onFailure": "block"`: matcher `Bash`, `PowerShell`, `Write|Edit|NotebookEdit` e `mcp__.*` su `PreToolUse`, e `Bash` e `PowerShell` su `PreSkillShellCommand`. Se uno di questi hook va in crash o in timeout, Claude Code blocca la chiamata. Gli altri hook (`Stop`, `SubagentStop`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`) non hanno `onFailure`, quindi un crash lì lascia passare l'azione.
 
 ## Le scritture di file tramite Bash non sono ancora giudicate
 
@@ -40,21 +84,20 @@ Ogni limite indica dove il comportamento è documentato.
   una prosa che somiglia a un comando può attivarle. È successo quando un heredoc di shell con
   dentro un esempio di comando distruttivo è stato bloccato da `rm-recursive-force`. Vedi i
   [Gate](/foundry/it/concepts/gates/).
-- **Comandi iniettati dalle skill.** I comandi che una skill inietta mentre si carica girano senza
-  gate su Claude Code precedente alla 2.1.332. I comandi iniettati che girano tramite PowerShell sono intercettati da una registrazione `PreSkillShellCommand` separata con matcher `PowerShell` in `hooks.json`, con la stessa soglia di versione. Vedi gli [Hook](/foundry/it/reference/hooks/).
+- **Comandi iniettati dalle skill.** I comandi che una skill inietta al caricamento girano senza gate su Claude Code precedente alla 2.1.332. Dalla 2.1.332, `hooks.json` registra `PreSkillShellCommand` con un matcher `Bash` e uno `PowerShell`, e `PreToolUse` con gli stessi due matcher, tutti con `guard-bash.mjs`. Un comando eseguito dallo strumento PowerShell è giudicato dalle stesse nove regole Bash. Vedi [Hook](/foundry/it/reference/hooks/).
 - **Il gate sulle dichiarazioni di completamento è stretto.** Scatta solo su un elenco fisso di
   frasi, quindi un semplice «Done.» passa. Accetta qualsiasi comando di test, build o lint che nel
   turno non abbia restituito un errore, quindi un lint riuscito lo soddisfa. Legge al massimo le
   ultime 400 righe del trascritto e si astiene quando il trascritto non è leggibile. Non può sapere
   se i test eseguiti coprono la modifica. Vedi i [Gate](/foundry/it/concepts/gates/).
-- **Il gate sui segreti copre dieci formati.** I file che finiscono in `.example`, `.sample` o
+- **Il gate sui segreti copre dieci formati: `aws-access-key`, `aws-secret-key`, `github-token`, `anthropic-key`, `openai-key`, `stripe-key`, `slack-token`, `private-key`, `jwt` and `connection-string`.** I file che finiscono in `.example`, `.sample` o
   `.template` sono saltati, tre valori di documentazione AWS sono ammessi e `secretScan: false`
   spegne tutti i rilevatori. Un segreto in un altro formato passa.
 - **I gate si possono disattivare, per scelta.** `enforcement: off` e `.foundry/overrides.json`
   esistono apposta. Un utente che spegne i propri gate è un comportamento documentato.
 - **Se `node` non parte, ogni chiamata sottoposta a gate viene bloccata.** I gate eseguono `node`
   dal tuo `PATH`. Gli [Hook](/foundry/it/reference/hooks/) descrivono il ripristino.
-- **Processi figli.** Un processo avviato da un comando può scrivere file che nessun hook vede.
+- **Processi figli.** Un processo avviato da un comando può scrivere file che nessun hook vede. Per il gate `node build.js` è un solo comando, anche se lo script chiama `fs.rmSync` su un albero di directory.
 
 Gli hook sono una cintura di sicurezza, non una sandbox. Se ti serve isolamento, esegui Claude Code
 in un container o in una macchina virtuale.

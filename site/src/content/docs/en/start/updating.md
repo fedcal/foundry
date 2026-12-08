@@ -3,7 +3,7 @@ title: Update Foundry
 description: How to receive a new Foundry release, turn on auto-update, pin the marketplace to a tag, and what the per-plugin tags mean for dependency ranges.
 sidebar:
   order: 6
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Foundry is a git-hosted Claude Code marketplace. Publishing a release means pushing it to
@@ -110,6 +110,91 @@ To check what you have:
 claude plugin list
 git ls-remote --tags https://github.com/fedcal/foundry.git 'foundry-core--v*'
 ```
+
+## Repair or remove a local install
+
+This applies only to installs made with `node scripts/install.mjs --mode local`, which copy files into `.claude/` and record them, with their sha256, in `.foundry/install-state.json`. A marketplace install copies no files. `foundry repair` and `foundry uninstall` act on that record and on nothing else. Both are a dry run unless you pass `--apply`. See [`foundry uninstall` and `foundry repair`](/foundry/en/reference/cli/#foundry-uninstall-and-foundry-repair) for the verbs and exit codes.
+
+Precondition for `foundry uninstall --apply`: set `"enforcement": "off"` and `"lateralStrike": "off"` in every `.foundry/config.json` that governs the project, in your editor. The command refuses while any gate is still on, and no flag bypasses that. `repair --apply` has no such precondition: it restores deleted files and never overwrites a modified one (`drift`).
+
+The capture below runs against a throwaway project installed with `--mode local --plugins foundry-core`. One skill file is deleted and another is edited between the first and second `repair`. `foundry` stands for `node /path/to/plugins/foundry-core/bin/foundry.mjs`.
+
+<!-- gen:repair -->
+```text
+$ foundry repair
+Foundry repair (dry run: nothing is changed; pass --apply to act), 15 recorded file(s), mode local
+  Install matches its record.
+$ echo $?
+0
+
+$ foundry repair
+Foundry repair (dry run: nothing is changed; pass --apply to act), 15 recorded file(s), mode local
+  restore .claude/skills/foundry-init/SKILL.md
+  drift .claude/skills/runbook/SKILL.md
+  note: drift means modified since install; repair never overwrites it. Delete it and repair again to reset it.
+$ echo $?
+1
+
+$ foundry repair --apply
+Foundry repair (apply), 15 recorded file(s), mode local
+  restore .claude/skills/foundry-init/SKILL.md
+  drift .claude/skills/runbook/SKILL.md
+  note: drift means modified since install; repair never overwrites it. Delete it and repair again to reset it.
+Restored 1 file(s).
+$ echo $?
+1
+
+$ foundry uninstall
+Foundry uninstall (dry run: nothing is changed; pass --apply to act), 15 recorded file(s), mode local
+  remove .claude/agents/context-broker.md
+  remove .claude/agents/foundry-orchestrator.md
+  remove .claude/agents/memory-curator.md
+  remove .claude/agents/runbook-author.md
+  remove .claude/skills/audit-agent-surface/references/hardening.md
+  remove .claude/skills/audit-agent-surface/references/threat-model.md
+  remove .claude/skills/audit-agent-surface/SKILL.md
+  remove .claude/skills/contracts/SKILL.md
+  remove .claude/skills/foundry-init/SKILL.md
+  remove .claude/skills/handoff/SKILL.md
+  remove .claude/skills/memory/SKILL.md
+  remove .claude/skills/orchestrate/references/playbook-format.md
+  remove .claude/skills/orchestrate/SKILL.md
+  remove .claude/skills/token-budget/SKILL.md
+  drift .claude/skills/runbook/SKILL.md
+  edit settings.json: remove SessionStart hook
+  edit settings.json: remove UserPromptSubmit hook
+  edit settings.json: remove PreToolUse hook
+  edit settings.json: remove PreToolUse hook
+  edit settings.json: remove PreToolUse hook
+  edit settings.json: remove PreSkillShellCommand hook
+  edit settings.json: remove PostToolUse hook
+  edit settings.json: remove PostToolUse hook
+  edit settings.json: remove SubagentStart hook
+  edit settings.json: remove SubagentStop hook
+  edit settings.json: remove SubagentStop hook
+  edit settings.json: remove Stop hook
+  edit settings.json: remove PreCompact hook
+  edit settings.json: remove SessionEnd hook
+  edit settings.json: remove PostModelSwitch hook
+  edit .mcp.json: remove server "foundry"
+  note: drift means modified since install, so kept; review it and delete it yourself.
+Left in place:
+  - CLAUDE.md: the "## Foundry" section (yours to edit)
+  - .foundry/ project state (memory, runbooks, config): your data, never removed
+$ echo $?
+1
+
+$ foundry uninstall --apply
+Refusing `foundry uninstall --apply`: it would switch off Foundry gates that are still on:
+  - .foundry/config.json: enforcement is "gate"
+Set "enforcement": "off" (and "lateralStrike": "off") in each of those config.json files yourself,
+in your editor, then run `foundry uninstall --apply` again. `foundry uninstall` alone shows what it would remove.
+$ echo $?
+1
+```
+<!-- /gen:repair -->
+
+Note that `repair --apply` exits `1` after restoring the deleted file, because the edited file is still `drift`. Exit `0` means the install matches its record.
 
 ## When an update does not arrive
 

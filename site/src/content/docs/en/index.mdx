@@ -17,7 +17,7 @@ hero:
       link: https://github.com/fedcal/foundry
       icon: external
       variant: minimal
-last_reviewed: "2026-12-05"
+last_reviewed: "2026-12-08"
 ---
 
 import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
@@ -41,24 +41,25 @@ prompt asks. A hook runs on every tool call or turn, whether or not the model re
 
 <CardGrid>
   <Card title="Verify before claiming">
-    The `Stop` gate denies a final message that claims completion ("all tests pass", "fixed the
-    bug", "ready to ship" and a fixed list of similar phrases) when no test, build or lint command
-    succeeded in that turn. A bare "Done." does not trigger it, and it cannot tell whether the tests
-    that ran cover the change.
+    The `Stop` hook `stop-verify.mjs` ([`verify-before-claiming`](/foundry/en/reference/gates/verify-before-claiming/)) denies a final message that matches the English pattern `/\b(all tests pass|tests are passing|everything works|it works now|fixed the (bug|issue)|build (is )?(green|passing)|verified (and (working|passing)|that (it|they|everything) (works|pass(es)?))|ready to (merge|ship|deploy)|fully working|done and tested)\b/i` unless, within the last 400 transcript lines of the same turn, a Bash command shaped like a test, build or lint run returned without an error. A bare "Done." does not match, and the gate cannot tell whether the tests that ran cover the change.
   </Card>
   <Card title="Handoffs match a contract">
-    `blackboard_write` validates an artifact against its versioned JSON Schema before writing it
-    and returns the error to the author. A `PostToolUse` hook reports violations in files written
-    directly.
+    `blackboard_write` validates an artifact against its versioned JSON Schema before writing it and returns the error to the author. A `PostToolUse` hook reports violations in files written directly.
   </Card>
   <Card title="Bounded subagent returns">
-    The `SubagentStop` gate rejects a subagent reply over the handoff token budget and asks for an
-    artifact path and a short summary instead.
+    The `SubagentStop` hook rejects a subagent reply over three times `handoffSummaryTokenBudget` (default 300, so over 900 estimated tokens). See [`subagent-firewall`](/foundry/en/reference/gates/subagent-firewall/).
   </Card>
-  <Card title="Destructive commands and secrets">
-    Named Bash rules match patterns on command text. Ten secret formats are detected on Write and
-    Edit. Bash rules carry a documented, expiring override; secrets and completion claims have
-    none. This is the security proof point, and a seatbelt, not a sandbox.
+  <Card title="Nine Bash rules">
+    `guard-bash.mjs` matches command text against [`foundry-config-write`](/foundry/en/reference/gates/foundry-config-write/), [`rm-recursive-force`](/foundry/en/reference/gates/rm-recursive-force/), [`git-push-force`](/foundry/en/reference/gates/git-push-force/), [`git-reset-hard-remote`](/foundry/en/reference/gates/git-reset-hard-remote/), [`git-clean-force`](/foundry/en/reference/gates/git-clean-force/), [`db-drop`](/foundry/en/reference/gates/db-drop/), [`chmod-777`](/foundry/en/reference/gates/chmod-777/), [`curl-pipe-shell`](/foundry/en/reference/gates/curl-pipe-shell/), [`history-rewrite`](/foundry/en/reference/gates/history-rewrite/). Each carries a documented override in `.foundry/overrides.json` with a reason and an expiry date. It also judges commands a skill injects, and denies a command over 100000 characters ([`command-too-long`](/foundry/en/reference/gates/command-too-long/)).
+  </Card>
+  <Card title="Secrets">
+    `guard-write.mjs` refuses a Write, Edit or NotebookEdit whose content matches one of ten secret formats, with no override. See [`secrets`](/foundry/en/reference/gates/secrets/).
+  </Card>
+  <Card title="Protected paths and read-before-write">
+    The same hook asks for confirmation on a write to CI workflows, lockfiles, applied migrations and lint, formatter and coverage configs ([`protected-path`](/foundry/en/reference/gates/protected-path/)), and on the first write to an existing file the session has not read ([`read-before-write`](/foundry/en/reference/gates/read-before-write/)).
+  </Card>
+  <Card title="Connectors">
+    `connector-gate.mjs` asks before an MCP tool call classified outward or irreversible, and denies it in headless mode. See [`connector`](/foundry/en/reference/gates/connector/).
   </Card>
 </CardGrid>
 
@@ -96,7 +97,7 @@ installing it.
 /plugin enable  foundry-quality@foundry
 ```
 
-Then run `foundry init` in your project. The [Quickstart](/foundry/en/start/quickstart/) walks
+Then run `node /path/to/plugins/foundry-core/bin/foundry.mjs init` in your project. The [Quickstart](/foundry/en/start/quickstart/) walks
 through it.
 
 ## Extensions

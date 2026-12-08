@@ -3,7 +3,7 @@ title: Release process
 description: How a Foundry release reaches users end to end - lockstep bump, gates, main, the release tag, per-plugin tags, the GitHub release and the smoke install - and where Anthropic's directory fits in.
 sidebar:
   order: 5
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 This page is for maintainers. The authoritative, step-by-step procedure is the `publish-release`
@@ -68,6 +68,8 @@ node scripts/release-tags.mjs --create --push      # create and push; skips same
 
 It uses plain `git`, so it needs no `claude` binary. `claude plugin tag --push` from each plugin
 directory creates the same tags; use the script because it does all thirteen and refuses to move one.
+
+The job table above mirrors the four jobs in `.github/workflows/release.yml` (`verify`, `plugin-tags`, `release`, `smoke-install`). The step-by-step procedure is the `publish-release` runbook: read it with the `runbook_get` tool of the `foundry` MCP server, name `publish-release`.
 
 ## What the smoke install does and does not prove
 

@@ -3,7 +3,7 @@ title: Contributing
 description: The quality bar for a Foundry asset and the three checks to run locally before opening a pull request.
 sidebar:
   order: 1
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
 Contributions are welcome. Two documents govern them:
@@ -59,7 +59,7 @@ unchanged to any project is a defect, not a starting point.
 |---|---|
 | English only inside plugins | `validate-assets.mjs` warns on Italian markers (exit 0); it fails only with `--strict`, which CI does not pass |
 | No vendored third-party content | PR rejected; everything here is original Apache-2.0 work |
-| Never duplicate `superpowers` | PR rejected; invoke it instead |
+| Do not depend on `superpowers` | PR rejected. Foundry is removing its own dependency on it (decision of 2026-12-08); new assets must not add one |
 | Zero runtime dependencies | PR rejected; standard library only |
 | Cross-platform hooks, exec form only | PR rejected; no shell pipelines |
 | Never edit a `*.v1` schema in a breaking way | Add `*.v2` instead |
@@ -86,6 +86,10 @@ proposal, a jurisdiction pack proposal, and a config that routes anything else.
 Use the jurisdiction template for a compliance pack: it asks, per control, whether the citation was
 confirmed against an official text — which is the question that decides whether
 `unverifiedCitation` stays `true`.
+
+The repository ships five files under `.github/ISSUE_TEMPLATE/`: `bug.yml`, `asset.yml` (an asset proposal), `jurisdiction.yml` (a jurisdiction pack proposal), `tester-feedback.yml` (feedback from someone trying Foundry) and `config.yml`, which routes anything else.
+
+Expected exit codes of the three local checks: `node scripts/validate-assets.mjs` exits `0` when clean (warnings, including Italian markers, still exit `0`; only `--strict` fails on them) and non-zero on an error; `node --test` exits `0` when every test passes and `1` otherwise; `npm run build` exits `0` and prints `Complete`. `npm run gen:check` and `npm run check:links` exit `1` on drift or a broken link.
 
 ## Licence
 

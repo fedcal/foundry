@@ -3,7 +3,7 @@ title: Sicurezza
 description: Che cosa rientra nel perimetro di una segnalazione di sicurezza per Foundry, che cosa no, e come segnalare.
 sidebar:
   order: 2
-last_reviewed: "2026-12-06"
+last_reviewed: "2026-12-08"
 ---
 
 [`SECURITY.md`](https://github.com/fedcal/foundry/blob/main/SECURITY.md) nel repository è la
@@ -67,6 +67,17 @@ possa riguardare se il compromesso sia quello giusto, e non se esista.
 | Il rilevamento di credenziali non ha override | Se è reale non dovrebbe stare in un file tracciato; se è un segnaposto, rendilo palesemente finto. |
 | I percorsi protetti generano escalation anziché diniego | Modificare la CI o un lockfile è legittimo; farlo senza che nessuno se ne accorga no. |
 | `.foundry/metrics/` è escluso da git | I log degli eventi registrano query e motivazioni dei gate e restano sulla macchina che li ha prodotti. |
+
+## Release corrente e tempi di risposta
+
+La release corrente è la 0.2.9 (`version` in `plugins/foundry-core/.claude-plugin/plugin.json`; tutti e tredici i plugin la condividono). `SECURITY.md` non elenca versioni supportate: le correzioni arrivano solo sulla release corrente. Indica questi obiettivi, che definisce onesti e non uno SLA contrattuale:
+
+| Fase | Obiettivo |
+|---|---|
+| Presa in carico | entro 3 giorni lavorativi |
+| Valutazione iniziale con severità | entro 7 giorni lavorativi |
+| Correzione o mitigazione documentata per problemi alti e critici | entro 30 giorni |
+| Advisory pubblico | dopo che una correzione è disponibile |
 
 ## Versioni supportate
 

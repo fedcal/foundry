@@ -3,7 +3,7 @@ title: Processo di release
 description: Come una release di Foundry arriva agli utenti, dall'inizio alla fine - aumento in lockstep, controlli, main, tag di release, tag per plugin, release GitHub e installazione di prova - e dove si colloca la directory di Anthropic.
 sidebar:
   order: 5
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Questa pagina è per i maintainer. La procedura passo per passo e normativa è il runbook
@@ -70,6 +70,8 @@ node scripts/release-tags.mjs --create --push      # crea e spinge; salta i tag 
 
 Usa `git` semplice, quindi non serve il binario `claude`. `claude plugin tag --push` eseguito da ogni
 directory di plugin crea gli stessi tag; usa lo script perché li fa tutti e tredici e si rifiuta di spostarne uno.
+
+La tabella dei job qui sopra rispecchia i quattro job di `.github/workflows/release.yml` (`verify`, `plugin-tags`, `release`, `smoke-install`). La procedura passo per passo è il runbook `publish-release`: leggilo con il tool `runbook_get` del server MCP `foundry`, nome `publish-release`.
 
 ## Che cosa dimostra e che cosa non dimostra l'installazione di prova
 
