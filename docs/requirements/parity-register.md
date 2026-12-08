@@ -23,12 +23,9 @@ a value is an open question in `ROADMAP.md` §7.2, never a value assumed in this
 priorities are kept verbatim from their sources; a milestone that D26 or D31 starts now is current
 work whatever the priority of one of its rows says. Nothing here is a commitment to a date.
 
-**Reserved: the consulting-department requirements (D38).** Research on the services and
-departments of the major consulting firms is in progress on six local branches
-(`research/consulting-tech`, `-strategy`, `-finance`, `-market`, `-industries`, `-orgmodel`) and is
-not merged. Its requirements will be the `REQ-CONS-…` family. This register holds **no** row of it
-yet: rows are added when each branch merges, by the method of §0, with homes on the Phase 2 to 5
-milestones and on M110 (the operating model).
+**The consulting-department requirements (D38)** are not in this register. Their research merged
+in revision 2g, and the 276 `REQ-CONS-…` requirements are in
+[`consulting-register.md`](consulting-register.md), with homes on M110 to M134.
 
 ## 0. Sources and method
 
