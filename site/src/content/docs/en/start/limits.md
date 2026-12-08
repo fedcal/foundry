@@ -35,10 +35,10 @@ Generated from the pages under [Gates](/foundry/en/reference/gates/). A rule wit
 | [`git-push-force`](/foundry/en/reference/gates/git-push-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
 | [`git-reset-hard-remote`](/foundry/en/reference/gates/git-reset-hard-remote/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
 | [`history-rewrite`](/foundry/en/reference/gates/history-rewrite/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
-| [`protected-path`](/foundry/en/reference/gates/protected-path/) | `guard-write.mjs` | ask at `gate` and at `warn` | `overrides.json` | `protectedPaths: []` |
+| [`protected-path`](/foundry/en/reference/gates/protected-path/) | `guard-write.mjs`, `guard-bash.mjs` | ask at `gate` and at `warn` | `overrides.json` | `protectedPaths: []` |
 | [`read-before-write`](/foundry/en/reference/gates/read-before-write/) | `guard-write.mjs` | ask at `gate` and at `warn` | `overrides.json` | `readBeforeWrite: false` |
 | [`rm-recursive-force`](/foundry/en/reference/gates/rm-recursive-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
-| [`secrets`](/foundry/en/reference/gates/secrets/) | `guard-write.mjs` | deny at `gate` and at `warn` | none | `secretScan: false` |
+| [`secrets`](/foundry/en/reference/gates/secrets/) | `guard-write.mjs`, `guard-bash.mjs` | deny at `gate` and at `warn` | none | `secretScan: false` |
 | [`skill-shell-command`](/foundry/en/reference/gates/skill-shell-command/) | `guard-bash.mjs` | deny at `gate` and at `warn` | `overrides.json` | `enforcement: "off"` |
 | [`strike-check`](/foundry/en/reference/gates/strike-check/) | `strike-check.mjs` | block (strike-check: add context at `warn`) | none | `lateralStrike: "off"` (default) |
 | [`subagent-firewall`](/foundry/en/reference/gates/subagent-firewall/) | `subagent-firewall.mjs` | block (strike-check: add context at `warn`) | none | `enforcement: "off"` |
@@ -62,15 +62,35 @@ It reads the last 400 transcript lines, abstains when the transcript cannot be r
 
 Four `PreToolUse` registrations and both `PreSkillShellCommand` registrations in `hooks.json` carry `"onFailure": "block"`: matchers `Bash`, `PowerShell`, `Write|Edit|NotebookEdit` and `mcp__.*` on `PreToolUse`, and `Bash` and `PowerShell` on `PreSkillShellCommand`. If one of those hooks crashes or times out, Claude Code blocks the call. The other hooks (`Stop`, `SubagentStop`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`) have no `onFailure`, so a crash there lets the action through.
 
-## File writes through Bash are not yet judged
+## File writes through the shell: what is judged, and what is not
 
-Until milestone M82 on the [roadmap](https://github.com/fedcal/foundry/blob/main/ROADMAP.md) ships,
-the secret and protected-path checks cover the Write, Edit and NotebookEdit tools only. A file
-written through Bash (`sed -i`, a heredoc, `tee`, a redirect) is not judged by them. Claude Code's
-auto and bypassPermissions modes route many edits through Bash
-([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open), so
-in those modes a secret or a protected path can pass. The Bash destructive-command rules still read
-the command text.
+Claude Code's auto and bypassPermissions modes route many edits through Bash
+([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open),
+where a hook on the Write and Edit tools never fires. Since milestone M82 on the
+[roadmap](https://github.com/fedcal/foundry/blob/main/ROADMAP.md), the secret and protected-path
+checks also judge a shell write **when its target and its content can be read from the command
+string**: a redirection, `tee`, `sed -i`, `perl -i`, `cp`, `mv`, `install`, `dd of=`, a heredoc,
+`echo` or `printf`, with `cd`, quotes and globs resolved, and the PowerShell write cmdlets.
+
+This was measured on a corpus of 126 forms, labelled before any run, on 2026-12-07 on one macOS
+machine: 55 of 55 judgeable protected-path forms escalate and 22 of 22 judgeable secret forms are
+denied (0 and 0 before the change). The Linux and Windows legs of the test matrix had not run when
+this was written.
+
+It is not judged when the command string does not say what is written:
+
+- **A child process.** `npm install`, `make`, a script, an interpreter running a file
+  (`node scripts/gen-workflows.js`), a container. No hook sees what they write.
+- **Another program's inline code**, such as `python3 -c`, `node -e`, `awk`, `find -exec`,
+  `xargs` or `eval`.
+- **A target or content held in a variable or produced by a command**, such as `> "$OUT"` or
+  `echo "$CONTENT" > file`.
+- **Files that are not named**: a recursive copy, an archive, a patch, a rename of a directory.
+- **PowerShell** forms other than the write cmdlets and redirections, such as
+  `[IO.File]::WriteAllText(…)` or `Invoke-WebRequest -OutFile`.
+
+[Gates](/foundry/en/concepts/gates/) lists all 36 residual forms of the corpus. The read-before-write
+rule is not applied to shell writes.
 
 ## Known bypass classes
 

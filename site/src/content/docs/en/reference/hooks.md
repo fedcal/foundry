@@ -143,6 +143,13 @@ events.
 
 `PreToolUse` on `Write`, `Edit` and `NotebookEdit`. Two separate gates in one script.
 
+The same two rules, from the same list (`lib/write-rules.mjs`), are applied by `guard-bash.mjs` to
+the files a `Bash` or `PowerShell` command writes, when the command string names the target and
+the content: a secret in inline content is denied with no override, and a protected target
+escalates under `protected-path` (a deny for a skill-injected command, which cannot prompt).
+Read-before-write is not applied there. [Gates](/foundry/en/concepts/gates/) lists what was
+measured and every form that is not judged, child processes first among them.
+
 ### Credential detection — hard deny
 
 Runs only when `secretScan` is `true`. Three exemptions:

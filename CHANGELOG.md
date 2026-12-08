@@ -7,6 +7,25 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Security
+
+- **Shell writes are judged by the rules a Write or Edit meets (M82).** Claude Code's auto and
+  bypassPermissions modes route many edits through Bash
+  ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open),
+  where `guard-write` never fires. `guard-bash` now finds the files a command writes and applies
+  the same rule list (`lib/write-rules.mjs`, shared by both gates): inline content (`echo`,
+  `printf`, a heredoc, a here-string, a `sed -i` script) that trips a secret detector is denied
+  with no override, and a target matching `protectedPaths` escalates under `protected-path` with
+  the same override. The PowerShell write cmdlets get the same rules. Measured on a corpus of 126
+  forms labelled before any run, on one macOS machine: judgeable protected-path forms that escalate
+  went from 0 of 55 to 55 of 55, judgeable secret forms denied from 0 of 22 to 22 of 22, and 55
+  read-only commands get no decision. Not judged, and listed form by form in `gates.md`: 36
+  residual forms, among them a target or content held in a variable, another program's inline code,
+  and any write by a child process (`npm install`, a script, `make`). The gate now also asks about
+  `rm`, `touch`, `git checkout --` and `git restore` of a protected file. Read-before-write is not
+  applied to shell writes. Known and not fixed here: the older rule `foundry-config-write` blocks a
+  read-only `node -e` whose code reads a property named `foundry` after a parenthesis.
+
 ## [0.2.10] — 2026-12-08
 
 ### Added

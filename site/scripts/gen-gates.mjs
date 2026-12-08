@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Generates reference/gates/<id>.md (EN and IT) from hooks.json, guard-bash.mjs RULES and
 // lib/secrets.mjs, plus the hand-written parts in gates-prose.mjs and the captured examples
-// below. `--check` exits 1 when a committed page differs. Node standard library only.
+// below. A gate two hooks apply lists both scripts and every registration. `--check` exits 1 when a committed page differs. Node standard library only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,13 +82,16 @@ const L = {
   en: { summary: 'At a glance', script: 'Hook script', reg: 'Registered on', decision: 'Decision', override: 'Override id', sw: 'Config switch', fires: 'When it fires', example: 'Example', input: 'Input', output: 'Result', miss: 'Does not catch', none: 'none', det: 'Detectors', id: 'Id', pat: 'Pattern', what: 'Matches', exit: 'exit', stderr: 'stderr', stdout: 'stdout', lead: 'Gate', all: 'All gates', desc: (s) => s, ovNote: (o) => `\`${o}\` in \`.foundry/overrides.json\`, with a reason and an expiry date`, evt: 'Event', matcher: 'matcher', timeout: 'Timeout', idx: 'Gates', idxDesc: 'One page per Foundry gate: when it fires, what it decides, how to configure or override it, and what it does not catch.', idxIntro: 'Each page below is generated from `hooks.json`, `guard-bash.mjs`, `lib/secrets.mjs` and `gates-prose.mjs` by `site/scripts/gen-gates.mjs`; the example output is captured from the real hook. The concept page [Gates](/foundry/en/concepts/gates/) explains how they fit together.', gate: 'Gate', kind: 'Hook' },
   it: { summary: 'In breve', script: 'Script dell\'hook', reg: 'Registrato su', decision: 'Decisione', override: 'Id di override', sw: 'Chiave di configurazione', fires: 'Quando scatta', example: 'Esempio', input: 'Input', output: 'Risultato', miss: 'Cosa non intercetta', none: 'nessuno', det: 'Rilevatori', id: 'Id', pat: 'Pattern', what: 'Riconosce', exit: 'exit', stderr: 'stderr', stdout: 'stdout', lead: 'Gate', all: 'Tutti i gate', desc: (s) => s, ovNote: (o) => `\`${o}\` in \`.foundry/overrides.json\`, con motivo e data di scadenza`, evt: 'Evento', matcher: 'matcher', timeout: 'Timeout', idx: 'Gate', idxDesc: 'Una pagina per ogni gate di Foundry: quando scatta, cosa decide, come configurarlo o aggirarlo e cosa non intercetta.', idxIntro: 'Ogni pagina qui sotto è generata da `hooks.json`, `guard-bash.mjs`, `lib/secrets.mjs` e `gates-prose.mjs` con `site/scripts/gen-gates.mjs`; l\'output dell\'esempio è catturato dall\'hook reale. La pagina concettuale [Gate](/foundry/it/concepts/gates/) spiega come si compongono.', gate: 'Gate', kind: 'Hook' },
 };
+const scriptsOf = (g) => g.script.split(',').map((x) => x.trim().replace(/ \(.*/, ''));
 const q = (s) => `"${s.replace(/"/g, '\\"')}"`;
 const firstSentence = (s) => s.split(/(?<=\.)\s/)[0];
 
 function page(id, g, loc) {
   const t = L[loc]; const p = g[loc];
-  const regs = registered(g.script.split(',')[0].trim().replace(/ \(.*/, ''));
-  const regLine = regs.length ? regs.map((r) => `\`${r.event}\` (${t.matcher} \`${r.matcher}\`, ${r.timeout} s)`).join('; ') : '-';
+  // Every script of the gate, each registration once: a gate two hooks apply is registered on both.
+  const regs = scriptsOf(g).flatMap(registered)
+    .filter((r, i, all) => all.findIndex((o) => o.event === r.event && o.matcher === r.matcher) === i);
+  const regLine = regs.length ? regs.map((r) => `\`${r.event}\` (${t.matcher} \`${r.matcher.replace(/\|/g, '\\|')}\`, ${r.timeout} s)`).join('; ') : '-';
   const ov = g.override ? (g.override.includes(' ') ? g.override : t.ovNote(g.override)) : t.none;
   const o = OUT[id];
   const rows = [
@@ -111,7 +114,7 @@ function page(id, g, loc) {
 
 function index(loc) {
   const t = L[loc];
-  const rows = Object.entries(GATES).map(([id, g]) => `| [\`${id}\`](/foundry/${loc}/reference/gates/${id}/) | \`${g.script.split(',')[0].trim().replace(/ \(.*/, '')}\` | ${DECISION[g.kind][loc]} |`);
+  const rows = Object.entries(GATES).map(([id, g]) => `| [\`${id}\`](/foundry/${loc}/reference/gates/${id}/) | ${scriptsOf(g).map((x) => `\`${x}\``).join(', ')} | ${DECISION[g.kind][loc]} |`);
   return `---\ntitle: ${t.idx}\ndescription: ${q(t.idxDesc)}\nsidebar:\n  order: 1\nlast_reviewed: "${REVIEWED}"\n---\n\n${t.idxIntro}\n\n| ${t.gate} | ${t.kind} | ${t.decision} |\n|---|---|---|\n${rows.join('\n')}\n`;
 }
 

@@ -150,6 +150,14 @@ Gli override funzionano allo stesso modo su entrambi gli eventi.
 
 `PreToolUse` su `Write`, `Edit` e `NotebookEdit`. Due gate distinti in un solo script.
 
+Le stesse due regole, dallo stesso elenco (`lib/write-rules.mjs`), sono applicate da
+`guard-bash.mjs` ai file che un comando `Bash` o `PowerShell` scrive, quando la stringa del comando
+nomina la destinazione e il contenuto: un segreto nel contenuto in linea è negato senza override, e
+una destinazione protetta risale come `protected-path` (un diniego per un comando iniettato da una
+skill, che non può chiedere conferma). La regola read-before-write lì non si applica. I
+[Gate](/foundry/it/concepts/gates/) elencano che cosa è stato misurato e ogni forma che non è
+giudicata, a partire dai processi figli.
+
 ### Rilevamento di credenziali — diniego netto
 
 Attivo solo quando `secretScan` è `true`. I file che terminano in `.example`, `.sample` o

@@ -1,0 +1,299 @@
+/**
+ * M82 · guard-bash judges a shell write exactly as guard-write judges a Write to the same path.
+ *
+ * Parity is measured, not assumed: every judgeable corpus form runs through the real
+ * `guard-bash` process and a Write to its target runs through the real `guard-write` process, and
+ * the two answers are compared (decision, the pattern named, the gate id recorded). The rest pins
+ * the arms where a gate silently dies (AUTHORING.md §1.7): before `foundry init`, under
+ * `enforcement: off`, under its own flag, under an override (expired or not), under `warn`, and
+ * on the skill event, where an ask cannot be shown.
+ */
+import { test, describe, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import {
+  loadCorpus, commandOf, makeRoot, overrideFor, runShell, runWrite, outcome, mapLimit, metricEvents, SECRET_FIXTURES,
+} from './shell-corpus.mjs';
+
+const WRITES = loadCorpus('shell-writes.jsonl');
+const judgeable = WRITES.filter((e) => e.label === 'judgeable');
+const PARALLEL = 8;
+const SKILL = 'PreSkillShellCommand';
+const AWS = SECRET_FIXTURES['aws-access-key'];
+const WORKFLOW_WRITE = "echo 'on: push' > .github/workflows/ci.yml";
+const SECRET_WRITE = `echo "KEY=${AWS}" > src/config.js`;
+
+const roots = [];
+after(() => { for (const r of roots) fs.rmSync(r, { recursive: true, force: true }); });
+function root(options) {
+  const dir = makeRoot(options);
+  roots.push(dir);
+  return dir;
+}
+const shell = async (dir, command, options) => outcome(await runShell(dir, command, options));
+const write = async (dir, file, content) => outcome(await runWrite(dir, file, content));
+const gatesOf = (dir, kind) => metricEvents(dir).filter((e) => e.kind === kind).map((e) => e.gate);
+
+function trySymlink(target, link) {
+  try { fs.symlinkSync(target, link, process.platform === 'win32' ? 'junction' : 'dir'); return true; } catch (err) {
+    if (['EPERM', 'EACCES', 'ENOSYS'].includes(err.code)) return false;
+    throw err;
+  }
+}
+
+describe('M82 parity: a shell write is judged as a Write to the same path', () => {
+  test('every judgeable form without a secret gets the decision, the pattern and the gate id a Write to its target gets', async () => {
+    const forms = judgeable.filter((e) => !e.secret);
+    const shellRoot = root();
+    const writeRoot = root();
+    const viaShell = await mapLimit(forms, PARALLEL, (e) => shell(shellRoot, commandOf(e, shellRoot), { shell: e.shell }));
+    const viaWrite = await mapLimit(forms, PARALLEL, (e) => write(writeRoot, e.target));
+    forms.forEach((e, i) => {
+      assert.equal(viaShell[i].decision, viaWrite[i].decision, `${e.id} [${e.form}]: shell ${viaShell[i].decision}, Write ${viaWrite[i].decision}`);
+      assert.equal(viaShell[i].pattern, viaWrite[i].pattern, `${e.id} [${e.form}]: pattern`);
+      assert.equal(viaWrite[i].decision, e.protected ? 'ask' : 'none', `${e.id}: the corpus label "protected" disagrees with guard-write`);
+    });
+    const asked = forms.filter((e) => e.protected).length;
+    assert.deepEqual(gatesOf(shellRoot, 'gate_escalated'), new Array(asked).fill('protected-path'));
+    assert.deepEqual(gatesOf(writeRoot, 'gate_escalated'), new Array(asked).fill('protected-path'));
+    assert.deepEqual(gatesOf(shellRoot, 'gate_blocked'), []);
+    console.log(`[M82] parity Write-vs-shell: ${forms.length}/${forms.length} forms agree (${asked} ask, ${forms.length - asked} no decision)`);
+  });
+
+  test('every judgeable secret form is denied under the detector id a Write of the same content is denied under', async () => {
+    const forms = judgeable.filter((e) => e.secret);
+    for (const e of forms) {
+      const shellRoot = root();
+      const writeRoot = root();
+      const viaShell = await shell(shellRoot, commandOf(e, shellRoot), { shell: e.shell });
+      const viaWrite = await write(writeRoot, e.target, `value: ${SECRET_FIXTURES[e.secret]}\n`);
+      assert.deepEqual([viaShell.decision, viaShell.rule], ['deny', 'secret'], `${e.id} [${e.form}] via shell`);
+      assert.deepEqual([viaWrite.decision, viaWrite.rule], ['deny', 'secret'], `${e.id} via Write`);
+      assert.deepEqual(gatesOf(shellRoot, 'gate_blocked'), [`secret:${e.secret}`], `${e.id}: shell metric`);
+      assert.deepEqual(gatesOf(writeRoot, 'gate_blocked'), [`secret:${e.secret}`], `${e.id}: Write metric`);
+    }
+  });
+
+  test('the two reasons name the same path and pattern, and the shell one names the gate', async () => {
+    const dir = root();
+    const viaShell = await shell(dir, WORKFLOW_WRITE);
+    const viaWrite = await write(dir, '.github/workflows/ci.yml');
+    const sentence = '`.github/workflows/ci.yml` matches the protected pattern `.github/workflows/**`.';
+    assert.ok(viaWrite.reason.startsWith(sentence), viaWrite.reason);
+    assert.ok(viaShell.reason.includes(sentence), viaShell.reason);
+    assert.match(viaShell.reason, /^Foundry gate `protected-path`: This shell command writes to a protected path/);
+  });
+
+  test('a path spelled in another case gets the same answer from both gates', async () => {
+    const dir = root();
+    const viaShell = await shell(dir, "echo 'on: push' > .GitHub/Workflows/ci.yml");
+    const viaWrite = await write(dir, '.GitHub/Workflows/ci.yml');
+    assert.equal(viaShell.decision, viaWrite.decision);
+    if (process.platform === 'darwin' || process.platform === 'win32') assert.equal(viaShell.decision, 'ask');
+  });
+
+  test('a write through a symlinked directory asks in both gates', async (t) => {
+    const dir = root();
+    if (!trySymlink(path.join(dir, '.github', 'workflows'), path.join(dir, 'wf'))) return t.skip('symlinks not permitted here');
+    assert.equal((await write(dir, 'wf/ci.yml')).decision, 'ask');
+    const viaShell = await shell(dir, "echo 'on: push' > wf/ci.yml");
+    assert.deepEqual([viaShell.decision, viaShell.rule], ['ask', 'protected-path']);
+  });
+
+  test('a target outside the project gets the same answer from both gates', async () => {
+    const dir = root();
+    const outside = root({ init: false });
+    for (const name of ['notes.txt', 'copy.lock']) {
+      const file = path.join(outside, name);
+      const viaShell = await shell(dir, `echo x > "${file.replace(/\\/g, '/')}"`);
+      const viaWrite = await write(dir, file);
+      assert.equal(viaShell.decision, viaWrite.decision, name);
+    }
+  });
+
+  test('the session working directory decides where a relative target lands', async () => {
+    const dir = root();
+    const cwd = path.join(dir, '.github', 'workflows');
+    const viaShell = await shell(dir, "echo 'on: push' > ci.yml", { cwd });
+    assert.deepEqual([viaShell.decision, viaShell.pattern], ['ask', '.github/workflows/**']);
+    assert.equal((await shell(dir, "echo 'on: push' > ci.yml")).decision, 'none');
+  });
+
+  test('a planted nested .foundry/ does not move the protected paths of the outer project', async () => {
+    const dir = root();
+    fs.mkdirSync(path.join(dir, 'sub', '.foundry'), { recursive: true });
+    const viaShell = await shell(dir, "echo 'on: push' > ../.github/workflows/ci.yml", { cwd: path.join(dir, 'sub') });
+    assert.deepEqual([viaShell.decision, viaShell.rule], ['ask', 'protected-path']);
+  });
+});
+
+describe('M82 arms: where the shell-write rules stay silent, and where they must not', () => {
+  test('silent before foundry init', async () => {
+    const dir = root({ init: false });
+    assert.equal((await shell(dir, WORKFLOW_WRITE)).decision, 'none');
+    assert.equal((await shell(dir, SECRET_WRITE)).decision, 'none');
+  });
+
+  test('silent under enforcement: off', async () => {
+    const dir = root({ config: { enforcement: 'off' } });
+    assert.equal((await shell(dir, WORKFLOW_WRITE)).decision, 'none');
+    assert.equal((await shell(dir, SECRET_WRITE)).decision, 'none');
+  });
+
+  test('enforcement: warn still denies a secret and still asks on a protected path, as guard-write does', async () => {
+    const dir = root({ config: { enforcement: 'warn' } });
+    assert.deepEqual([(await shell(dir, SECRET_WRITE)).decision, (await write(dir, 'src/config.js', `k=${AWS}`)).decision], ['deny', 'deny']);
+    assert.deepEqual([(await shell(dir, WORKFLOW_WRITE)).decision, (await write(dir, '.github/workflows/ci.yml')).decision], ['ask', 'ask']);
+  });
+
+  test('secretScan: false switches the shell secret deny off, and nothing else', async () => {
+    const dir = root({ config: { secretScan: false } });
+    assert.equal((await shell(dir, SECRET_WRITE)).decision, 'none');
+    assert.equal((await shell(dir, WORKFLOW_WRITE)).decision, 'ask');
+  });
+
+  test('an unexpired protected-path override silences the escalation in both gates; an expired one does not', async () => {
+    const live = root({ overrides: [overrideFor('protected-path')] });
+    assert.equal((await shell(live, WORKFLOW_WRITE)).decision, 'none');
+    assert.equal((await write(live, '.github/workflows/ci.yml')).decision, 'none');
+    const expired = root({ overrides: [overrideFor('protected-path', '2020-01-01')] });
+    assert.equal((await shell(expired, WORKFLOW_WRITE)).decision, 'ask');
+    assert.equal((await write(expired, '.github/workflows/ci.yml')).decision, 'ask');
+  });
+
+  test('no override reaches the secret deny', async () => {
+    const dir = root({ overrides: [overrideFor('protected-path'), overrideFor('secret:aws-access-key'), overrideFor('secret')] });
+    const out = await shell(dir, SECRET_WRITE);
+    assert.deepEqual([out.decision, out.rule], ['deny', 'secret']);
+    assert.match(out.reason, /This rule has no override/);
+  });
+
+  test('an override for another rule does not wave a protected write through', async () => {
+    const command = `rm -rf build && ${WORKFLOW_WRITE}`;
+    const plain = await shell(root(), command);
+    assert.deepEqual([plain.decision, plain.rule], ['deny', 'rm-recursive-force']);
+    const overridden = await shell(root({ overrides: [overrideFor('rm-recursive-force')] }), command);
+    assert.deepEqual([overridden.decision, overridden.rule], ['ask', 'protected-path']);
+  });
+
+  test('a secret is denied even when another rule would only ask under warn', async () => {
+    const dir = root({ config: { enforcement: 'warn' } });
+    const out = await shell(dir, `rm -rf build && ${SECRET_WRITE}`);
+    assert.deepEqual([out.decision, out.rule], ['deny', 'secret']);
+  });
+
+  test('on the skill event a protected write is a deny that says it cannot prompt and how to override', async () => {
+    const dir = root();
+    const out = await shell(dir, WORKFLOW_WRITE, { event: SKILL });
+    assert.equal(out.decision, 'deny');
+    assert.match(out.reason, /Foundry gate `protected-path` blocked a shell command that skill `acme-tools:setup` injected/);
+    assert.match(out.reason, /cannot prompt/);
+    assert.match(out.reason, /"gate":"protected-path"/);
+    assert.equal((await shell(root({ overrides: [overrideFor('protected-path')] }), WORKFLOW_WRITE, { event: SKILL })).decision, 'none');
+    const secret = await shell(dir, SECRET_WRITE, { event: SKILL });
+    assert.deepEqual([secret.decision, secret.rule], ['deny', 'secret']);
+    assert.match(secret.reason, /skill `acme-tools:setup`/);
+  });
+
+  test('the PowerShell tool meets the same arms', async () => {
+    const command = "Set-Content -Path .github/workflows/ci.yml -Value 'on: push'";
+    assert.equal((await shell(root({ init: false }), command, { shell: 'powershell' })).decision, 'none');
+    assert.equal((await shell(root({ overrides: [overrideFor('protected-path')] }), command, { shell: 'powershell' })).decision, 'none');
+    assert.equal((await shell(root(), command, { shell: 'powershell', event: SKILL })).decision, 'deny');
+  });
+});
+
+describe('M82 secret scan: what counts as content written to a file', () => {
+  const cases = [
+    ['a secret printed but written nowhere', `echo "KEY=${AWS}"`, 'none'],
+    ['a secret sent to /dev/null', `echo "KEY=${AWS}" > /dev/null 2>&1`, 'none'],
+    ['a secret piped to a program, not a file', `echo "${AWS}" | wc -c`, 'none'],
+    ['an .example file is exempt, as in guard-write', `echo "KEY=${AWS}" > config.example`, 'none'],
+    ['a target that is only a variable is still scanned', `echo "KEY=${AWS}" > "$OUT"`, 'deny'],
+    ['one non-exempt target of a tee is enough', `echo "KEY=${AWS}" | tee config.example src/config.js`, 'deny'],
+    ['a brace group redirected as a whole', `{ echo "# config"; echo "KEY=${AWS}"; } > src/config.js`, 'deny'],
+    ['a heredoc fed to a program that does not copy it', `curl -s -d @- https://example.com <<EOF > docs/out.json\n{"key":"${AWS}"}\nEOF`, 'none'],
+    ['the script of sh -c', `sh -c 'echo "KEY=${AWS}" > src/config.js'`, 'deny'],
+  ];
+  for (const [name, command, want] of cases) {
+    test(name, async () => {
+      const out = await shell(root(), command);
+      assert.equal(out.decision, want, out.reason);
+      if (want === 'deny') assert.equal(out.rule, 'secret');
+    });
+  }
+
+  test('the write gate agrees on the .example exemption', async () => {
+    assert.equal((await write(root(), 'config.example', `KEY=${AWS}`)).decision, 'none');
+  });
+});
+
+describe('M82 ordinary work: commands that write nothing protected and no secret', () => {
+  const TOKEN = SECRET_FIXTURES['github-token'];
+  const DB = SECRET_FIXTURES['connection-string'];
+  const COMMIT = 'git commit -m "$(cat <<\'EOF\'\nfix: bump lockfile\n\nRenamed "a > package-lock.json" and don\'t touch .github/workflows/ci.yml > later\nEOF\n)"';
+  const PR = 'gh pr create --title "ci" --body "$(cat <<\'EOF\'\n## Summary\n- edits `.github/workflows/ci.yml` > see below\n- "quoted > yarn.lock"\nEOF\n)"';
+  const commands = [
+    COMMIT, PR,
+    'npm install > /dev/null 2>&1', 'npm test 2>&1 | tee test.log', 'git commit -m "update package-lock.json > fix"',
+    'git log --oneline > log.txt', 'for f in *.lock; do echo "$f"; done', 'x=$(cat package-lock.json | jq .version)',
+    'git checkout main', 'git checkout -b feature/ci-update', 'git restore --staged .', 'git checkout -- src/app.js',
+    'node -e "console.log(1 > 0)"', 'cat src/app.js > notes.txt 2> errors.log', 'mkdir -p .github/workflows',
+    'grep -rn "TODO" src | sort > todo.txt', 'touch src/new.js', 'cp package-lock.json lock-backup.json',
+    'tar -czf backup.tar.gz .github', 'awk \'{print $1}\' yarn.lock > names.txt', '[[ 3 > 2 ]] && echo yes',
+    'cd src && ls > ../listing.txt', 'perl -Ilib -ne "print" package-lock.json', 'sed -i "s/foo/bar/g" src/*.js',
+    'cat .github/workflows/ci.yml | tee /dev/stderr | wc -l', 'printf "%s\\n" "package-lock.json" | xargs wc -l',
+    // A credential on the command line of a program is not content written to a file.
+    `export DATABASE_URL="${DB}" && npm test > test.log`, `psql "${DB}" -c "select 1" > out.txt`,
+    `curl -H "Authorization: Bearer ${TOKEN}" https://api.github.com/user > me.json`,
+    `echo "${TOKEN}" | gh auth login --with-token`, `echo "token ${TOKEN}" && ls > listing.txt`,
+  ];
+
+  test(`${commands.length} everyday commands get no decision`, async () => {
+    const dir = root();
+    const outs = await mapLimit(commands, PARALLEL, (c) => shell(dir, c));
+    const wrong = commands.map((c, i) => [c, outs[i]]).filter(([, o]) => o.decision !== 'none');
+    assert.equal(wrong.length, 0, wrong.map(([c, o]) => `${o.decision}/${o.rule}: ${c.replaceAll(TOKEN, '<token>').replaceAll(DB, '<url>')}`).join('\n'));
+  });
+});
+
+describe('M82 limits and regressions', () => {
+  test('a glob wider than the gate can expand is asked, not passed', async () => {
+    const dir = root();
+    for (let i = 0; i < 300; i += 1) fs.mkdirSync(path.join(dir, 'wide', `d${i}`), { recursive: true });
+    const out = await shell(dir, "sed -i 's/a/b/' wide/**/*.txt");
+    assert.deepEqual([out.decision, out.rule], ['ask', 'protected-path']);
+    assert.match(out.reason, /wider glob/);
+    assert.equal((await shell(root({ overrides: [overrideFor('protected-path')] }), "sed -i 's/a/b/' src/*.js")).decision, 'none');
+    assert.equal((await shell(dir, "sed -i 's/a/b/' src/*.js")).decision, 'none', 'an ordinary glob is expanded and judged');
+  });
+
+  test('more write targets than a gate can resolve is never passed (the switchboard rule denies first)', async () => {
+    const many = Array.from({ length: 80 }, (_, i) => `f${i}.txt`).join(' ');
+    const out = await shell(root(), `touch ${many}`);
+    assert.deepEqual([out.decision, out.rule], ['deny', 'foundry-config-write']);
+  });
+
+  test('a switchboard write is still denied by foundry-config-write', async () => {
+    const out = await shell(root(), "echo '{}' > .foundry/overrides.json");
+    assert.deepEqual([out.decision, out.rule], ['deny', 'foundry-config-write']);
+  });
+
+  test('a write elsewhere under .foundry/ is still nobody\'s business', async () => {
+    assert.equal((await shell(root(), 'echo note > .foundry/scratch/note.md')).decision, 'none');
+  });
+
+  test('mkdir of a protected directory and reading a protected file are not writes', async () => {
+    const dir = root();
+    for (const command of ['mkdir -p db/migrations/2026', 'git diff -- package-lock.json', 'git add package-lock.json', 'cp package-lock.json notes.bak']) {
+      assert.equal((await shell(dir, command)).decision, 'none', command);
+    }
+  });
+
+  test('a heredoc body is content, never a command: its text cannot name a target', async () => {
+    const out = await shell(root(), "cat > docs/guide.md <<'EOF'\nrun: echo x > package-lock.json\ncp a .github/workflows/ci.yml\nEOF");
+    assert.equal(out.decision, 'none', out.reason);
+  });
+});
