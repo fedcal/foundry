@@ -298,6 +298,315 @@ grep '^- \*\*Priority:\*\*' "$F" | awk '{print $3}' | sort | uniq -c            
 
 ---
 
+## 4. Requirements
+
+33 requirements, REQ-GRAPH-001 to REQ-GRAPH-033, grouped by domain. They describe a Foundry
+plugin proposed under the name **`foundry-graph`** plus the small kernel surface it needs. The
+owner of each requirement — the person who decides whether it is satisfied — is the maintainer;
+that is stated once here and not repeated per requirement.
+
+Every acceptance criterion names a command and an exit code. Paths such as
+`plugins/foundry-graph/test/fixtures/js-small` are proposed fixture names. A number that appears
+inside a criterion is a **test input** (a fixture size, a budget passed on the command line), not
+a product threshold. Product thresholds that nobody has chosen yet are written as a configuration
+key and listed in §7.
+
+### 4.0 Story map, walking skeleton and the design decisions that shape the requirements
+
+#### 4.0.1 Story map
+
+The backbone is in the order the user meets it.
+
+```
+Backbone :  Enable  →  Build  →  Keep fresh  →  Ask  →  Act on the answer  →  Trust it  →  Share it
+```
+
+| Activity | Walking skeleton (the P0 slice) | Later (P1) | Later (P2) |
+|---|---|---|---|
+| **Enable** | the plugin is installed opt-in and passes the author-new-plugin gates (032) | graph keys in the global / team / local layers (027) | — |
+| **Build** | files, directories, imports of JS/TS, JSON manifests, Markdown, YAML; scope and sensitive-file rules; one contract (001, 002, 005, 006) | symbols and heuristic call edges (003); external indexes for other languages (022); Foundry's own artefacts as nodes (012) | model-read documents, PDFs, images, transcripts (023, 024); several roots (025); grouping (020) |
+| **Keep fresh** | content-hash incremental rebuild; a stale answer is withheld (004, 009) | dirty marking, a printed git-hook snippet, a foreground watcher (026) | — |
+| **Ask** | CLI lookups with exit codes and a token budget (007) | MCP tools (008); impact (013); tests and traceability (017); report (019) | exports (021); viewer (018) |
+| **Act on the answer** | `context-broker` uses the graph when it is fresh (010) | review scoping (016); the kernel blast-radius gate (014) | lateral probe (015) |
+| **Trust it** | a measured token comparison, no claim before a run (011); no network path (029); published limits (031); clean-room rule (033) | measured size and time budgets (030) | — |
+| **Share it** | the artefact is derived, canonical and untracked by default (028) | a tracked graph with a CI drift check (028, tracked mode) | a machine-level list of roots (025) |
+
+A cell with "—" is a deliberate gap, not an omission.
+
+#### 4.0.2 Decision 1 — stay inside the zero-dependency rule; ask for no exception
+
+`AUTHORING.md` §0.5 and `fact-0002` say all executable code is Node standard library. The rule is
+written for every plugin, not only the kernel. An exception for `foundry-graph` would be an
+`AUTHORING.md` change and an ADR, and it would buy a parser library at the price of the property
+the README sells ("No `npm install` is ever required"). This document therefore proposes **no
+exception** and designs three tiers instead:
+
+| Tier | How edges are obtained | Dependencies | Basis recorded on the edge | Priority |
+|---|---|---|---|---|
+| 1. Standard-library extractors | lexers and patterns written in Node for JS/TS, JSON, Markdown and YAML (YAML through the existing `plugins/foundry-core/lib/parse/yaml.mjs`) | none | `matched`, or `declared` for manifests | P0 (files and imports), P1 (symbols) |
+| 2. External indexes | Foundry **reads** an index produced by a tool the user already has. The tool is detected, never installed, and run only when the project turns that importer on | none shipped | `parsed` | P1 |
+| 3. Host-session reading | documents, PDFs and images are read by subagents of the host session and returned as fragments | none shipped; costs tokens | `inferred` | P2 |
+
+**Capability lost by staying in tier 1** (stated, not hidden): no syntax tree, so no method
+resolution, no inheritance edges, no call edges inside a file's functions with certainty, and no
+language other than JS/TS at symbol level. Tier 1 answers "which files depend on this file" for
+JS/TS projects and "what is in this repository" for all projects. It does not answer "who calls
+this method" with parser certainty in any language. The maintainer can still choose the exception;
+it is Q2 in §7.
+
+The Node version on this machine is `v26.13.1`. The floor in `AUTHORING.md` is Node 22. Any API
+the implementation relies on has to be checked against the floor on the M04 matrix; this document
+names none as available at the floor.
+
+#### 4.0.3 Decision 2 — what lives in the kernel and what lives in the plugin
+
+| Piece | Home | Why |
+|---|---|---|
+| `graph.v1` schema | `plugins/foundry-core/schemas/graph.v1.schema.json` | `fact-0015`: a schema is validated only from the kernel schemas directory. M66 kept its event format plugin-local because it had one producer and one consumer. The graph has consumers outside its producer from the first release: `context-broker` (a kernel agent), the kernel gate of REQ-GRAPH-014, and `foundry-pmo` traceability (REQ-GRAPH-017) |
+| A read-only graph reader | `plugins/foundry-core/lib/graph-read.mjs` (new) | the gate must not disappear when a vertical is disabled (roadmap §3.4, the engagement-gate precedent), so the code that reads a graph for a gate cannot live in the plugin |
+| The blast-radius gate | `plugins/foundry-core/hooks/guard-write.mjs` | same reason |
+| Builder, extractors, importers, query engine, CLI, MCP server, viewer, skill | `plugins/foundry-graph/` | opt-in; a project that does not enable it pays nothing |
+
+#### 4.0.4 Decision 3 — the graph is a derived cache, not a fifth memory tier
+
+`AUTHORING.md` §3 allows four memory tiers and forbids a fifth. The graph is computed from the
+tree and can be deleted and rebuilt with no loss, so it is none of them. It lives in
+`.foundry/graph/`. Links between facts and files are **edges in the graph** (REQ-GRAPH-012);
+`fact.v1` is not edited (`fact-0003`), and facts are still retrieved through `memory_search`.
+
+#### 4.0.5 Decision 4 — nothing eager
+
+Pain cluster #3 of Track V is the token cost of added layers, and V12 measures it. The plugin adds
+no session-start context, no prompt injection and no always-on reminder. The one unavoidable eager
+cost is the description of the MCP tools when the plugin is enabled, which is why those tools sit
+in a plugin-local server (a user who has not enabled the plugin pays nothing) and why their
+description size is measured (REQ-GRAPH-008).
+
+#### 4.0.6 Overlaps with requirements already in the parity register
+
+Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
+
+| Existing requirement | Relation |
+|---|---|
+| REQ-ECCA-015(b) — a token-bounded architecture map with a drift check (cluster CL-09) | **Same need.** REQ-GRAPH-019 (`report --map`) and REQ-GRAPH-028 (`build --check`) are its implementation. One of the two should own the box; this document proposes that REQ-ECCA-015(b) point at REQ-GRAPH-019 |
+| REQ-EXT-CFG-001 — global / team / local configuration layers with team locks (CL-55) | REQ-GRAPH-027 and REQ-GRAPH-028 place the graph's keys and its artefact in those layers and add nothing to the layer model |
+| CL-52 — "code-level impact ledger", deferred | REQ-GRAPH-013 is the structural half of it |
+| CL-53 — runtime cost measured and gated, a bench command | REQ-GRAPH-030 uses that bench surface and does not create a second one |
+| CL-38 — agent-office extensions | REQ-GRAPH-018 adds one row to it (a project map), with an open privacy question |
+| CL-25 — learning within the one memory model | the reason `save-result` and `reflect` are declined |
+
+### Domain A — The graph itself
+
+#### REQ-GRAPH-001 · One versioned contract for a project graph
+
+- **Derives from:** G040, G043, G050, G051, G064 (node ids, fragment validation, build, direction, `graph.json`).
+- **User problem:** a graph that only its producer can read cannot feed a gate, an agent or a
+  viewer, and one whose ids collide gives a wrong answer with no error.
+- **Requirement:** the kernel ships `graph.v1` (JSON Schema 2020-12) describing one file:
+  - `roots[]` — each with an id and a root-relative label, never an absolute path;
+  - `build` — the extractors that ran (id, version, tier, files covered), counts of files skipped
+    by reason, `complete` (boolean), and a digest of the sorted path-and-hash pairs of the tree;
+  - `nodes[]` — `id`, `kind` (`file`, `directory`, `package`, `symbol`, `heading`, `test`,
+    `fact`, `runbook`, `adr`, `requirement`, `asset`, `concept`), `path`, optional `line`, `name`;
+  - `edges[]` — `from`, `to`, `kind` (`contains`, `imports`, `exports`, `defines`, `references`,
+    `calls`, `tests`, `depends-on`, `documents`, `constrains`, `member-of`), `basis`, `evidence`
+    (`path`, `line`), `extractor`;
+  - `groups[]` — named sets of node ids.
+
+  The graph is directed in every case. A node id is `<kind>:<root id>/<root-relative POSIX
+  path>` with `#<name>` appended for symbols and headings, so two files cannot share an id.
+  The file holds no timestamp, no absolute path, no host or user name, and no file content.
+- **How it is better than the source:** the source validates fragments inside its own package and
+  builds ids from one directory level, which lets two files collide (§6.1, W3). Here the contract
+  is a kernel schema any consumer can validate, breaking changes add `graph.v2` and never edit
+  `v1` (`fact-0003`), and ids are unique by construction.
+- **Configuration:** none. A contract is not configurable.
+- **Acceptance criteria:**
+  - Given the fixture `js-small` built with `foundry graph build`, when
+    `foundry validate graph.v1 .foundry/graph/graph.json` runs, then it exits 0.
+  - Given a graph file in which one edge has no `evidence`, when the same command runs, then it
+    exits 1 and names the index of that edge.
+  - Given a fixture containing `a/util/x.mjs` and `b/util/x.mjs` (boundary: same stem, same
+    parent name), when it is built, then the graph holds two `file` nodes with different ids, and
+    a test asserting that count exits 0.
+  - Given any built fixture, when a test scans every string value of the graph, then none starts
+    with `/`, a drive letter or `~`, and the test exits 0.
+- **Proposed home:** `plugins/foundry-core/schemas/graph.v1.schema.json` plus its test; a new
+  milestone for the graph plugin (§5.5).
+- **Depends on:** nothing.
+- **Priority:** P0 — every other requirement reads or writes this file.
+
+#### REQ-GRAPH-002 · Standard-library extractors, each with a statement of what it cannot see
+
+- **Derives from:** G001, G002, G015, G027, G028, G088.
+- **User problem:** a user of a zero-dependency framework cannot be asked to install a parser
+  toolchain before the first answer, and a graph that silently misses edges is worse than none.
+- **Requirement:** tier 1 ships these extractors, written in Node standard library:
+
+  | Extractor | Sees | Declares that it does not see |
+  |---|---|---|
+  | `fs` | files, directories, `contains` edges, byte size | anything inside a file |
+  | `js-imports` (`.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.tsx`) | `import … from`, `export … from`, `import('<literal>')` and `require('<literal>')`, after comments, strings and template literals have been masked by a lexer; relative specifiers resolved to a file (extension and index resolution); bare specifiers recorded as `package` nodes; type-only imports flagged | computed specifiers; path aliases unless mapped in configuration; bundler-specific resolution; code generated at build time |
+  | `json-manifest` | `package.json` (dependencies by group, workspaces, entry points) and Claude Code `plugin.json` dependencies, as `declared` edges | manifests of other ecosystems until a standard-library parser for their format exists |
+  | `markdown` | headings with the line range each one opens; relative links; inline paths that resolve to an existing file | meaning; links built by a site generator |
+  | `yaml` | the file, and string values that resolve to an existing path in the tree (for example a CI workflow that runs a script) | values assembled at run time |
+
+  An import that cannot be resolved becomes an entry in `build.unresolved` with its reason
+  (`computed`, `alias`, `missing`); it is never dropped. `foundry graph status` prints, per
+  extractor, the files covered, the files of that type skipped and the extractor's declared blind
+  spots. A file the lexer cannot tokenise keeps its `file` node, is counted in
+  `build.extractorErrors`, and sets `build.complete` to `false`.
+- **How it is better than the source:** the source parses about 40 languages through 26 required
+  parser packages and, per its own README, parses a file under the wrong language "without
+  failing" when an extension is ambiguous. Here the first tier needs nothing installed, says per
+  extractor what is missing, and counts what it could not resolve.
+- **Configuration:** `graph.include`, `graph.exclude`, `graph.aliases` (specifier prefix → path).
+- **Acceptance criteria:**
+  - Given a fixture file with three static imports, one `import('./x.mjs')` and one
+    `import(name)`, when it is built, then the graph holds four `imports` edges from that file,
+    `build.unresolved` holds one entry with reason `computed`, and the build exits 0.
+  - Given a fixture file whose only `import` text is inside a comment and inside a string
+    (rejection path), when it is built, then the graph holds zero `imports` edges from that file.
+  - Given a fixture file with an unterminated template literal, when it is built, then the build
+    exits 0, `build.complete` is `false` and `build.extractorErrors` is 1.
+  - Given a fixture workflow file that runs `scripts/check.mjs`, when it is built, then an edge
+    from the workflow to that script exists with basis `matched`.
+- **Proposed home:** `plugins/foundry-graph/lib/extract/`; reuses `plugins/foundry-core/lib/parse/`
+  (M10). A TOML parser, if wanted, is an M10 extension and not part of P0.
+- **Depends on:** REQ-GRAPH-001, REQ-GRAPH-005, REQ-GRAPH-006.
+- **Priority:** P0 — the thinnest graph that answers "which files depend on this file".
+
+#### REQ-GRAPH-003 · Symbol tier: definitions, exports and labelled heuristic call edges
+
+- **Derives from:** G029, G085.
+- **User problem:** "where is this defined" and "which files use it" are the two lookups that
+  today cost a Grep across the tree and a read of every hit.
+- **Requirement:** for the JS/TS family the plugin records top-level declarations (functions,
+  classes, bound constants, and for TypeScript interfaces, type aliases and enums) as `symbol`
+  nodes with `defines` and `exports` edges, links a named import to the symbol it resolves to
+  (`references`), and records a `calls` edge from a file to an imported symbol it invokes. Each of
+  these edges has basis `matched`. The plugin does not claim method resolution, dynamic dispatch
+  or calls through reassigned names, and `outline <file>` lists a file's symbols in line order.
+- **How it is better than the source:** the source asks subagents for call edges the parser did
+  not find and needs a rule in its prompt forbidding cross-language calls. Here a call edge exists
+  only where code matched it, carries its line, and says it is a match and not a parse.
+- **Configuration:** `graph.tiers.symbols` (`on` | `off`).
+- **Acceptance criteria:**
+  - Given a fixture with `export function a(){}` in `m.mjs` and `import {a} from './m.mjs'; a()`
+    in `n.mjs`, when it is built, then `foundry graph def a` exits 0 and prints `m.mjs:1`, and
+    `foundry graph callers a` exits 0 and prints one line for `n.mjs` tagged `[matched]`.
+  - Given a symbol name that two files define (rejection path), when `foundry graph def <name>`
+    runs, then it exits 1 and lists both candidates with their paths.
+  - Given a file with zero top-level declarations (boundary), when `outline` runs on it, then it
+    exits 0 and prints no symbol line.
+- **Proposed home:** `plugins/foundry-graph/lib/extract/js-symbols.mjs`.
+- **Depends on:** REQ-GRAPH-002.
+- **Priority:** P1 — file-level edges already carry the P0 measurement; symbols sharpen it.
+
+#### REQ-GRAPH-004 · Incremental rebuild keyed by content hash, identical to a full build
+
+- **Derives from:** G032, G093, G094, G095, G096, G097, G099.
+- **User problem:** a graph that takes a full rebuild after each edit is not kept current, and one
+  that is kept current by a shortcut drifts from the tree without anyone noticing.
+- **Requirement:** the build writes `.foundry/graph/manifest.json` holding, per included file, the
+  SHA-256 of its bytes and the id and version of each extractor that read it. A later build
+  re-extracts a file only when its hash or an extractor version changed, removes the nodes and
+  edges of deleted files, and prints the difference (files added, changed, removed; nodes and
+  edges added and removed). The decision is taken on the content hash, not on a modification
+  time. The result of an incremental build is **byte-identical** to a full build of the same
+  tree. The graph is written to a temporary file and renamed, so an interrupted build leaves the
+  previous graph in place. `--full` ignores the manifest.
+- **How it is better than the source:** the source's incremental path is a sequence of shell
+  blocks the model runs in order, with a hand-made backup of the old graph and a clean-up list;
+  its code-only shortcut is decided from a list of extensions typed into the prompt. Here the
+  whole path is one command with an equality property that a test checks.
+- **Configuration:** none beyond scope (REQ-GRAPH-005).
+- **Acceptance criteria:**
+  - Given a built fixture, when the bytes of one file change and `foundry graph build` runs, then
+    it exits 0, prints `changed 1`, and `cmp` between the result and a `build --full` of a fresh
+    copy of the same tree exits 0.
+  - Given a built fixture, when one file is deleted and the build runs, then no node has that
+    path and the build exits 0.
+  - Given a built fixture, when one file's modification time changes and its bytes do not
+    (boundary), then the build prints `changed 0`.
+  - Given a manifest that is not valid JSON (rejection path), when the build runs, then it prints
+    a message of class `manifest unreadable — full build`, performs a full build and exits 0.
+  - Given a build killed after extraction and before the rename, when `foundry graph status`
+    runs, then it reports the previous graph, and the previous file is byte-identical to before.
+- **Proposed home:** `plugins/foundry-graph/lib/build.mjs`.
+- **Depends on:** REQ-GRAPH-001, REQ-GRAPH-002.
+- **Priority:** P0 — without it the graph is stale after the first edit of a session.
+
+#### REQ-GRAPH-005 · Scope, ignore and sensitive-file rules
+
+- **Derives from:** G020, G021, G022, G024, G025, G026, G127.
+- **User problem:** a tool that walks the tree will read build output, vendored packages and
+  credential files unless something stops it, and the user has to be able to see what was left out.
+- **Requirement:** a file is read only when it is inside a declared root, is not excluded by the
+  repository's version-control ignore rules, is not matched by `graph.exclude`, is not under a
+  built-in excluded directory (the list is a data file in the plugin), is a regular file reached
+  without following a symbolic link out of the root, is not larger than `graph.maxFileBytes`, and
+  does not have a name on the sensitive-name list (a data file; template files such as an example
+  environment file are allowed). A binary file (a NUL byte in its first block) gets a `file` node
+  and no extraction. `foundry graph status` prints the count of files skipped per reason. The
+  names of skipped files are printed only with `--show-skipped`, and names in the sensitive
+  category are not printed by that flag either. The graph directory itself and
+  `.foundry/{scratch,metrics,blackboard}` are never scanned.
+- **How it is better than the source:** equivalent in intent to the source's detection step. The
+  differences are that the lists are data files a team can extend and lock (REQ-GRAPH-027), and
+  that a test proves a sensitive file was never opened instead of trusting the classifier.
+- **Configuration:** `graph.include`, `graph.exclude`, `graph.maxFileBytes`, `graph.roots`.
+- **Acceptance criteria:**
+  - Given a fixture holding `.env` with a marker string, an ignored `dist/x.js`, one file one byte
+    over the configured cap and a symbolic link to a file outside the root, when it is built with
+    `--json`, then the build exits 0, `build.skipped` reads `{ignored:1, sensitive:1, oversize:1,
+    outside-root:1}`, the marker string is absent from the graph, and the build's standard output
+    does not contain the string `.env`.
+  - Given a file whose size equals the cap exactly (boundary), when it is built, then it is
+    extracted; given one byte more, then it is counted under `oversize`.
+  - Given `--show-skipped`, when the same fixture is built, then `dist/x.js` is printed and the
+    sensitive file is not.
+- **Proposed home:** `plugins/foundry-graph/lib/scope.mjs` and `plugins/foundry-graph/data/`.
+- **Depends on:** REQ-GRAPH-029 for the rule about what is stored.
+- **Priority:** P0 — it is the first half of the privacy answer.
+
+#### REQ-GRAPH-006 · Each edge says how it was obtained and where; no model-assigned score
+
+- **Derives from:** G041, G045, G047 (and the decline of G046).
+- **User problem:** an answer built on an edge nobody can check is a guess that looks like a fact.
+- **Requirement:** each edge carries `basis`, one of:
+  - `parsed` — produced by a syntax-level tool through an external index (tier 2);
+  - `matched` — produced by a standard-library lexer or pattern (tier 1);
+  - `declared` — stated by a person in a manifest, front matter or a fact;
+  - `inferred` — produced by a model in the opt-in pass (tier 3);
+
+  plus `evidence` (the path and line the edge was read from) and the id of the extractor. There
+  is no numeric confidence. An edge without evidence fails validation. Edges with basis
+  `inferred` are left out of query answers unless `--include-inferred` is passed, are tagged in
+  the output when included, and are never read by a gate (REQ-GRAPH-014) or by the baseline
+  measurement (REQ-GRAPH-011). A later tier never overwrites an edge of an earlier tier: both are
+  kept, each with its basis.
+- **How it is better than the source:** the source's audit trail is three classes and a score
+  that the extracting model assigns to its own output, with a rubric added because the scores
+  collapsed into two clusters. Here the trail records a fact that can be re-checked — which code
+  produced the edge and from which line.
+- **Configuration:** `--include-inferred` per query; `graph.semantic` (REQ-GRAPH-023) decides
+  whether such edges exist at all.
+- **Acceptance criteria:**
+  - Given any built fixture, when `foundry graph importers <file> --json` runs, then each edge in
+    the output has `basis`, `evidence.path`, `evidence.line` and `extractor`, and a test asserting
+    this exits 0.
+  - Given a graph that contains one `inferred` edge into file F (rejection path), when
+    `foundry graph importers F` runs without the flag, then that edge is not printed; with the
+    flag it is printed with the tag `[inferred]`.
+  - Given a graph with one `matched` and one `parsed` edge between the same two nodes
+    (boundary), when it is validated, then validation exits 0 and both edges are present.
+- **Proposed home:** part of `graph.v1` and of `plugins/foundry-graph/lib/query.mjs`.
+- **Depends on:** REQ-GRAPH-001.
+- **Priority:** P0 — it is what "audit trail" means once the model is taken out of the loop.
+
+---
+
 ## Appendix A — Inventory: one row per capability, one verdict per row
 
 Layer **S** = described by the installed skill `0.8.25` (line numbers of `SKILL.md`). Layer **P** =
