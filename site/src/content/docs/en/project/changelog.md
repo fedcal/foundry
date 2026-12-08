@@ -15,6 +15,26 @@ cannot lag the file. All plugins and the marketplace move in lockstep: one relea
 
 ## [Unreleased]
 
+### Fixed
+
+- **`foundry usage ingest` and `foundry validate` on an input they cannot read (#157).** `usage ingest
+  <missing file>` printed a raw Node stack trace and exited 1. It now prints one `could-not-measure:`
+  line naming the file and exits 2, and creates nothing under `.foundry/` first. `foundry validate
+  <id> <file>` exited 1 both for an artifact that violates its contract and for a file it could not
+  read; a missing or unreadable file (or a directory) now exits 2, and a file that was read and is
+  not JSON stays a violation (exit 1, `INVALID against <id>: <file> is not valid JSON`). Every other
+  command that takes a path was probed with a missing path and a directory and already answered with
+  exit 2; a last-resort handler now turns any file-system error a command did not handle into the
+  same one-line exit 2 instead of a stack trace.
+- **`foundry usage ingest` no longer reports success for a file that measured nothing
+  (REQ-BENCH-E-006).** The format was chosen with `text.includes('resourceMetrics')`, so the
+  transcript of any session that had read `lib/usage.mjs` was parsed as OpenTelemetry metrics and
+  answered `Recorded 0 usage event(s)`, exit 0 (2 of 193 real transcripts in the 2026-12-08
+  benchmark). Detection is now structural (a top-level `resourceMetrics` key, or a transcript line
+  with a string `type`). OTLP metrics without a `claude_code.token.usage` data point, and a file
+  that is neither shape, exit 2 naming the file. A transcript with no usage records (a session
+  stub) still exits 0 but says `nothing was measured, nothing written` instead of `Recorded 0`.
+
 ## [0.2.10] — 2026-12-08
 
 ### Added

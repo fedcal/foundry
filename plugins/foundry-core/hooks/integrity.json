@@ -38,7 +38,7 @@
     "lib/strike.mjs": "46114c2c380c0c143d5decff349ca81f9ecf086077330c7febca2e67c3756411",
     "lib/switchboard-write.mjs": "2b8142bf0fbdba411131154b951eba8befcfd24e97d8bc1f8a6b2c3827c7bfa7",
     "lib/token-budgets.mjs": "2d3ca8874c9c953056168d1bab5b0192db759f73b5437e621c66aea01b5979fe",
-    "lib/usage.mjs": "21331893219697775fc9b123aa1e7a40e39f9f78390b88c6a80a891894dadd98"
+    "lib/usage.mjs": "2699a77d626bb3d8d09061021666bf90f8d1c2b5dfa46b304f8cf0dc4bd4f8bb"
   },
   "entries": {
     "PostModelSwitch#0.0": "fa916b09b255b4f2041ada1a32f3028fef21f3d01772225427ef169c21c9515d",

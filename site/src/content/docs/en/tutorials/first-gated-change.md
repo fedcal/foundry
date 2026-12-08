@@ -196,7 +196,7 @@ VALID against adr.v1
 0
 ```
 
-`foundry validate` exits `0` when the file satisfies the contract and `1` when it does not or cannot be
+`foundry validate` exits `0` when the file satisfies the contract, `1` when it does not, and `2` when it cannot be
 read. The `PostToolUse` hook `validate-contract.mjs` runs the same check each time an agent writes under
 `.foundry/blackboard/`.
 

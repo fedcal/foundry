@@ -239,7 +239,7 @@ Records measured token counts into `.foundry/metrics/` so that `foundry tokens` 
 
 | Argument | Meaning |
 |---|---|
-| `<file>` | Required. A file the command reads from disk; nothing is read over the network. The format is detected from the content: a file containing `resourceMetrics` is read as OTLP/JSON metrics, anything else as a session transcript. |
+| `<file>` | Required. A file the command reads from disk; nothing is read over the network. The format is detected from the shape of the first record, never from a substring: an object with a top-level `resourceMetrics` key is OTLP/JSON metrics, an object with a string `type` is a session transcript line. Anything else is not ingested. |
 | `--wave <name>` | Optional label stored on each event and grouped in `foundry tokens`. |
 | `--workflow <name>` | Optional label, same treatment. |
 
@@ -250,7 +250,7 @@ Sources and limits:
 - **Counts only.** Every event passes a key allowlist: input, output, cache-read and cache-write counts plus identifier fields. A label that is not an identifier (1 to 128 characters of letters, digits and `._:/[]@-`) is dropped silently.
 - **Idempotent.** The first 16 hex characters of the file's sha256 mark a batch. Ingesting the same content again prints `Already ingested (same content)` and writes nothing.
 
-Exit codes: `0` on success or a duplicate; `1` with the usage line when the file argument is missing. A file that does not exist is not handled: the command exits `1` with an uncaught Node.js `ENOENT` stack trace instead of a message.
+Exit codes: `0` when events were recorded, on a duplicate, and for a transcript that holds no usage records (the line then reads `No usage records in <file> ...: nothing was measured, nothing written.`, never `Recorded 0`); `1` with the usage line when the file argument is missing; `2` (could not measure) with one `could-not-measure:` line on stderr naming the file when it cannot be read (missing, a directory, no permission), when it is neither OTLP/JSON metrics nor a transcript, or when it is OTLP/JSON metrics without a single `claude_code.token.usage` data point. On exit `2` nothing is recorded and nothing is created under `.foundry/`.
 
 ## `foundry tokens`
 
@@ -403,7 +403,7 @@ $ foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 VALID against finding.v1
 ```
 
-On failure, output goes to stderr and the exit code is `1`:
+When the artifact violates its contract, output goes to stderr and the exit code is `1`:
 
 ```
 INVALID against finding.v1:
@@ -414,6 +414,9 @@ INVALID against finding.v1:
 With a missing argument: `Usage: foundry validate <schema-id> <path-to-json>`, exit `1`.
 With an unknown contract: `Unknown contract "x". Available: adr.v1, compliance-check.v1, …`,
 exit `1`.
+A file that was read and is not JSON is a violation too: `INVALID against <id>: <file> is not valid
+JSON (...)`, exit `1`. A file that cannot be read (missing, a directory, no permission) was not
+validated at all: `could-not-measure: cannot read <file> (...). Nothing was validated.`, exit `2`.
 
 ## `foundry uninstall` and `foundry repair`
 
@@ -630,7 +633,7 @@ INVALID against strike.v1:
 [exit 1]
 
 $ foundry validate strike.v1 tmp/broken.json
-Cannot read tmp/broken.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+INVALID against strike.v1: tmp/broken.json is not valid JSON (Expected property name or '}' in JSON at position 1 (line 1 column 2))
 [exit 1]
 
 $ foundry validate nope.v9 tmp/good.json

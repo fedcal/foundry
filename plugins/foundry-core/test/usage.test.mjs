@@ -181,3 +181,67 @@ describe('tokenBudgets', () => {
     assert.equal(events(d)[0].budgetWarnings, undefined);
   });
 });
+
+// Issue #157 and REQ-BENCH-E-006: unreadable input and a file that yields nothing are
+// could-not-measure (exit 2), never a stack trace and never a silent "Recorded 0".
+describe('foundry usage ingest: unreadable, mis-detected and empty sources', () => {
+  const NO_TRACE = /\n\s+at .*\(?node:|at Object\.readFileSync|node:internal/;
+  const metricsExist = (d) => fs.existsSync(path.join(d, '.foundry', 'metrics', 'events.jsonl'));
+
+  for (const [label, make] of [
+    ['a file that does not exist', (d) => path.join(d, 'nope.jsonl')],
+    ['a directory', (d) => { const p = path.join(d, 'adir'); fs.mkdirSync(p); return p; }],
+  ]) {
+    test(`${label}: one line naming it, exit 2, no stack trace, nothing recorded`, () => {
+      const d = project();
+      const target = make(d);
+      const r = cli(d, ['usage', 'ingest', target]);
+      assert.equal(r.status, 2, r.stderr);
+      assert.doesNotMatch(r.stderr, NO_TRACE);
+      assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr);
+      assert.ok(r.stderr.includes(path.basename(target)), r.stderr);
+      assert.equal(metricsExist(d), false);
+    });
+  }
+
+  test('a transcript whose content mentions resourceMetrics is read as a transcript', () => {
+    const d = project();
+    const r = ingestUsageFile(d, path.join(FX, 'transcript-mentions-otlp.jsonl'));
+    assert.equal(r.format, 'transcript');
+    assert.equal(r.written, 1);
+    const [e] = events(d).filter((x) => x.kind === 'usage');
+    assert.deepEqual([e.session, e.source, e.input, e.output, e.cacheRead, e.cacheCreation], ['t9', 'transcript', 7, 3, 20, 1]);
+  });
+
+  test('OTLP metrics with no claude_code.token.usage point: exit 2 naming the file, not "Recorded 0"', () => {
+    const d = project();
+    const r = cli(d, ['usage', 'ingest', path.join(FX, 'otlp-no-token-points.jsonl')]);
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stderr, /otlp-no-token-points\.jsonl/);
+    assert.match(r.stderr, /could-not-measure/);
+    assert.doesNotMatch(r.stdout + r.stderr, /Recorded 0/);
+    assert.equal(metricsExist(d), false);
+  });
+
+  test('a file that is neither OTLP metrics nor a transcript: exit 2 naming the file', () => {
+    const d = project();
+    for (const [name, body] of [['junk.txt', 'hello world\n'], ['empty.jsonl', ''], ['other.json', '{"a":1}\n']]) {
+      fs.writeFileSync(path.join(d, name), body);
+      const r = cli(d, ['usage', 'ingest', path.join(d, name)]);
+      assert.equal(r.status, 2, `${name}: ${r.stdout}${r.stderr}`);
+      assert.ok(r.stderr.includes(name), r.stderr);
+      assert.match(r.stderr, /could-not-measure/);
+      assert.doesNotMatch(r.stderr, NO_TRACE);
+    }
+    assert.equal(metricsExist(d), false);
+  });
+
+  test('a transcript with no usage records exits 0 and says nothing was measured', () => {
+    const d = project();
+    const r = cli(d, ['usage', 'ingest', path.join(FX, 'transcript-no-usage.jsonl')]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /no usage records/i);
+    assert.match(r.stdout, /nothing was measured/);
+    assert.doesNotMatch(r.stdout, /Recorded 0/);
+  });
+});

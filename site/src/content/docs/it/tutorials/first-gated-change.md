@@ -194,7 +194,7 @@ VALID against adr.v1
 0
 ```
 
-`foundry validate` esce con `0` quando il file rispetta il contratto e con `1` quando non lo rispetta o non può essere letto.
+`foundry validate` esce con `0` quando il file rispetta il contratto, con `1` quando non lo rispetta e con `2` quando non può essere letto.
 L'hook `PostToolUse` `validate-contract.mjs` esegue lo stesso controllo a ogni scrittura di un agente sotto
 `.foundry/blackboard/`.
 

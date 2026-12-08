@@ -84,7 +84,16 @@ if (!fn) {
   help();
   process.exit(1);
 }
-await fn(rest);
+// The last line of defence for issue #157: a command that meets a file-system error it did not
+// handle itself says which path and why in one line and exits 2 (could not measure). Anything
+// that is not a file-system error is a defect and keeps its stack trace.
+try {
+  await fn(rest);
+} catch (err) {
+  if (!isFsError(err)) throw err;
+  console.error(`could-not-measure: foundry ${cmd} stopped on ${err.path ?? 'a file it needs'} (${fsReason(err)}).`);
+  process.exitCode = 2;
+}
 
 /* ---------------------------------------------------------------- commands */
 
@@ -531,10 +540,30 @@ function usage(args) {
     process.exit(1);
   }
   const flag = (n) => { const i = flags.indexOf(n); return i >= 0 ? flags[i + 1] : undefined; };
-  ensureDirs(ROOT);
-  const r = ingestUsageFile(ROOT, path.resolve(file), { wave: flag('--wave'), workflow: flag('--workflow') });
-  console.log(r.duplicate ? `Already ingested (same content): ${r.format} source, nothing written.`
-    : `Recorded ${r.written} usage event(s) from the ${r.format} source. Counts only; no prompt or tool content is read.`);
+  // Exit 2 is could-not-measure (issue #157, REQ-BENCH-E-006): a source that could not be read,
+  // or that was read and holds nothing this command can count, recorded nothing. It used to
+  // crash with a stack trace on the first and print "Recorded 0 usage event(s)", exit 0, on the
+  // second. Nothing is created under .foundry/ before the source has been read.
+  const cnm = (why) => { console.error(`could-not-measure: ${why} Nothing was recorded.`); process.exitCode = 2; };
+  let r;
+  try {
+    r = ingestUsageFile(ROOT, path.resolve(file), { wave: flag('--wave'), workflow: flag('--workflow') });
+  } catch (err) {
+    if (!isFsError(err)) throw err;
+    return cnm(`cannot read ${file} (${fsReason(err)}).`);
+  }
+  if (r.format === 'unknown') {
+    return cnm(`${file} is neither OTLP/JSON metrics (a top-level "resourceMetrics") nor a session transcript (JSON lines with a "type").`);
+  }
+  if (r.duplicate) return console.log(`Already ingested (same content): ${r.format} source, nothing written.`);
+  if (r.written === 0 && r.format === 'otel') {
+    return cnm(`${file} is OTLP/JSON metrics but holds no claude_code.token.usage data point.`);
+  }
+  if (r.written === 0) {
+    // A session stub is a legitimate transcript; it is still not a measurement.
+    return console.log(`No usage records in ${file} (a transcript with no assistant usage): nothing was measured, nothing written.`);
+  }
+  console.log(`Recorded ${r.written} usage event(s) from the ${r.format} source. Counts only; no prompt or tool content is read.`);
 }
 
 function runbooks() {
@@ -555,13 +584,23 @@ function validateCmd([schemaId, target]) {
     process.exitCode = 1;
     return;
   }
+  // Two different failures (issue #157). A file that could not be read was not measured: exit 2,
+  // never 1, which would say "this artifact violates its contract" about a file nobody looked at.
+  // A file that was read and is not JSON is a violation like any other: exit 1.
+  let text;
+  try {
+    text = fs.readFileSync(target, 'utf8');
+  } catch (err) {
+    if (!isFsError(err)) throw err;
+    console.error(`could-not-measure: cannot read ${target} (${fsReason(err)}). Nothing was validated.`);
+    process.exitCode = 2;
+    return;
+  }
   let data;
   try {
-    data = JSON.parse(fs.readFileSync(target, 'utf8'));
+    data = JSON.parse(text);
   } catch (err) {
-    // A missing or malformed file is a user error, not a crash: a raw ENOENT stack
-    // trace tells the user nothing about what to do next.
-    console.error(`Cannot read ${target}: ${err.message}`);
+    console.error(`INVALID against ${schemaId}: ${target} is not valid JSON (${err.message})`);
     process.exitCode = 1;
     return;
   }
@@ -1109,6 +1148,14 @@ function auditScales(explicit, registry, classes) {
 
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+/** A Node file-system error (ENOENT, EISDIR, EACCES, ...), as opposed to a defect in this file. */
+function isFsError(err) {
+  return Boolean(err) && typeof err.code === 'string' && typeof err.syscall === 'string';
+}
+/** "ENOENT: no such file or directory", without the path Node appends: the caller names it. */
+function fsReason(err) {
+  return String(err.message || err.code).split(',')[0];
 }
 function availableSchemas() {
   if (!fs.existsSync(SCHEMA_DIR)) return [];
