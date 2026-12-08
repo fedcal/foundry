@@ -36,8 +36,8 @@
   },
   "memoryRetrieval": {
     "type": "object { maxFacts, minScore }",
-    "en": "Defaults for `memory_search`: `maxFacts` (positive number) and `minScore` (number >= 0).",
-    "it": "Valori predefiniti di `memory_search`: `maxFacts` (numero positivo) e `minScore` (numero >= 0)."
+    "en": "`maxFacts` (positive number) and `minScore` (number >= 0) for `memory_search`. The `UserPromptSubmit` hook injects at most `min(5, maxFacts)` facts and uses `minScore` only when this file sets it; left unset, the hook keeps its own threshold of `3`.",
+    "it": "`maxFacts` (numero positivo) e `minScore` (numero >= 0) per `memory_search`. L'hook `UserPromptSubmit` inietta al massimo `min(5, maxFacts)` fatti e usa `minScore` solo quando questo file la imposta; se non è impostata, l'hook mantiene la propria soglia di `3`."
   },
   "tokenBudgets": {
     "type": "object",

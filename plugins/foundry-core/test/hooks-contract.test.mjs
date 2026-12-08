@@ -314,6 +314,44 @@ describe('prompt-context', () => {
     assert.match(out.hookSpecificOutput.additionalContext, /frobnicator/i);
   });
 
+  // Issue #163: the hook passed a fixed `minScore: 3`, so `memoryRetrieval.minScore` only reached
+  // the memory_search tool. It now honours a value the project SET; a project that sets nothing
+  // keeps the hook's own threshold of 3 (not the tool's default of 1), exactly as before.
+  describe('memoryRetrieval.minScore (#163)', () => {
+    const WEAK = 'zebracorn configuration question here'; // one body term: score 1
+    const STRONG = 'How does quuxflow behave under load now'; // one title term: score 3
+    const seeded = (cfg) => {
+      const root = initRoot();
+      writeFact(root, { title: 'Billing ledger overview', body: 'Invoices are reconciled by a zebracorn.', type: 'domain' }, '2026-08-28');
+      writeFact(root, { title: 'Quuxflow retries use backoff', body: 'Exponential, capped at one minute.', type: 'domain' }, '2026-08-28');
+      if (cfg !== undefined) fs.writeFileSync(path.join(root, '.foundry', 'config.json'), JSON.stringify(cfg));
+      return root;
+    };
+    const recalled = (root, prompt) => runHook('prompt-context.mjs', { prompt }, root)?.hookSpecificOutput.additionalContext ?? '';
+
+    for (const [label, cfg] of [
+      ['no config.json', undefined],
+      ['a config.json without memoryRetrieval', { enforcement: 'gate' }],
+      ['memoryRetrieval that sets only maxFacts', { memoryRetrieval: { maxFacts: 8 } }],
+      ['an invalid minScore (-1), which is refused', { memoryRetrieval: { minScore: -1 } }],
+    ]) {
+      test(`${label}: the hook keeps its threshold of 3`, () => {
+        const root = seeded(cfg);
+        assert.equal(recalled(root, WEAK), '', 'a score-1 match must stay below the hook threshold');
+        assert.match(recalled(root, STRONG), /Quuxflow/);
+      });
+    }
+
+    test('a configured minScore below 3 lets weaker matches through', () => {
+      assert.match(recalled(seeded({ memoryRetrieval: { minScore: 1 } }), WEAK), /Billing ledger/);
+    });
+
+    test('a configured minScore above 3 holds stronger matches back', () => {
+      const root = seeded({ memoryRetrieval: { minScore: 6 } });
+      assert.equal(recalled(root, STRONG), '');
+    });
+  });
+
   test('a short prompt (<12 chars) produces no output even when a fact would match', () => {
     const root = initRoot();
     writeFact(root, { title: 'Widget frobnicator uses an async queue', body: 'Async queue processing.', type: 'decision' }, '2026-08-28');

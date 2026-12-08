@@ -19,6 +19,16 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- **The prompt-context hook honours `memoryRetrieval.minScore` (#163).** `hooks/prompt-context.mjs`
+  passed a fixed `minScore: 3`, so the setting only reached the `memory_search` tool. The hook now
+  uses the configured value **when `config.json` sets it**. Decision: the key keeps two defaults.
+  With the key absent `memory_search` still uses `1` and the hook still uses `3`, so a project that
+  never set it behaves exactly as before; a value doctor rejects counts as absent. A project whose
+  `config.json` already carries `"minScore": 1` (the documented `memory_search` default) will see the
+  hook inject weaker matches than before: remove the key to keep `3`.
+
 ### Fixed
 
 - **`foundry usage ingest` and `foundry validate` on an input they cannot read (#157).** `usage ingest

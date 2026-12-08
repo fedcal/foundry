@@ -31,7 +31,7 @@ writes them. Edit the file in your editor or in a reviewed commit.
 | `readBeforeWrite` | `boolean` | `true` | true or false | guard-write hook (read-before-write gate) |
 | `secretScan` | `boolean` | `true` | true or false | guard-write hook (secret scan of written text). Not read by guard-bash |
 | `verifyOnStop` | `boolean` | `true` | true or false | stop-verify hook |
-| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0) | `maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` only |
+| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0) | `maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` (default `1`); prompt-context hook only when the file sets it (otherwise `3`) |
 | `tokenBudgets` | `object` | `{}` | `{ "<wave or workflow>": { "tokens": <positive number>, "mode": "warn", "scope": "wave"|"workflow" } }` | session-end hook (warn only) |
 | `scale` | `string` | unset (resolves to `solo`) | a scale id such as "solo", "sme" or "enterprise" | connector-gate hook; `foundry doctor`, `foundry profile --scale` |
 | `lateral` | `object` | `{"enabled":false}` | an object of the form { "enabled": true } or { "enabled": false } | lateral-inject and strike-check hooks |
@@ -53,11 +53,17 @@ always-loaded memory index. Neither is a model context limit. See [Token account
 ### `memoryRetrieval`
 
 `maxFacts` caps the hits of the `memory_search` tool (when the call passes no `limit`) and, as
-`min(5, maxFacts)`, the facts the `UserPromptSubmit` hook injects. `minScore` filters `memory_search` hits.
+`min(5, maxFacts)`, the facts the `UserPromptSubmit` hook injects. `minScore` filters `memory_search` hits
+and, when the file sets it, the facts the hook injects.
 
-:::note[Known limit: the prompt hook ignores minScore]
-`hooks/prompt-context.mjs` passes a fixed `minScore: 3` to the search, so `memoryRetrieval.minScore` changes
-only the `memory_search` MCP tool. Setting it to `0` does not make the prompt hook recall more.
+:::note[One key, two defaults]
+`minScore` has no single default. With the key absent, `memory_search` uses `1` and
+`hooks/prompt-context.mjs` uses `3`: the tool answers a question the model asked, the hook adds
+context to every prompt, so it asks for a stronger match. Setting `memoryRetrieval.minScore` gives
+both the same threshold: `1` makes the hook recall weaker matches than before, `0` makes it inject
+any fact that shares a word with the prompt. A value `foundry doctor` rejects (a negative number, a
+string) counts as absent. A project whose `config.json` already carries `"minScore": 1` therefore
+sees the hook recall more after this change; remove the key to keep `3`.
 :::
 
 ### `tokenBudgets`

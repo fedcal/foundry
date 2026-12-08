@@ -31,7 +31,7 @@ shell che li scrive. Modifica il file nel tuo editor o in un commit rivisto.
 | `readBeforeWrite` | `boolean` | `true` | true or false | hook guard-write (gate read-before-write) |
 | `secretScan` | `boolean` | `true` | true or false | hook guard-write (scansione dei segreti nel testo scritto). Non letta da guard-bash |
 | `verifyOnStop` | `boolean` | `true` | true or false | hook stop-verify |
-| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0) | `maxFacts`: hook prompt-context, `memory_search`. `minScore`: solo `memory_search` |
+| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0) | `maxFacts`: hook prompt-context, `memory_search`. `minScore`: `memory_search` (predefinito `1`); hook prompt-context solo se il file la imposta (altrimenti `3`) |
 | `tokenBudgets` | `object` | `{}` | `{ "<wave or workflow>": { "tokens": <positive number>, "mode": "warn", "scope": "wave"|"workflow" } }` | hook session-end (solo avviso) |
 | `scale` | `string` | non impostata (si risolve in `solo`) | a scale id such as "solo", "sme" or "enterprise" | hook connector-gate; `foundry doctor`, `foundry profile --scale` |
 | `lateral` | `object` | `{"enabled":false}` | an object of the form { "enabled": true } or { "enabled": false } | hook lateral-inject e strike-check |
@@ -54,11 +54,18 @@ l'indice di memoria sempre caricato. Nessuno dei due è un limite di contesto de
 ### `memoryRetrieval`
 
 `maxFacts` limita i risultati dello strumento `memory_search` (quando la chiamata non passa `limit`) e, come
-`min(5, maxFacts)`, i fatti che l'hook `UserPromptSubmit` inietta. `minScore` filtra i risultati di `memory_search`.
+`min(5, maxFacts)`, i fatti che l'hook `UserPromptSubmit` inietta. `minScore` filtra i risultati di `memory_search`
+e, quando il file la imposta, i fatti che l'hook inietta.
 
-:::note[Limite noto: l'hook del prompt ignora minScore]
-`hooks/prompt-context.mjs` passa alla ricerca un `minScore: 3` fisso, quindi `memoryRetrieval.minScore` cambia
-solo lo strumento MCP `memory_search`. Impostarlo a `0` non fa richiamare più fatti all'hook del prompt.
+:::note[Una chiave, due valori predefiniti]
+`minScore` non ha un unico valore predefinito. Se la chiave manca, `memory_search` usa `1` e
+`hooks/prompt-context.mjs` usa `3`: lo strumento risponde a una domanda posta dal modello, l'hook
+aggiunge contesto a ogni prompt, quindi richiede una corrispondenza più forte. Impostare
+`memoryRetrieval.minScore` dà a entrambi la stessa soglia: `1` fa richiamare all'hook corrispondenze
+più deboli di prima, `0` gli fa iniettare qualunque fatto che condivida una parola con il prompt. Un
+valore che `foundry doctor` rifiuta (un numero negativo, una stringa) conta come assente. Un progetto
+il cui `config.json` contiene già `"minScore": 1` vede quindi l'hook richiamare di più dopo questa
+modifica; rimuovi la chiave per mantenere `3`.
 :::
 
 ### `tokenBudgets`

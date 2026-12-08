@@ -57,7 +57,7 @@ const READERS = {
   readBeforeWrite: { files: ['hooks/guard-write.mjs'], en: 'guard-write hook (read-before-write gate)', it: 'hook guard-write (gate read-before-write)' },
   secretScan: { files: ['hooks/guard-write.mjs'], en: 'guard-write hook (secret scan of written text). Not read by guard-bash', it: 'hook guard-write (scansione dei segreti nel testo scritto). Non letta da guard-bash' },
   verifyOnStop: { files: ['hooks/stop-verify.mjs'], en: 'stop-verify hook', it: 'hook stop-verify' },
-  memoryRetrieval: { files: ['hooks/prompt-context.mjs', 'mcp/server.mjs'], en: '`maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` only', it: '`maxFacts`: hook prompt-context, `memory_search`. `minScore`: solo `memory_search`' },
+  memoryRetrieval: { files: ['hooks/prompt-context.mjs', 'mcp/server.mjs'], en: '`maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` (default `1`); prompt-context hook only when the file sets it (otherwise `3`)', it: '`maxFacts`: hook prompt-context, `memory_search`. `minScore`: `memory_search` (predefinito `1`); hook prompt-context solo se il file la imposta (altrimenti `3`)' },
   tokenBudgets: { files: ['hooks/session-end.mjs'], en: 'session-end hook (warn only)', it: 'hook session-end (solo avviso)' },
   scale: { files: ['hooks/connector-gate.mjs', 'bin/foundry.mjs'], en: 'connector-gate hook; `foundry doctor`, `foundry profile --scale`', it: 'hook connector-gate; `foundry doctor`, `foundry profile --scale`' },
   lateral: { files: ['hooks/strike-check.mjs', 'hooks/lateral-inject.mjs'], en: 'lateral-inject and strike-check hooks', it: 'hook lateral-inject e strike-check' },
