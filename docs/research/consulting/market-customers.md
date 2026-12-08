@@ -687,3 +687,415 @@ that would have to be invented is a question in §11.
 | `pmo.paths.journey`, `.blueprint` | string | C-18, C-19 | data file locations |
 | `dev.ui.flowsFile` | string | C-21 | the flow inventory the state check reads |
 | `fleet.usageWindowDays`, `fleet.dormantAfterDays` | integer | C-2 | the window for the usage count and the age at which a role is reported dormant (Q-MKT-03) |
+
+---
+
+## 7. Requirements
+
+### 7.0 Conventions and index
+
+- Ids start at `REQ-CONS-MKT-001`; none existed before. Ids are never reused or renumbered.
+- **Owner** of each requirement is the Foundry maintainer, the one person who decides whether it
+  is satisfied.
+- **Priority** is MoSCoW. `must` here means: the department it belongs to is not released without
+  it. 7 of 35 are `must` (20%), inside the 60% cap of `write-requirements`.
+- **Kind** is one of `functional`, `constraint`, `regulatory`. A `regulatory` requirement records
+  an obligation's existence as a pointer and routes interpretation to `foundry-legal`; it states
+  no rule, duration or threshold of any law or code.
+- **No invented number.** Where a criterion needs a threshold, it names a configuration key; the
+  fixture supplies a value. The questions that fix defaults are in §11.
+- **Commands** name the script the requirement creates. Exit codes follow Foundry's check
+  convention: 0 pass, 1 finding, 2 could not measure.
+- **Not re-raised.** REQ-K410B-008 to -022 are already on M24 to M31. Where a requirement below
+  touches one, it says "extends" and adds only what that requirement does not state.
+
+| REQ | Title | Kind | Line | Home | Extends | Priority |
+|---|---|---|---|---|---|---|
+| 001 | Department register with catalogue-before-agent rule | functional | all | `foundry-core` data + each host | Phase 2 shared rules | must |
+| 002 | Usage signal and stated reason per role agent | functional | all | `foundry-business` (`fleet-lint`) | shipped `fleet-lint.mjs` | must |
+| 003 | `brief.v1` contract | functional | A, B, D, K, M | `foundry-core/schemas` | new contract | should |
+| 004 | Outward action classes for market-facing connectors | constraint | C, D, G, J, K, M | `foundry-core/data/outward-tools.json` | M17 | must |
+| 005 | Claim classes with class-specific evidence | regulatory | A, B, K | `foundry-marketing` | REQ-K410B-018 | must |
+| 006 | Marketing plan as data | functional | A | `foundry-marketing` | M25, M106 | should |
+| 007 | Segment register with evidence grade | functional | A | `foundry-marketing` | M25 consent check | should |
+| 008 | Brand kit as data | functional | A | `foundry-marketing` | shipped `design-tokens` | could |
+| 009 | Brief before copy | functional | B | `foundry-marketing` | new | should |
+| 010 | Content inventory with provenance | functional | B | `foundry-marketing` | new | could |
+| 011 | Asset rights register | functional | B | `foundry-marketing` | new | should |
+| 012 | Public reply drafts with source and confirmation | functional | C | `foundry-marketing` | M26, M27 | should |
+| 013 | Social listening digest in counts | functional | C | `foundry-marketing` | M70 privacy rule | could |
+| 014 | Partnership and endorsement register | regulatory | C | `foundry-marketing` | M26 disclosure flag | should |
+| 015 | Media plan and pacing check | functional | D | `foundry-marketing` | REQ-K410B-015 | should |
+| 016 | Spend-change gate with ceiling | functional | D | `foundry-core` gate + `foundry-marketing` data | M17, M70 | must |
+| 017 | Paid-search export checks | functional | E | `foundry-marketing` | M25 UTM checks | could |
+| 018 | Conversion and attribution definitions as data | functional | D, F | `foundry-marketing` | REQ-K410B-016, M106 | should |
+| 019 | Customer data map | functional | F | `foundry-marketing` | shipped `privacy-review` | should |
+| 020 | Lifecycle message register | functional | F | `foundry-marketing` | M25 consent check | should |
+| 021 | Storefront catalogue check | functional | G | `foundry-sales` | REQ-K410B-010 | could |
+| 022 | Promotion register | functional | G | `foundry-sales` | M24, M15 | should |
+| 023 | Journey map as data | functional | H | `foundry-pmo` | M31 | should |
+| 024 | Service blueprint check | functional | H | `foundry-pmo` | new | could |
+| 025 | Experience metrics with n, window and response rate | functional | H, J | `foundry-support` | M27, M77 F31 | could |
+| 026 | Interface state coverage check | functional | I | `foundry-dev` | shipped `ux-review` | could |
+| 027 | Knowledge-base freshness and coverage | functional | J | `foundry-support` | M27 | could |
+| 028 | Customer-facing assistant guardrails with eval gate | functional | G, J | `foundry-support` | M27, shipped `build-eval-suite` | must |
+| 029 | Announcement pack with ledger, approver and embargo | functional | K | `foundry-marketing` | REQ-K410B-018 | should |
+| 030 | Holding statement bound to an incident record | functional | K | `foundry-marketing` | shipped `postmortem` | should |
+| 031 | Contact list provenance | regulatory | K, C | `foundry-marketing` | shipped growth refusal rules | should |
+| 032 | Loyalty programme terms as data | functional | L | `foundry-support` | M15, REQ-K410B-012 | should |
+| 033 | Research brief and questionnaire check | functional | M | `foundry-research` | REQ-K410B-022 | should |
+| 034 | Survey reporting rules with synthetic exclusion | functional | M | `foundry-research` | shipped `evidence-grader` | must |
+| 035 | Respondent data handling | regulatory | M | `foundry-research` | shipped `privacy-review` | should |
+
+### 7.1 Cross-cutting
+
+#### REQ-CONS-MKT-001 · Department register with catalogue-before-agent rule
+
+- **Inventory rows.** All (department structure, §6.1).
+- **User story.** As the Foundry maintainer, I want each department declared in one data file
+  with its host, owner role and task catalogue, so that a role agent cannot be added to a
+  department before a catalogued task and a check exist for it.
+- **Requirement.** A data file lists the thirteen departments of §6.1: id, name, host plugin,
+  owner role, path of the task catalogue (`references/tasks.json` in the host, the format
+  `foundry-business` already ships). `validate-assets` fails an agent file in a host plugin whose
+  body cites no task id of its department's catalogue, and fails a catalogue task that names an
+  agent but no check or skill.
+- **Configuration.** None.
+- **Acceptance criteria.**
+  1. Given the register and a host plugin whose three agents each cite a catalogued task, when
+     `node scripts/validate-assets.mjs` runs, then it exits 0.
+  2. Given an agent file that cites no catalogued task, when the validator runs, then it exits 1
+     and prints the agent path and the department id.
+  3. Given a department row whose catalogue file does not exist, when the validator runs, then it
+     exits 1 and names the missing path.
+  4. Given a department with a catalogue and zero agents, when the validator runs, then it exits 0
+     (a department of checks only is valid).
+- **Depends on:** M25, M24, M27 for the planned hosts. **Priority:** must.
+
+#### REQ-CONS-MKT-002 · Usage signal and stated reason per role agent
+
+- **Inventory rows.** §6.2 (each agent); risk in §10.
+- **User story.** As the Foundry maintainer, I want each role agent to carry the task it is the
+  only good fit for and a counted usage record, so that an unused role is reported with its age
+  instead of staying in the tree unnoticed.
+- **Requirement.** Each agent of the hosts in §6.1 declares, in a data file beside the task
+  catalogue, its `onlyFitFor` task ids and its `signal`: the blackboard file pattern it writes.
+  `fleet-lint` counts matching artefacts inside `fleet.usageWindowDays` from the blackboard and,
+  when present, the measured usage records of `plugins/foundry-core/lib/usage.mjs`. It reports per
+  agent: count, date of last artefact, and `dormant` when the last artefact is older than
+  `fleet.dormantAfterDays`. It never deletes or disables a role.
+- **Configuration.** `fleet.usageWindowDays`, `fleet.dormantAfterDays` (Q-MKT-03).
+- **Acceptance criteria.**
+  1. Given a fixture blackboard with two artefacts of `media-analyst` inside the window, when
+     `node plugins/foundry-business/scripts/fleet-lint.mjs --usage` runs, then the row for
+     `media-analyst` shows count 2 and the later date, and the exit code is 0.
+  2. Given an agent with no artefact newer than the configured age, when the command runs, then
+     the row is marked `dormant` and the exit code is 1.
+  3. Given an agent with no `onlyFitFor` entry, when the command runs, then it exits 1 and names
+     the agent.
+  4. Given no readable blackboard directory, when the command runs, then it exits 2 and prints no
+     count.
+  5. Given an artefact dated exactly on the window boundary, when the command runs, then it is
+     counted (the window is inclusive).
+- **Depends on:** REQ-CONS-MKT-001. **Priority:** must.
+
+#### REQ-CONS-MKT-003 · `brief.v1` contract
+
+- **Inventory rows.** O-11, O-15, O-23, O-65, O-75.
+- **User story.** As a marketing manager, I want one brief object that strategy writes and
+  content, media, communications and research read, so that the audience, the single message and
+  the permitted claims are stated once.
+- **Requirement.** A new schema `plugins/foundry-core/schemas/brief.v1.schema.json` (a new file;
+  no existing schema is edited). Fields: `id`, `purpose` (`copy`, `media`, `research`,
+  `announcement`), `objective` with a metric id, `audience` as segment ids, `message`, `claims[]`
+  each with an evidence reference, `mandatory[]`, `exclusions[]`, `approver`, `due`, `tracesTo[]`.
+- **Configuration.** None.
+- **Acceptance criteria.**
+  1. Given a brief with each required field, when it is passed to the `contract_validate` tool of
+     the `foundry` MCP server, then validation succeeds.
+  2. Given a brief whose `claims[0]` has no evidence reference, when it is validated, then
+     validation fails and names the path `claims/0`.
+  3. Given a brief with zero claims, when it is validated, then validation succeeds (a brief may
+     assert nothing).
+  4. Given the schema directory, when `node --test 'plugins/*/test/*.test.mjs'` runs, then the
+     existing schema tests pass and no file other than the new schema differs under `schemas/`.
+- **Depends on:** M106 for metric ids, REQ-CONS-MKT-007 for segment ids. **Priority:** should.
+
+#### REQ-CONS-MKT-004 · Outward action classes for market-facing connectors
+
+- **Inventory rows.** O-17 to O-24, O-33, O-35, O-46, O-47, O-62, O-65, O-75.
+- **Source of authority.** `ROADMAP.md` §4.10: outward and irreversible connector tools are data
+  in `plugins/foundry-core/data/outward-tools.json`; the list already includes create, update,
+  delete, send, post, publish, pay, refund and transfer.
+- **Requirement.** The data file classifies, as outward: a public reply, a direct message, a
+  survey or mailing invitation, a contact import, a catalogue or price update. It classifies as
+  **irreversible**: a budget, bid or campaign-status change (it commits money, as §4.13 already
+  says of Google Ads), a published post, a sent mailing, a sent survey invitation, an issued
+  refund or loyalty credit. `foundry-business` keeps its byte-identical copy.
+- **Acceptance criteria.**
+  1. Given a tool name whose operation words are `update_campaign_budget`, when
+     `node --test plugins/foundry-core/test/outward-tools.test.mjs` runs, then the name classifies
+     as irreversible.
+  2. Given `get_campaign_report`, then it classifies as a read.
+  3. Given `send_survey_invitation`, then it classifies as irreversible.
+  4. Given the two copies of the data file differing by one byte, then the existing equality test
+     fails.
+- **Depends on:** M17 (shipped gate). **Priority:** must.
+
+#### REQ-CONS-MKT-005 · Claim classes with class-specific evidence
+
+- **Inventory rows.** O-04, O-11, O-65, O-66; §8.1.
+- **Obligation recorded.** Advertising claims are regulated, and self-regulatory codes exist. The
+  ICC page read today states its Code covers "influencer marketing, AI and environmental claims"
+  (ICC-1). Which rule applies in which market is for `foundry-legal`; this requirement checks only
+  that evidence of the right kind is attached.
+- **Requirement.** Extends REQ-K410B-018. The claim ledger of company copy gains a `class` per
+  row, and each class requires one kind of evidence reference:
+  `comparative` → a row of the competitor evidence register (REQ-K410B-021);
+  `statistical` → a dataset or survey report with n and date (REQ-CONS-MKT-034);
+  `testimonial` → a consent record of the person quoted;
+  `environmental` → a measurement artefact and a `signal.v1` to `foundry-legal`;
+  `price` → a price-book version;
+  `ai-generated` (a statement about how the content was made) → the provenance row of
+  REQ-CONS-MKT-010. A row whose reference is missing or of the wrong kind fails.
+- **Configuration.** `marketing.claimClasses`.
+- **Acceptance criteria.**
+  1. Given a ledger whose `comparative` row cites a dated register row, when
+     `node plugins/foundry-marketing/scripts/check-claims.mjs <ledger>` runs, then it exits 0.
+  2. Given a `statistical` row citing a report with no n, then it exits 1 and names the row.
+  3. Given a `testimonial` row with no consent record, then it exits 1.
+  4. Given an `environmental` row, then the output lists a `signal.v1` addressed to
+     `foundry-legal` whether or not the row passes.
+  5. Given a ledger row with an unknown class, then it exits 2.
+  6. Given an empty ledger for a copy file that contains no claim pattern, then it exits 0.
+- **Depends on:** M25, REQ-K410B-018, REQ-K410B-021. **Priority:** must.
+
+### 7.2 Line A: brand and marketing strategy
+
+#### REQ-CONS-MKT-006 · Marketing plan as data
+
+- **Inventory rows.** O-01.
+- **User story.** As a marketing manager, I want the period plan held as data with a metric per
+  objective, so that the plan can be checked and later measured by the same definitions.
+- **Requirement.** `plan.json`: period, total budget with currency, objectives (each with a metric
+  id of the M106 registry, baseline with date and source, target, date), segments by id, channels
+  with a budget each. The check fails an objective without baseline, a channel budget sum that
+  differs from the total, and a segment id absent from the register.
+- **Configuration.** `marketing.paths.plan`.
+- **Acceptance criteria.**
+  1. Given a plan whose channel budgets sum to its total, when
+     `node plugins/foundry-marketing/scripts/check-plan.mjs` runs, then it exits 0.
+  2. Given an objective with a target and no baseline, then it exits 1 and names the objective.
+  3. Given a metric id absent from the registry, then it exits 1.
+  4. Given no plan file, then it exits 2.
+- **Depends on:** M106, REQ-CONS-MKT-007. **Priority:** should.
+
+#### REQ-CONS-MKT-007 · Segment register with evidence grade
+
+- **Inventory rows.** O-08.
+- **User story.** As a marketing manager, I want each audience segment defined by a rule and
+  backed by graded evidence, so that a plan cannot target a segment that exists only as a belief.
+- **Requirement.** `segments.json`: id, selection rule, size with source and date, the evidence
+  grade assigned by `grade-evidence` (A to E), consent basis reference when the segment is a
+  mailing audience (M25). The check fails a segment with no grade, and a segment graded from
+  synthetic input.
+- **Configuration.** `marketing.paths.segments`.
+- **Acceptance criteria.**
+  1. Given a segment with rule, sourced size and grade B, when
+     `node plugins/foundry-marketing/scripts/check-segments.mjs` runs, then it exits 0.
+  2. Given a segment with no grade, then it exits 1.
+  3. Given a segment whose only evidence is marked synthetic, then it exits 1 and says the input
+     cannot carry a grade.
+  4. Given a segment whose size has no date, then it exits 1.
+- **Depends on:** shipped `grade-evidence`. **Priority:** should.
+
+#### REQ-CONS-MKT-008 · Brand kit as data
+
+- **Inventory rows.** O-03.
+- **User story.** As a marketing manager, I want the name rules, identity files and voice profile
+  referenced from one file, so that copy and interface draw on the same declared identity.
+- **Requirement.** `brand-kit.json` references: name and trademark usage notes, the token file
+  that `design-tokens` maintains, the voice profile of REQ-K410B-018, identity files (logo, font,
+  image) each with a rights row (REQ-CONS-MKT-011). The check fails a referenced file that does
+  not exist or has no rights row.
+- **Configuration.** `marketing.paths.brandKit`.
+- **Acceptance criteria.**
+  1. Given a kit whose four referenced files exist with rights rows, when
+     `node plugins/foundry-marketing/scripts/check-brand-kit.mjs` runs, then it exits 0.
+  2. Given a referenced font file with no rights row, then it exits 1.
+  3. Given a referenced token file that is absent, then it exits 1 and names the path.
+- **Depends on:** REQ-CONS-MKT-011. **Priority:** could.
+
+### 7.3 Line B: creative and content production
+
+#### REQ-CONS-MKT-009 · Brief before copy
+
+- **Inventory rows.** O-11, O-15.
+- **User story.** As a marketing manager, I want a copy file to name the brief it answers, so that
+  copy is written for a stated audience and message and its claims are known in advance.
+- **Requirement.** Hook H-3: a `Write` that creates a file under `marketing.paths.copy[]` returns
+  `ask` when the content names no existing `brief.v1` id. It fails closed on an unreadable
+  payload, stays silent when `.foundry/` is absent, and is switched off by
+  `marketing.briefRequired: false`, following `guard-claims.mjs`.
+- **Acceptance criteria.**
+  1. Given a new copy file whose front matter names an existing brief, when
+     `node --test plugins/foundry-marketing/test/guard-brief.test.mjs` runs, then the hook allows.
+  2. Given a new copy file naming no brief, then the hook returns `ask` with the missing field.
+  3. Given an edit to an existing copy file, then the hook allows (it gates creation only).
+  4. Given an empty stdin payload, then the hook exits 2.
+  5. Given `marketing.briefRequired: false`, then the hook allows.
+- **Depends on:** REQ-CONS-MKT-003. **Priority:** should.
+
+#### REQ-CONS-MKT-010 · Content inventory with provenance
+
+- **Inventory rows.** O-14.
+- **User story.** As a marketing manager, I want each published piece listed with where it came
+  from and when it was last reviewed, so that outdated or unattributed content is found by a
+  command.
+- **Requirement.** An inventory row per piece: path or URL, brief id, source artefact, `madeWith`
+  (`human`, `ai-assisted`, `ai-generated`), reviewer, review date. The check lists rows past
+  their review date and rows with no `madeWith`.
+- **Acceptance criteria.**
+  1. Given ten rows each with `madeWith` and a future review date, when
+     `node plugins/foundry-marketing/scripts/check-content.mjs` runs, then it exits 0.
+  2. Given a row with no `madeWith`, then it exits 1.
+  3. Given a row whose review date is today, then it passes (the date is inclusive).
+- **Depends on:** REQ-CONS-MKT-003. **Priority:** could.
+
+#### REQ-CONS-MKT-011 · Asset rights register
+
+- **Inventory rows.** O-14, O-03.
+- **User story.** As a marketing manager, I want each image, font, track and clip listed with its
+  licence and permitted channels, so that nothing is published on a channel its licence does not
+  cover.
+- **Requirement.** A register row per asset: file, source, licence name or agreement reference,
+  permitted channels, expiry, attribution text. The check fails a calendar row, copy file or kit
+  that references an asset with no row, an expired row, or a channel outside the permitted list.
+  It does not interpret a licence; an unfamiliar licence raises a `signal.v1` to
+  `foundry-legal:licence-analyst`.
+- **Acceptance criteria.**
+  1. Given a calendar row using an asset permitted on that channel, when
+     `node plugins/foundry-marketing/scripts/check-assets.mjs` runs, then it exits 0.
+  2. Given an asset whose expiry is yesterday, then it exits 1.
+  3. Given an asset with no row, then it exits 1 and names the referencing file.
+  4. Given an asset expiring today, then it passes.
+- **Depends on:** M26 for the calendar. **Priority:** should.
+
+### 7.4 Line C: social media
+
+#### REQ-CONS-MKT-012 · Public reply drafts with source and confirmation
+
+- **Inventory rows.** O-18.
+- **User story.** As a person answering the public for a project, I want each drafted reply to
+  cite the file it relies on and to wait for my confirmation, so that nothing is posted that I
+  have not read and that no reply states a policy from memory.
+- **Requirement.** `draft-replies` reads an export of mentions or comments and writes one draft
+  per item with a `source` (a policy file and version, a documentation page, or `none`). A draft
+  that states a price, a refund term or a date with `source: none` fails. Posting goes through
+  H-1 only. A mention that is a support case is handed to line J with `handoff.v2`.
+- **Acceptance criteria.**
+  1. Given a draft that states a refund term and cites `policy/refunds.md@3`, when
+     `node plugins/foundry-marketing/scripts/check-replies.mjs` runs, then it exits 0.
+  2. Given a draft stating a price with `source: none`, then it exits 1.
+  3. Given a fixture call to a tool classified as a public reply, when the connector gate test
+     runs, then the gate asks and a ledger row is written.
+- **Depends on:** M26, M27, REQ-CONS-MKT-004. **Priority:** should.
+
+#### REQ-CONS-MKT-013 · Social listening digest in counts
+
+- **Inventory rows.** O-21.
+- **User story.** As a marketing manager, I want a periodic digest of what is said about the
+  project as counts by theme, so that I see the pattern without keeping other people's posts.
+- **Requirement.** `listen-social` reads a dated export and writes counts per theme and period
+  with at most a configured number of paraphrased examples. It stores no handle, no verbatim post
+  and no profile link, following the §4.13 rule "counts and outcomes, never report rows".
+- **Acceptance criteria.**
+  1. Given an export of 40 posts, when `node plugins/foundry-marketing/scripts/listen.mjs --export <file>`
+     runs, then the output holds theme counts summing to 40 and exits 0.
+  2. Given the same export, then the output contains none of the handles present in the fixture.
+  3. Given no export and no connector, then it exits 2.
+- **Depends on:** M70. **Priority:** could.
+
+#### REQ-CONS-MKT-014 · Partnership and endorsement register
+
+- **Inventory rows.** O-20.
+- **Obligation recorded.** Paid or rewarded endorsements carry disclosure duties. The FTC page
+  read today says its Endorsement Guides "were revised in 2023" and treats material connections,
+  contests, review programs and affiliate links (FTC-1, United States only). The roadmap holds
+  the EU pointer (UCPD Annex I point 11, C-23). Wording and placement rules per market are dated
+  data reviewed by `foundry-legal`, never literals in a check.
+- **Requirement.** A register row per partner: who, what was given (payment, product, access,
+  affiliate rate), the agreement reference, the channels, the approval of the partner's content.
+  A calendar row flagged sponsored (M26) fails unless it resolves to a register row, and fails
+  when the dated disclosure data has no entry for its channel and market.
+- **Configuration.** `marketing.disclosure.rulesFile`.
+- **Acceptance criteria.**
+  1. Given a sponsored calendar row that resolves to a partner row, with a disclosure entry for
+     its channel and market, when `node plugins/foundry-marketing/scripts/check-partners.mjs`
+     runs, then it exits 0.
+  2. Given a sponsored row with no partner row, then it exits 1.
+  3. Given a partner row with something given and a calendar row not flagged sponsored, then it
+     exits 1.
+  4. Given no disclosure entry for the row's market, then it exits 2 and says the rule was not
+     found, never that none applies.
+- **Depends on:** M26, M30. **Priority:** should.
+
+### 7.5 Line D: performance marketing and media
+
+#### REQ-CONS-MKT-015 · Media plan and pacing check
+
+- **Inventory rows.** O-22, O-23.
+- **User story.** As the person paying for advertising, I want planned and actual spend compared
+  per channel and period, so that an overspend is reported the day the export shows it.
+- **Requirement.** `media-plan.csv`: channel, period, planned amount with currency, objective id.
+  The pacing check reads a dated spend export (Tier 0) or a connector read (Tier 1) and reports,
+  per channel and period, planned, actual and the difference. Actual above planned by more than
+  `marketing.spend.tolerance` exits 1. Performance figures stay with REQ-K410B-015.
+- **Acceptance criteria.**
+  1. Given a plan of 100 units and an export of 90, when
+     `node plugins/foundry-marketing/scripts/check-pacing.mjs --export <file>` runs, then it exits 0.
+  2. Given a fixture tolerance of 5 percent and an export of 106, then it exits 1.
+  3. Given an export of exactly 105, then it exits 0.
+  4. Given an export in a currency other than the plan's, then it exits 2.
+  5. Given no export and no connector, then it exits 2.
+- **Depends on:** REQ-CONS-MKT-006. **Priority:** should.
+
+#### REQ-CONS-MKT-016 · Spend-change gate with ceiling
+
+- **Inventory rows.** O-22, O-24.
+- **User story.** As the person paying for advertising, I want a change to a budget, a bid or a
+  campaign status refused unless it sits under a ceiling I approved, so that an agent cannot
+  commit my money by its own judgement.
+- **Requirement.** For a connector tool in the irreversible spend class (REQ-CONS-MKT-004), the
+  connector gate denies when no ceiling exists for the channel and period in
+  `marketing.spend.ceilings`, denies when the requested amount exceeds it, and otherwise asks.
+  It never allows without a confirmation. The ledger row records channel, amount, ceiling and the
+  approver.
+- **Acceptance criteria.**
+  1. Given a ceiling of 200 units and a request for 150, when
+     `node --test plugins/foundry-core/test/connector-gate.test.mjs` runs, then the gate asks.
+  2. Given a request for 250, then the gate denies and prints the ceiling.
+  3. Given a request for exactly 200, then the gate asks.
+  4. Given no ceiling for the channel, then the gate denies.
+  5. Given an unparseable amount, then the gate denies.
+- **Depends on:** REQ-CONS-MKT-004, M17. **Priority:** must.
+
+### 7.6 Line E: search
+
+#### REQ-CONS-MKT-017 · Paid-search export checks
+
+- **Inventory rows.** O-31.
+- **User story.** As the person paying for search advertising, I want an account export checked
+  for broken destinations, missing tags and spend outside the plan, so that money is not spent
+  sending people to a page that does not load.
+- **Requirement.** The check reads a paid-search export: each destination URL resolves inside the
+  built site or a configured allowlist; each carries the campaign tags of M25; each campaign maps
+  to a media plan row.
+- **Acceptance criteria.**
+  1. Given an export of five rows that each resolve and are tagged, when
+     `node plugins/foundry-marketing/scripts/check-paid-search.mjs --export <file> --site <dir>`
+     runs, then it exits 0.
+  2. Given a destination absent from the built site, then it exits 1.
+  3. Given a campaign with no media plan row, then it exits 1.
+  4. Given no built site directory, then it exits 2.
+- **Depends on:** M25, REQ-CONS-MKT-015. **Priority:** could.
