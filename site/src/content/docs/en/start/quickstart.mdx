@@ -165,7 +165,7 @@ commands run in well under a second, so the time you spend here is reading and c
 
    <Aside type="caution" title="The AWS documentation keys will not work as a demo">
    `AKIAIOSFODNN7EXAMPLE`, `AKIAI44QH8DHBEXAMPLE` and AWS's matching example secret key are
-   allowlisted by value in `guard-write.mjs`, precisely so this gate can be written about. Trying
+   allowlisted by value in `lib/secrets.mjs` (`DOCUMENTED_EXAMPLES`), precisely so this gate can be written about. Trying
    the demo with one of them produces no block at all — which looks like a broken installation and
    is not. Any other `AKIA…` key does fire the gate.
    </Aside>
