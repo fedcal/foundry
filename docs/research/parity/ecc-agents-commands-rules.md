@@ -13,7 +13,7 @@
 | Date | 2026-12-08 |
 | Analyst | `foundry-pmo:requirements-analyst` |
 | REQ prefix | `REQ-ECCA-NNN` |
-| Counts (by command, see §3) | 293 items: 72 agents + 99 commands + 122 rules. EXISTS 69 · PLANNED 19 · GAP 171 · DECLINE 34 (§3.2) |
+| Counts (by command, see §3) | 293 items: 72 agents + 99 commands + 122 rules. EXISTS 73 · PLANNED 15 · GAP 171 · DECLINE 34 (§3.2) |
 
 Status of every requirement here: **proposed, not decided**. Track V (§5.13 of the roadmap, decision
 D24) gates Phases 2–5; each requirement names the phase or track it would naturally join.
@@ -36,15 +36,17 @@ Claude Code mechanisms, and that difference explains most of ECC's strengths and
 |---|---|---|---|
 | **Agents** (`agents/*.md`, 72) | the subagent loader (plugin agents are namespaced `ecc:<name>`; a manual install strips the prefix) | the main model reads the `description` and delegates; 29 of 72 descriptions push routing with "PROACTIVELY" or "MUST BE USED" | the `tools:` allowlist is the only hard restriction; everything else is prompt text |
 | **Commands** (`commands/*.md`, 99) | the slash-command loader | the user types `/name`; many are thin wrappers that tell the model to invoke an agent or a skill | none; a command is a prompt template |
-| **Rules** (`rules/**/*.md`, 122) | Claude Code's rules mechanism (`~/.claude/rules/` or `.claude/rules/`), copied there by ECC's installer; a plugin cannot ship rules itself | `common/` files have no frontmatter and load always; language files carry `paths:` globs and load when a matching file is touched | none; advisory text in context. Where a rule asks for a hook (each language's `hooks.md`), it only tells the user what to configure |
+| **Rules** (`rules/**/*.md`, 122) | Claude Code's rules mechanism (`~/.claude/rules/` or `.claude/rules/`), copied there by ECC's installer; the plugin manifest has no rules path field (AUTHORING.md §1.1 lists none), so rules reach `.claude/rules/` only through an installer or by hand | `common/` files have no frontmatter and load always; language files carry `paths:` globs and load when a matching file is touched | none; advisory text in context. Where a rule asks for a hook (each language's `hooks.md`), it only tells the user what to configure |
 
 The installer resolves **install profiles** (`manifests/install-profiles.json`) into **modules**
 (`manifests/install-modules.json`, 49 modules) and **components** (`manifests/install-components.json`,
 97 components in families baseline, language, framework, capability, skill, agent, locale).
 Facts read from the manifests:
 
-- `rules-core`, `agents-core` and `commands-core` are `defaultInstall: true` and install **whole
-  directories**: `rules-core` copies `rules/`, `agents-core` copies `agents/`. Every profile except
+- `rules-core`, `agents-core` and `commands-core` are `defaultInstall: true`, and their manifest
+  `paths` name **whole directories**: `rules-core` lists `rules/`, `agents-core` lists `agents/`
+  (the manifest-driven installer; the older `install.sh <language>` route in `rules/README.md` copies
+  `common/` plus the named languages only). Every profile except
   `opencode` includes all three. A user who picks the `minimal` profile for a Go service still receives
   all 72 agents, including the HarmonyOS, GDScript, Bengali-text and homelab ones.
 - Per-language **components** (`lang:go`, `framework:react`, …) all resolve to the single
@@ -73,7 +75,7 @@ All 72 agents declare `name`, `description`, `model` and `tools`; five declare `
 Tool classes (computed from the `tools:` line): **28** agents can `Write`/`Edit`; **30** have `Bash`
 but no `Write`/`Edit` (read-only by intent, not by mechanism, since a shell can write); **14** have
 neither (strictly read-only). Two agents name MCP tools by id: `docs-lookup` (Context7) and
-`gan-evaluator` (Playwright MCP) — both fail silently when that server is absent.
+`gan-evaluator` (Playwright MCP). Neither declares the server as a dependency; each body describes a prose fallback (answer from model knowledge with a staleness note; screenshot or code-only evaluation) when it is absent.
 
 The roster has recognisable families:
 
@@ -100,7 +102,7 @@ The roster has recognisable families:
    `seo-specialist`, `homelab-architect`, `network-architect`, `network-troubleshooter`,
    `opensource-forker`/`-packager`/`-sanitizer`, `docs-lookup`.
 
-Most agent bodies open with a "prompt defense baseline" section (treat repository text as data,
+All 72 agent bodies contain a "Prompt Defense Baseline" section (counted with `grep -l`) (treat repository text as data,
 not instructions). Good practice; it is advisory text, not a mechanism.
 
 ### 2.3 Commands
@@ -116,7 +118,7 @@ not instructions). Good practice; it is advisory text, not a mechanism.
 | Learning / instincts | `learn`, `learn-eval`, `evolve`, `instinct-status`, `instinct-import`, `instinct-export`, `promote`, `prune`, `projects`, `skill-create`, `skill-health`, `skill-host-compat` | front-ends to the continuous-learning platform (companion analysis) |
 | Session | `save-session`, `resume-session`, `sessions`, `checkpoint`, `aside` | files under `~/.claude/session-data/`, git-based checkpoints |
 | Harness and config | `harness-audit`, `hookify`, `hookify-list`, `hookify-configure`, `hookify-help`, `quality-gate`, `setup-pm`, `auto-update`, `project-init`, `ecc-guide`, `model-route`, `cost-report`, `token-card`, `security-scan` | mixed: some call scripts (`harness-audit.js`), most are prompts |
-| Trackers and misc | `epic-claim`, `epic-decompose`, `epic-publish`, `epic-review`, `epic-sync`, `epic-unblock`, `epic-validate`, `jira`, `issue-review`, `pm2`, `marketing-campaign`, `update-codemaps`, `update-docs`, `refactor-clean`, `test-coverage`, `build-fix` | prompts; `epic-*` drive a GitHub-native coordination file (`config/github-native-coordination.json`) |
+| Trackers and misc | `epic-claim`, `epic-decompose`, `epic-publish`, `epic-review`, `epic-sync`, `epic-unblock`, `epic-validate`, `jira`, `issue-review`, `pm2`, `marketing-campaign`, `update-codemaps`, `update-docs`, `refactor-clean`, `test-coverage`, `build-fix` | prompts; `epic-*` call `scripts/github-coordination.js` (for example a `claim` subcommand taking the issue, repository and actor), configured by `config/github-native-coordination.json` |
 
 ECC is itself moving away from commands: `legacy-command-shims/README.md` says shims such as `/tdd`,
 `/eval` and `/verify` are no longer loaded by default and users should prefer the canonical skills.
@@ -144,7 +146,8 @@ Observed defects in the rules layer (evidence in §6):
 
 - **Glob collisions.** `arkts/*` and `react-native/*` both match `**/*.ts`, so an Angular or Node
   project loads HarmonyOS and React Native rules whenever it edits a TypeScript file, if those
-  directories are installed. The `rules-core` module installs all of them.
+  directories are installed. Under the manifest-driven installer the `rules-core` module covers the
+  whole `rules/` tree.
 - **Doc drift.** `rules/README.md` lists 12 language directories; 21 exist.
 - **Hooks described, not installed.** Every language `hooks.md` tells the user which PostToolUse
   formatter or type-check hook to configure by hand; the rule itself enforces nothing.
@@ -194,16 +197,16 @@ behaviours, but no rule file is wired to a check.
 
 | Layer | Items | EXISTS | PLANNED | GAP | DECLINE |
 |---|---|---|---|---|---|
-| Agents (72) | 72 | 14 | 4 | 49 | 5 |
-| Commands (99) | 99 | 17 | 6 | 54 | 22 |
+| Agents (72) | 72 | 15 | 3 | 49 | 5 |
+| Commands (99) | 99 | 20 | 3 | 54 | 22 |
 | Rules (122) | 122 | 38 | 9 | 68 | 7 |
-| **Total** | **293** | **69** | **19** | **171** | **34** |
+| **Total** | **293** | **73** | **15** | **171** | **34** |
 
 Reading the totals:
 
 - **GAP is dominated by four requirements.** 171 GAP items collapse into 16 requirements; REQ-ECCA-006
   (rule packs per language), -007 (rules as enforced checks), -004 (lifecycle) and -001/-002 (language
-  review and build repair) carry 131 of them. The catalogue is wide; the underlying gaps are few.
+  review and build repair) carry 129 of them (GAP rows only). The catalogue is wide; the underlying gaps are few.
 - **Language breadth is the biggest visible gap.** ECC reviews 18 languages or frameworks with a
   dedicated agent and builds 11; Foundry has dedicated depth for Angular, Spring, Python and FastAPI,
   and plans React/Next (M45), Node/TS checks (M46), Go (M47), .NET (M48), Kotlin and JVM (M49),
@@ -235,7 +238,8 @@ Common conventions for every requirement below:
   `flutter-review`, `vue-review`; workflow `orch-review` (its language → reviewer map).
 - **User problem:** a developer working in Rust, Go, PHP, Ruby, Swift, C++, C#, TypeScript or Vue gets
   no language-aware review from Foundry, so idiom, concurrency and error-handling defects reach merge.
-- **Requirement:** Foundry must provide language review as **data packs** consumed by one review
+- **Requirement:** Foundry must provide language review as **data packs** (the `pack.v3` `practice`
+  kind of REQ-ECCA-007, so review and rules share one loader) consumed by one review
   agent and the review workflow of REQ-ECCA-003, not as one prompt per language. A pack declares: the
   file globs it applies to; the language's own static tools with their exact invocations and how to
   read their exit codes; a severity-graded checklist where every CRITICAL/HIGH item names the failure
@@ -360,7 +364,7 @@ Common conventions for every requirement below:
   edit and **passed after**; the finish stage is the existing `stop-verify` gate plus a commit check
   (REQ-ECCA-007); a human approval point after the plan is kept (ECC's Gate 1).
 - **Configuration:** which stages are mandatory per scale profile (`solo` may skip the plan artifact
-  for changes under a line threshold; `enterprise` cannot skip review); coverage reported, never a
+  below a diff size the maintainer sets — open question 8; `enterprise` cannot skip review); coverage reported, never a
   gate by default (consistent with `test-strategist`).
 - **Acceptance criteria:**
   - Given the fix playbook on a fixture bug, when the implementation stage tries to edit a source file
@@ -469,12 +473,17 @@ Common conventions for every requirement below:
 - **User problem:** rules written in prose ("no file over 800 lines", "conventional commits", "run the
   formatter after edits", "no `console.log`") are broken silently, and the user cannot tell which of
   them anything enforces.
-- **Requirement:** a rule catalogue (`rule.v1` **(new contract)**: id, statement, stratum
-  `mechanisable | not-mechanisable` per M83, enforcement `gate | check | advisory`, the check id, the
-  fixture that proves it). Mechanisable statements are implemented as M11 checks or gates; post-edit
+- **Requirement:** a rule catalogue expressed as **packs**, not as a parallel contract. `pack.v2`
+  already carries per-control `severity`, `normative` (`requirement | control | guidance`), an
+  `appliesWhen` predicate and `checks[]` (`script | glob | regex | json-path`) that `foundry packs check`
+  runs into `check-result.v1`; it lacks a pack `kind` for engineering practice (its enum is
+  `jurisdiction | tax | standard`), a file-glob scope, an enforcement mode and a fixture reference.
+  Because a published schema is never edited, this needs `pack.v3` (new kind `practice`; per-control
+  `paths`, `stratum` `mechanisable | not-mechanisable` per M83, `enforcement` `gate | check |
+  advisory`, `fixture`). Mechanisable statements are implemented as M11 checks or gates; post-edit
   checks (formatter, type-check, debug-statement scan) run the stack command from REQ-ECCA-005 on the
   edited file and report back to the model, never silently rewrite. A user can add a project rule from
-  a correction candidate (M09) through a guided flow that produces the `rule.v1` entry and its
+  a correction candidate (M09) through a guided flow that produces the pack control and its
   fixture; a rule without a passing fixture cannot be enabled.
 - **Improvement:** ECC's `hookify` writes hook rules from conversations without a proof that they
   fire; Foundry requires the fixture, counts each firing in `foundry gates report`, and publishes the
@@ -488,10 +497,12 @@ Common conventions for every requirement below:
   - Given a rule entry with no fixture, when `node scripts/validate-assets.mjs` runs, then it fails.
   - Given `foundry rules list --json` **(new)**, then every entry has a stratum and an enforcement
     value, and the advisory share is printed.
-  - Given a correction candidate from M09, when the guided flow completes, then a `rule.v1` file and a
+  - Given a correction candidate from M09, when the guided flow completes, then a pack control and a
     fixture exist and the fixture test passes.
-- **Proposed home:** `foundry-core` (contract, catalogue, checks). Phase 1, sequenced with M83.
-- **Depends on:** M09, M11, M82, M83, REQ-ECCA-005.
+- **Proposed home:** `foundry-core` (`pack.v3` schema beside `pack.v2`, loader in `lib/packs.mjs` and
+  `lib/pack-rules.mjs`, catalogue, checks). Phase 1, sequenced with M83.
+- **Depends on:** M09, M11, M12 (`pack.v2` loader), M82, M83, REQ-ECCA-005. Post-edit feedback uses
+  `PostToolUse`, which cannot undo a call but can feed a reason back (AUTHORING.md §1.5).
 - **Priority:** P0 — this is Foundry's stated difference from a rules pack ("enforce, not ask"); without
   it, adopting ECC-style rules would make Foundry another advisory catalogue.
 
@@ -551,14 +562,18 @@ Common conventions for every requirement below:
   change to model, effort, tools or description of a gated class requires a recorded eval run, as M68
   already requires for model and effort.
 - **Improvement:** ECC applies model tiers sensibly (opus for planning/architecture, haiku for
-  extraction) but enforces nothing; Foundry already audits model/effort (M68) and adds tools and
-  triggers to the same audit with the same exit codes.
+  extraction) but enforces nothing. Foundry already has two halves: `foundry models audit` (M68,
+  model and effort, exit codes) and the `audit-agent-fleet` skill (falsifiable triggers, discarded
+  frontmatter keys, uniform tool grants, measured with sample sizes, but run on request). The
+  requirement joins them into one CI-runnable audit with exit codes and adds checks (1), (4) and (5),
+  which neither covers today.
 - **Configuration:** checks individually `fail`/`warn`; banned-phrase list in data.
 - **Acceptance criteria:** Given a fixture reviewer agent with `Bash` and no `disallowedTools`, when
   `foundry models audit` runs, then it exits 1 naming the agent; given two fixture agents with an
   identical trigger phrase, it exits 1 naming both; the unmodified tree exits 0.
-- **Proposed home:** `foundry-core` (`lib/model-routing.mjs`, `data/agent-classes.json`). Phase 1
-  extension of M68.
+- **Proposed home:** `foundry-core` (`lib/model-routing.mjs`, `data/agent-classes.json`), reusing
+  the measurement logic of `plugins/foundry-business/skills/audit-agent-fleet/`. Phase 1 extension
+  of M68.
 - **Depends on:** M68, M82.
 - **Priority:** P1 — cheap, mechanical, and it closes the "read-only by intent" gap for 30 ECC-style
   agents and Foundry's own reviewers.
@@ -701,7 +716,7 @@ How the pieces lock into Foundry's kernel and into each other:
    ┌──────────┼───────────────┬──────────────────┬──────────────────┐
    ▼          ▼               ▼                  ▼                  ▼
 REQ-002    REQ-007          REQ-006           stop-verify        foundry init/profile
-build      rules→checks     rule packs        (accepts declared   (M16 scales)
+build      practice packs     rule packs        (accepts declared   (M16 scales)
 repair     (M11 runner,     (M06 record,      test command)
  │         M83 strata,       M07 coexistence)
  │         M09 candidates)        │
@@ -722,8 +737,8 @@ REQ-008 command index lists every skill the requirements add.
   (`guard-write`, `guard-bash`), counted by `foundry gates report` and covered by M83's corpus.
   REQ-007 is the bridge that turns rule text into gates; without M82, every write gate in this
   document is bypassable through the shell, which is why M82 is a dependency of four requirements.
-- **Contracts.** Nothing here needs a new major version of an existing contract. New: `rule.v1`
-  (REQ-007). Reused: `review.v1`/`finding.v1` (REQ-001, -003), `plan.v1` (REQ-004), `requirement.v1`
+- **Contracts.** One new major version: `pack.v3` with a `practice` kind (REQ-007, reused by REQ-001 and -006),
+  because `pack.v2` is published and its `kind` enum cannot hold engineering practice. Reused: `review.v1`/`finding.v1` (REQ-001, -003), `plan.v1` (REQ-004), `requirement.v1`
   (REQ-015), `check-result.v1` (REQ-001, -007, -016), `tracker-item.v1` (REQ-013).
 - **Memory.** REQ-007's guided flow is the missing second half of M09: a correction becomes a
   candidate (exists), then a rule with a fixture (new), never a fact written without the curator.
@@ -770,7 +785,8 @@ Each line is either answered by a requirement or published as a limit. None is a
 | F7 | Non-mechanisable rules (style, judgement) cannot be enforced by any hook | M83 strata | **Published limit**, with its share of M83's corpus |
 | F8 | Language verdicts depend on milestones gated by Track V | D24 | Stated per requirement; no date promised |
 | F9 | No bounded autonomous loop; long runs rely on the user watching | — | REQ-ECCA-011 after M69 |
-| F10 | Agents in Foundry also lack trigger-overlap checks | `models audit` checks model/effort only | REQ-ECCA-009 |
+| F11 | Mobile over-the-air update policy (what may ship without store review) has no owner | M54 covers kill switch and hotfix lane only | open question 10 |
+| F10 | Trigger and tool-grant checks exist only as an on-request skill | `audit-agent-fleet` measures them; `models audit` (CI) checks model/effort only | REQ-ECCA-009 |
 
 ---
 
@@ -795,7 +811,15 @@ Each question blocks or shapes a requirement; none is answered here on the maint
 7. **Declined items.** Confirm the DECLINE of `chief-of-staff`, the `multi-*`/`astra-review`
    cross-provider commands, `gdscript-reviewer`, `harmonyos-app-resolver` and the instinct
    export/import/promote commands, or name the ones to reopen.
-8. **Threshold values.** REQ-ECCA-002's attempt bound (3) and iteration bound (10) are taken from ECC's
+8. **REQ-ECCA-004 — scale exemption.** Below what diff size (changed lines, files) may the `solo`
+   scale skip the plan artifact, if at all? No number is proposed here.
+9. **REQ-ECCA-010 — feasibility.** Whether `SubagentStop`/`Stop` input lets a hook see that
+   background children are still running is [UNVERIFIED]: AUTHORING.md §1.5 confirms
+   `last_assistant_message` and `agent_transcript_path`, not a list of live tasks. A spike against
+   the current binary decides whether the check reads the transcript or needs another signal.
+10. **Mobile OTA policy.** Should over-the-air update rules (ECC `react-native/production-readiness.md`)
+   join M54 or `foundry-mobile` scope?
+11. **Threshold values.** REQ-ECCA-002's attempt bound (3) and iteration bound (10) are taken from ECC's
    practice and a placeholder respectively; confirm or replace them before they become defaults.
 
 ---
@@ -829,7 +853,7 @@ Generated from the shared TSV inventories; one row per item, one verdict per row
 | 19 | `django-build-resolver.md` | **GAP** | REQ-ECCA-002 |
 | 20 | `django-reviewer.md` | **GAP** | REQ-ECCA-001 (M50 has no Django scope) |
 | 21 | `doc-updater.md` | **GAP** | REQ-ECCA-015 (codemaps); README/guide edits are `technical-writer` |
-| 22 | `docs-lookup.md` | **DECLINE** | hard-wires one third-party MCP (Context7) by tool id and fails silently without it; sourced lookups are `tech-scout`/`evidence-verifier`, connectors are M70 |
+| 22 | `docs-lookup.md` | **DECLINE** | hard-wires one third-party MCP (Context7) by tool id without declaring the dependency, and falls back to unsourced model knowledge when it is absent; sourced lookups are `tech-scout`/`evidence-verifier`, connectors are M70 |
 | 23 | `e2e-runner.md` | **EXISTS** | `plugins/foundry-quality/agents/e2e-engineer.md` (journeys, state-based waits, quarantine protocol) |
 | 24 | `fastapi-reviewer.md` | **EXISTS** | `plugins/foundry-dev/agents/fastapi-engineer.md` + `python-service` skill |
 | 25 | `flutter-reviewer.md` | **GAP** | REQ-ECCA-001 (M53 ships pubspec/config checks, not code review) |
@@ -841,7 +865,7 @@ Generated from the shared TSV inventories; one row per item, one verdict per row
 | 31 | `go-build-resolver.md` | **GAP** | REQ-ECCA-002 |
 | 32 | `go-reviewer.md` | **GAP** | REQ-ECCA-001 (M47 covers `go.mod` and govulncheck only) |
 | 33 | `harmonyos-app-resolver.md` | **DECLINE** | ArkTS/HarmonyOS: no demand evidence in Foundry research; third-party pack possible through REQ-ECCA-001 |
-| 34 | `harness-optimizer.md` | **GAP** | REQ-ECCA-009 (harness changes gated by eval, extends M68 eval-before-change) |
+| 34 | `harness-optimizer.md` | **GAP** | REQ-ECCA-009 (eval before a change to agent tools or description, extending M68 eval-before-change) |
 | 35 | `healthcare-reviewer.md` | **GAP** | REQ-ECCA-014 (clinical-safety review routed to a `foundry-legal` pack, never a ruling) |
 | 36 | `homelab-architect.md` | **DECLINE** | home and hobby networks are outside the mission; enterprise network design is REQ-ECCA-014 |
 | 37 | `java-build-resolver.md` | **GAP** | REQ-ECCA-002 |
@@ -849,13 +873,13 @@ Generated from the shared TSV inventories; one row per item, one verdict per row
 | 39 | `kotlin-build-resolver.md` | **GAP** | REQ-ECCA-002 |
 | 40 | `kotlin-reviewer.md` | **PLANNED** | M49 (scope: "Kotlin … get version-aware guidance and build checks"; `spring-engineer.md:270` stops excluding Kotlin) |
 | 41 | `loop-operator.md` | **GAP** | REQ-ECCA-011 |
-| 42 | `marketing-agent.md` | **PLANNED** | M25 Marketing (`foundry-marketing`: campaign files, content calendar) |
+| 42 | `marketing-agent.md` | **EXISTS** | `plugins/foundry-growth/agents/positioning-strategist.md`, `launch-strategist.md`, `audience-builder.md` (strategy and channels); writing the copy itself is deliberately excluded there; M25 adds campaign checks |
 | 43 | `mle-reviewer.md` | **EXISTS** | `plugins/foundry-data/agents/mlops-engineer.md` (versioning, serving, monitoring, rollback) |
 | 44 | `network-architect.md` | **GAP** | REQ-ECCA-014 |
 | 45 | `network-config-reviewer.md` | **GAP** | REQ-ECCA-014 |
 | 46 | `network-troubleshooter.md` | **GAP** | REQ-ECCA-014 |
 | 47 | `opensource-forker.md` | **GAP** | REQ-ECCA-016 |
-| 48 | `opensource-packager.md` | **EXISTS** | `plugins/foundry-oss/skills/bootstrap-oss/SKILL.md` (README, LICENSE, CONTRIBUTING, templates) |
+| 48 | `opensource-packager.md` | **EXISTS** | `plugins/foundry-oss/skills/bootstrap-oss/SKILL.md` (CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, templates, CODEOWNERS) + `foundry-research` `write-readme` skill |
 | 49 | `opensource-sanitizer.md` | **GAP** | REQ-ECCA-016 |
 | 50 | `performance-optimizer.md` | **EXISTS** | `plugins/foundry-quality/agents/performance-engineer.md` + `frontend-performance-engineer` |
 | 51 | `php-reviewer.md` | **GAP** | REQ-ECCA-001 |
@@ -928,11 +952,11 @@ Generated from the shared TSV inventories; one row per item, one verdict per row
 | 41 | `kotlin-build.md` | **GAP** | REQ-ECCA-002 |
 | 42 | `kotlin-review.md` | **PLANNED** | M49 (Kotlin guidance and build checks) |
 | 43 | `kotlin-test.md` | **GAP** | REQ-ECCA-004 |
-| 44 | `learn-eval.md` | **PLANNED** | M09 correction candidates (captured, reviewed by `memory-curator`, never auto-written) |
-| 45 | `learn.md` | **PLANNED** | M09 correction candidates |
+| 44 | `learn-eval.md` | **EXISTS** | `plugins/foundry-core/lib/corrections.mjs` (M09, exit criteria met) + `memory-curator` review before any fact is written |
+| 45 | `learn.md` | **EXISTS** | `plugins/foundry-core/lib/corrections.mjs` (M09) + `plugins/foundry-core/agents/memory-curator.md` |
 | 46 | `loop-start.md` | **GAP** | REQ-ECCA-011 |
 | 47 | `loop-status.md` | **GAP** | REQ-ECCA-011 |
-| 48 | `marketing-campaign.md` | **PLANNED** | M25 Marketing |
+| 48 | `marketing-campaign.md` | **EXISTS** | `plugins/foundry-growth/skills/plan-launch/SKILL.md` + `position-project` (plan with numeric success thresholds); copy production deliberately excluded |
 | 49 | `model-route.md` | **EXISTS** | AUTHORING.md §2 routing table + `foundry models audit` (`lib/model-routing.mjs`, `data/agent-classes.json`) |
 | 50 | `multi-backend.md` | **DECLINE** | requires the external ccg-workflow runtime and other providers; deferred (§9, D24) |
 | 51 | `multi-execute.md` | **DECLINE** | as `multi-backend` |
@@ -976,7 +1000,7 @@ Generated from the shared TSV inventories; one row per item, one verdict per row
 | 89 | `sessions.md` | **DECLINE** | session alias management is harness platform territory (companion platform analysis) |
 | 90 | `setup-pm.md` | **GAP** | REQ-ECCA-005 (package manager detected from lockfiles, not configured by hand) |
 | 91 | `skill-create.md` | **DECLINE** | skills generated from git history fail AUTHORING §5 (concrete, measurable, when-not-to-use); skill authoring discipline is in the superpowers analysis |
-| 92 | `skill-health.md` | **EXISTS** | `plugins/foundry-business/skills/audit-agent-fleet/SKILL.md`; measured usage is M69 |
+| 92 | `skill-health.md` | **EXISTS** | `plugins/foundry-business/skills/audit-agent-fleet/SKILL.md` (measured fleet drift with sample sizes); per-agent consumption is M69 |
 | 93 | `skill-host-compat.md` | **DECLINE** | multi-harness lint; deferred (§9, D24). Claude Code compatibility is `validate-assets` + `claude plugin validate --strict` |
 | 94 | `test-coverage.md` | **EXISTS** | `plugins/foundry-quality/agents/test-strategist.md` (coverage as a diagnostic, deliberately not a target) |
 | 95 | `token-card.md` | **DECLINE** | a vanity stat card committed to the repository; M69/M88 measure the same data without repository noise |
@@ -1070,7 +1094,7 @@ Generated from the shared TSV inventories; one row per item, one verdict per row
 | 79 | `react-native/hooks.md` | **GAP** | REQ-ECCA-007 (stack-aware post-edit check; the ECC file only tells the user to configure a hook) |
 | 80 | `react-native/patterns.md` | **GAP** | REQ-ECCA-006 (M53 covers RN New Architecture opt-out only) |
 | 81 | `react-native/performance.md` | **GAP** | REQ-ECCA-006 (`frontend-performance-engineer` is web/Angular-scoped) |
-| 82 | `react-native/production-readiness.md` | **PLANNED** | M54 Store release (kill switch, hotfix lane, phased release) |
+| 82 | `react-native/production-readiness.md` | **PLANNED** | M54 Store release (kill switch and hotfix lane instead of rollback); over-the-air update policy is not in M54 and is noted in §6 F11 |
 | 83 | `react-native/security.md` | **EXISTS** | `plugins/foundry-dev/agents/appsec-reviewer.md` + `security-review`, `secret-hygiene`, `harden-headers` skills (language-agnostic ASVS review) |
 | 84 | `react-native/testing.md` | **GAP** | REQ-ECCA-006 (M53 covers RN New Architecture opt-out only) |
 | 85 | `react/coding-style.md` | **PLANNED** | M45 (React/Next agent and CW checks) |
