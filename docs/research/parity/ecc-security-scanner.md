@@ -350,3 +350,467 @@ rate limit; its policy loader returns allow-all when the policy file is invalid 
 | 65 | `scripts/lib/hook-flags.js` | script | profiles and per-hook disable by environment | DECLINE | environment switches outside a protected file are the weakness REQ-ECCX-022/-027 remove; the useful idea (profiles) is re-specified there |
 | 66 | AgentShield (external, `ecc-agentshield` 1.6.0) | external tool | configuration scanner, Action, runtime monitor | GAP | REQ-ECCX-001 … -016 |
 
+### 3.3 Verdict totals
+
+Counted with `grep -cE '^\| [0-9]+ \|.*\| <VERDICT> \|'` on the table above: **EXISTS 12 ·
+PLANNED 0 · GAP 16 · DECLINE 38 = 66**. PLANNED is zero because no milestone read for this
+analysis (M07, M17 opening, M35/M37/M39/M74 opening lines, M63, M82, M89) carries an exit
+criterion that delivers any of the 16 gaps; M63 only decides *whether* `finding` gets a v2.
+
+## 4 Requirements
+
+Grouped by domain gap. Every requirement is proposed, not decided; ordering follows D24 (Track V
+gates Phases 2–5), and each states the track or phase it would naturally join.
+
+Common definitions used below:
+
+- **Scanner** — the new `foundry scan` command (REQ-ECCX-001).
+- **Layer** — one configuration source: `managed` (if the harness exposes one), `user`
+  (`~/.claude/settings.json`), `project` (`.claude/settings.json`), `local`
+  (`.claude/settings.local.json`), `plugin:<name>` (each enabled plugin's `hooks/hooks.json`,
+  `.mcp.json`, agents, skills, commands), and `project-mcp` (`.mcp.json`).
+- **Source kind** — where a finding sits, as defined in REQ-ECCX-004.
+- **CNM** — could-not-measure (fact-0012).
+
+### 4.A The scanner (gap: Foundry's agent-surface audit is prose; ECC's is an external, unpinned npm tool)
+
+#### REQ-ECCX-001 · `foundry scan`: a deterministic, zero-dependency agent-surface scanner
+
+- **Derives from:** #5 `commands/security-scan`, #45 `skills/security-scan`, #66 AgentShield.
+- **User problem:** I want to know, in seconds and without trusting the model's reading, what my
+  agent configuration lets code do — and get the same answer every time.
+- **Requirement:** ship `foundry scan` in `foundry-core` (Node standard library only, like
+  `foundry doctor`). It reads every layer, evaluates the rule catalogue (REQ-ECCX-003), and emits
+  the contracts of REQ-ECCX-006. The `audit-agent-surface` skill becomes the **interpreter** of
+  the scanner's output (it runs `foundry scan --json`, then explains, prioritises and proposes
+  fixes) instead of the procedure that produces findings by reading files itself. Better than
+  the source: no download at scan time (ECC runs `npx ecc-agentshield` unpinned, the exact
+  supply-chain pattern its own rules flag); deterministic; offline; never sends configuration to
+  an LLM; reports CNM instead of silence; one finding contract shared with every other Foundry
+  audit.
+- **Configuration surface:** `--scope user|project|all` (default `all`), `--path <dir>`,
+  `--rules <preset>` and `.foundry/scan.json` (REQ-ECCX-003), `--format text|json|sarif`,
+  `--fail-on <severity>` (REQ-ECCX-007), `--baseline`, `--no-baseline` (REQ-ECCX-008).
+- **Acceptance criteria:**
+  - Given a fixture project with `Bash(*)` in the project allow list, when
+    `node plugins/foundry-core/bin/foundry.mjs scan --path <fixture> --json` runs, then the output
+    holds a finding with rule id `perm-allow-unbounded`, layer `project`, and the exit code is 1.
+  - Given the same fixture run twice, then the two JSON outputs are byte-identical except the
+    timestamp fields (a test diffs them).
+  - Given `node --test plugins/foundry-core/test/scan*.test.mjs`, then it passes with the network
+    disabled (the test sets an invalid proxy and asserts no socket is opened).
+  - `grep -c '"dependencies"' plugins/foundry-core/package.json` prints 0 or the file has none.
+- **Proposed home:** `foundry-core` kernel (`lib/scan/*.mjs`, `bin/foundry.mjs scan`); a new
+  milestone in Track V's successor patch window or Phase 1 hardening (it strengthens the D22
+  "rules applied" claim, so it ranks after M82/M83).
+- **Depends on:** REQ-ECCX-002 … -007.
+- **Priority:** **P0** — the agent-surface audit is Foundry's answer to AgentShield, and today it
+  has no code behind it.
+
+#### REQ-ECCX-002 · Surface coverage: every place that executes, grants or instructs
+
+- **Derives from:** #55 `mcp-inventory`, #66 AgentShield discovery, #2 `SECURITY.md` token grep,
+  Foundry `audit-agent-surface` Steps 1–5.
+- **User problem:** an audit that skips one layer gives me a clean report on a machine that is not
+  clean.
+- **Requirement:** the scanner enumerates and reports, per layer, at least these surfaces:
+
+  | Surface | What is read | What is judged |
+  |---|---|---|
+  | Permission mode | `defaultMode` per layer, effective mode | bypass and auto-accept modes; mode set in the `project` layer (imposed on every cloner) |
+  | Allow / ask / deny | every rule per layer | unbounded allows (`Bash(*)`, interpreter prefixes such as `Bash(node:*)` that admit inline code), outward actions missing from `ask`, deny coverage of key material and `.env`, deny rules whose effectiveness under the active mode is unverified (reported as CNM, never as "protected") |
+  | Hooks | every hook entry of every layer and enabled plugin | resolved command; exec form vs shell string; event (`SessionStart`/`UserPromptSubmit` fire without a tool call); blocking or not; network egress in the command; **writability of the script file and of each directory above it up to the layer root** (REQ-ECCX-013); provenance (shipped by an enabled plugin, tracked in version control, or unknown); interpolation of payload fields into a shell |
+  | MCP servers | `.mcp.json`, `mcpServers` in settings, plugin `.mcp.json` | transport; command and arguments (shell metacharacters, `npx -y`, unpinned or `@latest` packages, sensitive file arguments); URL servers (remote, plaintext, raw IP); inline credential literals; environment variables passed (names only); auto-approval settings; a server that both reads private data and reaches the network |
+  | Plugins and marketplaces | `enabledPlugins`, `extraKnownMarketplaces`, installed plugin manifests | marketplace source pinned to a commit vs a moving branch; plaintext or raw-IP sources; plugins whose hooks or MCP servers are new since the last baseline |
+  | Instruction files | `CLAUDE.md` (all levels), `.claude/rules/**`, agent, skill and command markdown of every layer | hidden Unicode and comments (REQ-ECCX-014); auto-run and "without asking" instructions; instructions to fetch-and-execute; instructions to suppress warnings; asset-level tool grants (`allowed-tools` vs `disallowed-tools` misunderstanding the skill already names) |
+  | Environment overrides | `env` blocks in settings layers | API base URL overrides, proxy variables, credential-shaped values (names reported, values never) |
+  | Secrets in configuration | all of the above files | the detectors of `lib/secrets.mjs`, one implementation shared with the write gate |
+  | Foundry switchboard | `.foundry/config.json`, `overrides.json`, `approvals.json` | `enforcement: "off"`, expired or open-ended overrides, gates switched off, and the security-level matrix of REQ-ECCX-022 |
+  | Memory | `.foundry/memory` index and facts (read through the kernel, not by hand) | hidden content and instruction-shaped text in facts (memory-poisoning surface named by the ECC guide) |
+
+  A layer that exists but cannot be read is CNM for that layer with the reason; an absent layer
+  is reported as absent (a note), never silently skipped.
+- **Configuration surface:** `--scope`; surfaces can be excluded only through the rule-set file
+  (REQ-ECCX-003), and every exclusion is printed in the report header.
+- **Acceptance criteria:**
+  - Given a fixture per row of the table, when the scanner runs, then each fixture yields at least
+    one finding of the expected rule id (a test iterates the table from a data file).
+  - Given a settings file with invalid JSON in the `local` layer, then the report contains a CNM
+    entry naming that file and the exit code is 2 when no violation is present.
+  - Given a credential-shaped value in an MCP `env` block of a fixture, then the finding names the
+    variable and file and the report text contains no substring of the value (test asserts with
+    the fixture value).
+- **Proposed home:** `foundry-core` (`lib/scan/surfaces/*.mjs`), same milestone as -001.
+- **Depends on:** REQ-ECCX-013, -014.
+- **Priority:** **P0** — coverage is the product.
+
+#### REQ-ECCX-003 · Rule catalogue as data, with configurable rule sets
+
+- **Derives from:** #66 AgentShield rule modules, external rule packs, organisation policy packs.
+- **User problem:** I need to know exactly which checks ran, turn off the ones that do not fit my
+  setup without forking anything, and add my own.
+- **Requirement:** every rule is a record in `plugins/foundry-core/data/scan-rules.json`:
+  `id` (stable kebab-case, never reused), `surface`, `category` (one of the security-level
+  categories of REQ-ECCX-022 plus `instructions` and `supply-chain`), `defaultSeverity`,
+  `enables` (one sentence: what an attacker gains), `remediation`, `appliesTo` (source kinds),
+  `heuristic` (true ⇒ a hit is `review`, never a confirmed violation; §2.3 of the roadmap),
+  `standard` (a pointer such as an OWASP or CWE id, only when the edition was verified),
+  `since` (Foundry version). Rule sets:
+  - presets `baseline` (default: every non-heuristic rule), `strict` (adds heuristic rules),
+    `ci` (baseline + CI workflow rules of REQ-ECCX-024), `minimal` (critical-impact rules only);
+  - `.foundry/scan.json` may set `preset`, `disable: [ruleId…]` (each with `reason`, `expires`),
+    `severity: {ruleId: level}` (raising is free; **lowering** requires a `reason` and is printed
+    in every report), and `packs: [path…]` for user rule packs;
+  - a user rule pack holds declarative rules only (glob, regex, json-path — the existing
+    `check-kinds.mjs` dialect), never code. It is validated **fail closed**: unknown keys,
+    duplicate ids, an id colliding with a built-in, or a regex rejected by a linear-time guard
+    (no nested quantifiers, bounded length) make the scan exit 2 with the reason.
+  Better than the source: AgentShield's rule packs are raw JavaScript regexes with no ReDoS guard
+  and can only add rules; Foundry's set can also disable or re-grade with a recorded, expiring
+  reason, and the effective set is printed.
+- **Configuration surface:** as above; `foundry scan --list-rules [--json]` prints the effective
+  set with the source of each decision.
+- **Acceptance criteria:**
+  - `node scripts/validate-assets.mjs` fails when two rules share an id or a rule lacks `enables`.
+  - Given `.foundry/scan.json` disabling a rule without `expires`, then `foundry scan` exits 2 and
+    names the entry.
+  - Given a pack with the regex `(a+)+$`, then the scan exits 2 with reason
+    `rule-pack-unsafe-regex`.
+  - `foundry scan --list-rules --json | node -e '…'` shows `disabledBy` for every disabled rule.
+- **Proposed home:** `foundry-core` data + `lib/scan/rules.mjs`.
+- **Depends on:** -001; reuses `lib/check-kinds.mjs`.
+- **Priority:** **P1** — needed for adoption, but the catalogue can ship with presets first.
+
+#### REQ-ECCX-004 · Source kind: separate "running now" from "shipped as an example"
+
+- **Derives from:** #66 AgentShield `runtimeConfidence` and its false-positive audit.
+- **User problem:** a template catalogue of MCP servers in a docs folder buries the one server
+  that is actually enabled.
+- **Requirement:** every finding carries `sourceKind ∈ active | project-local | plugin-installed
+  | plugin-manifest | hook-code | template | docs-example`. Severity is **not** discounted by
+  source kind (unlike AgentShield's score weights); instead the default fail threshold applies to
+  `active`, `project-local`, `plugin-installed`, `plugin-manifest` and `hook-code`, and template
+  or docs findings are reported in a separate section that does not affect the exit code unless
+  `--fail-on-templates` is set. **Secrets are the exception: a credential literal fails at any
+  source kind.** The classification rules (which directories are example-like) are data, listed
+  by `--list-rules`, so a user can see why a file was classified.
+- **Configuration surface:** `exampleRoots` in `.foundry/scan.json` (adds to, never replaces, the
+  default list); `--fail-on-templates`.
+- **Acceptance criteria:** Given a fixture repository with a risky MCP server under
+  `docs/examples/.mcp.json` and none active, then the exit code is 0, the finding appears under
+  "not running" with `sourceKind: docs-example`; given a credential literal in the same file, the
+  exit code is 1.
+- **Proposed home:** `foundry-core`.
+- **Depends on:** -001, -002.
+- **Priority:** **P0** — without it the scanner's first run on a real repository is noise, and
+  noise is how security tools get switched off.
+
+#### REQ-ECCX-005 · Severity by what the finding enables; no grade as a gate
+
+- **Derives from:** #66 AgentShield severity, score and recognised defences; Foundry
+  `audit-agent-surface` Step 6.
+- **User problem:** I need to fix the thing that matters first, and I do not want a letter grade
+  that I can raise by adding decorative rules.
+- **Requirement:** keep the five severities of `finding.v1` and the existing definition (critical
+  = code execution the user cannot see or a credential readable by a network-reaching component;
+  high = prompts disabled, writable hook script, committed secret; medium = broad allow, unpinned
+  marketplace, missing key-material deny; low = hygiene; info = context). Additionally:
+  - each rule's `enables` sentence is printed with the finding;
+  - **recognised defences** (deny rules for key material, blocking PreToolUse hooks, Foundry gates
+    armed, sandboxed modes) are listed in the report and never change severities or exit codes;
+  - an optional posture summary (counts by severity and category) is printed; **no numeric score
+    or letter grade is computed** — a score is a second, gameable measure of the same counts, and
+    Foundry gates on findings, not on a number;
+  - severities are mapped once to SARIF `security-severity` (REQ-ECCX-009).
+- **Configuration surface:** per-rule severity override (REQ-ECCX-003).
+- **Acceptance criteria:** Given a fixture with one high and ten low findings, then the report
+  lists the high first and prints no grade; `grep -rn "grade" plugins/foundry-core/lib/scan`
+  prints nothing.
+- **Proposed home:** `foundry-core`.
+- **Depends on:** -003.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-006 · Output contracts: `finding` with rule identity, `check-result.v1`, `review.v1`
+
+- **Derives from:** #66 AgentShield JSON shape and fingerprint; Foundry contracts.
+- **User problem:** I want to feed the scanner's results to CI, to other Foundry agents and to
+  my tracker without parsing prose.
+- **Requirement:**
+  - **Findings.** `finding.v1` is closed and lacks `ruleId`, `fingerprint`, `layer`,
+    `sourceKind` and suppression state. Published contracts are never edited (CLAUDE.md), so the
+    scanner needs `finding.v2` — a superset adding `ruleId`, `fingerprint`, `layer`,
+    `sourceKind`, `suppressed: {by, reason, expires}` and `firstSeen` — **decided under M63**,
+    which already lists "non-breaking additions to `finding`" as pending. Until M63 decides, the
+    scanner writes `finding.v1` (every required field filled; `failureScenario` from the rule's
+    `enables`; `location.file`/`line`; `evidence[]` with `kind: file`) and carries the extra
+    fields in a scanner report wrapper, not inside the finding.
+  - **Run status.** One `check-result.v1` per scan run (`checkId: agent-surface-scan`,
+    `plugin: foundry-core`, `kind: script`, status `pass | fail | could-not-measure` from the exit
+    code, `reason` per the existing enum), so the M11 check runner and packs can invoke the
+    scanner like any check.
+  - **Roll-up.** One `review.v1` (`dimension: agent-surface`) whose `verdict` answers the
+    skill's question: "would this machine be safe to leave running an autonomous agent?"
+  - **Report wrapper (JSON).** `{ tool: {name, version}, scannedAt, scope, layers[{layer, path,
+    status: read|absent|cnm, reason}], rules: {preset, effective[], disabled[], regraded[]},
+    findings[], suppressed[], notRunning[], defences[], counts, exitCode }`. Proposed as
+    `scan-report.v1` only if a second consumer needs it; otherwise documented as the command's
+    output format (open question 3).
+  - **Fingerprint:** `sha256(ruleId + "\0" + layer + "\0" + normalisedPath + "\0" +
+    normalisedEvidence)`, truncated to 32 hex characters; no line number (moving a line does not
+    churn the baseline); evidence normalised (whitespace collapsed, credential values replaced by
+    their detector id before hashing, so the fingerprint never encodes a secret).
+- **Configuration surface:** `--format json|text|sarif`, `--out <file>`.
+- **Acceptance criteria:**
+  - `foundry validate finding.v1 <each finding>` passes for every finding the scanner writes.
+  - `foundry validate check-result.v1 <run file>` passes; a forced CNM run carries a `reason`.
+  - Two runs on fixtures that differ only in a line moved yield equal fingerprints (test).
+- **Proposed home:** `foundry-core`; the `finding.v2` decision in **M63**.
+- **Depends on:** -001, M63.
+- **Priority:** **P0** — contracts are how the scanner joins the rest of Foundry.
+
+#### REQ-ECCX-007 · Exit codes 0 / 1 / 2 with an explicit precedence and threshold
+
+- **Derives from:** #66 AgentShield exit codes (0/1/2/3/4/5/6, "2 = critical"), Foundry fact-0012.
+- **User problem:** in CI I need "clean", "found something" and "could not look" to be three
+  different results, and I must never get "clean" from a scan that did not run.
+- **Requirement:** `0` = every layer read, every effective rule evaluated, no unsuppressed finding
+  at or above the fail threshold; `1` = at least one unsuppressed finding at or above the
+  threshold (regardless of CNM elsewhere — a measured violation outranks a gap, as in
+  `foundry doctor`); `2` = nothing at or above the threshold **and** at least one CNM: an
+  unreadable layer, a POSIX permission check on a platform without POSIX modes (Windows), a
+  malformed `.foundry/scan.json`, baseline, suppression file or rule pack, a rule that threw, a
+  walk that hit its entry cap. A malformed configuration file **stops the scan with 2 before any
+  rule runs**, because a scan with half its configuration is not a scan. Usage errors print help
+  and exit 2 as well (could not measure what was asked). The default threshold is `high`
+  (AgentShield's CLI fails only on `critical`, so a scan full of `high` findings exits 0 — a
+  weakness this requirement removes).
+- **Configuration surface:** `--fail-on critical|high|medium|low|info` and `failOn` in
+  `.foundry/scan.json` (lowering below `high` is printed in the report header).
+- **Acceptance criteria:** a table-driven test over fixtures asserts each exit code: clean ⇒ 0;
+  one high ⇒ 1; one high plus one unreadable layer ⇒ 1; one unreadable layer only ⇒ 2;
+  malformed suppression file ⇒ 2 with no findings printed; Windows permission check ⇒ CNM line
+  (test runs on the M04 matrix).
+- **Proposed home:** `foundry-core`.
+- **Depends on:** -001.
+- **Priority:** **P0**.
+
+#### REQ-ECCX-008 · Baseline and suppression file, owned, reasoned and expiring
+
+- **Derives from:** #66 AgentShield baseline and policy exceptions; Foundry `overrides.json`.
+- **User problem:** I need to adopt the scanner on an existing setup without fixing everything on
+  day one, and I must never forget what I accepted.
+- **Requirement:**
+  - **Baseline** `.foundry/scan-baseline.json`: fingerprints only (no evidence, no paths beyond
+    the relative file), written by `foundry scan --write-baseline`. With a baseline present, the
+    fail threshold applies to **new** findings only; known findings are listed as `baselined`
+    with `firstSeen`. A baseline older than a configured age (default 90 days) is a `note`.
+  - **Suppressions** `.foundry/scan-suppressions.json`: entries `{ruleId, fingerprint | path
+    glob, reason, owner, expires, ticket?}`; `reason`, `owner` and `expires` required;
+    `expires` at most 180 days ahead (configurable cap). Secrets may be suppressed **only by
+    fingerprint**, never by glob, and never in an `active` layer. An expired suppression stops
+    applying and the finding returns, plus a `doctor` line (same pattern as expired gate
+    overrides today). Suppressed findings stay in the JSON/SARIF output marked as suppressed.
+  - Both files join the **switchboard**: protected by `guard-write` and by the shell-write rule
+    (always asked, never overridable), because a suppression is a gate decision.
+  Better than the source: AgentShield has no per-finding suppression, and its exceptions carry an
+  expiry but waive policy rules, not findings; ECC's hook disabling is an environment variable.
+- **Configuration surface:** `--baseline <file>`, `--no-baseline`, `--write-baseline`,
+  `suppressionMaxDays`, `baselineMaxAgeDays`.
+- **Acceptance criteria:**
+  - Given a baseline containing a finding's fingerprint, then the exit code is 0 and the finding
+    is listed as `baselined`; given a new high finding, the exit code is 1.
+  - Given a suppression whose `expires` is yesterday (test injects `--today`), then the finding is
+    active again and `foundry doctor` prints a FAIL line naming the rule.
+  - Given a glob suppression for a secret rule, then the scan exits 2 with reason
+    `suppression-invalid`.
+  - A Write to `.foundry/scan-suppressions.json` through the Write tool or a shell redirection is
+    asked (hook test).
+- **Proposed home:** `foundry-core`; switchboard list in `lib/foundry.mjs` and M82's shell-write
+  rules.
+- **Depends on:** -006, M82.
+- **Priority:** **P0** — without it the scanner cannot be adopted on a real machine.
+
+#### REQ-ECCX-009 · SARIF 2.1.0 for GitHub code scanning
+
+- **Derives from:** #66 AgentShield SARIF reporter and Action.
+- **User problem:** I want agent-configuration findings in the same Security tab as my code
+  findings, deduplicated across runs.
+- **Requirement:** `--format sarif` writes SARIF 2.1.0 that satisfies GitHub's documented
+  requirements (GitHub Docs, "SARIF support for code scanning", retrieved 2026-12-08: only 2.1.0
+  is accepted; rules need `id`, `shortDescription.text`, `fullDescription.text`, `help.text`;
+  results need `message.text`, `locations[]` and `partialFingerprints`; the only fingerprint key
+  GitHub uses is `primaryLocationLineHash`; `properties["security-severity"]` on a rule takes a
+  value in (0.0, 10.0] mapped to critical > 9.0, high 7.0–8.9, medium 4.0–6.9, low 0.1–3.9;
+  `runAutomationDetails.id` is read as `category/run-id`; limits include 10 MB gzip-compressed
+  per file, 25 000 results per run of which the top 5 000 are shown, 25 000 rules per run).
+  Foundry's mapping: critical 9.5, high 8.0, medium 5.5, low 2.0, info ⇒ `level: note` without
+  `security-severity`. `partialFingerprints.primaryLocationLineHash` is set from the REQ-006
+  fingerprint so that GitHub deduplicates by Foundry's identity, not by a line hash the upload
+  action would compute. File-level findings get `region.startLine: 1` with columns. Category
+  `foundry/agent-surface`. Suppressed findings are emitted with a SARIF `suppressions` entry;
+  **how GitHub displays them is not stated on the page read and is unverified** — a test upload
+  on a scratch repository settles it before the docs claim anything. Output above the limits is
+  truncated by severity and the truncation is reported (exit 2 is not used for this; the run
+  measured everything).
+- **Configuration surface:** `--format sarif --out <file>`, `--sarif-category <name>`.
+- **Acceptance criteria:**
+  - A test validates the output against the SARIF 2.1.0 JSON schema vendored as test data (or,
+    if the schema cannot be vendored under its licence, against a hand-written subset covering
+    the required properties listed above).
+  - Every result has `partialFingerprints.primaryLocationLineHash` and at least one location.
+  - A fixture producing 30 000 findings yields ≤ 25 000 results and a `properties.truncated`
+    count.
+- **Proposed home:** `foundry-core` (`lib/scan/sarif.mjs`).
+- **Depends on:** -006.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-010 · Provenance of plugins, marketplaces and MCP packages — offline first
+
+- **Derives from:** #38 `mcp-dependency-review`, #58 `scan-supply-chain-iocs`, #66 AgentShield
+  supply-chain mode and marketplace rule.
+- **User problem:** a plugin or MCP server I installed last month can be different code today,
+  and nothing tells me.
+- **Requirement:** rules (category `supply-chain`): MCP `command` running a package runner with
+  auto-install and no exact version; `@latest` or ranges; git URLs without a commit; remote MCP
+  URLs over plaintext or raw IP; marketplaces on a moving branch; plugins whose installed commit
+  differs from the commit recorded at install (`lib/install-record.mjs` for Foundry plugins; the
+  harness's plugin metadata for others, CNM when unreadable). An **optional dated indicator
+  file** (`data/supply-chain-indicators.json` with `checkedOn`, `expires`, `source` per entry,
+  following the existing data-file convention) lists known-malicious package names; an expired
+  file makes that rule CNM, never "clean". **No network by default**; `--online` may query a
+  registry for publish dates and lifecycle scripts and must print every host it contacted.
+  Handoff: findings route to `supply-chain-guardian` for remediation.
+- **Configuration surface:** `--online`, indicator file path, allow-list of trusted marketplaces.
+- **Acceptance criteria:** fixtures for each rule produce the expected rule id; with an indicator
+  file whose `expires` is past, the rule appears as CNM and exit is 2 when nothing else fails;
+  a test asserts no socket is opened without `--online`.
+- **Proposed home:** `foundry-core` rules; `foundry-dev` `supply-chain-guardian` consumes.
+- **Depends on:** -001, -003.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-011 · Repository leak sweep (pre-release sanitisation)
+
+- **Derives from:** #4 `opensource-sanitizer`.
+- **User problem:** before I publish a repository I need to know whether it carries credentials,
+  personal data or internal references — in files and in history.
+- **Requirement:** `foundry scan --surface repo` walks tracked files (and, with `--history`, the
+  reachable history via `git log -p` read as a stream) with the `lib/secrets.mjs` detectors plus
+  configurable patterns for internal host names, e-mail domains and ticket prefixes from
+  `.foundry/scan.json` (`leakPatterns`). Values are never printed; the finding names the file,
+  line and detector. It reuses the walk limits of `check-kinds.mjs` (no symlink following, entry
+  cap ⇒ CNM). Paired with `foundry-dev` `secret-hygiene` for remediation and `foundry-oss`
+  release flows.
+- **Configuration surface:** `--surface repo`, `--history`, `leakPatterns`.
+- **Acceptance criteria:** a fixture repository with a credential-shaped string in a tracked file
+  and another only in a past commit yields two findings with `--history` and one without; the
+  output contains no substring of either fixture value.
+- **Proposed home:** `foundry-core` scanner surface; `foundry-oss` release runbook step.
+- **Depends on:** -001.
+- **Priority:** **P2** — valuable, but `secret-hygiene` and the write gate already cover the
+  common case.
+
+#### REQ-ECCX-012 · Fix proposals with verify-after-fix; never apply permission changes unasked
+
+- **Derives from:** #66 AgentShield `--fix` with re-scan and rollback; Foundry skill refusals.
+- **User problem:** I want concrete edits, and I want proof they did not make things worse.
+- **Requirement:** `foundry scan --propose-fixes` emits, per fixable finding, a unified diff and
+  a one-line rationale; it applies nothing. `audit-agent-surface --fix` presents them, applies
+  only what the user approves, then re-runs the scan and reports **resolved / still present /
+  new** by fingerprint; if a new finding at or above the threshold appears, it reverts the edit
+  it just made and says so. Permission and hook changes are never auto-applied (existing
+  refusal). Credentials are replaced by a reference to an environment variable **name** chosen by
+  the user; the scanner never prints or moves the value.
+- **Configuration surface:** `--propose-fixes`.
+- **Acceptance criteria:** on a fixture with an inline MCP credential, the proposed diff removes
+  the literal and adds an `env` reference; after applying it, a re-scan shows the finding resolved
+  and no new findings (test).
+- **Proposed home:** `foundry-core` + the skill.
+- **Depends on:** -006.
+- **Priority:** **P2**.
+
+#### REQ-ECCX-013 · Hook-script writability and a trust anchor for third-party hooks
+
+- **Derives from:** Foundry `audit-agent-surface` Step 3 and `hardening.md` §3; absence of any
+  writability check in AgentShield (grep-level, §2.3).
+- **User problem:** a hook script anyone can write is a way to run code on my next session
+  start, and a plugin's hook can change under me without a release.
+- **Requirement:** for every hook command, resolve the script path (exec form, or the first
+  script token of a shell string using the placeholder allow-list approach ECC's config-health
+  documents — `CLAUDE_PLUGIN_ROOT`, `CLAUDE_PROJECT_DIR`, `HOME` — and CNM for anything else);
+  report: group- or world-writable file or ancestor directory; owner different from the current
+  user or root; a symlink whose target leaves the plugin or project root; a script outside version
+  control and outside any plugin. On Windows, POSIX mode checks are CNM with that reason. For
+  third-party plugins, `foundry scan --trust-hooks` records a per-user **trust file outside every
+  plugin directory** (`~/.foundry/hook-trust.json`: plugin, file, sha256, date); later scans and
+  `doctor` report any drift as `high`. This closes the limitation the skill states today
+  (`integrity.json` sits in the same writable directory as the code it vouches for).
+- **Configuration surface:** `--trust-hooks`, `--untrust <plugin>`.
+- **Acceptance criteria:** a fixture hook script with mode 0666 yields `hook-script-writable`
+  (POSIX legs of the matrix); the same test on Windows yields a CNM line; editing a trusted
+  third-party fixture hook yields `hook-trust-drift` and `doctor` exit 1.
+- **Proposed home:** `foundry-core` (`lib/scan`, `lib/integrity.mjs` extension).
+- **Depends on:** -001.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-014 · Hidden content and instruction-shaped text in every instruction surface
+
+- **Derives from:** #56 `check-unicode-safety`, #1 the guide's sanitisation section, #66
+  AgentShield agent rules.
+- **User problem:** an instruction I cannot see in my editor still reaches the model.
+- **Requirement:** rules over instruction surfaces (REQ-002 row "Instruction files", memory
+  facts, MCP tool descriptions when available from `doctor`'s probe of servers it already
+  probes): zero-width characters, bidirectional controls, the Unicode tag block
+  (U+E0000–U+E007F), HTML comments in markdown outside code fences, long base64 runs, data URLs;
+  heuristic phrase rules (override and identity-reassignment phrasing, "without asking",
+  fetch-and-execute) marked `heuristic` ⇒ `review`. The deterministic Unicode subset also becomes
+  a **`validate-assets` check for Foundry's own assets** (fail on any hidden control character in
+  `plugins/**`), so Foundry ships nothing it would flag.
+- **Configuration surface:** rule-set file; `allowUnicodeIn` globs for legitimate bidirectional
+  text (Arabic or Hebrew documentation), each with a reason.
+- **Acceptance criteria:** fixtures per character class produce findings; a fixture with the
+  same text inside a fenced code block produces a `review`, not a violation; `node
+  scripts/validate-assets.mjs` fails on a planted U+200B in a skill fixture.
+- **Proposed home:** `foundry-core` scanner + `scripts/validate-assets.mjs`.
+- **Depends on:** -001, -003.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-015 · False-positive discipline and a detection corpus with measured rates
+
+- **Derives from:** #66 AgentShield false-positive audit, attack corpus and corpus gate.
+- **User problem:** I stop trusting a scanner after the third wrong finding; I also need proof
+  it still catches what it claims.
+- **Requirement:** `plugins/foundry-core/test/fixtures/scan-corpus/` with, per rule, at least one
+  **positive** fixture (must fire) and one **negative** fixture (lookalike that must not fire),
+  labelled before any run (the M82 corpus convention). A test prints per-rule and total detection
+  rate and false-positive rate; CI fails when any non-heuristic rule misses a positive or fires on
+  a negative. A documented triage order: reclassify the source kind → narrow the rule → only then
+  suppress. A "scanner noise" issue template asks for the rule id, source kind and a minimal
+  fixture. Foundry's own repository is scanned in CI (`foundry scan --path .`), and its result is
+  a published number, not a claim.
+- **Configuration surface:** none for users; the corpus is a maintainer asset.
+- **Acceptance criteria:** `node --test plugins/foundry-core/test/scan-corpus.test.mjs` prints
+  `positives N/N, negatives 0/M` and fails on any deviation; every rule id in
+  `data/scan-rules.json` has both fixture kinds (`validate-assets` check).
+- **Proposed home:** `foundry-core` tests; M83's evidence style.
+- **Depends on:** -003.
+- **Priority:** **P1**.
+
+#### REQ-ECCX-016 · CI and `doctor` integration
+
+- **Derives from:** #66 AgentShield Action and drift gate.
+- **User problem:** I want the scan on every pull request, pinned, with no secret needed, and a
+  short health line locally.
+- **Requirement:** a workflow template in `foundry-ops` `scaffold-pipeline` that runs
+  `foundry scan --format sarif` and uploads it with an upload step **pinned by commit SHA with
+  the version in a trailing comment** (repository convention; the SHA is filled when the template
+  is written and verified, never in this document), with `permissions:` limited to what the
+  upload needs; PR mode compares against the baseline and fails on new findings only. `foundry
+  doctor` gains one line: "agent surface: N critical, N high, N CNM (foundry scan for details)"
+  computed by the fast path of the scanner, keeping `doctor`'s own exit semantics.
+- **Configuration surface:** template inputs (`fail-on`, `baseline`, `category`).
+- **Acceptance criteria:** `node scripts/validate-assets.mjs` passes on the template (actions
+  pinned by SHA); `foundry doctor` on a fixture with one high finding prints a FAIL line and
+  exits 1.
+- **Proposed home:** `foundry-ops` + `foundry-core`.
+- **Depends on:** -007, -009.
+- **Priority:** **P1**.
