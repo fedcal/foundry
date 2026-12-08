@@ -1,6 +1,6 @@
 ---
 title: Compliance packs
-description: Every compliance pack the kernel loader reads: scope, sources, control count and every control with its theme, severity and applicability predicate, generated from the pack JSON.
+description: "Every compliance pack the kernel loader reads: scope, sources, control count and every control with its theme, severity and applicability predicate, generated from the pack JSON."
 sidebar:
   order: 13
 last_reviewed: "2026-12-08"

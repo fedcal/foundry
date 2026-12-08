@@ -27,7 +27,7 @@ const all = pluginNames().map((p) => ({ p, skills: loadSkills(p) }));
 const total = all.reduce((n, x) => n + x.skills.length, 0);
 for (const lang of LOCALES) {
   const t = T[lang];
-  const parts = [`---\ntitle: ${t.title}\ndescription: ${t.description}\nsidebar:\n  order: 12\nlast_reviewed: "${TODAY}"\n---\n`, `${t.intro(total)}\n\n${t.how}\n`];
+  const parts = [`---\ntitle: ${t.title}\ndescription: ${JSON.stringify(t.description)}\nsidebar:\n  order: 12\nlast_reviewed: "${TODAY}"\n---\n`, `${t.intro(total)}\n\n${t.how}\n`];
   for (const { p, skills } of all) {
     parts.push(`## ${p}\n\n${skills.length} ${t.skills}. [${t.plug}](/foundry/${lang}/plugins/${p.replace('foundry-', '')}/)\n\n${renderSkills(skills, lang)}\n`);
   }

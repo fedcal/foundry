@@ -1,6 +1,6 @@
 ---
 title: Agents
-description: Every Foundry agent: model, effort, turn limit, tool restrictions, output contract and blackboard path, generated from the agent files.
+description: "Every Foundry agent: model, effort, turn limit, tool restrictions, output contract and blackboard path, generated from the agent files."
 sidebar:
   order: 11
 last_reviewed: "2026-12-08"

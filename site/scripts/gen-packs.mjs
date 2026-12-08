@@ -62,7 +62,7 @@ const totalControls = packs.reduce((n, p) => n + p.json.controls.length, 0);
 for (const lang of LOCALES) {
   const t = T[lang];
   const parts = [
-    `---\ntitle: ${t.title}\ndescription: ${t.description}\nsidebar:\n  order: 13\nlast_reviewed: "${TODAY}"\n---\n`,
+    `---\ntitle: ${t.title}\ndescription: ${JSON.stringify(t.description)}\nsidebar:\n  order: 13\nlast_reviewed: "${TODAY}"\n---\n`,
     `${t.intro(packs.length, totalControls)}\n\n${t.how}\n`,
     table(t.sum, packs.map(({ plugin, json }) => [
       code(json.pack.id), plugin, json.schema || 'pack.v1', json.controls.length, json.pack.parent ? code(json.pack.parent) : '',

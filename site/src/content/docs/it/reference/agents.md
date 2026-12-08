@@ -1,6 +1,6 @@
 ---
 title: Agenti
-description: Ogni agente Foundry: modello, effort, limite di turni, restrizioni sugli strumenti, contratto di output e percorso sulla blackboard, generati dai file degli agenti.
+description: "Ogni agente Foundry: modello, effort, limite di turni, restrizioni sugli strumenti, contratto di output e percorso sulla blackboard, generati dai file degli agenti."
 sidebar:
   order: 11
 last_reviewed: "2026-12-08"

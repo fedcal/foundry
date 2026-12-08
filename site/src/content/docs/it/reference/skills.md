@@ -1,6 +1,6 @@
 ---
 title: Skill
-description: Ogni skill Foundry: il comando slash esatto con il suo argument hint, un esempio concreto, impostazioni di esecuzione e input/output, generati dai file delle skill.
+description: "Ogni skill Foundry: il comando slash esatto con il suo argument hint, un esempio concreto, impostazioni di esecuzione e input/output, generati dai file delle skill."
 sidebar:
   order: 12
 last_reviewed: "2026-12-08"
