@@ -255,7 +255,844 @@ pattern skill in idioms.
 | REQ-ECCS-029 | 3 |
 
 
-_Section 4 pending._
+## 4 Requirements
+
+These requirements are grouped by domain gap, not one per skill; Appendix A carries the per-skill
+verdicts. Numbering skips 009, 013, 027 and 028. Those ids were reserved during the analysis and then
+merged into other requirements, and an id is never reused.
+
+The priorities are kept scarce on purpose:
+
+- **P0** means the requirement fits Phase 1 or Track V and strengthens the headline mechanism ("rules
+  applied, not suggested", D22).
+- **P1** is a should.
+- **P2** is a could.
+
+Thresholds that no stakeholder has stated are **configuration with a placeholder**, never a number
+presented as decided. The defaults to decide are listed in §7.
+
+Every requirement that is not P0 is "proposed, not decided" for ordering. D24 makes Track V gate
+Phases 2 to 5.
+
+### 4.A Catalogue quality gates (from the weaknesses in §6)
+
+#### REQ-ECCS-001 · Trigger-collision detection across the installed catalogue
+
+- **Derives from:**
+  - `skill-triggers@1` (43 of 328 seeded);
+  - `evaluate-context-routing.js` (77 prompts, not in CI);
+  - `prompt-optimizer`;
+  - the collisions measured in §6 (W-01, W-04, W-05).
+- **User problem.** When two installed skills claim the same request, the user cannot predict which
+  one runs. Foundry beside ECC or claude-skills makes this the normal case.
+- **Requirement.** Foundry ships a deterministic routing check over every installed skill and agent
+  description: its own, other plugins' and user-level ones. It improves on the source in four ways:
+  1. **Enforced.** For Foundry's own assets, `validate-assets` fails on a collision. For the rest,
+     `doctor` reports it, extending M07 coexistence.
+  2. **Measured.** It reports collisions per asset pair against a committed routing corpus. Every
+     Foundry skill contributes at least one positive prompt and one near-miss prompt that must
+     *not* route to it.
+  3. **Detected two ways.** One is name equality across namespaces: built-ins, plugin skills,
+     commands and agents. The other is the share of trigger phrases each pair has in common. It
+     never relies on raw description similarity alone, because §6 shows lexical similarity misses
+     semantic overlap.
+  4. **Generic triggers rejected.** A description whose only "when" clause is a phrase found in N or
+     more other descriptions ("use when writing", "writing or reviewing") fails.
+- **Configuration.**
+  - `catalogue.collision.minSharedTriggers` (placeholder; §7 Q1);
+  - `catalogue.collision.genericPhraseDocFreq` (placeholder);
+  - `catalogue.collision.scope`: `foundry` or `installed`;
+  - per-pair suppressions in `.foundry/overrides.json`, each with an expiry and a reason.
+- **Acceptance criteria.**
+  - Given a fixture with two Foundry skills whose descriptions share the configured number of
+    trigger phrases, when `node scripts/validate-assets.mjs` runs, then it exits 1 and names both
+    files and the shared phrases.
+  - Given a fixture user skill named `security-review` beside Foundry's `security-review`, when
+    `doctor` runs, then it reports one `name-collision` line with both sources, and exits 0. This
+    is a report, not a gate, for third-party assets.
+  - Given the committed routing corpus, when the routing check runs in CI, then every
+    positive prompt resolves to its owner in the top-1 position or the job exits 1. The rate is
+    printed with its denominator.
+  - Given a suppression past its expiry date, when validation runs, then the suppression is ignored
+    and the collision is reported again.
+- **Home.** `scripts/validate-assets.mjs` for Foundry's own assets; `doctor` for installed
+  assets, extending M07; corpus under `plugins/foundry-core/test/fixtures/routing/`.
+- **Depends on:** REQ-ECCS-006.
+- **Priority: P1.** Coexistence (M07) is already on the critical path. Collisions grow with every
+  plugin the user installs.
+
+#### REQ-ECCS-002 · Freshness of version-sensitive facts inside assets
+
+- **Derives from:**
+  - `check-spec-freshness.js`: anchored files, plus FRESH/STALE/ORPHANED/UNVERIFIED verdicts;
+  - the undated claims in §6 W-06: a model price table headed "2026", pinned model ids, Node 20 and
+    Python 3.10 in examples, and "iOS 26" and "Next.js 16+" guidance.
+- **User problem.** A skill that teaches a version, a price or a deadline goes stale silently, and
+  the user acts on a fact that stopped being true.
+- **Requirement.** Every dated or version-bound claim in a Foundry asset lives in a data file entry
+  with `retrieved`, `expires` and `source` fields, as M44 already requires for stack lifecycle data.
+  Assets cite the entry; they do not restate the fact. Assets that encode behaviour about named
+  files (runbooks, skills that cite a script) declare **anchors**. The check reports **stale** when
+  an anchored file changed in git after the asset's `lastVerified`, or when `expires` has passed. It
+  improves on the source because:
+  - it applies to skills and runbooks, not only to OpenSpec files;
+  - an expired fact fails CI rather than only being reported;
+  - "no git history" is reported as `could-not-measure`, never as fresh.
+- **Configuration.** `freshness.maxAgeDays` per asset kind (placeholder; §7 Q2); `freshness.enforce`:
+  `warn` or `fail`; per-entry `expires`.
+- **Acceptance criteria.**
+  - Given a fixture asset that contains an inline price string matching the configured pattern
+    without a data reference, when `validate-assets` runs, then it exits 1 and names the line.
+  - Given a data entry whose `expires` is yesterday, when the freshness check runs, then it exits 1
+    and lists the entry and every asset citing it.
+  - Given an anchored runbook whose target file was modified after `lastVerified`, when the check
+    runs in a full clone, then the verdict is `stale`. In a shallow clone it is
+    `could-not-measure`, with exit 2.
+- **Home.** Kernel check under the M11 check runner. Data files follow the M44
+  `stack-versions.json` shape. Proposed as an extension of M02 (drift gates).
+- **Depends on:** M11, M44.
+- **Priority: P1.** Foundry's rule "never assert a version, price, SHA or legal citation that was
+  not verified" (repository `CLAUDE.md`) has no mechanism behind it for assets today.
+
+#### REQ-ECCS-003 · Asset lifecycle states and supersession
+
+- **Derives from:** `continuous-learning`, deprecated in its description but still shipped and
+  listed; `autonomous-loops`, "retained for compatibility only"; `skill-references.js`, which
+  reports unreferenced skills but never acts.
+- **User problem.** A deprecated skill stays in the listing and can still be picked, so the user can
+  receive the behaviour the maintainer withdrew.
+- **Requirement.** Every Foundry asset declares `metadata.foundry.status`, one of:
+  - `incubating`;
+  - `stable`;
+  - `deprecated`, with `supersededBy` and `removeAfter` (a version);
+  - `removed`.
+
+  `validate-assets` enforces three rules:
+  - a `deprecated` asset's description begins with a fixed routing sentence naming its successor;
+  - its `supersededBy` target exists;
+  - the asset is deleted once the current version is at or past `removeAfter`.
+
+  This improves on the source in two ways:
+  - the state is machine-readable;
+  - removal is a dated commitment rather than a maintainer's memory.
+- **Configuration.** None for users. The maintainer sets `removeAfter` per asset.
+- **Acceptance criteria.**
+  - Given a fixture skill marked `deprecated` with a `supersededBy` naming a missing skill, when
+    `validate-assets` runs, then it exits 1.
+  - Given a deprecated skill whose `removeAfter` is not later than the plugin version, when
+    validation runs, then it exits 1 with "past removal version".
+- **Home.** `AUTHORING.md` §1.4 and `validate-assets`. It aligns with the plugin-level
+  `incubating`/`stable` marker from M11.
+- **Depends on:** M11.
+- **Priority: P2.** Foundry has few deprecated assets today, so the cost of waiting is low.
+
+#### REQ-ECCS-004 · Per-project asset selection from repository evidence
+
+- **Derives from:** `agent-sort` (DAILY vs LIBRARY with cited evidence); `workspace-surface-audit`;
+  `ecc-guide`; `ecc-recipes`; the proposed `lean@1` profile; the plugin install that loads all
+  328 skills (§2.1).
+- **User problem.** A user wants only the assets their repository can use to load. Otherwise the
+  listing costs tokens on every turn and widens collisions.
+- **Requirement.** `foundry select` (or `foundry-init --select`) inspects repository evidence:
+  - manifests and lockfiles;
+  - framework configs;
+  - CI files;
+  - file extensions.
+
+  It then proposes, per Foundry plugin and skill, `load` or `library`, and cites the evidence file
+  for every `load`. The decision is written to `.foundry/config.json` and applied through
+  plugin enablement and skill `disable-model-invocation` where the runtime allows it. Where it does
+  not, the limit is stated. It improves on the source in three ways:
+  - it is applied, not proposed;
+  - the listing token cost is **measured** before and after, through M88's method;
+  - it is reversible through the M06 install record.
+
+  A companion `foundry explain <task>` answers "which asset does this, in what order, and when do I
+  stop" by reading the live catalogue. It never answers from model memory.
+- **Configuration.**
+  - `selection.mode`: `all`, `evidence` or `manual`;
+  - a per-asset pin of `load` or `library`;
+  - `selection.reviewOnDependencyChange`: `true` or `false`.
+- **Acceptance criteria.**
+  - Given a fixture repository with only `pom.xml`, when `foundry select --dry-run` runs, then
+    `spring-endpoint` is `load` with `pom.xml` cited, and `angular-component` is `library`.
+  - Given the selection is applied, when the M88 overhead measurement runs, then the report shows
+    the listing token count before and after, both measured.
+  - Given an applied selection, when `foundry uninstall --dry-run` runs, then the selection's writes
+    appear in the install record.
+- **Home.** `foundry-core` CLI, extending M16 (scale profiles) and M88 (overhead).
+- **Depends on:** M06, M16, M88.
+- **Priority: P1.** It directly lowers measured overhead (M88), but M88 must exist first.
+
+#### REQ-ECCS-005 · Behavioural compliance measurement per asset
+
+- **Derives from:** `skill-comply` (supportive, neutral and competing prompts; trace
+  classification); `skill-stocktake`; `agent-self-evaluation`, declined as self-grading.
+- **User problem.** Users and the maintainer cannot tell whether a skill or rule actually changes
+  what the agent does, or only reads well.
+- **Requirement.** For every rule a Foundry gate enforces, and for each skill on the showcase list
+  (D23), a scenario set runs at three prompt-strictness levels. The result is a compliance rate with
+  its denominator and an interval. It improves on the source in four ways:
+  - **Ordering is checked deterministically** from the tool-call sequence.
+  - **Any LLM classification is a calibrated judge.** It is gated by `llm-evaluator`'s rule that a
+    judge must agree with human labels before it gates.
+  - **Runs are versioned and committed.** Results are compared release to release.
+  - **The outcome is a decision.** A skill whose compliance under competing prompts sits below the
+    configured floor is either promoted to a hook (mechanism over prompt) or labelled advisory in
+    its description.
+- **Configuration.**
+  - `compliance.floor` (placeholder; §7 Q3);
+  - `compliance.models`, the models under test;
+  - `compliance.budgetTokens`, the run budget, enforced through M69.
+- **Acceptance criteria.**
+  - Given the scenario set for the read-before-write rule, when the compliance run completes, then a
+    committed result file states the scenario count, the pass count per strictness level and the
+    model id.
+  - Given a skill below the floor, when `validate-assets` runs, then it exits 1 unless the skill's
+    description contains the advisory label or the skill is wired to a hook.
+- **Home.** `foundry-ai` (`build-eval-suite`) plus a kernel runner; it is the per-asset
+  complement of M83 (rule-enforcement proof).
+- **Depends on:** M83, M69.
+- **Priority: P1.** M83 proves rules overall, and this extends the proof to each asset. It is
+  Track V-adjacent but not on its critical path.
+
+#### REQ-ECCS-006 · Authoring lint extensions for catalogue hygiene
+
+- **Derives from:**
+  - `skill-host-compat` (checklist caps that only warn);
+  - `validate-skills.js` (warns by default);
+  - `skill-stocktake`;
+  - the §6 findings W-02 (42 bodies over 500 lines), W-03 (5 descriptions and 4 bodies containing
+    CJK text), W-07 (5 unresolved "Related" references), W-09 (15 files with two activation
+    headings), W-10 (256 without "when not to use") and W-11 (18 descriptions with no "when"
+    clause by Foundry's own regex).
+- **User problem.** A catalogue that only warns accumulates defects that users then meet as
+  misrouting and context bloat.
+- **Requirement.** `validate-assets` fails, not warns, on each of the following for Foundry assets:
+  - body over the `AUTHORING.md` cap, which today is only an authoring rule;
+  - non-English text outside `site/src/content/docs/it/`;
+  - a cross-reference to an asset id that resolves nowhere;
+  - a missing "when not to use" statement, a quality-bar item in `AUTHORING.md` §5 that is not
+    yet checked mechanically.
+
+  A periodic `catalogue-audit` skill reports the same checks over *installed* third-party assets as
+  a `review.v1`, without changing them.
+- **Configuration.** Each check can be set to `fail`, `warn` or `off` for third-party audit only.
+  Foundry's own assets are always `fail`.
+- **Acceptance criteria.**
+  - Given a fixture skill whose body exceeds the cap, when validation runs, then it exits 1.
+  - Given a fixture with a backticked reference to `nonexistent-skill` in a "Related" section, when
+    validation runs, then it exits 1.
+  - Given an installed third-party plugin with the same defects, when `catalogue-audit` runs, then
+    it emits one finding per defect and exits 0.
+- **Home.** `scripts/validate-assets.mjs`; `foundry-core` skill `catalogue-audit`.
+- **Depends on:** none.
+- **Priority: P1.** It is cheap, and it keeps Foundry from repeating ECC's catalogue debt.
+
+#### REQ-ECCS-007 · Machine-readable external-dependency declaration
+
+- **Derives from:** 31 skills needing an MCP server, 57 mentioning API keys and 42 making network
+  calls (§6, W-13). Examples are `exa-search`, `fal-ai-media`, `deep-research` (firecrawl plus exa),
+  `codehealth-mcp`, `nutrient-document-processing` and `social-publisher`.
+- **User problem.** A user cannot tell before invoking a skill that it needs a paid service, a
+  credential or network egress. They find out mid-task.
+- **Requirement.** Every Foundry asset that can use something outside the machine declares it
+  in `metadata.foundry.requires`, as a list of `{kind: mcp|cli|env|network|paid, id, optional}`.
+  The declaration is checked against the M70 connector catalogue. `doctor` reports which declared
+  requirements are absent on this machine. An asset with a non-optional requirement must name its
+  degraded path, a quality-bar item that becomes checked. It improves on the source in two ways:
+  - it is declared and validated, where the source states it in prose;
+  - it ties into M17 tiers, so that a write-capable requirement shows its tier.
+- **Configuration.** `requirements.allowPaid`: `true` or `false`; `requirements.allowNetwork`:
+  `true` or `false`. A skill whose non-optional requirement is disallowed is not invoked, and it
+  says why.
+- **Acceptance criteria.**
+  - Given a fixture skill whose body references an `*_API_KEY` without a `requires` entry, when
+    validation runs, then it exits 1.
+  - Given `requirements.allowPaid: false` and a skill requiring `paid`, when `doctor` runs, then it
+    lists the skill as disabled with the reason.
+- **Home.** `AUTHORING.md` §1.4, `validate-assets`, `doctor`, M70.
+- **Depends on:** M17, M70.
+- **Priority: P1.** Honesty about limits before use (M89) applies per asset too.
+
+#### REQ-ECCS-008 · Reuse-before-build search
+
+- **Derives from:** `search-first`, `skill-scout`, `api-connector-builder`.
+- **User problem.** Agents write new code or new skills for problems the repository, its
+  dependencies or the installed catalogue already solve. The result is two architectures and
+  duplicate assets.
+- **Requirement.** Before a playbook (REQ-ECCS-010) enters "implement" for a change classed
+  standard or large, it records a reuse search with three parts:
+  - the repository's existing integration or module patterns that match, as cited paths;
+  - candidate dependencies already in the manifest;
+  - installed assets that overlap, found with REQ-ECCS-001's matcher.
+
+  Creating a new Foundry asset requires the same search, recorded in the pull request. It
+  improves on the source because the search is a recorded artefact that the gate checks, where the
+  source only advises it.
+- **Configuration.** `reuse.requiredFromTier`, one of `standard` or `large`; `reuse.remoteSearch`
+  (`off`, or on with M17 tiering for network).
+- **Acceptance criteria.**
+  - Given a large-tier playbook run without a reuse record in its handoff artefact, when the plan
+    gate is evaluated, then it is refused with "reuse search missing".
+  - Given a pull request adding `plugins/*/skills/<new>/SKILL.md` whose description collides with
+    an existing asset, when CI runs, then the job exits 1 and names the existing asset.
+- **Home.** `foundry-core` orchestrate playbooks; `validate-assets`.
+- **Depends on:** REQ-ECCS-001, REQ-ECCS-010.
+- **Priority: P2.**
+
+### 4.B Delivery, verification and change safety
+
+#### REQ-ECCS-010 · Change-type delivery playbooks with right-sized ceremony
+
+- **Derives from:**
+  - the six `orch-*` skills;
+  - `plan-orchestrate`;
+  - `tdd-workflow`, where test-first is absorbed from superpowers per the 2026-12-08 decision (see
+    branch `research/parity-superpowers`).
+- **User problem.** "Add a feature", "change a behaviour", "fix a defect" and "refactor" need
+  different first moves. One generic flow either over-ceremonialises a one-line fix or
+  under-specifies a cross-cutting change.
+- **Requirement.** `foundry-core` ships five playbooks: feature, change, fix, refactor and
+  bootstrap-from-spec. They share:
+  1. **A size classifier with a stated rule.** It records the tier and the signal that set it, and
+     the user can override it. A change that touches a protected path, a contract file or a
+     security trigger is never below "standard".
+  2. **Different first moves per type:**
+     - **fix** must produce a failing regression test, then the fix. The test id is recorded
+       (REQ-ECCS-026).
+     - **change** must amend the existing tests before the implementation.
+     - **refactor** must show the suite green before and after, with no test edits other than
+       renames.
+  3. **Two human gates,** after the plan and before the commit, recorded in the approvals file.
+  4. **A handoff artefact** that validates against a contract.
+
+  This improves on the source because the first-move rules are **checked against the diff and the
+  transcript**, not only stated. A fix whose first test run did not fail is refused at the commit
+  gate.
+- **Configuration.**
+  - `playbooks.gates`: `both`, `commit-only` or `none`; `none` is allowed only at `scale: solo`;
+  - `playbooks.tierOverride`;
+  - the classifier thresholds (placeholders; §7 Q4).
+- **Acceptance criteria.**
+  - Given a fix playbook run whose transcript shows no failing test run before the code change,
+    when the commit gate is evaluated, then it is refused with "no failing regression test
+    observed".
+  - Given a refactor run whose diff modifies an assertion in an existing test, when the commit gate
+    is evaluated, then it is refused unless an override with a reason is recorded.
+  - Given a one-file, one-function change, when the classifier runs, then it records `small` and
+    the signal values.
+- **Home.** `foundry-core` (`orchestrate` skill plus `workflows/`), beside the existing
+  `feature-delivery.js`.
+- **Depends on:** REQ-ECCS-011, REQ-ECCS-026, and the superpowers-absorption requirements on
+  `research/parity-superpowers`.
+- **Priority: P1.** It is core to the "rules applied" story, but it depends on the TDD absorption
+  being decided first.
+
+#### REQ-ECCS-011 · Stack-aware verification runner that feeds the Stop gate
+
+- **Derives from:**
+  - `verification-loop`;
+  - `django-verification`, `laravel-verification`, `quarkus-verification` and
+    `springboot-verification`;
+  - `plankton-code-quality`;
+  - `delivery-gate`;
+  - Foundry's own `hooks/stop-verify.mjs`, whose comments state that it cannot recognise bazel,
+    tox, rspec or `swift test`.
+- **User problem.** "No done passes without a test run that passes" (D22) holds only for the
+  runners a regex knows about. A Ruby, Bazel or tox project gets no protection. Even a recognised
+  runner is accepted whether or not it passed.
+- **Requirement.** Verification becomes data, not a regex. There are three parts:
+  1. **A verify profile per stack.** Each profile lists the build, type-check, lint, test and
+     dependency-audit commands, and the exit codes that mean pass, fail and could-not-measure. The
+     profiles ship for the eleven mission stacks. Other stacks add theirs as stack packs
+     (REQ-ECCS-018).
+  2. **A `foundry verify` runner.** It detects the stack from repository evidence, runs the
+     profile, and emits one `check-result.v1` per phase.
+  3. **A Stop gate keyed on those results.** It reads them instead of pattern-matching the
+     transcript, and it accepts a completion claim only when the latest results in the session are
+     `pass` for the configured phases.
+
+  This improves on the source and on Foundry today in three ways:
+  - it is data-driven and extensible;
+  - pass is judged by the exit code, not by the presence of a command;
+  - unknown stacks are reported as `could-not-measure` rather than silently passing.
+- **Configuration.**
+  - `verify.phases`, the required phases, for example `test` alone or `build+test+lint`;
+  - `verify.profiles`, per-repository overrides of commands;
+  - `verify.onUnknownStack`: `ask` or `block`;
+  - the existing `verifyOnStop` and `enforcement` keys.
+- **Acceptance criteria.**
+  - Given a fixture Ruby repository with a project-declared profile whose test command is
+    `bundle exec rspec`, when the agent claims "all tests pass" after that command exited 1, then
+    the Stop hook blocks and cites the failing `check-result.v1`.
+  - Given a repository with no detectable stack and no profile, when a completion claim is made,
+    then the hook reports `could-not-measure`. It blocks or asks according to
+    `verify.onUnknownStack`.
+  - Given the eleven shipped profiles, when the hook test suite runs, then each profile has a pass,
+    fail and exit-2 fixture.
+- **Home.** `foundry-core` (the hook plus a `verify` script) and profile data under
+  `plugins/foundry-core/data/`. Proposed as a Track V-adjacent hardening of `stop-verify`, beside
+  M82 and M83.
+- **Depends on:** M11 (the check runner and `check-result.v1`).
+- **Priority: P0.** It is the headline mechanism (D22), and the present gate has a documented hole.
+  Track V's M83 measures exactly this rule.
+
+#### REQ-ECCS-012 · Code-level impact analysis and downstream regression ledger
+
+- **Derives from:** `change-impact`, `module-regression`, `click-path-audit`.
+- **User problem.** A change to module A is verified on A while its consumers B and C break
+  silently. The impact plan written before the change is never compared with the diff that
+  shipped.
+- **Requirement.** Foundry extends `change-impact.v1` (M15) from departments to code in three
+  parts:
+  1. **A declared impact.** Before a change classed standard or large (REQ-ECCS-010), it names
+     entry points, consumers, contracts, data, tests and rollback, each with evidence (an import,
+     a route, a schema or a command output) or marked `unverified`.
+  2. **A regression ledger** (`.foundry/regression.json`, validated). Each module lists its
+     downstream consumers, the reproducible command that derived them, and an acceptance command.
+  3. **A post-diff alignment check.** It reports the files changed outside the declared impact,
+     and it runs the acceptance command of every affected consumer through `foundry verify`.
+
+  The verdict is the exit code (source invariant kept). This improves on the source in two ways:
+  - the ledger is a validated contract, not a Markdown file;
+  - drift between plan and diff is computed by a command, where the source left it to judgement.
+- **Configuration.** `impact.requiredFromTier`; `impact.consumerScan`, a command per ecosystem;
+  `regression.propagation`: `all-consumers` or `external-change-only`.
+- **Acceptance criteria.**
+  - Given a fixture with module A consumed by B and a change to A's exported function, when the
+    alignment check runs, then B's acceptance command is executed, and a failure exits 1 and names
+    B.
+  - Given a diff touching a file absent from the declared impact, when alignment runs, then it
+    reports `scope-drift` with the file list.
+  - Given a module with no acceptance command, when the audit runs, then it reports a `ledger-gap`,
+    never a pass.
+- **Home.** `foundry-core` contracts (`change-impact.v1` extension or v2, per the never-edit rule)
+  and `foundry-quality` (`test-strategist`).
+- **Depends on:** M15, REQ-ECCS-011.
+- **Priority: P2.** It is valuable in larger repositories. Its value has not yet been shown on
+  Foundry's target users.
+
+#### REQ-ECCS-015 · Bounded loop contract
+
+- **Derives from:**
+  - `loop-design-check`;
+  - `continuous-agent-loop`;
+  - `autonomous-loops`;
+  - `gan-style-harness`;
+  - `ralphinho-rfc-pipeline`;
+  - `dynamic-workflow-mode`;
+  - `recursive-decision-ledger`.
+- **User problem.** A loop that iterates until "done" can spin, game its own verifier or run a wrong
+  goal to completion, and it burns budget while doing so.
+- **Requirement.** Any Foundry workflow or playbook that iterates declares a `loop.v1` block
+  containing:
+  - a machine-decidable done criterion, a command whose exit code decides;
+  - boundary conditions the loop must not violate, such as files it may not edit, including its own
+    acceptance tests;
+  - a maximum iteration count and a token budget, enforced through M69;
+  - the judge's identity, which must differ from the builder;
+  - an escalation target when a cap is reached.
+
+  The orchestrator refuses to start a loop whose block is missing or whose judge is the builder.
+  It halts the loop at the cap and records why. This improves on the source because the source's
+  five-point checklist becomes a validated contract and a runtime stop.
+- **Configuration.** Defaults for `maxIterations` and `budgetTokens` per scale profile
+  (placeholders; §7 Q5); loop-level overrides.
+- **Acceptance criteria.**
+  - Given a workflow fixture whose loop block names the same agent as builder and judge, when it is
+    started, then the orchestrator refuses it with "judge not independent".
+  - Given a loop that reaches `maxIterations` without its done command exiting 0, when the cap is
+    hit, then it stops, writes a handoff with the last failure, and exits non-zero.
+  - Given a loop whose builder modifies a file listed as a boundary, when the next judge step runs,
+    then the iteration is rejected and recorded.
+- **Home.** `foundry-core` contracts plus the orchestrator; `foundry-ai` (`agent-architect`)
+  documents the design.
+- **Depends on:** M69.
+- **Priority: P1.**
+
+#### REQ-ECCS-016 · Measured improvement loop
+
+- **Derives from:** `benchmark-optimization-loop`, `data-throughput-accelerator`, and the shape of
+  Foundry's existing `optimise-query`.
+- **User problem.** Claims that a change is an improvement are made without a baseline, or with
+  several variables changed at once.
+- **Requirement.** It generalises the `optimise-query` discipline (reproduce, measure, one
+  hypothesis, re-measure, keep or revert) into a `measure-and-improve` skill for any metric with a
+  reproducible command:
+  - a stated baseline with its run count and spread;
+  - one-hypothesis variants;
+  - a promotion gate that requires the improvement to exceed the measured noise;
+  - a record of the outcome as a metric fact.
+
+  It runs inside a `loop.v1` (REQ-ECCS-015).
+- **Configuration.** The number of runs per variant, and the noise rule (placeholder; §7 Q6).
+- **Acceptance criteria.**
+  - Given a variant whose improvement is within the baseline's measured spread, when the promotion
+    gate runs, then the variant is not promoted, and the record says "within noise".
+  - Given a variant that changes two parameters, when it is registered, then it is refused.
+- **Home.** `foundry-quality`.
+- **Depends on:** REQ-ECCS-015.
+- **Priority: P2.**
+
+#### REQ-ECCS-017 · Post-deploy verification of a live target
+
+- **Derives from:** `canary-watch`, `browser-qa`, `benchmark`, `production-audit`.
+- **User problem.** A merge is verified in CI, but nothing checks the deployed URL. A broken asset,
+  a console error or a latency regression is found by a user.
+- **Requirement.** A `post-deploy-check` skill and script. Given a URL and a baseline, it checks:
+  - HTTP status of the configured routes;
+  - static-asset responses and content types;
+  - console errors, when a browser connector is present;
+  - API latency percentiles over a configured window.
+
+  It emits `check-result.v1` per check. It works at Tier 0 with `node:http` alone. Browser-only
+  checks report `could-not-measure` when no browser automation is configured. A production-readiness
+  review (`production-audit`) becomes a `review.v1` built from local evidence only, with no repository
+  upload to third parties. This improves on the source because it is contract-backed, runs without a
+  browser MCP, and is honest about what it could not measure.
+- **Configuration.** Routes, thresholds and the watch window (placeholders; §7 Q7), plus baseline
+  storage under `.foundry/`.
+- **Acceptance criteria.**
+  - Given a local fixture server returning 500 on one configured route, when the check runs, then
+    it exits 1 and names the route.
+  - Given no browser connector, when the console-error check runs, then its result is
+    `could-not-measure` with exit 2, never `pass`.
+- **Home.** `foundry-quality`, linked to `foundry-ops` `deploy-strategy`.
+- **Depends on:** M11, M17.
+- **Priority: P2.**
+
+#### REQ-ECCS-026 · Defects and requirements linked to stable test ids
+
+- **Derives from:** `test-collaboration` (test registry, TEST-IDs, evidence state);
+  `ai-regression-testing` (the same model writes and reviews, so blind spots need executable
+  tests).
+- **User problem.** A fixed defect comes back, because the fix left no test or the test is not
+  linked to the defect.
+- **Requirement.** Foundry extends `write-requirements` traceability (`@REQ-NNNN` tags) to
+  defects:
+  - a fix playbook (REQ-ECCS-010) records a defect id;
+  - it adds a test tagged with that id;
+  - the coverage check reports defects with zero tagged tests;
+  - it also reports orphan tags.
+
+  The registry is derived from tags by command, never maintained by hand. This keeps the
+  analyst's rule that "a hand-kept matrix is already wrong". It improves on the source, whose
+  `TESTS.md` is a hand-maintained document.
+- **Configuration.** The tag syntax per stack, and `traceability.enforceForDefects`: `true` or
+  `false`.
+- **Acceptance criteria.**
+  - Given a fix commit referencing defect `BUG-0007` with no test tagged `@BUG-0007`, when the
+    commit gate runs, then it is refused.
+  - Given a test tagged with an id that no longer exists, when the traceability check runs, then it
+    is reported as an orphan with its path.
+- **Home.** `foundry-pmo` (`write-requirements`) plus `foundry-quality` (`test-plan`).
+- **Depends on:** REQ-ECCS-010.
+- **Priority: P1.**
+
+### 4.C Conventions, project knowledge and stacks
+
+#### REQ-ECCS-014 · Project conventions captured and enforced
+
+- **Derives from:**
+  - `inherit-legacy-style` (scan, conflicts resolved one at a time, rules file);
+  - `coding-standards`;
+  - `module-governance`;
+  - `living-docs-governance`;
+  - `code-tour`;
+  - `brownfield-retrospective`;
+  - `hookify-rules` (user rules matched on events, warn or block);
+  - `rules-distill` (principles recurring in two or more assets promoted to rules).
+
+  The hook machinery is owned by the platform analysis on `research/parity-ecc-platform`.
+- **User problem.** Agents drift from a repository's unwritten conventions. Rules written in prose
+  in `CLAUDE.md` are then ignored, which is the headline problem Foundry exists to solve.
+- **Requirement.** A `capture-conventions` skill samples the codebase along declared dimensions:
+  - file anatomy;
+  - naming;
+  - error handling;
+  - infrastructure placement.
+
+  It presents each strong conflict as one question with evidence paths, and writes the result as
+  **two artefacts**: prose guidance, and the subset that can be checked as **user rules** in a
+  validated `rules.v1` file. Each rule has an event, a match condition, an action (`warn`, `ask` or
+  `block`) and a message. Foundry's existing guards evaluate those rules, so a captured convention
+  is enforced by the same hook path as `protectedPaths`. Promotion of a principle that recurs
+  across assets is proposed through `memory-curator` and never written automatically (the M09
+  rule). This improves on the source in three ways:
+  - the enforceable subset is a contract run by Foundry's hooks, not a Markdown rules file the
+    model may ignore;
+  - every rule is covered by an M83-style compliance fixture (REQ-ECCS-005);
+  - every rule carries the evidence paths it was derived from.
+- **Configuration.**
+  - `rules.file` (default `.foundry/rules.json`);
+  - a per-rule action;
+  - `conventions.sampling`, a tier by source-file count (placeholder; §7 Q8);
+  - `conventions.weakSignal` suppression (placeholder).
+- **Acceptance criteria.**
+  - Given a fixture repository where 9 of 10 services use one error-handling style, when the
+    capture runs, then the majority style is recorded and the minority is listed as "don't". No
+    question is asked when the split falls inside the configured weak-signal band.
+  - Given a `rules.v1` entry blocking writes of `console.log` under `src/`, when an agent writes
+    such a line, then `guard-write` blocks with the rule's message and id.
+  - Given a malformed `rules.v1` file, when a session starts, then `doctor` reports it and the
+    guards fail closed for that rule set, per the existing fail-closed policy.
+- **Home.** `foundry-core` (the `rules.v1` contract, plus evaluation in `guard-write` and
+  `guard-bash`) and a `foundry-dev` skill for the capture.
+- **Depends on:** M08, M82, REQ-ECCS-005.
+- **Priority: P1.** It extends the headline from Foundry's built-in rules to the user's own rules.
+  It is P1 rather than P0 because M82 and M83 must land first.
+
+#### REQ-ECCS-018 · Stack packs: extending stacks as data, with a published boundary
+
+- **Derives from:** the stack-specific rows mapped to this requirement (count in §3.4), covering:
+  - Go, .NET, TypeScript, Swift, Flutter and React Native idioms;
+  - Rust, C++, PHP/Laravel, Ruby/Rails, Vue/Nuxt, Django, Bun and Vite;
+  - MySQL, Redis, ClickHouse and Prisma;
+  - framework security quartets.
+- **User problem.** Users whose stack is outside the eleven get nothing and are not told so. Users
+  inside them get checks (M44–M53) but no idiom guidance or verify profile for Go, .NET,
+  TypeScript, Swift, Flutter or React Native.
+- **Requirement.** A **stack pack** (`pack.v2` with `kind: stack`) bundles:
+  1. detection evidence (manifest files and config names);
+  2. a verify profile (REQ-ECCS-011);
+  3. lifecycle entries with `retrieved` and `expires` (M44, REQ-ECCS-002);
+  4. version-aware checks through the M11 runner;
+  5. an idiom reference loaded on demand (progressive disclosure), with every version claim cited
+     from the data file.
+
+  The eleven mission stacks ship first-party packs. Any other stack is accepted only as a pack
+  that passes `validate-assets` and REQ-ECCS-006. The supported-stack list is published as a limit
+  (REQ-ECCS-025). This improves on the source in three ways:
+  - one pack carries both the check and the guidance, so they cannot drift;
+  - versions are dated;
+  - unsupported stacks are named, not implied.
+- **Configuration.** Enable or disable per pack; `stacks.unknown`: `report` or `silent`.
+- **Acceptance criteria.**
+  - Given a fixture pack missing `expires` on a lifecycle entry, when the loader runs, then it
+    exits 1.
+  - Given a repository with `Cargo.toml` and no Rust pack installed, when `foundry verify` runs,
+    then it reports "stack rust: no pack installed" with exit 2.
+  - Given the Go pack, when `foundry verify` runs on a fixture Go module whose tests fail, then the
+    test phase is `fail`.
+- **Home.** Kernel pack loader (M12), `foundry-dev`, and the Phase 4 milestones (M44–M53) as the
+  first-party packs.
+- **Depends on:** M12, M44, REQ-ECCS-011.
+- **Priority: P1.** It turns the stack breadth the users ask for into data instead of agents
+  (§1 "checks before agents").
+
+### 4.D Product surfaces outside engineering
+
+#### REQ-ECCS-019 · Locale-file consistency check
+
+- **Derives from:** `i18n-sync`, `yoruba-localization-testing`, `bengali-nlp` (declined for its
+  linguistics; its normalisation concern is kept).
+- **User problem.** Missing keys, mismatched placeholders and unnormalised Unicode in locale files
+  reach users as raw keys or broken strings.
+- **Requirement.** A stdlib check over JSON locale files (and the site's Markdown pairs) reports:
+  - keys present in the source locale and missing in a target;
+  - keys present only in a target;
+  - placeholder sets that differ between locales;
+  - strings that are not in the configured Unicode normalisation form.
+
+  It emits `check-result.v1`. Translation itself is out of scope.
+- **Configuration.** The source locale, the target locales, the file globs, the placeholder syntax,
+  and the normalisation form (default to be decided; §7 Q9).
+- **Acceptance criteria.**
+  - Given `en.json` with `{count}` and `it.json` with `{conteggio}` for the same key, when the
+    check runs, then it exits 1 and names the key.
+  - Given Foundry's own `site/` English and Italian trees, when the check runs in CI, then
+    every English page without an Italian counterpart is listed.
+- **Home.** `foundry-dev` check. It is also dogfooded on Foundry's bilingual site.
+- **Depends on:** M11.
+- **Priority: P2.**
+
+#### REQ-ECCS-020 · General cited research with a reproducible search log
+
+- **Derives from:**
+  - `deep-research`, `research-ops`, `market-research` and `exa-search` (declined as single-vendor);
+  - `scientific-db-openalex-database`, `scientific-db-pubmed-database` and
+    `scientific-db-uspto-database`;
+  - `scientific-thinking-literature-review`.
+- **User problem.** Questions that are neither a business domain (`research-domain`) nor a
+  technology choice (`evaluate-technology`) get uncited answers, and the search cannot be
+  reproduced.
+- **Requirement.** A `research-question` skill covers literature, market and patent questions. It
+  fixes the questions first and logs every query with its date, source and result count. It grades
+  each claim with the existing source tiers and two dates (`research-domain`'s rule). It hands any
+  load-bearing claim to `evidence-verifier`. Source adapters (OpenAlex, PubMed E-utilities, USPTO,
+  general web) are optional, declared through REQ-ECCS-007, and degrade to "source unavailable".
+  This improves on the source in two ways:
+  - it is provider-neutral;
+  - the search log is a committed artefact, so a second analyst can rerun it.
+- **Configuration.** The enabled adapters, `research.maxSources` (placeholder), and the citation
+  style.
+- **Acceptance criteria.**
+  - Given a completed run, when its output is validated, then every claim cites a source, and every
+    source has a retrieval date and the query that found it.
+  - Given an adapter whose API is unreachable, when the run executes, then that adapter is listed
+    as unavailable and the run continues.
+- **Home.** `foundry-research`.
+- **Depends on:** REQ-ECCS-007.
+- **Priority: P2.**
+
+#### REQ-ECCS-021 · Competitive landscape analysis with bias controls
+
+- **Derives from:** `competitive-platform-analysis`, `benchmark-methodology`,
+  `competitive-report-structure`.
+- **User problem.** Founders compare themselves with competitors chosen by convenience and scored
+  by taste. `research-domain` explicitly excludes competitor analysis, and
+  `positioning-strategist` covers only alternatives.
+- **Requirement.** A `map-competitors` skill in `foundry-growth` works in five steps:
+  1. fix the inclusion rules and the scoring dimensions, with weights, before any competitor is
+     scored;
+  2. score each dimension from cited public evidence;
+  3. record the analyst's own product under the same rubric;
+  4. report the white space;
+  5. list the bias controls applied.
+
+  It hands off to `positioning-strategist`.
+- **Configuration.** The dimensions and weights (user-supplied; no defaults presented as decided),
+  and the tier rules.
+- **Acceptance criteria.**
+  - Given a run whose weights were changed after the first score was recorded, when the report is
+    generated, then it states the change and its timestamp.
+  - Given a score with no cited evidence, when the report is validated, then that cell is marked
+    `unsupported`.
+- **Home.** `foundry-growth`.
+- **Depends on:** REQ-ECCS-020.
+- **Priority: P2.**
+
+#### REQ-ECCS-022 · Voice profile as data, plus outbound-copy lint
+
+- **Derives from:** `brand-voice`, `article-writing`, `content-engine` and `investor-outreach`
+  (their banned-pattern lists).
+- **User problem.** Generated copy drifts from the author's voice and repeats patterns the author
+  has banned. The bans live in prompts the model may ignore.
+- **Requirement.** A `voice.v1` data file (`.foundry/voice.json`) holds two kinds of content:
+  - descriptive traits derived from cited samples;
+  - a list of banned patterns, each a regex or a phrase.
+
+  A deterministic lint runs the banned list over any outbound draft (README, release notes, posts,
+  outreach) and emits findings. The traits stay guidance; only the bans are enforced. This improves
+  on the source because enforcement moves from the prompt to a check (mechanism over prompt).
+- **Configuration.** The banned list, the samples, and the lint action (`warn` or `block` before a
+  Tier 2 publish).
+- **Acceptance criteria.**
+  - Given a voice file banning a phrase and a draft containing it, when the lint runs, then it
+    exits 1 with the line and the pattern.
+  - Given a Tier 2 publish (M26) of a draft that fails the lint with action `block`, when it is
+    attempted, then the connector gate refuses it.
+- **Home.** `foundry-growth`; consumed by M25 and M26.
+- **Depends on:** M17, M26.
+- **Priority: P2.**
+
+#### REQ-ECCS-023 · Approval ledger for agent-drafted outbound messages
+
+- **Derives from:** `operator-approval-loop` (hashed drafts, epoch rotation, single active claim,
+  delivery receipt), `counterparty-channel-discipline`, `email-ops`.
+- **User problem.** An agent that drafts replies to customers or partners can send a text nobody
+  approved, send an approved text after it was rewritten, or send twice.
+- **Requirement.** Extend M17's Tier 2 ledger for message sends:
+  - the approval binds to the sha256 of the exact text and to the draft's epoch;
+  - any edit rotates the epoch and voids the approval;
+  - at most one active delivery claim exists per approval;
+  - delivery writes a receipt row;
+  - filing receipts go only to a configured internal destination.
+
+  Foundry does not operate mailboxes. It gates sends made through any configured connector.
+- **Configuration.** The internal destination, `outbound.requireApproval` per channel class, and
+  the approver identity rules under `scale: enterprise` (preparer ≠ approver, as M54 already
+  states).
+- **Acceptance criteria.**
+  - Given an approval recorded for hash H, when the draft is edited to hash H′ and a send is
+    attempted, then the gate refuses with "approval epoch mismatch".
+  - Given two concurrent send attempts for one approval, when both reach the gate, then exactly one
+    receipt row exists afterwards.
+- **Home.** `foundry-core` (`connector-gate.mjs`, M17 ledger).
+- **Depends on:** M17.
+- **Priority: P2.** It matters once Phase 2 connectors exist, which follows D24.
+
+#### REQ-ECCS-024 · Evidence-based failure report for an agent run
+
+- **Derives from:** `agent-introspection-debugging`. `agent-self-evaluation` is declined; its
+  evidence-based subset is kept here.
+- **User problem.** When a delegated agent run fails, the user gets a retry or a self-assessment,
+  not a diagnosis they can act on.
+- **Requirement.** A `diagnose-run` skill reads a session transcript and Foundry's hook and metric
+  records, and produces a `review.v1` containing:
+  - the last successful step;
+  - the first failing tool call with its output;
+  - gate decisions in order;
+  - the budget consumed;
+  - one proposed contained recovery.
+
+  Every statement cites a transcript line or a record id. There is no self-scoring. Root-causing
+  code failures stays with the debugging capability being absorbed from superpowers (branch
+  `research/parity-superpowers`).
+- **Configuration.** The transcript path, and the redaction rules reused from `secretScan`.
+- **Acceptance criteria.**
+  - Given a fixture transcript where a guard blocked a write, when the report is generated, then
+    its first failing step cites the guard rule id.
+  - Given a report statement with no citation, when it is validated, then validation fails.
+- **Home.** `foundry-core`.
+- **Depends on:** M69 (session metrics).
+- **Priority: P2.**
+
+#### REQ-ECCS-029 · Visual UI review with screenshot evidence
+
+- **Derives from:** `make-interfaces-feel-better`, `frontend-design-direction`, `ui-canvas`.
+- **User problem.** Visual inconsistencies (spacing, hierarchy, hit areas, text wrapping) are
+  outside `ux-architect`'s declared scope. No Foundry asset reviews them with evidence.
+- **Requirement.** A `visual-review` skill in `foundry-dev` reviews a page or component against the
+  project's design tokens (`design-tokens`). Each finding cites three things:
+  - a screenshot region, when a browser connector exists;
+  - the token it violates;
+  - the source line.
+
+  Severity is tied to user impact using the `ux-review` scale, never to taste. Without a browser
+  connector, it reviews source and tokens only, and says so.
+- **Configuration.** Viewports, and the token file path.
+- **Acceptance criteria.**
+  - Given a component using a hard-coded colour absent from the token file, when the review runs,
+    then one finding cites the line and the nearest token.
+  - Given no browser connector, when the review runs, then its header states "source-only review".
+- **Home.** `foundry-dev`.
+- **Depends on:** REQ-ECCS-007.
+- **Priority: P2.**
+
+### 4.E Honesty about scope
+
+#### REQ-ECCS-025 · Published limits for every declined domain
+
+- **Derives from:** the 117 DECLINE rows in Appendix A. The brief turns "no weak points" into an
+  explicit list.
+- **User problem.** A user cannot tell before installing whether Foundry covers their sector, stack
+  or channel. ECC's breadth suggests coverage that is often only prose.
+- **Requirement.** The M89 limits page gains one line per declined **domain** (not per skill), with
+  the reason class (out of mission, sector, unsafe, single vendor, multi-harness deferred) and the
+  revisit condition. The candidate lines are:
+  - network equipment and home networks;
+  - healthcare, logistics, manufacturing, energy and customs;
+  - crypto, payments and prediction markets;
+  - media and video generation;
+  - personal mailboxes and messaging;
+  - game engines and desktop UI automation;
+  - languages outside the stack list, until a pack exists (REQ-ECCS-018);
+  - HIPAA, absent from the US pack.
+
+  Each line links to the row in this document or to the roadmap §9 row it inherits. A test asserts
+  that the page lists every domain in a committed data file. This improves on the source, which
+  implies breadth by shipping a skill and never states what is not covered.
+- **Configuration.** None.
+- **Acceptance criteria.**
+  - Given the limits data file, when the site builds, then every entry appears on the limits page.
+    A test fails when an entry is missing.
+  - Given a declined domain without a revisit condition, when validation runs, then it exits 1.
+- **Home.** M89 (Track V), with the limits data under `site/`.
+- **Depends on:** M89.
+- **Priority: P0.** M89 is on Track V, and publishing limits is the honest form of "no weak
+  points".
 
 _Section 5 pending._
 
