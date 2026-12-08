@@ -132,6 +132,8 @@ function phaseOrTrack(h) {
   if (phase) return { key: `phase:${phase[1]}`, name: `Phase ${phase[1]}: ${phase[2]}` };
   const track = /^\d+(?:\.\d+)* Track ([A-Z]): (.+?)(?: \(.*)?$/.exec(plainHeading(h.text));
   if (track) return { key: `track:${track[1].toLowerCase()}`, name: `Track ${track[1]}: ${track[2]}` };
+  const rev = /^\d+(?:\.\d+)* Revision (\w+) milestones?: (.+?)(?: \(.*)?$/.exec(plainHeading(h.text));
+  if (rev) return { key: `rev:${rev[1].toLowerCase()}`, name: `Revision ${rev[1]}: ${rev[2]}`.slice(0, 100) };
   return null;
 }
 
@@ -256,13 +258,15 @@ function parseTargetTable(lines, headings) {
       action: actionCell.replace(/`/g, '').trim(),
       oldTitle: old,
       close: closes,
-      ids: expandIds(issues),
+      // A clause such as "no issue for M107 ..." or "... added to those milestones' existing issues" names ids that must NOT get an issue here.
+      ids: expandIds(issues.split(';').filter((c) => !/\bno issue\b|existing issues|not opened/i.test(c)).join(';')),
       closeIssues: closes ? [...issues.matchAll(/#(\d+)/g)].map((x) => Number(x[1])) : [],
       existingIssues: [
         ...[...issues.matchAll(/#(\d+) becomes ([MEV]\d+)/g)].map((x) => ({ number: Number(x[1]), id: x[2] })),
         ...[...issues.matchAll(/#(\d+) \(it is ([MEV]\d+)\)/g)].map((x) => ({ number: Number(x[1]), id: x[2] })),
       ],
-      labelled: [...issues.matchAll(/\b([MEV]\d+) labell?ed ([^\s,;.()]+)/g)].map((x) => ({ id: x[1], label: x[2] })),
+      labelled: [...issues.matchAll(/((?:\b[MEV]\d+(?:\s*[–-]\s*[MEV]?\d+)?(?:,\s*|\s+and\s+|\s+))+)labell?ed\s+([^\s,;.()]+)/g)]
+        .flatMap((x) => expandIds(x[1]).map((id) => ({ id, label: x[2] }))),
       note: issuesCell.replace(/`/g, ''),
     };
   }).filter((r) => r.title);

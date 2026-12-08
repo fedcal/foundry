@@ -69,8 +69,10 @@ export function desiredState(parsed, { file = 'ROADMAP.md', repo, branch }) {
   table.forEach((row) => row.ids.forEach((id) => { if (!byId.has(id)) byId.set(id, row); }));
   const sevOf = new Map(table.flatMap((r) => r.labelled.map((l) => [l.id, l.label])));
   const hints = table.flatMap((r) => r.existingIssues);
-  const issues = items.map((item) => {
-    const row = byId.get(item.id) ?? null;
+  const listed = items.filter((item) => byId.has(item.id));
+  const skipped = items.filter((item) => !byId.has(item.id));
+  const issues = listed.map((item) => {
+    const row = byId.get(item.id);
     const extra = sevOf.has(item.id) ? [sevOf.get(item.id)] : [];
     const boxes = item.boxes;
     return {
@@ -80,7 +82,7 @@ export function desiredState(parsed, { file = 'ROADMAP.md', repo, branch }) {
       title: issueTitle(item),
       body: renderBody(item, sectionLink(file, repo, branch, item.anchor)),
       labels: labelsFor(item, extra),
-      milestone: row?.title ?? null,
+      milestone: row.title,
       state: boxes.length === 0 ? null : boxes.every((b) => b.checked) ? 'closed' : 'open',
       hint: hints.find((h) => h.id === item.id)?.number ?? null,
     };
@@ -89,7 +91,7 @@ export function desiredState(parsed, { file = 'ROADMAP.md', repo, branch }) {
   const names = [...new Set(issues.flatMap((i) => i.labels))].sort();
   const labels = [...new Set(['roadmap', ...groups.map((g) => g.key), ...names])].map((n) => labelSpec(n, groups, extraNames));
   const unmapped = [
-    ...issues.filter((i) => i.milestone === null).map((i) => `${i.id}: not listed in any row of the section 5.12 table, so it gets no GitHub milestone`),
+    ...skipped.map((i) => `${i.id}: has a roadmap section but is not listed in any row of the section 5.12 table, so no issue is created`),
     ...table.flatMap((r) => r.ids.filter((id) => !items.some((i) => i.id === id)).map((id) => `${id}: listed in section 5.12 (${r.title}) but the roadmap has no section for it`)),
     ...issues.filter((i) => i.kind === 'milestone' && !i.group).map((i) => `${i.id}: no Phase or Track heading above it, so it gets no phase:/track: label`),
     ...parsed.unmappedHeadings.map((h) => `${h}: a gate, not an issue (its criteria are not materialised)`),

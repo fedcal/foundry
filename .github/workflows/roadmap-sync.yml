@@ -1,0 +1,89 @@
+name: Roadmap sync
+
+# ROADMAP.md is the source of truth for GitHub milestones, labels and one issue per roadmap item
+# (Mnn, En, Vn). Procedure and traps: .foundry/runbooks/sync-roadmap-to-github.md.
+#   - push to main that touches the roadmap or the sync tool: apply (create, update, close).
+#   - pull request that touches them: DRY RUN only, plan printed in the job summary, no writes.
+#   - workflow_dispatch: apply, for a manual catch-up or after someone changed an issue by hand.
+# Actions are pinned by commit SHA with the version in a trailing comment: a moving tag is a supply-chain hole.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ROADMAP.md
+      - scripts/github-roadmap-sync.mjs
+      - scripts/lib/roadmap-parse.mjs
+      - scripts/lib/roadmap-plan.mjs
+      - .github/workflows/roadmap-sync.yml
+  pull_request:
+    paths:
+      - ROADMAP.md
+      - scripts/github-roadmap-sync.mjs
+      - scripts/lib/roadmap-parse.mjs
+      - scripts/lib/roadmap-plan.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Dry run (no writes)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # A pull request, including one from a fork, only reads: the token is read-only for forks anyway.
+    permissions:
+      contents: read
+      issues: read
+    concurrency:
+      group: roadmap-sync-plan-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Print what the sync would do, and fail on drift
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set +e
+          node scripts/github-roadmap-sync.mjs ROADMAP.md --repo "$GITHUB_REPOSITORY" > plan.txt 2> plan.err
+          code=$?
+          set -e
+          {
+            echo '### Roadmap sync: dry run (nothing was written)'
+            echo
+            echo "exit code: $code (0 ok, 1 drift, 2 could not measure)"
+            echo
+            echo '```text'
+            cat plan.txt plan.err
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat plan.txt plan.err
+          exit "$code"
+
+  apply:
+    name: Apply the roadmap to GitHub
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # Least privilege: issues covers issues, labels and milestones; the contents read is only for checkout.
+    permissions:
+      contents: read
+      issues: write
+    # Two runs never overlap, and a later run waits instead of cancelling one that is mid-write.
+    concurrency:
+      group: roadmap-sync-apply
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Apply (idempotent; exit 1 on a failed step or on drift)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node scripts/github-roadmap-sync.mjs ROADMAP.md --repo "$GITHUB_REPOSITORY" --apply
