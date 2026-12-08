@@ -10,13 +10,13 @@ last_reviewed: "2026-12-08"
 
 This page compares Foundry with [superpowers](https://github.com/obra/superpowers), an MIT-licensed plugin by Jesse Vincent that gives a coding agent a set of engineering disciplines. It answers one question: has Foundry taken over what superpowers does, and where does each part stand today?
 
-The superpowers facts come from two sources. The first is the plugin itself, version 7.0.2, read on 2026-12-08 from the local plugin cache: all fifteen `SKILL.md` files, their companion files, `hooks/`, `scripts/`, `AGENTS.md`, `README.md` and `RELEASE-NOTES.md`. The second is the parity analysis in `docs/research/parity/superpowers.md`, whose requirement ids and verdicts this page reuses. The Foundry facts come from the files named in each row, which were listed and read on the same date.
+The superpowers facts come from two sources. The first is the plugin itself, version 7.0.2, read on 2026-12-08 from the local plugin cache: all fifteen `SKILL.md` files, their companion files, `hooks/`, `scripts/`, `AGENTS.md`, `README.md` and `RELEASE-NOTES.md`. The second is the parity analysis in `docs/research/parity/superpowers.md`, whose requirement ids and verdicts this page reuses. The Foundry facts come from the files named in each row, which were listed and read on the same date. <!-- count-exempt -->
 
 ## The answer
 
-Foundry has adopted every functional requirement of superpowers as its own requirement. The analysis recorded fifteen skills, 39 mechanisms and supporting files, and 31 requirements with ids of the form `REQ-SP-nnn`. Each requirement has one home in `ROADMAP.md`: a milestone, or a stated decline.
+Foundry has adopted every functional requirement of superpowers as its own requirement. The analysis recorded fifteen skills, 39 mechanisms and supporting files, and 31 requirements with ids of the form `REQ-SP-nnn`. Each requirement has one home in `ROADMAP.md`: a milestone, or a stated decline. <!-- count-exempt -->
 
-Most of that work is not built yet. As of 2026-12-08 three of the fifteen skills have a base capability in Foundry and none of the 31 requirements is fully met. Foundry still delegates six disciplines to superpowers when it is installed, and 211 lines under `plugins/` name a `superpowers:` skill. Milestone M92 removes that delegation and milestone M93 ships the owned replacements. Neither milestone has started.
+Most of that work is not built yet. As of 2026-12-08 three of the fifteen skills have a base capability in Foundry and none of the 31 requirements is fully met. Foundry still delegates six disciplines to superpowers when it is installed, and 211 lines under `plugins/` name a `superpowers:` skill. Milestone M92 removes that delegation and milestone M93 ships the owned replacements. Neither milestone has started. <!-- count-exempt -->
 
 ## Status totals
 
@@ -356,7 +356,7 @@ The analysis inventoried the hooks, scripts, tests, harness shapes and policy fi
 | M36 | pi extension | Not carried over | Deferred (D24). Lesson kept in REQ-SP-010: injected text must be byte-stable so prompt caching is not rewritten. |
 | M37 | Hermes plugin | Not carried over | Deferred (D24). Lesson kept in REQ-SP-010: subagents receive no routing text. |
 | M38 | Tool-mapping references for six other harnesses | Not carried over | Deferred (D24). REQ-SP-031 keeps skill text in action vocabulary. |
-| M39 | `diagnosing-superpowers/templates` and `references/github-issues.md` | Planned | REQ-SP-026, M100. Issue filing is opt-in. |
+| M39 | `diagnosing-superpowers` case, report, issue and bundle files, and `references/github-issues.md` | Planned | REQ-SP-026, M100. Issue filing is opt-in. |
 
 Counts of this table by command: 3 in Foundry today (M17, M28, M31), 22 planned, 14 not carried over.
 
@@ -374,7 +374,7 @@ grep -c '^| M[0-9]* ' site/src/content/docs/en/project/foundry-and-superpowers.m
 
 ## Sister plugins
 
-Two plugins of the `superpowers-marketplace` cache are present locally: `superpowers` and `episodic-memory`. The other eight are described from the marketplace listing only, and none of them was installed or read.
+Two plugins of the `superpowers-marketplace` cache are present locally: `superpowers` and `episodic-memory`. The other eight are described from the marketplace listing only, and none of them was installed or read. <!-- count-exempt -->
 
 **`episodic-memory` 1.6.0 (read in full, MIT, same author).** It indexes past conversations from Claude Code, Codex, Cursor, opencode and Oh My Pi into a local searchable store, runs a background sync from a `SessionStart` hook on `startup`, `resume` and `clear`, exposes search and read tools over MCP, and ships a `remembering-conversations` skill and a `search-conversations` agent. Verdict: not carried over as written (REQ-SP-030). It depends on native modules and embedding models, which the Foundry kernel does not allow, and reading raw transcripts adds a privacy surface that roadmap section 9 records as a deliberately deferred trade. Recall over Foundry's own curated records is planned separately in M102.
 
@@ -402,7 +402,7 @@ Counted on 2026-12-08 over `plugins/`. M92 has to replace every one of these lin
 grep -rn 'superpowers:' plugins | wc -l                       # 211 lines
 grep -rl 'superpowers:' plugins | wc -l                       # 132 files
 grep -rl 'superpowers' plugins | wc -l                        # 144 files name superpowers in any form
-grep -rno 'superpowers:[a-z-]*' plugins | wc -l               # 213 occurrences (some lines name two skills)
+grep -rno 'superpowers:[a-z-]*' plugins | wc -l               # 213 occurrences (some lines name two skills) <!-- count-exempt -->
 ```
 
 By Foundry plugin:
@@ -437,7 +437,7 @@ By superpowers skill:
 | `superpowers:receiving-code-review` | 1 | 1 | `plugins/foundry-quality/references/tdd-fallback.md` | `receive-review`, M93 |
 | `superpowers:` with no skill name | 1 | 1 | `plugins/foundry-quality/references/tdd-fallback.md` (the detection command prints "superpowers: not installed") | none needed |
 
-By file kind, the 132 files are 66 agent files, 63 skill files, 1 reference file (`tdd-fallback.md`), 1 workflow (`feature-delivery.js`) and 1 test. Seventy more lines name superpowers without the colon form, for example in prose. The validator rule that M92 adds fails on `superpowers:` under `plugins/` and keeps a shrinking list of allowed sites.
+By file kind, the 132 files are 66 agent files, 63 skill files, 1 reference file (`tdd-fallback.md`), 1 workflow (`feature-delivery.js`) and 1 test. Seventy more lines name superpowers without the colon form, for example in prose. The validator rule that M92 adds fails on `superpowers:` under `plugins/` and keeps a shrinking list of allowed sites. <!-- count-exempt -->
 
 ## How Foundry improves each requirement
 
