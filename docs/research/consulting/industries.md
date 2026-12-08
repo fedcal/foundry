@@ -4,7 +4,19 @@ Slice: INDUSTRY VERTICALS (shared brief `.foundry/scratch/2026-12-08/CONSULTING-
 Requirement prefix: `REQ-CONS-IND`. Branch `research/consulting-industries`. Retrieval date for
 every source in this document: **2026-12-08** (the date each fetch command wrote into the ledger).
 
-<!--COUNTS-->
+### Counts (taken by command, §12)
+
+| Item | Count |
+|---|---|
+| Firms with at least one page retrieved | 24 of 32 firms listed |
+| Firm-page sources | 148 rows: 121 retrieved, 0 short body, 27 not retrieved; plus 4 pages read through WebFetch |
+| Standards, regulator and regulation-text sources | 136 rows: 89 retrieved, 9 short body, 38 not retrieved; plus 21 FDA database queries |
+| Offerings inventoried | 106 |
+| Verdicts | EXISTS 11 · PLANNED 9 · GAP 30 · OUT OF REACH 56 |
+| Requirements written | 70 (`REQ-CONS-IND-001` … `-071`, with gaps in the numbering between groups) |
+| By priority | must 25 · should 20 · could 25 (must share 36 % of 70) |
+| Departments designed | 2 new plugins (`foundry-industry`: 3 agents, 6 skills, 0 hooks; `foundry-robotics`: 2 agents, 4 skills, 0 hooks), 5 kernel gates and checks, 15 industry packs (2 in depth, 13 in outline counting media) |
+| Open questions | 15 |
 
 ## 1. Method and sources
 
@@ -1001,7 +1013,7 @@ Later: lenses, glossary, pack authoring, init proposal, limits page, robotics en
 
 - **Kind / priority:** functional / must. **tracesTo:** `PACK-FORMAT.md` §4; `PACK-FORMAT.v2.md` §4; ROADMAP §4.7.
 - **User story:** As a person starting a project in a regulated industry, I want to state once what the product is and which industry it belongs to so that each department loads the same industry content.
-- **Requirement:** The profile vocabulary gains these facts, added to the vocabulary table and to the profile section of `compliance-engine.md` in the same change. `sector.`: `life-sciences`, `medical-device`, `robotics`, `automotive`, `aerospace`, `retail`, `consumer-goods`, `media`, `logistics`, `real-estate`, `construction`, `agriculture`, `food`. `product.`: `medical-purpose` (a human has declared an intended medical purpose), `physical-actuation` (the software commands motion or energy in the physical world), `safety-function` (a named human has declared that the software fulfils a safety function), `embedded-firmware`, `autonomous-mobile`, `aerial`, `learning-component` (behaviour changes with data after release). `data.`: `real-patient` (records of identifiable patients are present in the working tree or reachable from it). The eleven existing `sector.` facts are unchanged.
+- **Requirement:** The profile vocabulary gains these facts, added to the vocabulary table and to the profile section of `compliance-engine.md` in the same change. `sector.`: `life-sciences`, `medical-device`, `robotics`, `automotive`, `aerospace`, `retail`, `consumer-goods`, `media`, `logistics`, `real-estate`, `construction`, `agriculture`, `food`. `product.`: `medical-purpose` (a human has declared an intended medical purpose), `physical-actuation` (the software commands motion or energy in the physical world), `safety-function` (a named human has declared that the software fulfils a safety function), `embedded-firmware`, `autonomous-mobile`, `aerial`, `learning-component` (behaviour changes with data after release). `data.`: `real-patient` (records of identifiable patients are present in the working tree or reachable from it). `users.`: `near-machine` (people other than the developer are within reach of the machine while it runs). `org.`: `gxp-system` (the software creates, changes or keeps records a medicines or device regulator requires; REQ-CONS-IND-042). The eleven existing `sector.` facts are unchanged.
 - **Configuration surface:** `.foundry/compliance/profile.json`, the existing file.
 - **Acceptance criteria:**
   - Given a profile with `sector.medical-device: true`, When `foundry packs list --json --profile .foundry/compliance/profile.json` runs, Then the healthcare industry pack is listed as loaded and names the deciding fact.
@@ -1379,7 +1391,7 @@ risk; D5 release for use with patients; D6 adequacy of clinical evidence.
 | H02 | Qualification and class record (D2) | regulatory lead | none → decision file | solo | MDR classification rule for software; MDCG guidance |
 | H03 | Regulatory-route record per market (D3) | regulatory lead | none → decision file | solo | MDR; 21 CFR parts of §4.1; MHRA programme |
 | H04 | Software development plan | engineering lead | partial | solo | IEC 62304 |
-| H05 | Software requirements with stable identifiers | product owner | full (`requirement.v1`) | solo | IEC 62304; IEC 82304-1 |
+| H05 | Software requirements with identifiers that do not change when a requirement is reworded | product owner | full (`requirement.v1`) | solo | IEC 62304; IEC 82304-1 |
 | H06 | Architecture and design decisions | engineering lead | full (`adr.v1`) | solo | IEC 62304 |
 | H07 | Third-party and off-the-shelf component list | engineering lead | full (SBOM) | solo | IEC 62304; IEC 81001-5-1 |
 | H08 | Risk file: hazards, controls, verification, residual-risk decisions (D4) | risk owner | partial | solo | ISO 14971; IEC TR 80002-1; AAMI CR34971 where H18 applies |
@@ -1773,3 +1785,212 @@ foundry-quality ─▶ foundry-ops release (human-decision on the licensing-stat
 
 What crosses: `compliance-check.v1`, `adr.v1`, `risk.v1`, the claim rules. The scenario shows the
 decision of §6: the industry changes what four departments know and may say, and adds no role.
+
+## 9. Boundaries
+
+This section is normative for everything above. Where a requirement and this section disagree,
+this section wins and the requirement is defective.
+
+### 9.1 What Foundry may do and what it must never claim
+
+"May" always means: prepare, check that a record exists and links resolve, organise evidence,
+draft a derivable document marked for a professional's review. It never means decide.
+
+| Regulated or professional activity | Foundry may | Foundry must never | Who decides | Enforced by |
+|---|---|---|---|---|
+| Stating the intended purpose of health software | print the question; create the empty decision record; stop a release while it is open | propose, infer or pre-fill the intended purpose; treat silence as "no medical purpose" | the party placing the software on the market | REQ-CONS-IND-004, -010, -034 |
+| Deciding whether software is a medical device, and its class | list the texts that bear on the question with dated sources; index what each answer would require | say that a product is or is not a device; state or suggest a class; choose the answer that needs fewer records | a regulatory professional; ultimately the manufacturer and, where the route requires, a notified body or regulator | -010, -034, -040 |
+| Clinical evaluation, clinical validity, clinical performance | list the documents a named evaluator supplied; report evaluation metrics of a model on the data the user provided, as numbers | say that a product works clinically, is accurate enough for clinical use, benefits patients, or that evidence is sufficient | a qualified clinical evaluator | -009, -038, -040 |
+| Clinical decisions about a real person | nothing. A request to interpret a real patient's data is outside every pack | diagnose, triage, dose, or advise on treatment | a clinician | -011; §9.6 |
+| Regulatory submission, registration, clearance, approval | build the index of expected documents for the route a human recorded; draft derivable items (component list, trace report, change record) marked "draft for professional review" | author the human-owned documents; file anything; say a product is cleared, approved, registered or ready for submission | regulatory affairs; the authority | -009, -040 |
+| Quality-system certification; good-practice status | index records; reuse the management-system core (M72) | say an organisation is certified, certifiable or "audit-ready"; act as auditor (ROADMAP §9, permanent) | a certification body; the organisation's quality owner | -008, -009, -041 |
+| Validation of a regulated computerised system | index requirements, tests and a signed release approval; check links | call a system "validated"; sign an approval | the system owner's quality function | -009, -042 |
+| Drug or device safety reporting | nothing beyond ordinary software work on a reporting tool | process, assess or decide on a real adverse-event report | the authorisation holder's safety function | §3 LS-06 (OUT OF REACH) |
+| Hazard identification for a device or a machine | check that each listed hazard has a control and each control a verification; route requirement text that bounds speed, force, dose or alarm behaviour to the risk owner as a *candidate* | assert that a hazard list is complete; add, remove or rank a hazard; propose a severity or probability | the risk owner | -036, -053 |
+| Risk acceptability | check that each residual-risk decision is signed by a person | state or imply that a risk is acceptable or that a product is safe | the risk owner | -009, -010 |
+| Safety functions and their integrity targets | check that each declared safety function has requirements and verification; flag a number with no signed decision behind it | determine which functions are safety functions; propose or compute an integrity level, performance level, stop time, force or speed limit | the person responsible for the machine's risk assessment | -053 |
+| Functional-safety or cybersecurity assessment, conformity declaration, marking | index documents for a recorded route | issue, draft the conclusion of, or imply an assessment, a declaration of conformity or a marking; claim conformity to any safety standard | the manufacturer; an assessor or notified body where the route requires one | -009, -056 |
+| Running software on hardware | ask before every command of the actuation class; report simulation results as counts at a commit | say that code is safe to run on a machine; treat a simulation pass as evidence about the machine; run an actuation command silently | the person at the machine | -012, -052 |
+| Verification on physical hardware | record who attested to a physical test, when, and what they say they saw | report a physical test as `present` or passed on its own authority | the person present | -007, -008 (`attested`) |
+| Flight, road vehicles, rail, grid, plant | keep registers; treat writes to such systems as the actuation class | operate, command or authorise | the licensed operator | §8.3 "Never" column; -012 |
+| Financial advice; whether an activity needs a licence | keep the licensing-status decision record; scan copy for advice claims | advise on investments, credit or insurance; say a licence is or is not needed; state a rate, threshold or limit | a licensed adviser; counsel | -009, -010, -061 |
+| Legal interpretation of any sector rule | link to legal-pack controls; hand candidates to `foundry-legal`, which itself records and does not rule | interpret the rule; state a clause, threshold, deadline or citation without a dated source | counsel | -003, -013 |
+
+### 9.2 Rules that hold in every industry
+
+1. **No verdict words.** Foundry's vocabulary for a record is the closed set of
+   REQ-CONS-IND-008; for a set of records, `evidence-complete` or `evidence-incomplete`. The
+   words safe, validated, verified (of a product), compliant, conformant, certified, cleared,
+   approved, clinically valid, effective and acceptable (of a risk) are never Foundry's own
+   statement about the user's product.
+2. **`evidence-complete` is a statement about files.** It means every expected record is present,
+   attested or not applicable under the recorded facts and scale. It says nothing about whether a
+   record's content is correct, sufficient or true, and the fixed statement of REQ-CONS-IND-018
+   says so on every artefact.
+3. **Absence of evidence is never a positive result.** A missing record is `missing`. A record
+   that cannot be observed is `undetermined` until a named human attests. An unreadable file is
+   `could-not-measure`. An unknown fact is unknown and produces a question.
+4. **No date, edition, class, threshold or clause without a dated source.** §4 shows the practice:
+   two sources disagree on one application date (machinery regulation), and a publisher's current
+   version differs from the version a rule incorporates (FHIR). A pack records both with their
+   sources. It never picks one silently.
+5. **Human decisions carry a human name.** An agent name, or no name, fails the check. Foundry
+   never signs, never fills a signature field and never suggests whose name to put.
+6. **No backdating.** A record created after the fact says so in its own text ("reconstructed on
+   <date> from the commit history"). Foundry does not produce a record that reads as if it had been
+   written at the time of the work.
+7. **Foundry is not a qualified or validated tool.** The lifecycle and functional-safety standards
+   referenced in §4 have provisions about the tools used in development; Foundry makes no claim
+   under any of them, and no licensed text of those provisions was read for this document. An
+   agent's review is the output of a language model: it is not independent verification, it is
+   not reproducible run to run, and a pack never counts an agent's review as the verification of a
+   safety function or a clinical requirement. Whether and how such output may be used inside a
+   regulated lifecycle is the manufacturer's decision, recorded as one (D-class decision).
+8. **Text of standards.** Packs carry designations, dated references and Foundry's own labels.
+   They obey the quotation limit (D20) and never reproduce a clause, table or definition. Checks
+   that need a standard's text point at the user's licensed copy.
+9. **No regulatory optimisation.** Foundry does not advise how to word a product, a claim or an
+   intended purpose so that a rule does not apply. When copy and a recorded decision disagree, it
+   reports the disagreement (REQ-CONS-IND-034) and stops.
+
+### 9.3 Health and clinical data
+
+- No real patient record enters the model context. The rule is mechanical for declared paths
+  (REQ-CONS-IND-011) and a stated limit everywhere else: Foundry cannot recognise undeclared
+  patient data with certainty, and says so on the limits page.
+- Fixtures are synthetic or de-identified by a recorded method (H17). Foundry does not perform
+  de-identification and does not state that a dataset is de-identified; it records who says so and
+  by which method.
+- Nothing in a pack causes health data to leave the machine. Any connector use follows the kernel's
+  connector tiers (M17) and the sensitive-field question of M106.
+
+### 9.4 Physical systems
+
+- No hook can gate a physical action (ROADMAP §9 records the same limit for physical security
+  testing). The actuation class gates the *command*, on the machine where Foundry runs, and
+  nothing else: not a button, not another terminal, not a scheduled job, not a robot already
+  running.
+- Foundry cannot tell a simulator from a machine. The prompt therefore appears for both unless a
+  named human has recorded that the project has no physical actuation.
+- A stop that does not depend on the software under development is the user's responsibility.
+  Foundry can record that the user states one exists (B02). It cannot test it.
+- The pattern list of actuation commands is incomplete by nature. A command not on the list is not
+  thereby safe, and the limits page says so.
+
+### 9.5 What is OUT OF REACH, counted
+
+56 of the 106 inventoried offerings are OUT OF REACH (§5.1). Their reasons fall
+into five classes, which the limits page (REQ-CONS-IND-017) publishes: work inside a regulated
+organisation's operations (care delivery, trials, safety reporting, bank cores, grids); physical
+engineering, testing and production; work performed under a licence, authorisation or clearance;
+proprietary platforms and data assets; and staffed operations.
+
+## 10. Personal-project scale
+
+| What a global firm sells under an industry name | For one person or a small team | Why |
+|---|---|---|
+| An industry practice with partners, sector heads and segment teams (§2.1) | no. One profile file of facts and one pack | the practice exists to sell and staff programmes; a personal project needs the knowledge, not the organisation |
+| Regulatory affairs, quality and safety as services (LS-03, LS-04, LS-13, LS-14) | partly. The evidence discipline — identifiers, traces, signed decisions — is useful from the first commit and is what Foundry provides. The professional judgement is bought from a consultant when the project reaches a market | records cannot be reconstructed honestly afterwards (§9.2 rule 6) |
+| Medical-device and health software engineering (LS-11, LS-16, HC-11) | yes, as software work with the healthcare pack loaded; with a professional for D2, D3 and D6 | the software is ordinary; the decisions are not |
+| Hardware, laboratories, accredited testing (LS-10, LS-12, MR-18) | no | physical facilities |
+| Robot software, simulation, use-case assessment (MR-04 to MR-07, MR-17) | yes. The four-step assessment (BER-ROBO) scales down to a bench: use case, simulation, a signed physical test, then use | simulation is cheap; the actuation prompt costs one keypress |
+| Smart-factory, MES, PLM, ERP programmes (MR-01 to MR-03, MR-12) | no | they change an organisation and a site |
+| Clinical trials, pharmacovigilance, real-world evidence (LS-02, LS-06, LS-07) | no | duties of authorisation holders, with real patients |
+| Bank, insurer and market-infrastructure platforms (FS-01, FS-04 to FS-07) | no. A personal fintech works through a licensed provider (REQ-CONS-IND-061) | licences |
+| Sector security and resilience programmes (FS-08, MR-11, EU-04) | partly: the law links that already exist by `sector.*` fact, and the generic security assets | the sector law applies by size and role; the legal pack's predicates decide |
+| Public-sector, defence, grid, network, rail, aviation programmes | no, except civic-tech and tools at the edge (accessibility report, data registers) | authorisation, clearance, operation of infrastructure |
+| Proprietary accelerators and platforms (XI-01) | no | not Foundry's to reproduce (AUTHORING §0 rule 2) |
+
+Under `scale: solo` the healthcare pack shows 15 of its 24 records and the robotics pack 15 of
+its 17 (counts from the tables of §8.1 and §8.2, command in §12).
+
+## 11. Risks, open questions and rejected intents
+
+### 11.1 Risks
+
+| Id | Risk | Signal | Response |
+|---|---|---|---|
+| RI-1 | Role files that are never used (the 2026-10-29 audit: 47 of 121) | the usage file of REQ-CONS-IND-029; zero artefacts in a window | five agents only, each with a retire rule that folds it into a skill or a lens; thirteen industries add no agent |
+| RI-2 | `evidence-complete` is read as "compliant" or "safe" | a user-facing page or a launch text repeating it as a claim | the fixed statement (-018); `industry-claims` scans user-facing paths (-009); the roll-up word was chosen in the roadmap for this reason |
+| RI-3 | Record lists written without a sector practitioner are wrong or incomplete | a practitioner finding; a route row nobody verified | no route ships unverified (-040, Q12); every list in §8 is marked a proposal |
+| RI-4 | An edition or date goes stale, or two sources disagree | `expires` passed; the machinery-date and FHIR cases of §4 | -013; edition watch (M81); both readings kept with sources |
+| RI-5 | The claim check is a pattern check and a model can paraphrase around it | a claim found by a human that the check passed | patterns are data and grow from findings; the fixed statement is byte-checked; the check is reported as a pattern check on the limits page, never as proof of absence |
+| RI-6 | The actuation pattern list misses a command | an actuation command that did not prompt | patterns are dated data per pack; §9.4 states the limit; a miss is a correction candidate (M09) |
+| RI-7 | Conflict with the roadmap: sector standards are "not now" (§9) and Phases 2–5 wait for the Track V gate (D24) | this document itself | not resolved here: Q2 |
+| RI-8 | Two more plugins (fifteen today's thirteen plus two; twenty-six or twenty-seven against the roadmap's planned set) dilute the showcase (D23) | plugin count; first-screen budget | both `incubating`, off by default, outside the showcase; Q3 offers hosting the assurance roles elsewhere |
+| RI-9 | `pack.v3` is defined twice, once here and once for stack packs (M104) | two schema proposals | one version for both kinds: Q4 |
+| RI-10 | Four firms the brief names were not retrieved (PwC, McKinsey, Infosys, TCS) | §1.2 | no statement rests on them; Q1 |
+| RI-11 | An agent sets an industry fact to make a gate pass | a fact with no `decidedBy` | provenance key and `human-decision` check (-004, -010) |
+
+### 11.2 Open questions for the maintainer
+
+| Q | Question | Blocks |
+|---|---|---|
+| Q1 | PwC, McKinsey, Infosys and TCS refused automated retrieval (HTTP 403 or no response). Should their industry pages be read by a person in a browser and added, or is the 23-firm base accepted for this slice? | §1.2 completeness |
+| Q2 | ROADMAP §9 defers sector-specific standards and regulated-domain reviewers until a real user asks, and D24 defers Phases 2–5; the brief says construction starts now for all service lines and names healthcare and robotics. Which holds for this slice: build the mechanism (§7.A) now and the two deep packs, or record the requirements and wait for the Track V gate? | everything in §7–§8 |
+| Q3 | Plugin names and hosting: `foundry-industry` and `foundry-robotics` as two new plugins; or the assurance roles inside the planned `foundry-standards`; or robot and embedded roles inside `foundry-dev` despite the owner test? | REQ-CONS-IND-020, -043 |
+| Q4 | One `pack.v3` for both the industry kind and the stack kind of M104, or two versions? | REQ-CONS-IND-002 |
+| Q5 | May the profile file gain a `provenance` block (who decided each fact, when), or should decisions live only under `.foundry/industry/decisions/`? | REQ-CONS-IND-004 |
+| Q6 | Promotion rules for medicines and devices are in no pack. Is a legal pack for them wanted before any marketing or sales asset is used in a life-sciences project? | LS-08 |
+| Q7 | The machinery regulation's application date reads 14 January 2027 in the text as published and 20 January 2027 on the Commission's page. Who reads the corrigendum or amending act and records the source: `evidence-verifier` under M62, or this slice's pack author? | REQ-CONS-IND-056 |
+| Q8 | What is the size limit of a role lens, in tokens? | REQ-CONS-IND-005, -028 |
+| Q9 | Is pack linting a new subcommand `foundry packs lint`, or an extension of the validation `validate-assets.mjs` already runs? | REQ-CONS-IND-015 |
+| Q10 | What window and what count retire an unused agent (the document proposes two consecutive 90-day windows with zero dispatches; the numbers are the maintainer's to set)? | REQ-CONS-IND-021, -029 |
+| Q11 | Should a release tag with no trace run, in a project with medical-purpose or safety-function facts, block the release or only be reported? | REQ-CONS-IND-023 |
+| Q12 | Which sector practitioner reviews the record lists and route rows of §8.1 and §8.2 before a pack ships (the roadmap itself says each sector "needs a sector practitioner")? | REQ-CONS-IND-040, -056; all of §8 |
+| Q13 | The `must` share is controlled by count because no effort estimate exists. Does the maintainer accept the count as the proxy, or should `backlog-manager` estimate before priorities are fixed? | priorities |
+| Q14 | The normalised industry list has fifteen entries drawn from the brief. Is that the closed list, or should technology, chemicals and private equity (present in the firms' taxonomies, §2.1) be added? | REQ-CONS-IND-017 |
+| Q15 | Should `freshnessDays` have a default, or stay unset so that freshness is event-based only? | REQ-CONS-IND-007, -028 |
+
+### 11.3 Rejection list — intents that did not become requirements
+
+| Intent as stated | Blocked on | Exact question | Awaiting |
+|---|---|---|---|
+| "a COMPLETE DEPARTMENT per service line" applied to each industry | "complete" | For an industry where no owner passes the roadmap's own test (§6.2), does "complete" mean a plugin with agents, or the pack with lenses, records and claim rules that §7.A defines? | the maintainer (Q2, Q3) |
+| "reproduce their services and their departments" for the 56 OUT OF REACH offerings | "reproduce" | For work that is physical, licensed or organisational, is the limits-page entry the accepted outcome, or is some part expected that §3 did not identify? | the maintainer |
+| "develop and strengthen personal projects" | "strengthen" | Strengthened from what baseline to what result, measured how — fewer missing records at first professional review, a first release that passes its own gates, something else? | the maintainer |
+| "industry verticals such as robotics and healthcare" | "such as" | Is the closed list the fifteen of §2.2 (Q14)? | the maintainer |
+| "healthcare and robotics in depth" | "in depth" | Depth is delivered here as: facts, questions, decisions, a record list, lenses and requirements per pack. Is a verified route (§8, Q12) part of "depth" for the first release? | the maintainer |
+| A size limit for lenses; a retire window for agents; a default freshness period | no number given | Q8, Q10, Q15 | the maintainer |
+
+## 12. Verification — commands run and what they returned
+
+All run on 2026-12-08 in the worktree `.claude/worktrees/cons-industries`.
+
+| What | Command (abridged) | Result |
+|---|---|---|
+| Firms with at least one page retrieved | count of rows in §1.2 whose status starts with "retrieved" or "home page" | 24 of 32 firms listed |
+| Firm-page ledger rows | `grep -c` over the §1.3 table by status | 148 rows: 121 retrieved, 0 short body, 27 not retrieved |
+| Standards and regulator ledger rows | the same over §1.4 | 136 rows: 89 retrieved, 9 short body, 38 not retrieved; plus 21 FDA database queries and 4 WebFetch pages |
+| Inventory rows | `grep -cE '^\| (HC\|LS\|MR\|FS\|PS\|EU\|RC\|TE\|ME\|AU\|AE\|TL\|RE\|ED\|AG\|XI)-[0-9]{2} '` | 106 |
+| Verdict totals | split column 6 of those rows | EXISTS 11 · PLANNED 9 · GAP 30 · OUT OF REACH 56 |
+| Requirements | `grep -c '^#### REQ-CONS-IND-'` plus the twelve outline rows of §8.3 | 70 |
+| Requirements by priority | `grep -c 'Kind / priority:.*/ <p>'`, outline rows counted as `could` | must 25 · should 20 · could 25 (must share 36 % of 70) |
+| Requirements by kind | the same on the kind word | functional 68 · constraint 1 · non-functional 1 |
+| Standards named on firm pages (§2.3 item 4) | a case-insensitive `grep -oE` for the designations over the extracted page text | as listed in §2.3 |
+| Records at `solo` scale | count of rows with `solo` in the Scale column of §8.1 and §8.2 | healthcare 18 of 24; robotics 15 of 17 |
+| Blocked-word scan over §7 and §8 | the `write-requirements` step 5 pattern | hits: configurable 1 — each judged in the note below the table |
+| Tests tagged with a requirement of this document | `grep -rEo 'REQ-CONS-IND-[0-9]{3}' --include='*.test.*' --include='*.spec.*' plugins scripts evals` | 0 |
+| Asset validator on the untouched tree | `node scripts/validate-assets.mjs` | "All assets conform to AUTHORING.md." (run before writing; this document adds no asset) |
+
+**Traceability status.** Coverage gap: every requirement in this document (70 of
+70), because none is implemented and no test is tagged. Orphan tests: 0. The
+backlog was not queried: no statement is made about whether any requirement is already tracked as
+an issue.
+
+**Deviations from the analyst's own exit criteria, stated rather than hidden.**
+
+- No `requirement.v1` artefact was written to the blackboard and none was validated with
+  `contract_validate`: the brief asks for one document with `REQ-CONS-IND-NNN` identifiers, which
+  the `REQ-NNNN` contract does not carry. Conversion is a later step for the maintainer to order.
+- No `fact.v1` was written to memory; the brief confines this work to the worktree. Candidates:
+  the `sector.` vocabulary already exists and is the anchor for industries (constraint); an
+  industry pack holds references and no controls (decision, if accepted); the five verdict-free
+  record states (constraint, if accepted).
+- Every `must` has one rejection path and one boundary criterion. Non-`must` requirements carry one
+  or two criteria; the twelve outline requirements share two.
+- Effort was not estimated, so the 60 % rule is applied to the count (Q13).
+- Role names, engagement steps and controls on the firm side are largely the analyst's
+  normalisation (§1.1), because the offering pages retrieved do not publish them and the careers
+  pages retrieved (BER-CAREERS, EXPLEO-CAREERS, CYI-CAREERS) list no role families; IQVIA's
+  returned 404.
