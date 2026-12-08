@@ -3,7 +3,7 @@ title: CLI
 description: Ogni sottocomando di foundry, con i suoi flag e argomenti reali e la forma esatta di ciò che stampa.
 sidebar:
   order: 1
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 `foundry` è uno script Node.js distribuito in `plugins/foundry-core/bin/foundry.mjs`. Claude Code
@@ -21,21 +21,42 @@ che credi.
 
 ## Comandi
 
+<!-- gen:help -->
+```text
+foundry — Foundry for Claude Code
+
+  foundry init                  create or repair .foundry state in this project
+  foundry doctor                check state, memory, runbooks, artifacts, hook integrity,
+                                MCP health and coexistence (exit 0 ok, 1 failed, 2 could-not-measure)
+  foundry memory index          rebuild the memory index
+  foundry memory search <q>     search stored facts
+  foundry memory candidates     list pending correction candidates (not memory)
+  foundry memory prune          list expired, superseded and malformed facts, and the
+                                facts that fall outside the index token budget
+  foundry tokens                report what this project's memory costs per session, each figure
+                                labelled estimated or measured
+  foundry usage ingest <file>   record measured token counts from OTLP metrics or a transcript [--wave n] [--workflow n]
+  foundry models audit          check every agent's declared model and effort against the model
+                                registry and its work class (exit 0 clean, 1 findings, 2 could-not-measure)
+                                [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>]
+                                [--today YYYY-MM-DD] [--json]
+  foundry gates report          count blocked, escalated and overridden gate events per built-in gate id
+                                from the local metrics log: counts and ids only, nothing is transmitted
+                                (exit 0 measured, 2 could-not-measure) [--json]
+  foundry packs [list]          every pack the kernel loader reads from enabled plugins
+  foundry packs show <ref>      one resolved pack as JSON [--profile <file>] [--control <id>]
+  foundry packs check <ref>     run its checks[] into check-result.v1 (exit 0 clean, 1 failed,
+                                2 could-not-measure) [--control <id>] [--plugins-dir <dir>]
+  foundry runbooks              list available runbooks
+  foundry validate <id> <file>  validate a JSON artifact against a contract
+  foundry profile [name]        list or apply a project profile
+                                [--scale solo|sme|enterprise] sets the scale axis (profiles/scales.json)
+  foundry uninstall [--apply]   remove the files install.mjs recorded (dry run unless --apply; --apply only once every gate is off)
+  foundry repair [--apply]      restore deleted recorded files; modified ones are reported as drift
+
+Project root: /home/me/project
 ```
-foundry init                  create or repair .foundry state in this project
-foundry doctor                check state, memory, runbooks and artifacts
-foundry memory index          rebuild the memory index
-foundry memory search <q>     search stored facts
-foundry memory prune          list expired, superseded and malformed facts
-foundry tokens                report what this project's memory costs per session, labelled estimated or measured
-foundry usage ingest <file>   record measured token counts from OTLP metrics or a transcript
-foundry gates report          count blocked, escalated and overridden gate events per built-in gate id (counts and ids only)
-foundry runbooks              list available runbooks
-foundry validate <id> <file>  validate a JSON artifact against a contract
-foundry profile [name]        list or apply a project profile
-foundry uninstall [--apply]   remove the files install.mjs recorded (dry run by default; --apply only once every gate is off)
-foundry repair [--apply]      restore deleted recorded files, report modified ones as drift
-```
+<!-- /gen:help -->
 
 `runbook` è accettato come alias di `runbooks`. `help`, `--help` e `-h` stampano tutti il blocco di
 uso qui sopra. Un comando non riconosciuto stampa `Unknown command "<nome>".`, poi il blocco di uso,
@@ -65,14 +86,7 @@ Su un progetto che aveva già `.foundry/`, la prima parola è `Repaired` invece 
 
 Nessun argomento.
 
-Esegue undici controlli sullo stato, le righe della scala (M16, M68: due o tre, più una per ogni
-override di modello), poi altri quattro che guardano fuori da `.foundry` (integrità
-degli hook, salute dei server MCP, coesistenza degli hook, file di regole), e stampa una riga per
-ciascuno. Sono diciassette righe (due di scala) su un'installazione che dichiara un solo server MCP; la riga del server
-si ripete per ogni server dichiarato. Ogni riga ha il prefisso `  ok  `, ` FAIL `, ` CNM  `
-(non misurabile) oppure ` note `. Un controllo fallito aggiunge una seconda riga rientrata con il
-dettaglio. (Dieci controlli sullo stato, quando `config.json` manca o non è analizzabile: il
-controllo sui tipi non ha allora nulla da ispezionare e viene saltato.)
+Esegue i controlli sullo stato (directory, `config.json`, tipi delle impostazioni, livello di enforcement, fatti, budget dell'indice, titoli duplicati, motivazioni, rollback dei runbook, override scaduti, artefatti della blackboard), poi i controlli che guardano fuori da `.foundry`: il runtime `node` nel PATH (stampato per primo), integrità degli hook, salute dei server MCP, livelli dei connettori, coesistenza degli hook, file di regole, righe della scala e righe delle classi di modello. Stampa una riga per controllo. Ogni riga ha il prefisso `  ok  `, ` FAIL `, ` CNM  ` (non misurabile) oppure ` note `. Un controllo fallito aggiunge una seconda riga rientrata con il dettaglio. L'insieme esatto e le parole sono nell'esecuzione catturata qui sotto; il numero di righe dipende da quanti server MCP e override di modello l'installazione dichiara.
 
 | Controllo | Fallisce quando |
 |---|---|
@@ -96,23 +110,39 @@ controllo sui tipi non ha allora nulla da ispezionare e viene saltato.)
 | classe avversariale (M68) | mai: mostra sempre modello ed effort della classe da `agent-classes.json` |
 | override di modello (M68) | un override di `scales.json` per la scala attiva non è valido o tocca la classe avversariale; ognuno valido è una `note` che nomina il profilo di scala che lo ha impostato |
 
-```
+<!-- gen:doctor -->
+```text
+$ foundry doctor
+  ok   node runtime vXX.Y.Z on PATH (Node 22 is the tested floor)
+         <path to node> — the gate hooks run this binary; if `node` cannot start, every gated call is blocked: disable the plugin with /plugin to recover
   ok   .foundry state directory exists
          /home/me/project/.foundry
   ok   config.json present and parses as JSON
   ok   every setting in config.json has the right type
   ok   enforcement level is valid ("gate")
-  ok   12 active facts (3 expired or superseded)
-  ok   index within budget (~1840/4000 tokens)
+ note  scale: not set; resolves to "solo" (run `foundry profile <id> --scale solo|sme|enterprise`)
+  ok   adversarial-verification: opus/xhigh; no scale override can change it
+  ok   0 active facts (0 expired or superseded)
+  ok   index within budget (~49/4000 tokens)
   ok   no duplicate fact titles
- FAIL  every decision and risk records its reasoning
-         fact-0007, fact-0011
-  ok   4 runbooks, all mutating ones document rollback
+  ok   every decision and risk records its reasoning
+  ok   0 runbooks, all mutating ones document rollback
   ok   no expired gate overrides still in the file
-  ok   every blackboard artifact validates against its contract
+  ok   no blackboard artifacts to validate (0 checked — nothing was measured)
+  ok   hook integrity: match (foundry-core: 37 files, 17 entries)
+  ok   MCP server "foundry" answers: 9 tools
+         memory_search, memory_write, memory_index, runbook_list, runbook_get, contract_validate, blackboard_write, blackboard_read, token_report
+  ok   connector tiers: Tier 1 available through 1 healthy server(s); 0 Tier 2 tool(s), each gated with ask
+         foundry: Tier 1 reads 0, local 9, Tier 2 outward 0, irreversible 0
+  ok   no hook event overlaps another plugin or settings layer (0 other plugins read)
+  ok   no rule files found (looked in /tmp/foundry-docs/home/.claude/rules, /home/me/project/.claude/rules)
 
-1 check(s) failed.
+All checks passed.
+[exit 0]
 ```
+<!-- /gen:doctor -->
+
+Catturato su un progetto appena inizializzato con una home vuota. Il percorso e la versione di Node nella prima riga sono sostituiti da segnaposto; la tua stampa quelli reali.
 
 Il codice di uscita è `1` se un controllo è fallito, `2` se nulla è fallito ma almeno un controllo non
 è stato misurabile (`CNM`), `0` altrimenti, e in quel caso l'ultima riga è `All checks passed.` Una
@@ -168,6 +198,21 @@ Retire a fact by setting `expires`, not by deleting it: the history of a decisio
 ```
 
 Le sezioni senza voci vengono omesse del tutto.
+
+## `foundry models audit`
+
+```
+foundry models audit [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>] [--today YYYY-MM-DD] [--json]
+foundry models audit --diff <base> [--evals <file>] [--agents <dir>]... [--classes <file>] [--json]
+```
+
+Controlla `model` ed `effort` dichiarati da ogni agente rispetto al registro dei modelli (`data/models.json`) e alla sua classe di lavoro (`data/agent-classes.json`), e la matrice delle scale per gli override che toccano la classe avversariale. Senza `--agents` legge `plugins/*/agents` e `.claude/agents` sotto la radice del progetto. `--json` stampa un documento `check-result.v1` invece di righe. `--diff <base>` confronta le dichiarazioni con il riferimento git `<base>` e fallisce per una modifica a una classe con gate senza una valutazione registrata.
+
+Codici di uscita: `0` ogni modello dichiarato coincide con la sua classe, `1` rilievi, `2` non misurabile (per esempio nessun file di agente trovato, registro illeggibile o scaduto). Un'opzione sconosciuta o un `--today` malformato stampa un messaggio ed esce con `1`.
+
+## `foundry memory candidates`
+
+Elenca i candidati di correzione in attesa, le frasi che `prompt-context` ha catturato dai tuoi prompt. Non sono memoria; li giudica l'agente `memory-curator`. `0 candidates pending.` quando non ce ne sono. Vedi l'output catturato qui sotto.
 
 ## `foundry tokens`
 
@@ -473,6 +518,140 @@ un carattere di escape, e la CLI non fa affidamento su di essa.
 | `pa-italia` | core, legal, dev, quality, pmo, oss, economics | `gate` |
 | `startup-mvp` | core, dev, economics, research | `warn` |
 | `full` | tutti e nove | `gate`, con `indexTokenBudget: 6000` |
+
+## Output catturato
+
+Ogni blocco qui sotto è prodotto da `site/scripts/gen-cli.mjs`, che esegue la CLI in un progetto usa e getta con una home vuota e incolla stdout, stderr e codice di uscita. `foundry` sta per `node plugins/foundry-core/bin/foundry.mjs` (vedi la nota in cima a questa pagina). La directory usa e getta è mostrata come `/home/me/project`.
+
+### init, eseguito due volte
+
+<!-- gen:init -->
+```text
+$ foundry init
+Initialised Foundry state in .foundry
+Next: seed memory with the `foundry-init` skill, then run `foundry doctor`.
+[exit 0]
+
+$ foundry init
+Repaired Foundry state in .foundry
+Next: seed memory with the `foundry-init` skill, then run `foundry doctor`.
+[exit 0]
+```
+<!-- /gen:init -->
+
+### memory
+
+Un fatto e nessun candidato di correzione. `memory bogus` mostra la riga d'uso, che elenca tutti e quattro i sottocomandi.
+
+<!-- gen:memory -->
+```text
+$ foundry memory index
+1/1 facts listed, ~67 tokens, 0 omitted.
+[exit 0]
+
+$ foundry memory search flyway
+fact-0001  [decision/high]  Persistence layer uses Flyway, not Liquibase
+[exit 0]
+
+$ foundry memory search kubernetes
+No match.
+[exit 0]
+
+$ foundry memory candidates
+0 candidates pending.
+[exit 0]
+
+$ foundry memory prune
+Prune candidates (nothing is deleted automatically):
+
+
+Retire a fact by setting `expires`, not by deleting it: the history of a decision is part of its value.
+[exit 0]
+
+$ foundry memory bogus
+Usage: foundry memory [index|search <query>|prune|candidates]
+[exit 1]
+```
+<!-- /gen:memory -->
+
+### runbooks
+
+<!-- gen:runbooks -->
+```text
+$ foundry runbooks
+deploy-production            Deploy to production
+                             trigger: deploy, release to prod
+[exit 0]
+```
+<!-- /gen:runbooks -->
+
+### validate
+
+`validate` esce con `1` per un artefatto non valido e anche per un file che non riesce a leggere o analizzare (`Cannot read <path>: ...`) e per un contratto sconosciuto; il messaggio li distingue. Un argomento mancante stampa la riga d'uso.
+
+<!-- gen:validate -->
+```text
+$ foundry validate strike.v1 tmp/good.json
+VALID against strike.v1
+[exit 0]
+
+$ foundry validate strike.v1 tmp/bad.json
+INVALID against strike.v1:
+  - #: missing required property "class"
+  - #: missing required property "why"
+  - #/mode: must be one of ["skip","scan"]
+[exit 1]
+
+$ foundry validate strike.v1 tmp/broken.json
+Cannot read tmp/broken.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[exit 1]
+
+$ foundry validate nope.v9 tmp/good.json
+Unknown contract "nope.v9". Available: adr.v1, check-result.v1, compliance-check.v1, estimate.v1, fact.v1, finding.v1, handoff.v1, handoff.v2, pack.v2, plan.v1, requirement.v1, review.v1, risk.v1, strike.v1, tracker-item.v1
+[exit 1]
+
+$ foundry validate strike.v1
+Usage: foundry validate <schema-id> <path-to-json>
+[exit 1]
+```
+<!-- /gen:validate -->
+
+### Errori e codici di uscita
+
+<!-- gen:errors -->
+```text
+$ foundry frobnicate
+foundry — Foundry for Claude Code
+…
+[exit 1]
+
+$ foundry usage
+usage: foundry usage ingest <otlp-metrics.jsonl | transcript.jsonl> [--wave <name>] [--workflow <name>]
+[exit 1]
+
+$ foundry models
+usage: foundry models audit [--agents <dir>]... [--registry <file>] [--classes <file>] [--scales <file>] [--today YYYY-MM-DD] [--json] | --diff <base> [--evals <file>]
+[exit 1]
+
+$ foundry models audit
+could-not-measure: no agent files found (looked in plugins/*/agents and .claude/agents; pass --agents <dir>)
+[exit 2]
+
+$ foundry uninstall
+No install record at .foundry/install-state.json: nothing to uninstall. Foundry cannot tell which files it wrote; none were touched.
+[exit 2]
+```
+<!-- /gen:errors -->
+
+### profile con un nome sconosciuto
+
+<!-- gen:profile -->
+```text
+$ foundry profile no-such-profile
+No profile "no-such-profile". Available: angular-spring-enterprise, full, oss-library, pa-italia, startup-mvp
+[exit 1]
+```
+<!-- /gen:profile -->
 
 ## Limiti
 
