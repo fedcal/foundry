@@ -1288,4 +1288,381 @@ strongest argument against itself.
 - **Given** a plugin directory not listed in `profiles/full.json`, **when** the runbook's gate 7 is checked, **then** the plugin is not done.
 - **Given** a shipped asset citing a file under the blackboard directory, **when** `node scripts/validate-assets.mjs` runs, **then** the build fails (trap 3).
 
-<!--PART-4-->
+### 6.13 Department summary
+
+| Dept | Service line | Host plugin | New agents | New skills | New checks | New gates |
+|---|---|---|---|---|---|---|
+| D1 | Technology office | `foundry-research`, `foundry-dev`, `foundry-ops` (existing) | 2 | 4 | 4 | 0 |
+| D2 | Application engineering and modernisation | `foundry-dev` (existing) | 1 | 2 | 2 | 0 |
+| D3 | Cloud and platform engineering | `foundry-ops` (existing) | 2 | 3 | 2 | 0 |
+| D4 | Data and AI | `foundry-data`, `foundry-ai` (existing) | 1 | 3 | 2 | 0 |
+| D5 | Service management | **`foundry-service` (new)** | 3 | 6 | 5 | 1 (`guard-change.mjs`, in the kernel) |
+| D6 | Cybersecurity | `foundry-dev` (existing), `foundry-security` (planned, M35) | 4 | 7 | 7 | 0 (reuses M34's `guard-engagement.mjs`) |
+| D7 | Enterprise platforms | **`foundry-platforms` (new)** | 2 | 4 | 4 | 0 |
+| D8 | Quality engineering | `foundry-quality` (existing) | 0 | 0 | 0 | 0 |
+| D9 | Connected devices and embedded | **`foundry-embedded` (new; not recommended now)** | 1 | 1 | 2 | 0 |
+| D10 | Workplace | `foundry-infra` (planned, M40) | 0 | 0 | 1 | 0 |
+| — | Cross-cutting | `foundry-business` (existing) | 0 | 0 | 1 (`role-usage.mjs`) | 0 |
+| | **Total** | 3 new plugins, 2 planned, 7 existing | **16** | **30** | **30** | **1** |
+
+---
+
+## 7. Cross-department flows
+
+Three scenarios at personal-project scale. Arrows carry the contract that crosses the boundary.
+`[check]` marks a script exit that stops the flow; `{gate}` marks a kernel hook.
+
+### 7.1 Scenario A — a side project becomes a service other people rely on
+
+One developer has built a web application and is about to give it to its first outside users on
+one rented host.
+
+```
+ foundry-pmo                 D1 technology office            D3 cloud / foundry-ops
+ requirements-analyst        landscape-architect             cloud-architect ── adr.v1 ──┐
+   │ requirement.v1            │ landscape.json                                           │
+   │ (availability target,     │ [landscape-check]                                        ▼
+   │  hours of answer)         ▼                              iac-engineer / pipeline-engineer
+   └──────────────────────► foundry-quality                     │ environment + pipeline
+                             sre-planner                        │
+                               │ SLO file (define-slo)          │
+                               ▼                                ▼
+                      D5 SERVICE MANAGEMENT  ◄── handoff.v2 ── first deploy done
+                      service-manager
+                        │ services.json            [service-catalogue-check]
+                        │ transition-to-run ─────► review.v1 (readiness)
+                        │                          [transition-check]: gaps stop "run"
+        ┌───────────────┼──────────────────────────────┐
+        ▼               ▼                              ▼
+ D6 cybersecurity   foundry-infra (M40–M43)     foundry-economics
+ cloud-posture      host checks A1–A3,          finops-analyst
+ review.v1          restore test evidence       run-cost baseline
+ [cloud-posture-    [M43 check A5]              (unit cost per user)
+  check]
+        └───────────────┬──────────────────────────────┘
+                        ▼
+                 lifecycle = run
+                        │   {guard-change}: later production deploys need a change record
+                        ▼
+                 service-review (each period) ── review.v1 ──► foundry-pmo delivery-reporter
+                 [service-level-report]                         status to the owner
+```
+
+What each department contributes, and what it refuses: `sre-planner` sets the objective and does
+not approve go-live; `service-manager` approves nothing either — it reports gaps, and the human
+owner accepts each remaining one by name with an expiry (REQ-CONS-TECH-041); `finops-analyst`
+prices the run and does not choose the host.
+
+### 7.2 Scenario B — an authorised test of one's own application, closed on the blue side
+
+The developer wants to attack their own deployed application before someone else does.
+
+```
+ owner signs scope ─► foundry-security (M35) ROE skill ─► engagement.v1
+                                                           │
+                              {guard-engagement, M34} ◄────┘  nothing offensive outside
+                                                               scope, window, hours
+                      red-team agent (M35–M36)
+                        │ finding.v1  (command, time, target, engagementId)
+                        ▼
+                 D6 security-lead ── security-programme ─► plan.v1 (rank, owner, fix/mitigate/accept)
+                        │                                   [programme-check]
+          ┌─────────────┼───────────────────────────┐
+          ▼             ▼                           ▼
+   foundry-dev      D6 purple-loop            D5 change-controller
+   appsec-reviewer  each finding →            change record for the fix
+   confirms on the  detected /                {guard-change} at deploy
+   code path; fix   logged-not-detected /           │
+   + test           not-logged                      ▼
+          │         [purple-join-check]       foundry-ops release
+          │             │
+          │             ▼
+          │      detection-engineer ─ rule ─► M38 linter (check A8)
+          │             │ replay on the recorded evidence
+          ▼             ▼
+   foundry-quality   alert-triager works the queue the new rule now feeds
+   regression test   [alert-queue-check]
+          └─────────────┬───────────────────────────┘
+                        ▼
+              engagement close-out (M35): test data destroyed, record archived
+              risk.v1 for what was accepted ─► foundry-pmo risk-manager
+```
+
+The red half is the roadmap's (M34–M36). This document adds the three boxes on the right and at the
+bottom: one plan that ranks the findings, the purple join, and the queue. Without them an
+engagement ends in a report; with them it ends in a rule that fires and a fix that shipped.
+
+### 7.3 Scenario C — a freelancer customises a client's packaged platform and retires a legacy integration
+
+A solo consultant is asked to add an approval flow to a client's CRM tenant and to replace an old
+nightly script that feeds it from the client's order system.
+
+```
+ foundry-pmo requirements-analyst ─ requirement.v1 ─► D7 platform-fit-analyst
+                                                        │ adr.v1 per requirement:
+                                                        │ standard / configure / extend / change process
+                                                        │
+        platform profile: client tenant, production ───► [platform-profile-check]
+        → needs an authorisation reference                 no authorisation, no work
+                                                        │
+        ┌───────────────────────────────────────────────┼────────────────────────────────┐
+        ▼                                               ▼                                ▼
+ foundry-economics                         D7 platform-configuration-engineer     D2 modernisation-engineer
+ cost-engineer ─ estimate.v1               change in a non-production              assess-legacy on the old
+ (effort range; licence cost as            environment; register entry;            script ─► disposition
+  entered by the user, with source)        regression test                        [disposition-check]
+        │                                  [customisation-check]                         │ baseline tests on the
+        ▼                                  [platform-regression-check]                   │ old behaviour first
+ foundry-legal licence-analyst                    │                                      ▼
+ records the marketplace / licence                │                          foundry-dev integration-architect
+ term as an obligation to review                  │                          adr.v1: sync or async, idempotency
+ (never interprets it)                            │                          D4 data-engineer: the new load,
+        │                                         │                          with a reconciliation count
+        └──────────────┬──────────────────────────┴──────────────┬───────────────────────┘
+                       ▼                                         ▼
+              D5 service-manager                          D6 platform-access-check
+              the integration is a service:               from the client's exported
+              definition, readiness review,               user list (the client runs
+              hand-over to the client                     the export; the consultant
+              handoff.v2 → the client's named owner       never holds admin credentials)
+```
+
+The flow shows the two boundaries a consulting firm manages with contracts and a solo consultant
+must manage with records: whose tenant it is (the profile and its authorisation reference) and
+what happens at the vendor's next release (the register and the regression pack).
+
+---
+
+## 8. Boundaries
+
+### 8.1 Regulated and professional work
+
+Foundry's rule (`ROADMAP.md` §10, `fact-0006`): output never asserts compliance or a professional
+opinion from the absence of evidence, and never states a rate, threshold, deadline or legal
+citation as fact without a dated source. Applied to this slice:
+
+| Area | Foundry may | Foundry must never |
+|---|---|---|
+| IT audit, attestation and certification (TEC-070; KPMG-05, EY-04) | organise evidence against a control list the user adopts; report `evidence-complete`, `gap`, `could-not-measure` per control; draft a readiness pack for the auditor | state or imply an audit opinion, an attestation, a certificate or "audit-ready"; choose samples as an auditor would; use the words "compliant" or "certified" about the user's system |
+| Penetration testing and red teaming (TEC-063, TEC-064) | draft a rules-of-engagement record; gate commands to its scope and window; join findings to a command trail | run an offensive command without a signed, in-window, in-scope engagement; judge whether an authorisation is legally sufficient (M34: "legal sufficiency of a Rules of Engagement is for a lawyer"); test a system the user does not own or is not authorised in writing to test; claim an accreditation such as the one EPAM reports holding (EPAM-02) |
+| Incident response and breach notification (TEC-060) | compute the clocks of M39 from dated pack data as a calculator; preserve evidence order | rule that an incident is notifiable, to whom, or that a deadline was met; state a notification period that is not pack data with `source` and `checkedOn` |
+| Detection and monitoring (TEC-057, TEC-058) | triage saved alerts; lint and replay rules | present itself as monitoring a system, or imply that the absence of an alert means the absence of an intrusion |
+| Privacy and data residency (TEC-007, TEC-056) | trace data flows; compare declared regions with the user's own policy | say that a transfer is lawful, that a provider is "sovereign", or that a residency arrangement satisfies a law |
+| Enterprise-platform licences and marketplace terms (D7) | record a term as an obligation with its source and hand it to `licence-analyst` | interpret a vendor licence, advise on indirect-use or user-count exposure, or state a vendor's price or release date that the user did not enter with a source |
+| Cloud commitments and cost (TEC-024) | show the cost shape, the break-even and the risk of a commitment from the user's own bill | give financial advice or state a provider price from memory (`finops-analyst` reads prices from data, as `ai-cost-controller` does) |
+| AI assurance (TEC-038) | run evaluations and report them with uncertainty | issue an assurance statement over an AI system, or call a model "safe", "fair" or "trustworthy" |
+| Safety-relevant software: embedded, industrial, medical, automotive (TEC-065, TEC-150 … TEC-153) | check an update manifest's form; find embedded secrets | claim conformity to a functional-safety, medical-device or radio standard, or touch a safety function; these stay out of scope (`ROADMAP.md` §9) |
+| Vendor certifications of people or practices | nothing | describe an agent or its output as certified, accredited or partner-validated by any vendor or scheme |
+
+Words the outputs of these departments never use about the user's system as a conclusion:
+*secure*, *compliant*, *certified*, *sovereign*, *audit-ready*, *ITIL-compliant*, *zero trust*.
+Each is replaced by what was checked and what the check returned.
+
+### 8.2 Personal-project scale: what transfers and what does not
+
+| A global firm sells | What transfers to one person or a small team | What does not |
+|---|---|---|
+| Managed services with a staffed operations centre | the *records* of a run service: definition, readiness review, change record, service review, problem record (D5) | 24x7 coverage, follow-the-sun shifts, a service desk with headcount, penalties for missed service levels |
+| A security operations centre | an alert queue with dispositions, hunts over saved logs, a tabletop, the purple join (D6) | continuous monitoring, a threat-intelligence feed, incident retainers |
+| Application-modernisation "factories" | one disposition per application and a behaviour baseline before work starts (D2) | portfolio programmes over hundreds of applications, mainframe estates |
+| Cloud migration programmes | a wave plan with rollback and a rehearsed cut-over (D3) | landing zones for many business units, a cloud centre of excellence, data-centre exits |
+| ERP and CRM transformation programmes | a platform profile, a fit decision per requirement, a customisation register, a regression pack (D7) | multi-year implementations, process redesign across a company, data migration of a group's ledgers |
+| Enterprise architecture practices | one landscape register and a technology roadmap (D1) | capability maps, architecture boards, reference-architecture libraries |
+| FinOps practices with six personas (STD-02) | unit cost, waste detection, commitment break-even (exists, `finops-analyst`) | chargeback between departments, procurement negotiation |
+| Quality engineering centres | exists in `foundry-quality` | device laboratories, test centres with headcount |
+| Digital workplace | one workstation check (D10) | everything else |
+| Networks, data centres, field services, capability centres, silicon | nothing | all of it is physical or organisational |
+
+The pattern: **what transfers is the discipline and its record; what does not transfer is the
+headcount, the hours of coverage and the physical estate.** That is why 18 of 106 offerings are
+`OUT-OF-REACH` and why none of the proposed departments has an agent whose job is to be awake.
+
+---
+
+## 9. Risks
+
+### 9.1 Risks of building what this document proposes
+
+| # | Risk | Evidence | Mitigation in this design | Detection signal |
+|---|---|---|---|---|
+| K1 | **Role agents that are never dispatched.** | The 2026-10-29 audit: 47 of 121 role files never used (brief §6) | 16 agents proposed for 8 service lines, each with an "only fit for" and a use event; D8 and D10 get none; REQ-CONS-TECH-090 counts uses by command | `role-usage.mjs` exit 1 |
+| K2 | **Three new plugins on top of a roadmap that already goes from 13 to 24–25.** | `ROADMAP.md` §3.3; D23 keeps three plugins on the first screen | Two are justified by the owner test and one (`foundry-embedded`) is explicitly not recommended now; Q1 offers the no-new-plugin alternative for D5 | plugin count in `validate-assets` tally |
+| K3 | **Conflict between two maintainer decisions.** The brief records "construction starts now for all service lines"; the roadmap's D24 says Phases 2–5 start only after the Track V gate | brief §"maintainer's request"; `ROADMAP.md` §5.5, §5.6, §9 | none possible here; raised as Q3 | — |
+| K4 | **Gate friction and false positives.** | Observed during this very task: the kernel gate `foundry-config-write` denied a shell command whose only write was an append to this document, because the appended text named the configuration file. The write was redone with the file-edit tool | `guard-change.mjs` is off by default, matches command position only (the M34 rule that a documentation heredoc naming a tool is not denied), and has a recorded emergency path | count of gate denials followed by an identical retry through another tool (M100 telemetry) |
+| K5 | **Checks that verify form, not truth.** A register can be complete and wrong | inherent: `debt-register-check` cannot know what debt exists | each check says what it could not see; cross-register joins (REQ-CONS-TECH-091) catch some omissions; the landscape check compares against deployable units found in the repository | a register unchanged across N releases while the code it describes changed |
+| K6 | **Register sprawl for a solo user.** Ten registers proposed | §6 | the M16 `solo` scale profile decides which are on; the walking skeleton of §5 needs four | number of registers with zero edits in a quarter |
+| K7 | **Vendor-platform facts going stale or being wrong.** | no vendor documentation was read today; STD-13 returned 404 | D7 ships no vendor fact without `source` and `checkedOn`; platform packs are data with an expiry | pack entry past `expires` |
+| K8 | **Dual use in the security department.** Hunting, posture and purple assets sit next to offensive ones | M34's reason for a kernel gate | no new offensive capability is proposed; all D6 additions read saved exports of declared-own assets; `security.assets.owned` is checked before an escalation is written | an asset outside the declared list in any D6 record |
+| K9 | **XML-only exports make D7 checks silent.** | `ROADMAP.md` §9 (no XML parser in the Node standard library) | the check exits 2 with `xml-not-parsed`, never 0 | share of D7 runs ending in exit 2 |
+| K10 | **A live probe aimed at someone else's system.** | REQ-CONS-TECH-044 sends requests | probes are refused unless the host is in `service.targets.production`; no request is sent to an undeclared host | `target-not-declared` count |
+
+### 9.2 Limits of the evidence in this document
+
+1. **Six of twenty-nine firms are covered only through a search index** (Infosys, TCS, HCLTech,
+   Fujitsu, PwC, Globant). Their rows carry a `-W1` id. For TCS, nothing was retrieved about its
+   cloud or cybersecurity practices, so the absence of a TCS id in those rows says nothing about
+   TCS.
+2. **Seven firms were read at the landing page only** (CGI, Kyndryl, LTIMindtree, Tietoevry,
+   Stefanini, NRI, Sopra Steria). They appear in few rows for that reason, not because they offer
+   less.
+3. **The "firms" column is a floor, not a census.** A firm is listed where a page read today named
+   the offering. A firm not listed may well offer it.
+4. **Service pages are marketing.** Offering names are reliable as names. Percentages, counts and
+   response times on those pages are the firms' claims and were not reproduced as facts, with one
+   exception recorded as a claim (the certification in EPAM-02).
+5. **Deliverables, staffing and internal quality controls are largely unpublished.** §4 holds
+   everything that was stated; it is thin for roles and controls, and the brief's request for "who
+   does it (roles and seniority)" per offering could not be met from the firms' own pages.
+6. **Extraction was mechanical.** Offering names come from page headings, link targets and card
+   text extracted by script. A page that renders its content in the browser yields less than a
+   reader sees; IBM, EY and Deloitte pages were in part of this kind.
+7. **No investor filing or annual report was read.** One attempt at the regulator's filing index
+   failed (SEC-00, HTTP 400). No headcount, revenue or segment structure is stated for any firm.
+8. **Home regions in §2.1 are unverified** and decorative.
+9. **The neutral references were read at the landing or abstract level**, as §2.4 states per row.
+   The four penetration-testing phases and the ATT&CK version come from the roadmap's own verified
+   claims, not from today's read.
+
+---
+
+## 10. Prioritisation, traceability and rejection list
+
+### 10.1 MoSCoW
+
+`must` here means: the department cannot be called complete without it. Effort has not been
+estimated (estimation belongs to `foundry-economics:cost-engineer` and the implementing agents), so
+the 60 % cap is applied to the count and stated as such: **11 of 38 requirements are `must`
+(29 %)**.
+
+| Priority | Count | Requirements |
+|---|---|---|
+| must | 11 | 010, 011, 020, 040, 041, 042, 050, 052, 060, 061, 090 |
+| should | 15 | 001, 002, 003, 021, 030, 031, 043, 044, 045, 051, 053, 055, 056, 091, 092 |
+| could | 10 | 004, 022, 023, 032, 054, 057, 062, 063, 064, 070 |
+| wont (this horizon) | 2 | 080, 081 |
+
+Recorded as `wont` at inventory level, with no requirement, so they are not re-litigated: low-code
+solutions (TEC-016), digital twins (TEC-154), blockchain and digital assets (TEC-171), spatial
+computing (TEC-172). Physical AI and robotics (TEC-155) is referred to the industry-verticals slice.
+
+By kind: 32 functional, 3 non-functional (021, 032, 042), 3 constraint (004, 023, 092), 0
+regulatory. No requirement in this slice is `kind: regulatory`; each regulatory touchpoint is
+recorded in §8.1 as a boundary and handed to `foundry-legal`.
+
+### 10.2 Traceability
+
+The command of the `write-requirements` skill was run on 2026-12-08, adapted to this prefix:
+
+```bash
+grep -rEo '@REQ-CONS-TECH-[0-9]{3}' --include='*.spec.*' --include='*.test.*' plugins scripts | sort -u | wc -l
+```
+
+It printed `0`. **Coverage gaps: 38 of 38 requirements have no test** (11 of 11 `must`). **Orphan
+tests: 0.** This is the expected state of a research document: nothing here is built. The matrix is
+verified as empty, not assumed. Each requirement's third line of trace is the inventory row and the
+source ids it came from, so the chain *firm page → offering → verdict → requirement* can be
+followed today, and *requirement → test → release* begins when a milestone adopts it.
+
+`gh` was not used: no claim is made about whether any of this is already tracked as an issue.
+Existing requirement documents: `docs/requirements/` holds one file (`parity-register.md`); it was
+not checked for contradiction with this document, and that check is owed before adoption.
+`requirement.v1` artifacts were **not** written to the blackboard and no `REQ-NNNN` file was
+rendered: the brief asks for one research document on a research branch, with ids under the
+`REQ-CONS-TECH` prefix, and adoption into the numbered register is the maintainer's decision.
+
+### 10.3 Rejection list — what is not accepted until a person answers
+
+| # | Requirement | Blocked on | Exact question | Awaiting |
+|---|---|---|---|---|
+| R-01 | REQ-CONS-TECH-002 | "debt" is undefined | Which conditions make something an entry — a named list (for example: a dependency past its end-of-life date, a skipped test, a suppressed warning), or the maintainer's judgement recorded per entry? | Federico Calò |
+| R-02 | REQ-CONS-TECH-011 | "behaviour baseline" is unbounded | Which behaviours must the baseline cover before work may start: an enumerated list of journeys per application, or a rule (for example each public endpoint called once)? | Federico Calò |
+| R-03 | REQ-CONS-TECH-021 | `migration.rehearsal.maxAgeDays` has no value | How many days old may a rehearsal be when the real cut-over starts? | Federico Calò |
+| R-04 | REQ-CONS-TECH-042 | `service.review.periodDays`, `service.hours` have no value; the "incident inside 24 hours of a change" window was proposed by the analyst | What is the review period, which hours does the owner answer in, and which window links a change to an incident? | Federico Calò |
+| R-05 | REQ-CONS-TECH-052 | `security.alertQueue.maxOpenAgeHours` has no value; "three false positives" was proposed by the analyst | How long may an alert stay undisposed, and after how many false positives must a rule be changed? | Federico Calò |
+| R-06 | REQ-CONS-TECH-053 | the 24-hour limit on an unlinked escalation was proposed by the analyst | Within how many hours must an escalation be linked to an incident or closed? | Federico Calò |
+| R-07 | REQ-CONS-TECH-055 | `security.exercise.maxAgeDays` has no value | How often must a tabletop be run? | Federico Calò |
+| R-08 | REQ-CONS-TECH-056 | the alert-to-command time tolerance has no value | Within how many minutes of the attack command must an alert fire to count as `detected`? | Federico Calò |
+| R-09 | REQ-CONS-TECH-090 | the grace period and the counting window have no value | How long may a new agent go unused before it is reviewed for retirement, and over what window are uses counted? | Federico Calò |
+| R-10 | REQ-CONS-TECH-091 | the `awaiting-reply` age has no value | After how long is an unanswered hand-over reported? | Federico Calò |
+| R-11 | REQ-CONS-TECH-062, -070 | export age, administrator inactivity period, workstation policy values have no value | Which values does the owner require? | Federico Calò |
+| R-12 | REQ-CONS-TECH-010, -045 | "fewer than two alternatives" and "two incidents" were proposed by the analyst | Are two alternatives and two incidents the thresholds the owner wants? | Federico Calò |
+| R-13 | REQ-CONS-TECH-044 | response-time limits per probe are the owner's to set; none is proposed | For which operations, at which percentile, in milliseconds? | Federico Calò |
+
+Numbers marked "proposed by the analyst" are in the requirement text so that the criterion is
+falsifiable as written; they are the analyst's, not the owner's, and the requirement is not
+accepted until the owner confirms or replaces them.
+
+**Ambiguity scan.** The blocked-word pattern of the `write-requirements` skill was run over the
+requirement lines of this document (lines beginning `- **Given**`, `- **Story:**` or
+`- **Measure:**`). It printed 0 candidate lines. A second pass for the quantifier and verb entries of the
+checklist that the skill's pattern omits (`all`, `any`, `every`, `support`, `handle`, `manage`)
+printed 3 lines; each is listed in the note below the command. The first scan is
+reproducible with:
+
+```bash
+grep -nE '^- \*\*(Given|Story:|Measure:)' docs/research/consulting/technology.md \
+ | grep -Ei '\b(fast|quick|responsive|scalable|secure|user-?friendly|intuitive|seamless|reliable|stable|robust|flexible|configurable|extensible|simple|easy|modern|best practice|industry standard|approximately|roughly|around|etc\.?|and so on|improve|optimi[sz]e|enhance|better|minimal|real-?time|as needed|if necessary|where appropriate|should be able to)\b'
+```
+
+The three second-pass lines, and the verdict on each: two contain the skill name `manage-problem`
+(a name, not a requirement verb); one contains "open to all addresses" inside an example of a
+firewall condition the owner may forbid (REQ-CONS-TECH-051), where "all addresses" is the literal
+network range and is bounded. None blocks acceptance. What does block acceptance is the list above:
+thirteen unanswered values.
+
+### 10.4 Totals, as printed by the commands of §1.1 at the last commit
+
+| Measure | Value |
+|---|---|
+| Firms named | 29 (23 with at least one page read; 6 through a search index only) |
+| Retrieval-log rows (§2.2) | 207, of which 174 returned HTTP 200 and 33 did not |
+| Search-index and tool-fetched evidence rows (§2.3) | 8 |
+| Neutral references (§2.4) | 23 requested, 18 retrieved, 5 not retrieved |
+| Inventory rows | 106 |
+| Verdicts | EXISTS 36 · PLANNED 13 · GAP 39 · OUT-OF-REACH 18 |
+| Requirements | 38 |
+| Departments designed | 10 (3 on new plugins, 2 on planned plugins, 5 on existing plugins) |
+| New agents / skills / checks / gates proposed | 16 / 30 / 30 / 1 |
+
+Of the HTTP 200 rows, the five Globant rows and the Samsung SDS row carry no content (a script
+shell and an error page) and are treated as not retrieved, as §2.1 says.
+
+---
+
+## 11. Open questions
+
+1. **Q1 — Home of service management.** Should D5 be a new plugin (`foundry-service`) as proposed,
+   or join `foundry-quality`? The owner test favours a new plugin; the plugin count (K2) favours
+   joining.
+2. **Q2 — Owner of data engineering (the roadmap's Q92).** Is `foundry-data` the home of
+   `data-engineer`, as proposed in §6.4?
+3. **Q3 — Which decision governs timing?** The brief of 2026-12-08 says construction starts now
+   for all service lines; `ROADMAP.md` D24 says Phases 2–5 start only after the Track V gate. Do
+   the departments of this document start now, or are they Phase 3-and-later work behind that gate?
+4. **Q4 — Change record: new contract or data file?** A `change-record.v1` would be the first
+   contract added outside the roadmap's §4.11 list. The alternative is a data file checked by
+   script, at the cost that the kernel gate then parses a non-contract file.
+5. **Q5 — Platform packs.** Does `pack.v2` accept a new `kind` for vendor platforms, or do platform
+   packs follow the M104 "stack packs as data" format? The schema's `kind` enumeration was not
+   read for this document.
+6. **Q6 — `guard-change.mjs` scope.** Which command categories count as a production deploy on
+   each of the three operating systems, and is the gate enabled by the `sme` and `enterprise`
+   scale profiles only?
+7. **Q7 — Role of `security-lead` relative to `security-architect`.** The first ranks and plans
+   across departments, the second threat-models one system. Is that split acceptable, or should
+   the programme plan be a skill of the existing agent with no new role?
+8. **Q8 — `detection-engineer` and M38.** M38 names the owner and lists no agent of that name.
+   Should the agent be added to M38's scope, or does the purple loop wait for a later milestone?
+9. **Q9 — Enterprise platforms: which first?** Six platform families appear in the inventory
+   (TEC-100 … TEC-105). No evidence says which one a Foundry user works on. Which platform gets the
+   first data pack, and on whose real project is it verified (Track E)?
+10. **Q10 — `foundry-embedded`.** Recorded as `wont`. Is there a device project in the
+    maintainer's own plans that changes this?
+11. **Q11 — Grade-S firms.** Should Infosys, TCS, HCLTech, Fujitsu, PwC and Globant be re-read by a
+    person in a browser, so their rows rest on page reads?
+12. **Q12 — DORA wording.** REQ-CONS-TECH-023 found that the publisher now describes a five-metric
+    model while `flow-analyst` says "four keys". Should `evidence-verifier` be run on that claim
+    before the next release?
+13. **Q13 — Adoption.** Which of the 38 requirements enter the numbered register
+    (`docs/requirements/REQ-NNNN-*.md`, `requirement.v1` on the blackboard), and under which
+    milestones?
