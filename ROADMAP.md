@@ -474,8 +474,8 @@ gate no release can honour on a fixed date; the new one makes the number a plain
     ```bash
     grep -h '"version": "\^' plugins/*/.claude-plugin/plugin.json | sort -u   # expect exactly one line, the new minor
     ```
-- **Release procedure.** Every release follows the `publish-release` runbook, "Subsequent releases"
-  section. The notes for a release are cut from that version's `CHANGELOG.md` section only.
+- **Release procedure.** Every release follows the `publish-release` runbook (the routine path is its
+  numbered steps; the first publication is the separate `first-publication` runbook). The notes for a release are cut from that version's `CHANGELOG.md` section only.
 
 Lockstep means a version number cannot say whether a plugin is mature. That is why a separate
 status marker exists, in the next section.
