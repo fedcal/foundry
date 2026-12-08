@@ -31,7 +31,7 @@ Basta un prompt o una metodologia quando hai visto l'agente seguire la regola ne
 
 ## Come si rapporta a superpowers ed ECC
 
-[superpowers](https://github.com/obra/superpowers) è una metodologia di sviluppo distribuita come skill. Chiede al modello di fare brainstorming, pianificare, scrivere prima i test e verificare. Oggi le skill e gli agenti di Foundry nominano skill di superpowers per sviluppo guidato dai test, disciplina di debug e verifica del completamento, delegano a esse quando superpowers è installato e ripiegano sui propri riferimenti quando non lo è. Il 2026-12-08 il maintainer ha deciso di rimuovere del tutto questa dipendenza. Il codice la contiene ancora e non è promessa alcuna versione.
+Foundry ha adottato le capacità di superpowers come propri requisiti, e la maggior parte non è ancora costruita; il confronto requisito per requisito è in [Foundry e superpowers](/foundry/it/project/foundry-and-superpowers/).
 
 [ECC](https://github.com/affaan-m/ECC) è un pacchetto più grande, con un catalogo più ampio e
 adattatori per altri strumenti. Se ti servono Cursor, Codex o Gemini CLI, o un catalogo da cui
