@@ -275,6 +275,10 @@ describe('runtime.unsupported "block": gated calls are denied with the reason', 
     const mcp = hookResult(runHook('connector-gate', dir, { hook_event_name: 'PreToolUse', tool_name: 'mcp__notes__read_note', tool_input: {} }, { agent: '2.1.330' }), 'connector-gate');
     assert.equal(decision(mcp), 'deny');
     assert.match(reasonOf(mcp), /2\.1\.330/);
+    // The connector gate's own switch does not switch this one off.
+    const off = project({ ...block, connectors: { gate: false } });
+    const mcpOff = hookResult(runHook('connector-gate', off, { hook_event_name: 'PreToolUse', tool_name: 'mcp__notes__read_note', tool_input: {} }, { agent: '2.1.330' }), 'connector-gate');
+    assert.equal(decision(mcpOff), 'deny');
   });
 
   test('the default "warn" denies nothing', () => {
