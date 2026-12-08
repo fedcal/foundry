@@ -76,7 +76,7 @@ whole relationship.
 
 Yes — plus the kernel, which comes automatically.
 
-Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`, so
+Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "^0.3.0" }]`, so
 installing one pulls `foundry-core` with it. There is no other coupling: verticals do not depend on
 each other.
 

@@ -81,7 +81,7 @@ that the tag installs. To change the pin, remove the marketplace with
 ## What the per-plugin tags are for
 
 Twelve of the thirteen plugins declare a dependency on the kernel with a version range:
-`foundry-core` `^0.2.0`. Claude Code resolves a range against git tags named
+`foundry-core` `^0.3.0`. Claude Code resolves a range against git tags named
 `<plugin-name>--v<version>` on the repository that hosts the plugin. Foundry's plugins use
 relative-path sources, so those tags live in `fedcal/foundry`, beside the release tag `vX.Y.Z`:
 
@@ -93,7 +93,7 @@ relative-path sources, so those tags live in `fedcal/foundry`, beside the releas
 What the documentation says happens, and why the tags matter:
 
 - With a matching tag, the install resolves the range to the **highest matching tag**, for example
-  the newest `foundry-core--v0.2.*`.
+  the newest `foundry-core--v0.3.*`.
 - With no matching tag and a relative-path source, the install falls back to the marketplace's
   current copy and checks the range when the plugin loads. If that copy is outside the range, the
   dependent plugin stays disabled and `claude plugin list` shows `Requires "foundry-core@foundry" ...`.
@@ -103,6 +103,13 @@ What the documentation says happens, and why the tags matter:
 The tags exist from release 0.2.9 onward, created by the release workflow (see
 [Release process](/foundry/en/project/releasing/)); the 0.2.9 tags were created by hand after the
 release. Releases before 0.2.9 have no per-plugin tags, and so fall under the second case.
+
+**Across a minor, update the kernel and the verticals together.** Numbering rolls over after patch
+10 (`0.2.10`, then `0.3.0`), and every range is rewritten at each minor: a vertical that still
+declares `^0.2.0` does not accept kernel `0.3.0`, and the other way round. Update every Foundry
+plugin you have installed in one go (`claude plugin marketplace update foundry`, then
+`claude plugin update` for each plugin); updating only the kernel leaves the verticals disabled with
+`Requires "foundry-core@foundry"`, and the fix is to update them.
 
 To check what you have:
 
@@ -202,5 +209,5 @@ Note that `repair --apply` exits `1` after restoring the deleted file, because t
 |---|---|---|
 | `already at the latest version` but the repository has a newer release | The marketplace is pinned to a tag with `#ref` | Re-add it with the newer ref, or without a ref to follow the default branch |
 | The version did not change after an update | The plugin loads in place from a local-path marketplace; `version` does not control that | Use the git source `fedcal/foundry` |
-| Installing a vertical fails or is disabled with `Requires "foundry-core@foundry"` | The kernel version is outside the `^0.2.0` range | Update `foundry-core` to the same release |
+| Installing a vertical fails or is disabled with `Requires "foundry-core@foundry"` | The kernel version is outside the `^0.3.0` range | Update `foundry-core` to the same release |
 | Clone fails over SSH | No GitHub SSH key | Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` |

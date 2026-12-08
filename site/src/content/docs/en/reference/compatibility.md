@@ -206,14 +206,18 @@ Validates every asset against `AUTHORING.md`, including the model and effort enu
 
 **Plugin versions move in lockstep** from `0.2.1`: every plugin manifest and the marketplace entry
 carry the same number, and one tag `vX.Y.Z` covers the repository. Before that, versions moved
-independently: `0.2.0` had `foundry-core` at `0.2.0` and the verticals at `0.1.1`. Every milestone is
-a patch release; a minor release happens only when a roadmap phase is complete. Read a plugin's own
+independently: `0.2.0` had `foundry-core` at `0.2.0` and the verticals at `0.1.1`. Numbering
+rolls over after patch 10: `0.2.9`, `0.2.10`, `0.3.0`, `0.3.1` … `0.3.10`, `0.4.0` …, so a minor holds
+at most eleven releases. A version number does not mark a roadmap phase; phases are named in the
+roadmap. Read a plugin's own
 `.claude-plugin/plugin.json` when in doubt.
 
-Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`. The
-caret on a `0.x` version pins the **minor**, so `^0.2.0` means `>=0.2.0 <0.3.0`: a vertical pinned
-to `^0.1.0` is **not** satisfied by a `0.2.0` kernel. All twelve verticals once declared `^0.1.0`
-after the kernel moved to `0.2.0`, which is why the ranges are stated here explicitly.
+Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "^0.3.0" }]`. The
+caret on a `0.x` version pins the **minor**, so `^0.3.0` means `>=0.3.0 <0.4.0`: a vertical pinned
+to `^0.2.0` is **not** satisfied by a `0.3.0` kernel. Every range is rewritten at each minor, in the
+same commit as the version bump, so **update the kernel and the verticals together** across a minor.
+All twelve verticals once declared `^0.1.0` after the kernel moved to `0.2.0`, which is why the
+ranges are stated here explicitly.
 
 Contracts are versioned independently of the plugins, by filename: `finding.v1`, `adr.v1` and so
 on. A breaking change to a contract adds `*.v2` and leaves `*.v1` in place, so an older agent keeps

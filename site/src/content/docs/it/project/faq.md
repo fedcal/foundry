@@ -73,7 +73,7 @@ relazione è tutta qui.
 
 Sì — più il kernel, che arriva in automatico.
 
-Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`, quindi
+Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.3.0" }]`, quindi
 installandone una arriva anche `foundry-core`. Non c'è altro accoppiamento: le verticali non
 dipendono l'una dall'altra.
 

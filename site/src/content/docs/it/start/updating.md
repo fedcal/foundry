@@ -82,7 +82,7 @@ dimostrare che il tag si installa. Per cambiare il riferimento, rimuovi il marke
 ## A che cosa servono i tag per plugin
 
 Dodici dei tredici plugin dichiarano la dipendenza dal kernel con un intervallo di versione:
-`foundry-core` `^0.2.0`. Claude Code risolve un intervallo confrontandolo con i tag git chiamati
+`foundry-core` `^0.3.0`. Claude Code risolve un intervallo confrontandolo con i tag git chiamati
 `<nome-plugin>--v<versione>` nel repository che ospita il plugin. I plugin di Foundry usano sorgenti
 con percorso relativo, quindi quei tag stanno in `fedcal/foundry`, accanto al tag di release `vX.Y.Z`:
 
@@ -94,7 +94,7 @@ con percorso relativo, quindi quei tag stanno in `fedcal/foundry`, accanto al ta
 Che cosa dice la documentazione che succede, e perché i tag contano:
 
 - Con un tag corrispondente, l'installazione risolve l'intervallo sul **tag più alto che corrisponde**,
-  per esempio l'ultimo `foundry-core--v0.2.*`.
+  per esempio l'ultimo `foundry-core--v0.3.*`.
 - Senza un tag corrispondente e con una sorgente a percorso relativo, l'installazione ricade sulla
   copia corrente del marketplace e controlla l'intervallo al caricamento. Se quella copia è fuori
   intervallo, il plugin dipendente resta disabilitato e `claude plugin list` mostra
@@ -105,6 +105,13 @@ Che cosa dice la documentazione che succede, e perché i tag contano:
 I tag esistono dalla release 0.2.9 in poi, creati dal workflow di release (vedi
 [Processo di release](/foundry/it/project/releasing/)); quelli della 0.2.9 sono stati creati a mano
 dopo la release. Le release precedenti alla 0.2.9 non hanno tag per plugin e ricadono quindi nel secondo caso.
+
+**Quando cambia il minore, aggiorna insieme il kernel e le verticali.** La numerazione riparte dopo
+la patch 10 (`0.2.10`, poi `0.3.0`) e ogni intervallo viene riscritto a ogni minore: una verticale
+che dichiara ancora `^0.2.0` non accetta il kernel `0.3.0`, e viceversa. Aggiorna in un colpo solo
+tutti i plugin Foundry installati (`claude plugin marketplace update foundry`, poi
+`claude plugin update` per ciascun plugin); aggiornare solo il kernel lascia le verticali disabilitate
+con `Requires "foundry-core@foundry"`, e la correzione è aggiornarle.
 
 Per verificare che cosa hai:
 
@@ -204,5 +211,5 @@ Nota: `repair --apply` esce con `1` dopo aver ripristinato il file cancellato, p
 |---|---|---|
 | `already at the latest version` ma il repository ha una release più recente | Il marketplace è fissato a un tag con `#ref` | Aggiungilo di nuovo con il ref più recente, o senza ref per seguire il branch predefinito |
 | La versione non cambia dopo un aggiornamento | Il plugin si carica sul posto da un marketplace con percorso locale; `version` non lo governa | Usa la sorgente git `fedcal/foundry` |
-| L'installazione di un verticale fallisce o resta disabilitata con `Requires "foundry-core@foundry"` | La versione del kernel è fuori dall'intervallo `^0.2.0` | Aggiorna `foundry-core` alla stessa release |
+| L'installazione di un verticale fallisce o resta disabilitata con `Requires "foundry-core@foundry"` | La versione del kernel è fuori dall'intervallo `^0.3.0` | Aggiorna `foundry-core` alla stessa release |
 | Il clone fallisce via SSH | Nessuna chiave SSH di GitHub | Imposta `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` |
