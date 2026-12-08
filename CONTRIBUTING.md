@@ -1,8 +1,7 @@
 # Contributing to Foundry
 
-Thank you for considering it. This project aims to be a de-facto standard, which means the bar for
-what goes in is deliberately high — not to gatekeep, but because a standard full of generic
-material is worse than no standard at all.
+Foundry is a set of Claude Code plugins. The bar for what goes in is high on purpose: an agent or
+skill that could apply to any project unchanged adds noise and cost to every session that loads it.
 
 ## Read this first
 
@@ -37,7 +36,31 @@ node --test 'plugins/*/test/*.test.mjs'  # unit tests, every plugin
 cd site && npm ci && npm run build                  # documentation site
 ```
 
-All three must pass. If you changed kernel behaviour, add a test that fails without your change.
+All three must exit `0`. `validate-assets.mjs` exits `1` on an error; it also prints warnings, which
+do not fail the run. `node --test` exits non-zero on any failing test. If you changed kernel
+behaviour, add a test that fails without your change.
+
+If you changed documentation, see [Contributing documentation](#contributing-documentation).
+
+## Contributing documentation
+
+The site in `site/` is English (`site/src/content/docs/en/`) and Italian (`site/src/content/docs/it/`).
+Reference pages are generated, so do not edit them by hand: the generators in `site/scripts/gen-*.mjs`
+read the plugins, hooks, schemas and `AUTHORING.md`, and write the pages.
+
+```bash
+cd site
+npm ci
+npm run gen          # regenerate every generated page
+npm run gen:check    # exit 1 if a committed generated page differs from the generator output
+npm run build        # build the site into site/dist
+npm run check:links  # exit 1 on a broken internal link or fragment; 2 if site/dist is missing
+```
+
+Run `npm run gen` after you change an asset, a hook, a schema or `AUTHORING.md`, and commit the
+regenerated pages. Italian pages keep the English filename and `sidebar.order`; a missing Italian page falls back to
+the English one (see `site/README.md`). To fix a wrong or missing page without writing it yourself, open a
+documentation issue.
 
 ## What to work on
 
@@ -55,8 +78,11 @@ All three must pass. If you changed kernel behaviour, add a test that fails with
 - Vendored or copied content from other projects, in any form. Everything here is original and
   Apache-2.0.
 - Anything reimplementing what [`superpowers`](https://github.com/obra/superpowers) already does
-  well. Foundry delegates to it.
-- References to `gsd-*` tooling.
+  well. Today Foundry delegates to it when it is installed (`AUTHORING.md` §0 rule 3). Changing: the
+  maintainer decided on 2026-12-08 to remove that dependency and absorb those disciplines; that is
+  not implemented, so until it is, follow rule 3.
+- References to `gsd-*`, the command and agent prefix of a separate third-party tool family. The
+  repository does not record why `AUTHORING.md` §0 rule 4 excludes it; it is a standing rule.
 - Runtime dependencies. The kernel is Node standard library only, and stays that way.
 - Version numbers, prices, action SHAs or legal citations that the author did not verify.
 - Working exploit code. Security assets are defensive: classes of vulnerability, detection,
@@ -65,10 +91,14 @@ All three must pass. If you changed kernel behaviour, add a test that fails with
 ## Commits and releases
 
 Conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). Versioning is
-SemVer, per plugin. A change that alters an existing contract, gate behaviour or a frontmatter
+SemVer, and all plugins and the marketplace move in lockstep: one release number and one tag
+`vX.Y.Z` ([ADR-0001](./docs/adr/0001-lockstep-versioning.md), head of `CHANGELOG.md`). Do not bump a
+single plugin; maintainers bump all thirteen in a release. A change that alters an existing contract, gate behaviour or a frontmatter
 requirement is breaking, even when no code changes.
 
 ## Reporting problems
 
-Bugs and ideas: GitHub issues. Security: see [`SECURITY.md`](./SECURITY.md) — please do not open a
+Bugs, wrong or missing documentation, and new asset proposals: GitHub issues, using the templates.
+Questions: [GitHub Discussions](https://github.com/fedcal/foundry/discussions); see
+[`SUPPORT.md`](./SUPPORT.md). Security: see [`SECURITY.md`](./SECURITY.md) — do not open a
 public issue for a vulnerability.

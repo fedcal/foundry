@@ -40,3 +40,13 @@ body:
       label: Versions
       description: Output of `claude --version` and `node --version`, plus the Foundry plugin version.
     validations: { required: true }
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `foundry doctor`
+      description: |
+        Run `node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" doctor` from the Bash tool inside Claude Code, or
+        `node plugins/foundry-core/bin/foundry.mjs doctor` in a checkout. There is no bare `foundry`
+        command on PATH. Paste the whole output. Redact secrets and private paths.
+      render: text
+    validations: { required: true }

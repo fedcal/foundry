@@ -31,8 +31,8 @@ representing this project.
 
 ## Enforcement
 
-Report a problem through https://federicocalo.dev or by private GitHub message to the maintainer.
-Reports are read by the maintainer and kept confidential.
+Report a problem through the contact details at https://federicocalo.dev. Do not report it in a
+public issue or discussion. Reports are read by the maintainer and kept confidential.
 
 Responses, in escalating order: a private clarification; a public correction in the thread; editing
 or removing the content; a temporary block; a permanent block. The response is chosen to fit what

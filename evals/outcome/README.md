@@ -46,8 +46,13 @@ measured `usage` replaces them.
 | Arm | What is installed | Purpose |
 |---|---|---|
 | B0 | nothing: plain Claude Code | baseline |
-| B1 | `foundry-core`, `foundry-dev`, `foundry-quality`, and `superpowers` (Foundry's declared dependency); the project initialised with `foundry init` | the stack as a user gets it |
+| B1 | `foundry-core`, `foundry-dev`, `foundry-quality`, and `superpowers` (today Foundry's declared soft dependency; changing, see the note below the table); the project initialised with `foundry init` | the stack as a user gets it |
 | B2 | `superpowers` only (optional, `--arms B0,B1,B2`) | separates Foundry's own contribution: B1 − B2 is Foundry, B1 − B0 is the stack |
+
+> **Changing.** On 2026-12-08 the maintainer decided to remove the `superpowers` dependency. The
+> branch `bench/eval-2026-12-08` redesigns the harness so that B1 is Foundry only. The arms,
+> `--superpowers-dir` and the `superpowers` wording in this file describe the harness on this
+> branch today and will be rewritten with that redesign.
 
 Held constant across arms: the item prompt (one string per item, no arm-specific text), the
 model (`--model`, one full id), `--max-turns 60`, the tool allowlist (`ALLOWED_TOOLS` in
