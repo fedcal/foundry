@@ -57,7 +57,9 @@ Home types:
 
 - **existing milestone extended**: the milestone's section in `ROADMAP.md` gains boxes marked
   "Added by revision 2e". Milestones where work has started (M82, M87) were not extended (trigger T2);
-- **new milestone**: M92–M106, in `ROADMAP.md` §5.14, all with target "unassigned (ordering open)";
+- **new milestone**: M92–M106, in `ROADMAP.md` §5.14. Their targets read "unassigned"; D26 decides
+  which of them start now (M92–M95, M100), and §5.14.1 says what is still not placed. M107 is a
+  reserved slot with no row;
 - **declined (§9)**: a row in `ROADMAP.md` §9 with one of the allowed reasons and a revisit
   condition. A decline is never silent.
 
@@ -76,7 +78,7 @@ A cluster groups requirements that state the same need, or interlocking parts of
 
 | Cluster | Need | Home | Rows | Members | Deduplicated statements |
 |---|---|---|---|---|---|
-| CL-01 | Independence from superpowers: normative texts, asset references, fallbacks, coexistence, contribution policy | M92 | 6 | SP-001, SP-002, SP-003, SP-005, SP-006, SP-033 | SP-002 and SP-003 are the asset-level half of SP-001; SP-005 is the coexistence check that replaces the dependency |
+| CL-01 | Independence from superpowers: normative texts, asset references, fallbacks, contribution policy (its coexistence row, SP-005, is declined by D28) | M92 | 6 | SP-001, SP-002, SP-003, SP-005, SP-006, SP-033 | SP-002 and SP-003 are the asset-level half of SP-001; SP-005 (coexistence) is declined by D28: no coexistence testing |
 | CL-02 | Discipline configuration (`disciplines` key, profiles) and discipline routing | M93 | 2 | SP-027, SP-010 | SP-010 routing is the discipline-scale case of CL-29 |
 | CL-03 | Design record before code, plans as a validated contract, execution ledger, reuse search, plan lint against decisions | M93 | 5 | SP-011, SP-012, SP-013, ECCS-008, K410E-014 | K410E-014 (plan lint against decisions) and ECCS-008 (reuse search) are fields of the SP-012 plan gate |
 | CL-04 | Lifecycle playbooks per change type, plan executor, evidence-gated finish and release readiness | M93 | 5 | SP-020, SP-023, ECCA-004, ECCS-010, K410E-027 | ECCA-004 = SP-020 + SP-023 at playbook level; ECCS-010 adds right-sized ceremony per change type; K410E-027 is the finish verdict |
@@ -85,7 +87,7 @@ A cluster groups requirements that state the same need, or interlocking parts of
 | CL-07 | Rulings and sign-offs made on the human's behalf, recorded and surfaced | M93 | 2 | SP-028, K410E-025 | K410E-025 (sign-off record) and SP-028 (rulings) are one decision-fact pipeline |
 | CL-08 | Rationalisations as a data file read by assets and gates | M93 | 1 | SP-025 | — |
 | CL-09 | Brownfield comprehension: as-built behaviour inventory, never presented as intent | M93 | 3 | ECCA-015, K410E-026, K410B-023 | ECCA-015, K410E-026 and K410B-023 state one requirement three times: infer behaviour from code, label it observed, never intent |
-| CL-10 | Verification receipts and the stack-aware completion gate (receipt.v1, verify profiles, stack detection, subagent coverage, evidence classes, optional external acceptance sources) | M94 | 9 | SP-015, ECCS-011, ECCA-005, BENCH-E-016, EXT-002, EXT-009, K410E-013, K410E-011, MKT-015 | SP-015 = ECCS-011 = BENCH-E-016 = EXT-002 + EXT-009 (one gate: a completion claim needs a verified receipt); ECCA-005 supplies the stack's verify commands; K410E-011 and K410E-013 are evidence classes of the same receipt; MKT-015 lets a receipt cite an optional external acceptance source |
+| CL-10 | Verification receipts and the stack-aware completion gate (receipt.v1, verify profiles, stack detection, subagent coverage, evidence classes; its optional-interop row, MKT-015, is declined by D28) | M94 | 9 | SP-015, ECCS-011, ECCA-005, BENCH-E-016, EXT-002, EXT-009, K410E-013, K410E-011, MKT-015 | SP-015 = ECCS-011 = BENCH-E-016 = EXT-002 + EXT-009 (one gate: a completion claim needs a verified receipt); ECCA-005 supplies the stack's verify commands; K410E-011 and K410E-013 are evidence classes of the same receipt; MKT-015 (reading another method's artefacts as an optional input) is declined by D28 |
 | CL-11 | Test-first and fail-first evidence, test-quality checks, defects linked to test ids | M94 | 4 | SP-014, K410E-010, SP-032, ECCS-026 | K410E-010 (fail-first for bug fixes) is the bug-fix case of SP-014 (test-first order); ECCS-026 links the failing test id to the defect |
 | CL-12 | Compatibility preflight: no gate silently inactive | M95 | 2 | ECCX-032, EXT-006 | ECCX-032 = EXT-006 |
 | CL-13 | Hook and configuration registry: effective state, failure policy, input bounds, MCP health, doctor surface, install preview, docs drift | M95 | 8 | ECCP-001, ECCP-004, ECCP-006, ECCP-016, ECCP-018, ECCP-019, DOC-002, DOC-003 | DOC-002 and DOC-003 are instances of ECCP-001's "one registry, docs generated from data" |

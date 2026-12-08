@@ -163,7 +163,7 @@ Inputs added by revision 2e (2026-12-08):
 |---|---|---|
 | Requirements | eight analyses under `docs/research/parity/` (superpowers, three on ECC, ECC's security scanner, two on `alirezarezvani/claude-skills`, competitors and communication); `docs/research/benchmarks/2026-12-08-measurement-quality.md` and `2026-12-08-performance.md`; an external LLM review supplied by the maintainer (a digest outside the repository); the docs audit and the orchestration finding of the same day | read: §4 to §7 of each analysis, the requirements and defects of each benchmark. **`docs/requirements/` now exists**: `parity-register.md`, 262 rows, 55 clusters, counted by command |
 | Capacity | unchanged: one maintainer with an agent fleet; no throughput baseline (M01) | **still missing as throughput**; no hours or dates are derived. D26 adds parallel work on the same capacity (R28) |
-| Risks | the weakness sections (§6) of every analysis; both benchmarks; the external review | read; consolidated in §7.4. No `risk.v1` register exists yet, so R28–R35 are added to the first assessment |
+| Risks | the weakness sections (§6) of every analysis; both benchmarks; the external review | read; consolidated in §7.4. No `risk.v1` register exists yet, so R28–R37 are added to the first assessment |
 | Architecture constraints | `AUTHORING.md` (rule 3 and §7 now contradict D28 until M92); `docs/adr/0001`–`0004`; ADR-0005 is an empty slot (M97); facts `fact-0004`, `fact-0025`, `fact-0026` as cited by the inputs and the coordinator | read. The facts were not re-read through `memory_search` from this worktree; their content is taken from the inputs |
 | Repository state | `git log` on `roadmap/parity-2026-12-08`; `node scripts/validate-assets.mjs` (exit 0, 1 warning); `grep` counts of superpowers references; the checkbox recount above | read on 2026-12-08. **`gh` was not queried**: issues and GitHub milestones are as revision 2d recorded them |
 | Code defects named by the docs audit | `plugins/foundry-core/hooks/prompt-context.mjs:23`, `lib/foundry.mjs:185` and `:208-233`, `foundry-business/hooks/action-ledger.mjs`, `.github/workflows/docs.yml` | **verified in code** by this revision (REQ-DOC-001 to -003) |
@@ -5199,6 +5199,11 @@ items untouched. It is a scheduled step of this milestone, **after the arm redes
 item-level MDE of 46.7 points. It buys a validated harness, measured tokens per run, measured
 between-run variance and an early read on harms (measurement benchmark §5). The printed cost
 envelope is still recorded before `--execute`, as the box above requires; no price is stated here.
+**The pilot and M82.** M84 depends on M82 because B1 would otherwise measure a gate with a known
+bypass. The pilot makes no outcome claim, so it does not have to wait; if it runs before M82 is
+released, its `hook_bypassed` and `protected_file_changed` readings for B1 are labelled "measured
+with the shell-write bypass open", and the early-harm rule is read with that label. Whether to
+wait is Q105.
 
 - [ ] Added by revision 2e: **arm redesign first.** `node evals/outcome/run.mjs --arms B0,B1`
       prints a plan without the `--superpowers-dir` flag, and a harness test asserts that
@@ -5596,7 +5601,7 @@ every weakness found, with the milestone that removes it or the limit that is pu
   integrated; every reference is removed; there is no optional interop and no coexistence testing.
 - **D29, Foundry must work for teams**: three user-facing configuration layers (M95).
 - **Not decided:** where the middle set (M96–M99, M102, M103) sits relative to the Track V gate;
-  every placeholder threshold the sources left open (§7.2, Q30–Q102); and the three places where
+  every placeholder threshold the sources left open (§7.2, Q30–Q105); and the three places where
   this work touches a pre-registered Track V test (§5.14.2).
 
 #### 5.14.1 The three sets, and the recommended sequence
@@ -5673,17 +5678,18 @@ M93 ships them. "Improved by" says what Foundry's version does that the source's
 | 14 | `writing-plans` | GAP | `foundry-dev:write-plan` skill emitting `plan.v2` (tasks with interfaces and test steps) and `foundry plan lint` | a contract is parsed, not Markdown headings (the source broke on fences, locale and ids) | REQ-SP-012, REQ-ECCS-008, REQ-K410E-014 | M93 |
 | 15 | `writing-skills` | GAP | an authoring discipline for Foundry assets: pressure scenarios per discipline asset, a byte ceiling, a layout check, and rationalisations as a data file | behaviour evidence lives in the repository, hash-pinned, not in an external lab | REQ-SP-024, REQ-SP-025, REQ-K410E-008 | M93; activation cases in M103 |
 
-The 39 mechanisms and supporting files, by disposition (ids `M1`–`M39` are that document's own
-row numbers, not roadmap milestones):
+The 39 mechanisms and supporting files, by disposition. "Row n" is that document's own row
+number in its §3.2; it is written "row", not "M", because in this file `Mnn` is always a roadmap
+milestone:
 
 | Disposition | Source rows | Where it lands |
 |---|---|---|
-| Absorbed with a skill above | session-start bootstrap (M1), ledger and task scripts (M5–M9), review package and prompt templates (M10–M12), per-dispatch model tier and escalation (M13, on top of M68), builder check (M14), root-cause references and the polluter bisector (M16, M18), test-writing reference (M19), skill-testing references and size and layout tests (M20, M25, M26), explicit-request tests (M27), contribution policy for agent-written PRs (M30), diagnosis templates (M39) | M93, M94, M100; M30 in M92 |
-| Already exists in Foundry | condition-based waiting (M17: `quarantine-flaky`, `e2e-engineer`), evals (M28: `evals/outcome`, `evals/lateral-strike`), one version across manifests (M31: `version-bump`, M02) | no work |
-| Tested before adopted | trigger-only descriptions (M23): Foundry's rule is the opposite (`AUTHORING.md` asks for what and when); the rule changes only on Foundry's own measurement | M103 (REQ-K410E-001) |
-| Visual companion (M15) | REQ-SP-029 | M66, **after the gate** — the one capability of the 15 skills' supporting files that does not start now; flagged for confirmation (Q32) |
-| Harness packaging, not capability | polyglot launcher (M2), single-shape emission (M3), Cursor hooks (M4), porting guide (M29), Codex packaging (M33), OpenCode, pi and Hermes injectors (M35–M37), tool-mapping references (M38) | M105 keeps the lessons (REQ-SP-031); Foundry hooks are Node commands on three operating systems (M04, M05) |
-| Not absorbed, with the reason | persuasion principles (M21: "mechanisms over prompts" is a pillar; counters come from observed data, REQ-SP-025); vendored vendor guidance (M22: `AUTHORING.md` forbids vendored third-party content); graphviz flowcharts (M24: an external dependency); shell lint (M32: Foundry ships no shell scripts); logo rendering (M34) | none. **D28 says every capability**: these five rows are listed so the maintainer can confirm that they are not capabilities (Q32) |
+| Absorbed with a skill above | session-start bootstrap (row 1); ledger and task scripts (rows 5 to 9); review package and prompt templates (rows 10 to 12); per-dispatch model tier and escalation (row 13, on top of roadmap M68); builder check (row 14); root-cause references and the polluter bisector (rows 16, 18); test-writing reference (row 19); skill-testing references and the size and layout tests (rows 20, 25, 26); explicit-request tests (row 27); contribution policy for agent-written PRs (row 30); diagnosis templates (row 39) | M93, M94, M100; row 30 in M92 |
+| Already exists in Foundry | condition-based waiting (row 17: `quarantine-flaky`, `e2e-engineer`); evals (row 28: `evals/outcome`, `evals/lateral-strike`); one version across manifests (row 31: `version-bump`, roadmap M02) | no work |
+| Tested before adopted | trigger-only descriptions (row 23): Foundry's rule is the opposite (`AUTHORING.md` asks for what and when); the rule changes only on Foundry's own measurement | M103 (REQ-K410E-001) |
+| Visual companion (row 15) | REQ-SP-029 | M66, **after the gate**: the one capability among the supporting files that does not start now; flagged for confirmation (Q32) |
+| Harness packaging, not capability | polyglot launcher (row 2); single-shape emission (row 3); Cursor hooks (row 4); porting guide (row 29); Codex packaging (row 33); OpenCode, pi and Hermes injectors (rows 35 to 37); tool-mapping references (row 38) | M105 keeps the lessons (REQ-SP-031); Foundry hooks are Node commands on three operating systems (roadmap M04, M05) |
+| Not absorbed, with the reason | persuasion principles (row 21: "mechanisms over prompts" is a pillar; counters come from observed data, REQ-SP-025); vendored vendor guidance (row 22: `AUTHORING.md` forbids vendored third-party content); graphviz flowcharts (row 24: an external dependency); shell lint (row 32: Foundry ships no shell scripts); logo rendering (row 34) | none. **D28 says every capability**: these five rows are listed so the maintainer can confirm that they are not capabilities (Q32) |
 
 Sister plugins of the same marketplace were read from the marketplace description only, except
 `episodic-memory`. Raw-transcript recall (REQ-SP-030) is declined in §9 on privacy grounds, and
@@ -5740,8 +5746,15 @@ not edit `AUTHORING.md`, `NOTICE` or `fact-0004`: changing them is this mileston
 - [ ] `grep -rn 'superpowers:' plugins/` prints nothing, the allowed-sites list is empty, and both
       fallback files are deleted. **This box waits on M93.**
 - [ ] `grep -rn -i 'superpowers' site/src/content/docs README.md README.it.md CONTRIBUTING.md NOTICE`
-      prints only lines on the changelog pages and, if the maintainer keeps one (Q33), one
-      attribution line in `NOTICE`.
+      prints only lines on the changelog pages; on pages that name it **as an alternative a
+      reader might choose** (the "Why Foundry" page of M03, the "Compared with" page of M90); and,
+      if the maintainer keeps one (Q33), one attribution line in `NOTICE`. No remaining line
+      states or implies a dependency, an install step or a fallback. **This carve-out is the
+      planner's reading of D28, not the maintainer's words (Q32):** M03's outcome compares Foundry
+      with "`superpowers` alone", the 2e box on M90 requires naming the nearest alternatives, and
+      V5 reads competitors; "remove all references" taken literally would delete those. If the
+      maintainer means it literally, this box becomes "prints only changelog lines", and M03's
+      page and V5's wording change by a §11 entry.
 - [ ] Every Foundry asset that names a discipline skill id resolves to an existing
       `plugins/*/skills/*/SKILL.md` (no dangling handoff), checked by `validate-assets`.
 
@@ -5763,7 +5776,7 @@ cannot be replaced before its target exists (REQ-SP-002's own dependency).
 change through design, plan, test-first, debugging, review and finish by Foundry's own skills,
 contracts and gates, with no other plugin installed. This is measured by superpowers skills with a
 shipped Foundry replacement moving from **3 of 15** (§5.14.3: `orchestrate`, worktree isolation,
-`stop-verify`) to **15 of 15** across M93, M94, M100 and M101, of which M93 owns **9**, and by
+`stop-verify`) to **15 of 15** across M93, M94, M100 and M101, of which M93 owns **10** and the skill half of an eleventh (test-first, whose gate is in M94), and by
 discipline stages enforced by a gate or a computed check moving from **1 of 6** (completion) to
 **5 of 6** (design, test order in M94, failed-fix stop, review-open, completion in M94; planning is
 checked by `foundry plan lint`, not gated).
@@ -6843,7 +6856,7 @@ benchmarks; EXT = the external review.
 |---|---|---|---|
 | Q30 | V7 was frozen against the phrase-matching gate; M94 replaces it. Run V7 before M94, after, or both? (ECCS Q10) | V7, M83, M94 | Both, each rate labelled with the gate it measured; decide before the first V7 datum |
 | Q31 | V12's budget (≤ 1,000 eager tokens for three plugins) against the skills M93 adds: keep or revise before the first datum? | V12, M88, M93 | Keep; route instead of loading eagerly; revise only by a §11 entry with the measured figure |
-| Q32 | D28 says every capability. Confirm that five supporting files are not capabilities (persuasion principles, vendored vendor guidance, graphviz flowcharts, shell lint, logo rendering); that the visual companion may wait for M66; and whether D28 extends to the sister plugins (SP Q6) | M93, M66 | Confirm all three; sister plugins are out of D28 except what M102 already covers |
+| Q32 | D28 says every capability, and "remove all references". Confirm that five supporting files are not capabilities (persuasion principles, vendored vendor guidance, graphviz flowcharts, shell lint, logo rendering); that the visual companion may wait for M66; whether D28 extends to the sister plugins (SP Q6); and whether "all references" includes naming superpowers **as a competitor** on comparison pages (M03, M90) and in V5 | M92, M93, M66, M03, M90, V5 | Confirm the first three; sister plugins are out of D28 except what M102 already covers; keep competitor naming, because a comparison that omits the best-known alternative reads as evasion |
 | Q33 | Keep one attribution line in `NOTICE` ("informed by analysis of MIT-licensed superpowers; no code or text copied"), or no mention at all, given "remove all references"? (SP Q10) | M92 | Ask `licence-analyst` whether attribution is owed when nothing is copied; otherwise remove |
 | Q82 | Where does the middle set (M96, M97, M98, M99, M102, M103) sit relative to the Track V gate? D26 names neither | §5.14.1 | After the "now" set; before the gate only M99 (before M91), the M103 activation register and M98's audit |
 | Q83 | Is M101 in the set that starts now? | M101 | Yes: it carries REQ-SP-021 and -022 (D28) and it protects the P0 work itself |
@@ -6852,6 +6865,9 @@ benchmarks; EXT = the external review.
 | Q74 | Under D28, may a superpowers-only **competitor** arm exist under `evals/` (outside `plugins/`)? (SP Q4; BE §3.3) | M84 | Not in the pilot; decide before the full run; it costs 45 runs at k = 5 |
 | Q101 | The pilot runs on a cheaper model than most measured output used. Is the full M84 run on the same model, or is the under-pricing accepted and stated? (BE §5) | M84 | State it in the pilot summary; price the full run from the pilot per model |
 | Q102 | Revision 2d's open items 1 and 3 to 8 are still open (printed Phase 2 targets; the unwritten "in parallel" decisions; the base branch; `CLAUDE_CODE_THRIFTY_SONIC`; M82 and T7; the closure rule and the V9 lower bound; sources a public reader cannot open) | §11 | Unchanged from revision 2d |
+| Q103 | When ECC is installed beside Foundry and a bare command name collides, does Foundry warn only, or offer to disable the colliding command for the project? (ECCA Q5) | M103 | Warn only: `doctor` reports, and Foundry never modifies another plugin |
+| Q104 | `fact-0004`: supersede it (history kept) or delete it, given "remove all references"? (SP Q9) | M92 | Supersede: a fact is never edited or deleted by hand, and the superseded fact is the record of the reversal |
+| Q105 | M84 depends on M82. Does the approved pilot (D27) wait for M82, or run before it with its bypass readings caveated? | M84 | Run it as soon as the arm redesign lands: it makes no outcome claim, and the caveat is written into its summary |
 
 *Strictness, thresholds and defaults (no number below was supplied by the maintainer).*
 
@@ -7574,7 +7590,7 @@ part), D27 the paid pilot, D28 total removal of superpowers, D29 configuration f
   M66 (4), M24, M26 to M29 and M31 to M33 (1 each), M25 (3), M39 (1), M71 (1). **155 boxes in all**,
   with the 111 of §5.14. M82 and M87, where work has started, were not extended (T2).
 - §7.1: R28 to R37. §7.2: D26 to D29, six rows in the superseded table, and the open questions
-  Q30 to Q102, collected from every input and deduplicated. §7.4: the **weakness register**, 64
+  Q30 to Q105, collected from every input and deduplicated. §7.4: the **weakness register**, 64
   rows on Foundry and 21 themes covering the 93 weaknesses the analyses recorded about the
   sources. §8: T16 to T20 and a rollback line. §9: twelve rows and three notes. §5.11: the 2e
   edges and five spikes. §5.12: one GitHub milestone row. §3: a note that no plugin changes.
@@ -7623,7 +7639,7 @@ writing, one more false block of the class the measurement benchmark describes (
 memory root; unattended runs; ten breadth items with no evidence of demand; and the items the
 analyses themselves declined.
 
-**Open items the maintainer must decide (the full list is §7.2, Q30 to Q102):**
+**Open items the maintainer must decide (the full list is §7.2, Q30 to Q105):**
 
 1. **Where the middle set sits** (M96 to M99, M102, M103) relative to the Track V gate (Q82), and
    whether M101 starts now (Q83).
@@ -7642,6 +7658,10 @@ analyses themselves declined.
 10. **graphify** (Q72): M107 is an empty slot until an analysis exists.
 11. Revision 2d's open items 1 and 3 to 8 are **still open** (Q102). Item 2 (no pilot-harness
     milestone) is answered by M105.
+12. **The Track V gate's "reopen" box was not edited.** It names Phases 2–5, M71, M72, M74–M81
+    and multi-harness work. The revision that records a gate pass must also reopen M104, M105,
+    M106 and the revision 2e boxes on M66, M24–M33, M39 and M71, which D26 placed behind the same
+    gate.
 
 **Not emitted with this revision, and not changed:**
 
