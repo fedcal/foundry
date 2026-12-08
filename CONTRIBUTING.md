@@ -77,10 +77,8 @@ documentation issue.
 
 - Vendored or copied content from other projects, in any form. Everything here is original and
   Apache-2.0.
-- Anything reimplementing what [`superpowers`](https://github.com/obra/superpowers) already does
-  well. Today Foundry delegates to it when it is installed (`AUTHORING.md` §0 rule 3). Changing: the
-  maintainer decided on 2026-12-08 to remove that dependency and absorb those disciplines; that is
-  not implemented, so until it is, follow rule 3.
+- Assets that require, invoke or detect another plugin. Foundry is self-contained: its
+  engineering disciplines are its own requirements (`AUTHORING.md` §0 rule 3 and §7).
 - References to `gsd-*`, the command and agent prefix of a separate third-party tool family. The
   repository does not record why `AUTHORING.md` §0 rule 4 excludes it; it is a standing rule.
 - Runtime dependencies. The kernel is Node standard library only, and stays that way.
