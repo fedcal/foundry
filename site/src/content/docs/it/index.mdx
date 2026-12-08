@@ -64,9 +64,14 @@ Tre fatti sono veri oggi, ciascuno ricavato con un comando:
 - Il numero di gate indicato sopra è letto dall'[indice dei gate](/foundry/it/reference/gates/) generato.
 
 <Aside type="caution" title="Dove finisce «applicate»">
-Foundry applica i propri gate fissi. Non trasforma il testo del tuo `CLAUDE.md` in regole. Finché la
-milestone M82 non è rilasciata, i gate sui segreti e sui percorsi protetti coprono solo gli strumenti Write ed Edit: un file
-scritto tramite Bash (`sed -i`, un heredoc, `tee`) non è ancora giudicato da loro
+Foundry fa rispettare i propri gate fissi. Non trasforma il testo del tuo
+`CLAUDE.md` in regole. I gate sui segreti e sui percorsi protetti coprono gli strumenti Write ed
+Edit e, dalla milestone M82, un file scritto tramite la shell quando il comando stesso nomina la
+destinazione e il contenuto (`sed -i`, un heredoc, `tee`, una redirezione): 55 su 55 di queste
+forme su percorso protetto e 22 su 22 forme con segreto di un corpus pubblicato, misurate su una
+sola macchina macOS. Una scrittura fatta da un processo figlio (`npm install`, uno script, `make`),
+dal codice in linea di un altro programma o tramite una variabile non è giudicata, e le modalità
+auto e bypassPermissions di Claude Code instradano molte modifiche tramite la shell
 ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta).
 Gli hook sono una cintura di sicurezza, non una sandbox. Leggi i [Limiti](/foundry/it/start/limits/).
 </Aside>

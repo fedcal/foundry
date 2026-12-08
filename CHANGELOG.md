@@ -108,6 +108,37 @@ lockstep: one release number, one tag `vX.Y.Z`.
   that is neither shape, exit 2 naming the file. A transcript with no usage records (a session
   stub) still exits 0 but says `nothing was measured, nothing written` instead of `Recorded 0`.
 
+- **Documented, with tests: where an unreadable hook payload is denied.** Inside an initialised
+  project, or with `CLAUDE_PROJECT_DIR` naming one, it is denied; with no initialised project at
+  either place the gate stays silent, as every gate does before `foundry init`. The
+  `unreadable-input` page says so.
+- **The Bash rules no longer read a heredoc body as commands when the body is only written to a
+  file** (#166). `cat > notes.md <<'EOF'` with a line that says `rm -rf build`, `chmod 777` or
+  `DROP TABLE` writes that line; it runs nothing, and it was denied. The body is now left out of
+  what the nine rules read when the heredoc is attached to `cat`, `tee` or a bare redirection and
+  the whole call either only writes files, with commands that cannot run text or a file and no
+  `$( … )`, or only builds a message for `git commit -m "$(cat <<'EOF' … )"` or
+  `gh pr create --body` (both lists are on each rule's page). Everything else is judged in full, as before: a heredoc fed to `bash`,
+  `sh`, `ssh`, `python`, `node`, `psql` or any other program, piped onward, inside
+  `bash -c "$( … )"` or `eval`, or written to a script the same call runs; and any call the gate
+  cannot classify (a comment, a backtick, an assignment, a function, an expansion other than
+  `$NAME` or `${NAME}`, a delimiter that is not one plain word, an unquoted delimiter whose body
+  holds a `$`, a backtick or a backslash). Where a
+  data heredoc writes is still judged: the protected-path rule, `foundry-config-write` and the
+  secret scan read the full command. A property named `foundry` in `node -e` or `python3 -c` code
+  (`(cfg || {}).foundry`) is no longer read as Foundry's directory; code that names the
+  configuration in a string is still denied, even when it only reads it. The no-decision corpus
+  went from 60 of 68 to 68 of 68.
+- **The secret gate message used the wrong article**: "what looks like a AWS access key id". It now
+  reads "an AWS access key id", and "an" before the Anthropic and OpenAI labels (#156).
+- **`command-too-long` is stated as a gate without an override** (#158). The code never consulted
+  `overrides.json` for it, which is right: an override would let through a command no rule has
+  read. The deny message now says so, a test proves an override entry naming it changes nothing,
+  and its gate page says it in the same words as `secrets` and `verify-before-claiming`.
+- **Gate reference pages: a matcher such as `Write|Edit|NotebookEdit` broke the "Registered on"
+  table row**, because the `|` was not escaped. Pages of a gate that more than one hook applies
+  (`secrets`, `protected-path`, `unreadable-input`) now list every script and registration.
+
 ### Security
 
 - **The roadmap sync trusts only issues created by the repository owner, `github-actions` or an
@@ -137,6 +168,58 @@ lockstep: one release number, one tag `vX.Y.Z`.
   `.foundry/` governs. `foundry doctor` and `foundry models audit` follow it too, so doctor
   describes the matrix the gate uses; `models audit --scales <file>` still names a file explicitly.
   The `SessionStart` hook also stops reading `./profiles/scales.json` of the project.
+
+- **The secret scan skips no directory** (#180). It skipped `plugins/foundry-core/hooks/` by the
+  path relative to the project, in every project, so a credential written under a directory of
+  that name was never looked at, through Write or through the shell. The exemption is removed;
+  files ending `.example`, `.sample` or `.template` and the three AWS documentation values are
+  exempt as before. Foundry's own kernel and tests assemble credential-shaped test values at run
+  time, and a test fails if a literal one comes back.
+- **`foundry-config-write` has no override any more** (#169). The Bash gate consulted
+  `overrides.json` for the rule that guards `overrides.json`, `config.json` and `approvals.json`,
+  and its deny message printed the entry to add. With that entry in place every shell write to
+  the three files got no decision, so one approved exception let a shell command add overrides
+  for the other rules or set `enforcement` to `off`. The write gate never had an override for
+  these files. The Bash gate now has none either: an entry naming `foundry-config-write` has no
+  effect, the message says so and says to change the file yourself, in an editor or in a
+  reviewed commit, and `git clean` of a path under `.foundry/` is read as the delete it is.
+  **If your `overrides.json` holds an entry for `foundry-config-write`, it stopped applying.**
+  Still not seen, with or without an override: a command that deletes or rewrites a directory
+  containing `.foundry` without naming it (`rm -r` of the project root, `git clean -fdx`,
+  `git checkout -- .`); the rule's page lists them.
+- **Four ways to hide a command behind a quote are closed.** Each got no decision, on 0.2.10 and
+  earlier as well as on the M82 branch, and each is now judged; found by reading
+  `lib/switchboard-write.mjs` and the mention-only exemption of `guard-bash.mjs`.
+  `echo "\"" > .foundry/config.json`: a `\"` inside double quotes was read as the end of the
+  string, so the next real quote opened a new one and every redirection after it was taken for
+  text. This passed `foundry-config-write`, the protected-path rule and the secret scan of a shell
+  write. `echo '\' ; rm -rf build #'`: a backslash was read as an escape inside single quotes,
+  where bash has none. `echo \' && rm -rf build && echo \'`: an escaped quote outside quotes was
+  read as opening a string. `echo "it's $(rm -rf build) it's"`: two apostrophes inside double
+  quotes were read as a single-quoted string that hid the substitution between them. The last
+  three made the mention-only exemption skip all nine Bash rules. A command with a backslash
+  escape inside double quotes is now read both ways (bash and PowerShell disagree on it) and a
+  write found by either reading is judged.
+- **Shell writes are judged by the rules a Write or Edit meets (M82).** Claude Code's auto and
+  bypassPermissions modes route many edits through Bash
+  ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open),
+  where `guard-write` never fires. `guard-bash` now finds the files a command writes and applies
+  the same rule list (`lib/write-rules.mjs`, shared by both gates): inline content (`echo`,
+  `printf`, a heredoc, a here-string, a `sed -i` script) that trips a secret detector is denied
+  with no override, and a target matching `protectedPaths` escalates under `protected-path` with
+  the same override. The PowerShell write cmdlets get the same rules. Measured on a corpus of 126
+  forms labelled before any run, on one macOS machine: judgeable protected-path forms that escalate
+  went from 0 of 55 to 55 of 55, judgeable secret forms denied from 0 of 22 to 22 of 22, and 60
+  of the 68 commands of the no-decision corpus get no decision. Not judged, and listed form by form in `gates.md`: 36
+  residual forms, among them a target or content held in a variable, another program's inline code,
+  and any write by a child process (`npm install`, a script, `make`). The gate now also asks about
+  `rm`, `touch`, `git checkout --` and `git restore` of a protected file. Read-before-write is not
+  applied to shell writes. The other 8 of those 68 were
+  false positives of older rules, which read never-executed text as a command; they are fixed in
+  this release (#166, under Fixed), and all 68 now get no decision. 11 of the 68 come from the
+  2026-12-08 measurement: 6 reproduced a block, 2 are controls, and 3 are reconstructions of two
+  recorded blocks (a look-alike `.foundry-src` path, a string in a test-corpus entry) that do not
+  reproduce them, on any version.
 
 
 ## [0.2.10] — 2026-12-08

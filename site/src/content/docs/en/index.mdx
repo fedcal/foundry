@@ -63,9 +63,13 @@ Three facts are true today, each taken by command:
 - The gate count above is read from the generated [gates index](/foundry/en/reference/gates/).
 
 <Aside type="caution" title="Where applied stops">
-Foundry enforces its own fixed gates. It does not turn the text of your `CLAUDE.md` into rules. Until
-milestone M82 ships, the secret and protected-path gates cover the Write and Edit tools only: a file
-written through Bash (`sed -i`, a heredoc, `tee`) is not yet judged by them
+Foundry enforces its own fixed gates. It does not turn the text of your `CLAUDE.md`
+into rules. The secret and protected-path gates cover the Write and Edit tools and, since milestone
+M82, a file written through the shell when the command itself names the target and the content
+(`sed -i`, a heredoc, `tee`, a redirection): 55 of 55 such protected-path forms and 22 of 22 secret
+forms of a published corpus, measured on one macOS machine. A write made by a child process
+(`npm install`, a script, `make`), by another program's inline code, or through a variable is not
+judged, and Claude Code's auto and bypassPermissions modes route many edits through the shell
 ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open).
 Hooks are a seatbelt, not a sandbox. Read the [Limits](/foundry/en/start/limits/).
 </Aside>
