@@ -1,6 +1,6 @@
 ---
-title: Profiles reference
-description: Every Foundry profile and scale, generated from profiles/*.json: plugin set, enforcement, index budget, protected paths and permissions.
+title: "Profiles reference"
+description: "Every Foundry profile and scale, generated from profiles/*.json: plugin set, enforcement, index budget, protected paths and permissions."
 sidebar:
   order: 3
 last_reviewed: "2026-12-08"

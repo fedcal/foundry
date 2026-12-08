@@ -3,7 +3,7 @@ title: Profiles
 description: What each of the five profiles selects, exactly what applying one changes on disk, and how to write your own.
 sidebar:
   order: 3
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 A profile answers one question: for this kind of project, which plugins, which permission rules and
@@ -16,38 +16,21 @@ foundry profile oss-library  # apply
 
 ## The five profiles
 
-| Profile | Plugins | Enforcement | Index budget | Chosen because |
-|---|---|---|---|---|
-| `angular-spring-enterprise` | core, dev, quality, ops, pmo, legal | `gate` | 4000 | A full-stack enterprise product carries CI, database migrations and production config that must not change silently, plus GDPR and accessibility duties that are not optional. |
-| `oss-library` | core, oss, research, quality, dev | `gate` | 3000 | A public library lives or dies on governance and documentation. `LICENSE` and `NOTICE` are protected because changing them has legal consequences for every downstream user. |
-| `pa-italia` | core, legal, dev, quality, pmo, oss, economics | `gate` | 5000 | Italian public-sector software must produce an audit trail. Accessibility is a legal obligation, not a quality goal, and ADRs are evidence for procurement. The largest index budget of the five, because compliance context is worth carrying. |
-| `startup-mvp` | core, dev, economics, research | `warn` | 2500 | Speed matters more than ceremony, but the mistakes that are not recoverable by moving fast — leaked secrets, destroyed history — still stop you. |
-| `full` | all thirteen | `gate` | 6000 | For exploring Foundry. In a real project a narrower profile keeps routing cheap. |
+`angular-spring-enterprise`, `full`, `oss-library`, `pa-italia` and `startup-mvp`. Their plugin sets,
+`enforcement` level, `indexTokenBudget`, protected paths and permission rules are in the generated
+[Profiles reference](/foundry/en/reference/profiles/), built from `profiles/*.json` on every site
+build, so it cannot disagree with the files. Choose by what must not change silently:
 
-### Permissions each profile sets
+- `angular-spring-enterprise`: CI, database migrations and production config.
+- `oss-library`: `LICENSE` and `NOTICE`, because changing them has legal consequences downstream.
+- `pa-italia`: an audit trail; accessibility statements and ADRs are protected.
+- `startup-mvp`: speed, asking for `enforcement: "warn"`; leaked secrets and destroyed history still stop you.
+- `full`: all thirteen plugins, for exploring Foundry. A narrower profile keeps routing cheaper.
 
-The **Pre-approved** column is what each profile suggests. `foundry profile` never adds `allow`
-rules or a looser `defaultMode` itself: it prints them for you to add to `.claude/settings.json`.
-
-| Profile | Pre-approved | Asks first | Denied |
-|---|---|---|---|
-| `angular-spring-enterprise` | `mvn`, `./mvnw`, `gradle`, `./gradlew`, `npm run`, `npx ng`, read-only git, `Read`/`Glob`/`Grep` | `git push`, `docker push`, `kubectl apply`, `terraform apply` | reading `.env*`, `**/secrets/**`, `*.pem`, `*.p12` |
-| `oss-library` | `npm run`, `npm test`, `npx`, `gh issue`, `gh pr`, read-only git, `Read`/`Glob`/`Grep` | `npm publish`, `gh release`, `git push`, `git tag` | reading `.env*` |
-| `pa-italia` | `Read`/`Glob`/`Grep`, read-only git | `git push`, `gh release` | reading `.env*`, `**/dati-personali/**` |
-| `startup-mvp` | `npm`, `npx`, all of `git`, `Read`/`Glob`/`Grep`, `Write`, `Edit` — with `defaultMode: acceptEdits` (printed for you to add; see below) | `git push` | reading `.env*` |
-| `full` | `Read`/`Glob`/`Grep` only | `git push` | reading `.env*` |
-
-### Protected paths each profile adds
-
-`protectedPaths` do not deny a write; they escalate it to you for confirmation.
-
-| Profile | Protected |
-|---|---|
-| `angular-spring-enterprise` | `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `**/src/main/resources/db/migration/**`, `**/application-prod.*` |
-| `oss-library` | `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `LICENSE`, `NOTICE` |
-| `pa-italia` | `.github/workflows/**`, `**/*.lock`, `**/accessibility-statement*`, `docs/adr/**` |
-| `startup-mvp` | `.github/workflows/**`, `**/*.lock` |
-| `full` | the built-in default: `.github/workflows/**`, `**/*.lock`, `package-lock.json`, `db/migrations/**` |
+`protectedPaths` do not deny a write; they escalate it to you for confirmation. The built-in default
+list has about 40 globs: workflows, lockfiles, `db/migrations/**`, Foundry's own
+`.foundry/{config,overrides,approvals}.json`, and the lint, formatter and coverage-threshold configs
+(`DEFAULT_PROTECTED_PATHS`, `lib/foundry.mjs`).
 
 :::note[What warn actually softens]
 `warn` softens the Bash rules from a denial to a prompt, and nothing else. At `warn`,
@@ -68,19 +51,9 @@ foundry profile angular-spring-enterprise --scale enterprise
 ```
 
 The scale is stored as `scale` in `.foundry/config.json`. The matrix is data, not code:
-`profiles/scales.json`. It is the scale axis, not a context profile, so `foundry profile` never
-lists or applies it.
-
-| Dimension | `solo` | `sme` | `enterprise` | Read by |
-|---|---|---|---|---|
-| Domain checks | warn | gate on accounting, invoice and security; warn on marketing | gate everywhere | the kernel resolver; domain packs arrive with `pack.v2` (M12) |
-| Tier 2 actions | per-action confirmation | confirmation and a mandatory ledger row | two-person rule: preparer is not the approver | ledger: `foundry-business`; confirmation and approver: the M17 gate |
-| Packs loaded | home country plus the markets sold into | plus subdivision packs as nexus facts become known | every pack for every legal entity | `pack.v2` (M12) |
-| Accounting | local-GAAP pointer | local GAAP, plus IFRS if the group requires it | IFRS or US GAAP with a performance-obligation register | M18 to M22 |
-| HR checks | off unless hiring | job ads, onboarding, offboarding | plus the AI Act Annex III(4) screening flag and pay-transparency reporting | M28 |
-| Vendor register | optional | required, with the renewal sweep | required, with DORA register fields when `org.financial-entity` | M29 |
-| Security | engagement gate, host checks warn | plus detection linting | plus period-locked evidence and an audit-trail export | M34, M38, M40 to M42 |
-| Merged roles | sales and support may share one owner | separate owners | separate owners with segregation of duties | M24, M27 |
+`profiles/scales.json`, rendered in the [Profiles reference](/foundry/en/reference/profiles/#scales).
+The scale axis is not a context profile, so `foundry profile` never lists or applies it. Allowed ids:
+`solo`, `sme`, `enterprise`.
 
 What a scale does today, and what it does not:
 
@@ -112,7 +85,7 @@ What a scale does today, and what it does not:
 - `enabledPlugins` gains `<plugin>@foundry` for each plugin in the profile, as a set union.
 - `permissions.ask` and `.deny` gain the profile's entries, as set unions.
 - `permissions.allow` is never changed, and `permissions.defaultMode` is set only when the profile's
-  is strictly stricter than the one already there. The rest is printed for you to add yourself.
+  is strictly stricter than the one already there; the rest is printed for you to add yourself.
 
 **`.foundry/config.json`** — rewritten as the current effective configuration merged with the parts
 of the profile's `foundryConfig` that tighten or are neutral, plus `scale` when `--scale` is given
@@ -122,6 +95,33 @@ values, including an existing `scale`. See
 [the CLI reference](/foundry/en/reference/cli/#foundry-profile-name) for the full rule.
 
 Then it prints the plugin list and reminds you to restart or run `/reload-plugins`.
+
+### What a profile never does to a stricter project
+
+`foundry profile` never lowers a gate or widens permissions, in any project. Applying `startup-mvp`
+(`enforcement: "warn"`) to a fresh project printed this, captured from a real run:
+
+```text
+Applied profile "startup-mvp".
+  plugins:  foundry-core, foundry-dev, foundry-economics, foundry-research
+  settings: .claude/settings.json
+  + ask: Bash(git push:*)
+  + deny: Read(./.env)
+  + deny: Read(./.env.*)
+  config:   .foundry/config.json (enforcement: gate)
+  Not applied: `foundry profile` never lowers a gate or widens permissions, in any project,
+  whoever runs it:
+    - enforcement "gate" kept (the profile asks for "warn")
+    - protectedPaths kept ... (the profile's list leaves them out)
+    - allow rules not added: Bash(npm:*), Bash(npx:*), Bash(git:*), Read(**), Glob(**), Grep(**), Write(**), Edit(**)
+    - defaultMode not set (the profile suggests "acceptEdits")
+```
+
+(The `protectedPaths kept` line lists about 40 globs in the real output; it is shortened here.) The
+command then prints the exact JSON to paste into `.foundry/config.json` and `.claude/settings.json`
+yourself. So the `enforcement` and `defaultMode` columns in the
+[Profiles reference](/foundry/en/reference/profiles/) are what a profile asks for, not always what
+it writes. `protectedPaths` in a profile cannot remove a built-in default.
 
 ### What it does not do
 
@@ -136,10 +136,20 @@ Then it prints the plugin list and reminds you to restart or run `/reload-plugin
 
 ## Write your own
 
-Profiles are files under `profiles/` in a checkout of the Foundry repository. `foundry profile`
-resolves that directory three levels above the CLI (`bin/../../../profiles`), so a custom profile
-must live in the same checkout as the installed plugin. There is no user-level profile directory,
-and no way to point the command elsewhere.
+Profiles are JSON files in a `profiles/` directory. `foundry profile` uses the first of these that
+exists (`profilesDir()` in `bin/foundry.mjs`):
+
+1. `$FOUNDRY_PROFILES_DIR`, when set. It pins the directory outright.
+2. `profiles/` inside the plugin.
+3. `profiles/` at the root of a Foundry checkout.
+4. `./profiles` in the current project.
+
+In a project that already has a `.foundry/` directory, options 1 and 4 are ignored and the command
+prints `FOUNDRY_PROFILES_DIR is ignored in an initialised project; using the profiles shipped with
+Foundry.` Inside an initialised project no caller chooses what a profile is. Apply a custom profile
+before `foundry init`, or add it to the plugin's or a checkout's `profiles/`. If no directory exists
+the command prints `No profiles directory found next to this installation.`, exits `1`, and the fix
+is to set `FOUNDRY_PROFILES_DIR` or create `./profiles/` in a project that has not run `foundry init`.
 
 Create `profiles/data-platform.json`:
 

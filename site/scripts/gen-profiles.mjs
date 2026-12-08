@@ -35,8 +35,8 @@ const L_EN = { plugins: 'Plugins', protected: 'protectedPaths written to config'
 const L_IT = { plugins: 'Plugin', protected: 'protectedPaths scritti nella configurazione', noProtected: 'non impostato (valgono i default)', packs: 'Pack di giurisdizione', mcp: 'Server MCP consigliati', allow: 'permissions.allow', ask: 'permissions.ask', deny: 'permissions.deny', dim: 'Dimensione', status: 'Stato' };
 
 const head = (title, desc) => `---
-title: ${title}
-description: ${desc}
+title: ${JSON.stringify(title)}
+description: ${JSON.stringify(desc)}
 sidebar:
   order: 3
 last_reviewed: "2026-12-08"

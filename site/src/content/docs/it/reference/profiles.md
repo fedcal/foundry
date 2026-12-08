@@ -1,6 +1,6 @@
 ---
-title: Riferimento dei profili
-description: Ogni profilo e scala di Foundry, generato da profiles/*.json: insieme di plugin, enforcement, budget dell'indice, percorsi protetti e permessi.
+title: "Riferimento dei profili"
+description: "Ogni profilo e scala di Foundry, generato da profiles/*.json: insieme di plugin, enforcement, budget dell'indice, percorsi protetti e permessi."
 sidebar:
   order: 3
 last_reviewed: "2026-12-08"

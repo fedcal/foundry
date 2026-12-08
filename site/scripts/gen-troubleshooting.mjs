@@ -121,7 +121,7 @@ last_reviewed: "2026-12-08"
 
 ${note}
 
-Cerca il testo che hai visto nelle tabelle sotto. Ogni riga cita la stringa dal sorgente; \`\${…}\` indica un valore inserito da Foundry. Esegui i comandi con la forma descritta in [Installare Foundry](/foundry/it/start/installation/#running-the-foundry-command): \`node plugins/foundry-core/bin/foundry.mjs <comando>\` da un checkout, oppure un alias che hai definito.
+Cerca il testo che hai visto nelle tabelle sotto. Ogni riga cita la stringa dal sorgente; \`\${…}\` indica un valore inserito da Foundry. Esegui i comandi con la forma descritta in [Installare Foundry](/foundry/it/start/installation/#eseguire-il-comando-foundry): \`node plugins/foundry-core/bin/foundry.mjs <comando>\` da un checkout, oppure un alias che hai definito.
 
 ## Codici di uscita
 
