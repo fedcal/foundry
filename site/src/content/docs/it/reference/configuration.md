@@ -64,7 +64,7 @@ solo lo strumento MCP `memory_search`. Impostarlo a `0` non fa richiamare più f
 ### `tokenBudgets`
 
 Ogni voce nomina una wave o un workflow e dà un tetto di token. L'hook `SessionEnd` confronta l'uso misurato
-(da [`foundry usage ingest`](/foundry/it/reference/cli/#foundry-usage-ingest)) con il tetto e scrive un campo
+(da [`foundry usage ingest`](/foundry/it/reference/token-accounting/#ingestione)) con il tetto e scrive un campo
 `budgetWarnings` sul proprio evento di telemetria. Un budget non ferma mai una wave: `"mode": "stop"` viene
 rifiutato perché nessun hook è verificato nel fermare una wave in corso.
 
