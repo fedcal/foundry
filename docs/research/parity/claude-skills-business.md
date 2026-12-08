@@ -896,7 +896,147 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   2. Given a vendor in the spend export absent from `vendors.csv`, then it exits 1.
 - **Home.** `foundry-procurement`. **Depends on:** M29. **Priority:** P2.
 
-<!-- S5 -->
+---
+
+## 5. Puzzle fit
+
+### 5.1 How the requirements attach to the kernel
+
+| Kernel mechanism | Requirements that use it | How |
+|---|---|---|
+| Memory (`fact.v1`, `memory_write`, index-first retrieval) | 002, 003, 005 | the organisation profile and every decision are facts; nothing lives in a home-directory file |
+| `prompt-context.mjs` (UserPromptSubmit) | 001 | routing reuses the hook that already flags runbooks, so no second prompt hook is added |
+| Contracts | 003, 004 (`risk.v1`), 011 (`compliance-check.v1`, `check-result.v1`), 019 (`signal.v1`), 023 (`requirement.v1`), 010 (`change-impact.v1`) | no new contract is required by this slice; a deliberation record is a file checked by a lint, and becomes a contract only if a second plugin consumes it (the M66 rule) |
+| Check runner and exit convention 0/1/2 | 006–010, 012–017, 020–022, 024–028, 031–033 | every computed metric or register is a check with fixtures, so it can join M73–M79 flows as evidence |
+| Connector tiers and action ledger (M17) | 002, 011, 024, 026, 029 | sensitive profile fields raise `ask`; sends stay Tier 2; the ledger gains a hash chain; headless runs fail closed |
+| `review-due.mjs` sweep | 004, 005, 007 | assumptions, locks and objective reviews are dated rows swept by the existing script |
+| Pack data (`pack.v2`, `sources[]`, `checkedOn`) | 020, 025, 028 | limits, clocks and catalogue rows are data with provenance, never literals |
+| Claim guard pattern (`guard-claims.mjs`) | 018, 021 | a second self-contained gate of the same shape, fed by a competitor register |
+| Runbooks | 029 | a scheduled run is a runbook with a run sheet |
+| Integrated management system (M72) | 004, 007, 026, 027 | assumption and objective reviews feed management review (I8); ledger integrity and access reviews are evidence for I7 and F21 |
+
+### 5.2 How the requirements depend on each other
+
+```
+REQ-002 profile ──► REQ-001 routing (role → owner map uses profile scale)
+   │
+   ├──► REQ-003 deliberation ──► REQ-004 pre-mortem ──► REQ-005 lock
+   │            └──────────────► decision-steward (shipped)
+   │
+REQ-006 metric registry ──► 007 objectives · 008 revenue · 012 health · 014 experiments · 015 channels
+                                     │                          │
+                                     └──► M32 okr-lint          └──► REQ-018 copy gate ◄── REQ-021 competitors
+REQ-009 deal check ◄── M18 segregation pattern      REQ-019 tripwire ◄── REQ-012 cancel flows
+REQ-011 answers ◄── compliance-scan, REQ-025 clocks, REQ-027 access reviews (evidence they can cite)
+REQ-026 ledger chain ◄── M17 ;  REQ-029 unattended runs ◄── M17 + M69 + REQ-026
+REQ-028 catalogue rows ◄── M71 ;  REQ-030 rendering ◄── every artefact above
+```
+
+The two keystones are **REQ-006** (five requirements compute through it) and **REQ-002** (every
+business skill reads it). If only two of the 33 were accepted, those two would make the planned
+M24–M32 checks agree with each other.
+
+### 5.3 Order inside the roadmap (proposed, not decided)
+
+1. Before Phase 2, inside the kernel work that Track V allows: 001, 026 (both extend shipped hooks).
+2. Phase 2 opener, before M24: 002, 006.
+3. With M24–M33: 003–005, 007–018, 020–024, 027, 030–033, each attached to the milestone in §4.0.
+4. Phase 3 with M39: 025. Phase 5 with M71: 028.
+5. After Track V shows the need: 029.
+
+---
+
+## 6. Weakness register ("no weak points")
+
+The maintainer asked for a product with "no limits and no weak points". That is not a claim this
+document can make. What it can do is list each weakness and pair it with a requirement or a
+published limit.
+
+### 6.1 Weaknesses of the source
+
+| # | Weakness | Evidence | Foundry's answer |
+|---|---|---|---|
+| S1 | Nothing in the slice gates an action at runtime; "never sends" and "never approves" are prose | §2.7 | M17 gate (shipped), REQ-026, REQ-029 |
+| S2 | Legal durations and dates are constants in scripts | §2.6; the NIS2 and CRA clock scripts | REQ-025 (pack data with `checkedOn`) |
+| S3 | State in the home directory, outside version control and outside the project | §2.3 | REQ-002 (facts in the project) |
+| S4 | Isolation of role views is an instruction, not a separate context | §2.5 | REQ-003 |
+| S5 | Composite scores (health, deals, organisation health, win rate) hide their weights | rows 9, 62, 93, 96 | REQ-012 (declared weights); win rate not produced (REQ-011) |
+| S6 | Benchmarks quoted without source or date in several finance and marketing skills | rows 112, 128 | REQ-006, REQ-008 (benchmarks need source and date) |
+| S7 | 17 duplicated skills and 16 router skills spend context on discovery | §1, §2.2 | REQ-001 (one index) |
+| S8 | Cross-model review sends company memos to other providers found in the environment | row 78 | declined; REQ-003 plus `grade-evidence` |
+| S9 | No unit tests next to 494 scripts in this slice | §2.1 | every Foundry check ships fixtures for exit 0, 1 and 2 |
+| S10 | Several skills rely on unpublished platform behaviour (observed limits) | row 175 | declined; REQ-020 accepts only dated, sourced limits |
+
+### 6.2 Weaknesses of Foundry in this area
+
+| # | Weakness | Requirement or published limit |
+|---|---|---|
+| F1 | Today Foundry ships **no** marketing, sales, support, HR or procurement asset; all of them wait behind Track V (D24) | published limit: ROADMAP §9 row "Phase 2 department expansion"; the order of §5.3 is ready when the gate passes |
+| F2 | No routing across a growing plugin set | REQ-001 |
+| F3 | No shared organisation profile with freshness | REQ-002 |
+| F4 | Decisions are recorded, but not deliberated with preserved dissent | REQ-003, REQ-004, REQ-005 |
+| F5 | Metrics are defined separately in each planned check | REQ-006 |
+| F6 | Questionnaire and tender answers have no evidence binding | REQ-011 |
+| F7 | Experiments have no pre-registration discipline | REQ-014 |
+| F8 | Claim guarding exists for the founder (growth) but not for a company's marketing department | REQ-018 |
+| F9 | Incident clocks cover three regimes; CRA, DORA and subject requests have none | REQ-025 |
+| F10 | The action ledger can be edited after the fact without detection | REQ-026 |
+| F11 | Medical-device, defence-contracting and other sector schemes are not covered | published limit: ROADMAP §9 sector row; visibility through REQ-028 |
+| F12 | No "virtual C-suite" personas; a user who expects one finds role owners instead | published limit, to be stated on the site: Foundry maps each executive question to the owning agent (REQ-001) and does not role-play executives |
+| F13 | No legal advice, contract drafting, patent opinions or investment screening | published limit: `compliance-engine` and `licence-analyst` exclusions; ROADMAP §10 and `fact-0006` |
+| F14 | No personal-productivity, email, learning or media-production assets | published limit: out of mission (§3.3); to be listed on the "what Foundry is not" page |
+| F15 | Artefacts are markdown only, unreadable for many business stakeholders | REQ-030 |
+| F16 | No governed way to run a workflow without a human present | REQ-029 |
+| F17 | Every computed business metric depends on exports the user saves; with no connector, figures can be stale | published limit: Tier 0 states its read time (M17, M70); REQ-002 expiry rules |
+
+### 6.3 Legal values the source states, for runtime verification
+
+None of these is asserted here. Each must be read at S1 by `evidence-verifier` before any of it
+becomes pack data (REQ-025). Where the roadmap already records a value, the roadmap's tier is given.
+
+| Instrument | What the source states | Foundry status |
+|---|---|---|
+| NIS2 Art. 23 | early warning, notification and final-report steps measured in hours and one month | roadmap M39 records the steps (C06, `high`) |
+| NIS2, German transposition | an application date and a registration period with the national authority | not examined ("national NIS2 variations are not examined", M39); verify |
+| CRA Art. 14 | a reporting date in 2026, application of the rest in December 2027, steps in hours, days and one month, a fine exemption for small enterprises, an implementing regulation | M62 records the Art. 14 and application dates (R-CRA, `high`); exemption and implementing regulation unverified |
+| DORA | application since January 2025; a classification-based clock with steps in hours and one month, under two regulatory technical standards; a recurrence rule | M62 records the application date; clock, RTS numbers and recurrence rule unverified |
+| EU AI Act as amended | Art. 50 from August 2026, Annex III from December 2027, Annex I from August 2028 | M60 records Art. 50(2) from 2 December 2026 for generative systems placed before 2 August 2026 (R-OMNI, `high`). **The source's Art. 50 date and the roadmap's differ in scope; verify before either is used.** |
+| GDPR Art. 12(3) | a response period of one month, extendable | not in the roadmap's clock list; verify for REQ-025 |
+| PCI DSS 8.2.6 | an inactivity period for accounts | not verified; REQ-027 keeps periods as required user input |
+| CMMC (32 CFR 170, a DFARS class deviation, NIST SP 800-171 revision choice, a POA&M period) | as listed | none of it read; REQ-028 adds a catalogue row only |
+| PCAOB AS 1105 | cited as the basis for keeping export metadata | not read |
+| LinkedIn invitation limit | an observed weekly figure | not a published limit; declined (row 175) |
+
+---
+
+## 7. Open questions for the maintainer
+
+Each question blocks a value that this document refused to invent.
+
+| # | Question | Blocks | Awaiting |
+|---|---|---|---|
+| Q1 | What minimum precision and recall must routing reach on the labelled prompt set before hints ship on by default? | REQ-001 criterion 1 | maintainer |
+| Q2 | How long is an organisation-profile field valid before it is treated as expired, and does it differ by field? | REQ-002 | maintainer |
+| Q3 | Which business plugin owns the metric registry: `foundry-business` (proposed) or the kernel? | REQ-006 | maintainer |
+| Q4 | Should Foundry ship any default cooling-off length, or require one per decision? | REQ-005 | maintainer |
+| Q5 | Which significance level and power are defaults for experiments, or must each test state them? | REQ-014 | maintainer |
+| Q6 | How many verbatim excerpts and distinct participants must back one research insight? | REQ-022 | maintainer |
+| Q7 | Is ledger signing (Ed25519 key outside the repository) in scope for 1.0, or only the hash chain? | REQ-026 | maintainer |
+| Q8 | May M71 gain domains (medical devices, defence contracting), changing its "25 of 25" measure, or must the rows sit in existing domains? | REQ-028 | maintainer |
+| Q9 | Are unattended runs inside Foundry's mission, and should Track V test the need? | REQ-029 | maintainer |
+| Q10 | Should the site publish the F12–F14 limits ("no personas, no legal advice, no personal productivity") on the first screen or on a limits page (M89)? | §6.2 | maintainer |
+| Q11 | Does the competitor register belong to `foundry-marketing` or `foundry-growth`, given that `position-project` reads it? | REQ-021 | maintainer |
+| Q12 | REQ-030 adds a markdown renderer under the zero-dependency rule. Is a markdown subset acceptable, and which constructs are required? | REQ-030 | maintainer |
+
+### 7.1 Checks run on this document
+
+- Inventory rows with exactly one verdict: 270 of 270 (asserted by the generator script).
+- Every `REQ-K410B-NNN` cited in the appendix exists as a heading in §4 (checked by `grep`).
+- Ambiguity scan: the `write-requirements` blocked-word grep was run over §4; hits are discussed
+  below this list in the commit that adds it.
+- Traceability to tests: none of these requirements has a test yet; coverage gaps = 33,
+  orphan tests = 0. The matrix becomes verifiable only when the requirements are accepted and
+  implemented.
 
 ---
 
