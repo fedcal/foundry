@@ -24,7 +24,7 @@ repository.
 | Medium | 4 | H2 (plausible), H3, H5, R1 |
 | Low | 6 | H4, H6, H7, R2, R3, D1 |
 | Info / hardening | 5 | H8, R4, R5, D2, D3 |
-| Checked and refuted | 11 | section 8 |
+| Checked and refuted | 12 | section 8 |
 
 The short version of the harness answer: **the credential never reaches argv, a run file, a log or the
 harness's stdout by construction, but it is present in the environment of every child process, including
@@ -52,6 +52,7 @@ that rests on Claude Code or GitHub behaviour that was not observed here is mark
 | A fresh `CLAUDE_CONFIG_DIR` lists 5 plugins, all `@builtin`; the default config directory on this machine lists 36 | Ran `claude plugin list --json` both ways (Claude Code 2.1.339). This observes the plugin registry, **not** a session's start-up event |
 | `--bare`, `--max-budget-usd`, `--setting-sources`, `--strict-mcp-config` exist | `claude --help` on 2.1.339. CI pins 2.1.332 (`validate.yml:147`); not checked there |
 | The string `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` occurs in the 2.1.339 binary | `grep` on the binary. Its effect is **[unverified]** |
+| `foundry init` writes only `.foundry/` and `.gitignore` inside the project and nothing under the home directory | Ran it in a scratch project with `HOME` pointed at an empty directory; the directory stayed empty |
 | An outsider-titled issue is adopted, duplicated ids are skipped, an unknown id on a closed issue is permanent drift | Ran `scripts/github-roadmap-sync.mjs --existing <fake.json> --json` offline (no `gh` call) |
 | Today's roadmap yields 129 issues, 17 labels, 10 milestones from an empty tracker | Same offline run against an empty state |
 | Every `uses:` in the four workflows is pinned to a 40-hex SHA, and each SHA is the commit of the tag named in its comment | `grep`, then `gh api repos/actions/<name>/tags` on 2026-12-08: `checkout` v7.0.1, `setup-node` v7.1.0, `configure-pages` v6.0.0, `upload-pages-artifact` v5.0.0, `deploy-pages` v5.0.1 all match |
@@ -85,7 +86,8 @@ Consequences, stated precisely:
 - **argv:** the credential is never in argv. The prompt is (on POSIX), so it is visible to other local
   users through the process list; prompts are public in `dataset.v1.jsonl`, so this is not a finding.
 - **env:** the credential variable, and every other variable of the launching shell, is in the
-  environment of children 1 to 7. Only child 6 needs it.
+  environment of children 1 to 7. Only children 2 and 6 need it: `claude auth status` must see it,
+  or preflight refuses to start (`run.mjs:236`).
 - B2 passes `--plugin-dir <superpowersDir>` pointing at the original directory (`harness.mjs:191`);
   only Foundry's plugins are copied (`run.mjs:143`).
 
@@ -127,8 +129,9 @@ Consequences, stated precisely:
      `PATH`, `TMPDIR`/`TEMP`, `LANG`/`LC_*`, `SystemRoot`/`ComSpec`/`PATHEXT` on Windows, and
      `HOME`/`USERPROFILE` pointed at an empty directory inside the scratch dir. No credential variable.
   2. Give `git` (`harness.mjs:70`) and `foundry init` (`run.mjs:138`) the same allowlisted environment.
-  3. Pass the credential variable to child 6 only, added explicitly on top of the allowlist at
-     `run.mjs:150`.
+  3. Pass the credential variable to children 2 and 6 only (`claude auth status` at
+     `harness.mjs:233`, `claude -p` at `run.mjs:150`), added explicitly on top of the allowlist.
+     Withholding it from the auth check would make preflight refuse every run.
   4. Run the whole harness inside a container, VM or separate OS account (section 3.4). Items 1 to 3
      remove the environment path; only item 4 removes the filesystem, keychain and agent-socket paths.
   5. Add a unit test that pins the grader's environment keys, next to the existing test that pins the
@@ -140,8 +143,9 @@ Consequences, stated precisely:
 - **Where:** `harness.mjs:177` (`Read`, `Bash(node:*)`, `Bash(npm run:*)`, `Bash(git:*)`, `Bash(cat:*)`,
   `Agent`, `Skill`), `run.mjs:150` (full environment handed to `claude`).
 - **What the code establishes:** `node` and `npm run` (scripts in a `package.json` the model may edit)
-  are general-purpose interpreters; `git` runs hooks, aliases and helpers; `Read` and `cat` are not
-  scoped to the working directory. The comment at `harness.mjs:172-176` says permission is granted "by
+  are general-purpose interpreters; `git` runs hooks, aliases and helpers; `Read` and `cat` carry no
+  path scope in the list (that an unscoped entry permits paths outside the working directory is
+  **[unverified]** here). The comment at `harness.mjs:172-176` says permission is granted "by
   this list and nothing else"; the list grants everything a shell would.
 - **What is not established:** whether Claude Code removes its own credential from the environment of
   Bash-tool subprocesses, hooks and MCP servers. The binary contains a
@@ -199,7 +203,8 @@ Consequences, stated precisely:
     launched from inside one. (c) The maintainer's global git configuration applies to the throwaway
     repository: `harness.mjs:91-94` overrides only identity and signing, so a global hooks path,
     template directory, credential helper or alias is live for both the harness's git and the model's.
-    (d) Managed (machine-wide) settings and built-in plugins load in every arm. (e) `PWD`/`OLDPWD` of the
+    (d) Built-in plugins are registered in a fresh config directory (observed), so they load in every
+    arm; machine-wide managed settings presumably apply as well (**[unverified]**). (e) `PWD`/`OLDPWD` of the
     launching shell are inherited, so the claim at `run.mjs:22-23` that hidden tests and solutions "are
     not reachable by path" holds against guessing only; any same-user process can read them (observed
     with the path supplied; discovery through the environment not tested).
@@ -211,8 +216,9 @@ Consequences, stated precisely:
   the probe shows "arm proven" because neither substring appears; the pilot's numbers describe a setup
   nobody intended.
 - **Fix:** the environment allowlist of H1 (this also removes (b) and (e)); a fake `HOME` inside the
-  scratch dir for children 4 to 7 (the release smoke test already runs the CLI this way,
-  `release.yml:170`; that a full session works with it is to be confirmed by the probe);
+  scratch dir for children 4 to 7 (`foundry init` was observed to work with one, and the release
+  smoke test already runs the CLI this way, `release.yml:170`; that a full session works with it is
+  to be confirmed by the probe);
   `GIT_CONFIG_GLOBAL=<empty file>` and `GIT_CONFIG_NOSYSTEM=1` for every git (an empty file, not the
   null device, per the trap recorded in commit `d00429b`); make the canary compare the start-up plugin
   and MCP lists against an exact expected set per arm, and void on any difference.
@@ -261,9 +267,9 @@ Consequences, stated precisely:
   tests, and therefore CI, do too.
 - **Scenario:** the maintainer checks out a contributor's branch that adds a fixture and runs the
   self-check or the unit tests with the pilot credential still exported in that shell.
-- **Not a CI problem:** on pull requests the job token is read-only and there are no secrets (D-section).
-- **Fix:** the grader allowlist of H1 covers it. Correct the comment at `run.mjs:7` ("no model", not
-  "nothing").
+- **Not a CI problem:** on pull requests the job token is read-only and there are no secrets (section 5).
+- **Fix:** the grader allowlist of H1 covers it. The comment at `run.mjs:7` already says "(no model)",
+  which is accurate; the wider claim came from the brief, not from the code.
 
 #### H8. Graded results come from a process that loads model-written modules (Info, eval integrity, not security)
 
@@ -291,7 +297,7 @@ how much they remove:
    `claude setup-token` credential were not verified here; until they are, treat it as a long-lived
    credential for the whole subscription, which is the wrong thing to place in 54 unattended sessions.
 3. **A spend stop** per run and per plan (H3).
-4. **An environment allowlist** (H1): cheap, removes the credential from six of the seven kinds of
+4. **An environment allowlist** (H1): cheap, removes the credential from five of the seven kinds of
    child and removes unrelated secrets from all seven.
 5. **`--bare`:** not suitable, see H2.
 
@@ -376,7 +382,8 @@ how much they remove:
 - *Issue to job output:* titles of existing issues are printed in the plan
   (`github-roadmap-sync.mjs:136-137`, `roadmap-plan.mjs:186`) and copied into the job summary inside a
   code fence (`roadmap-sync.yml:56-64`). A title containing a fence closes it and renders as markdown in
-  the summary. It cannot issue a workflow command: the text never starts a line.
+  the summary. It cannot issue a workflow command, on the assumption that the runner recognises
+  those only at the start of a line (**[unverified]** here): the text never starts one.
 - *Issue to agent:* the sync itself only compares existing bodies (`roadmap-plan.mjs:168`); it does not
   act on their content. Agents that read issues (triage, sync-tracker) must treat every body and title
   as data. With R1 open, "labelled `roadmap` and in the official milestone" is not evidence that the
@@ -487,8 +494,9 @@ Kept so the next reviewer does not re-litigate them.
 7. **The eval's hidden tests being inside the session's working tree.** Not exploitable: they are copied only into the grading directories (`harness.mjs:127-131`), after the session.
 8. **A fork pull request writing issues, labels or milestones.** Not exploitable: section 4.1.
 9. **Shell injection through `ROADMAP.md`.** Not exploitable: argv array, stdin bodies, `-f` fields.
-10. **A workflow command injected through an issue title into the log.** Not exploitable: printed text never begins a line (`github-roadmap-sync.mjs:136-137`).
+10. **A workflow command injected through an issue title into the log.** Not exploitable if the runner recognises workflow commands only at the start of a line (**[unverified]** here): printed text never begins one (`github-roadmap-sync.mjs:136-137`).
 11. **A pull request reaching the Pages deployment or an OIDC token.** Not exploitable: `docs.yml:64-80`.
+12. **`foundry init` (B1, `run.mjs:138`, real `HOME`, no `CLAUDE_CONFIG_DIR` yet) writing into the maintainer's own Claude Code configuration on every run.** Not exploitable: observed to write only inside the project directory.
 
 ## 9. What to do
 
@@ -498,8 +506,8 @@ Kept so the next reviewer does not re-litigate them.
    pinned CLI and one credential (H1, H2, H5).
 2. **Use a dedicated credential created for the pilot and revoke it when the run file is complete**;
    confirm its scope, lifetime and spend limit before the probe (section 3.4).
-3. **Environment allowlist** for the grader, `git` and `foundry init`; credential variable to the
-   `claude -p` child only; fake `HOME`; empty global git configuration (H1, H5).
+3. **Environment allowlist** for the grader, `git` and `foundry init`; credential variable to
+   `claude auth status` and `claude -p` only; fake `HOME`; empty global git configuration (H1, H5).
 4. **Spend stop:** `--max-budget-usd` per run, a cumulative budget in `runEval`, refusal to execute while
    the plan is `UNPRICED` (H3).
 5. **Run-file hygiene:** allowlist `usage`, stop echoing values in `evidence.hookBypass`, scan before
