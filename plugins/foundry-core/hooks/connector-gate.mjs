@@ -53,6 +53,7 @@ import {
   readGateInput, failClosedOnCrash, setGateCwd, payloadCwd, failClosed, gatePolicy, projectRoot, decide, noOpinion, recordMetric, paths,
 } from '../lib/foundry.mjs';
 import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals } from '../lib/outward-tools.mjs';
+import { profilesDirs } from '../lib/profiles-dir.mjs';
 import { SCALES_FILENAME, loadScales, resolveScale, tier2Requirements, evaluateTier2Action } from '../lib/scales.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -60,16 +61,14 @@ const TABLE_FILE = path.join(HERE, '..', 'data', 'outward-tools.json');
 const APPROVALS = 'approvals.json';
 
 /**
- * The scale matrix the kernel ships: FOUNDRY_PROFILES_DIR, then the plugin's bundled profiles/,
- * then the repository clone's. Deliberately NOT the project's own profiles/: a scales.json
- * dropped into the project being worked on must not be able to relax the two-person rule.
+ * The scale matrix the kernel ships: the plugin's bundled profiles/, then the repository clone's
+ * (lib/profiles-dir.mjs, the rule `foundry profile` follows too). This gate only decides in an
+ * initialised project, so never FOUNDRY_PROFILES_DIR and never the project's own profiles/: a
+ * scales.json a caller chose, through the environment or by dropping it into the project, must
+ * not be able to relax the two-person rule (issue #161).
  */
 function scalesFile() {
-  const dirs = [
-    process.env.FOUNDRY_PROFILES_DIR && path.resolve(process.env.FOUNDRY_PROFILES_DIR),
-    path.join(HERE, '..', 'profiles'),
-    path.join(HERE, '..', '..', '..', 'profiles'),
-  ].filter(Boolean);
+  const dirs = profilesDirs({ initialised: true });
   const dir = dirs.find((d) => fs.existsSync(path.join(d, SCALES_FILENAME))) || dirs[dirs.length - 1];
   return path.join(dir, SCALES_FILENAME);
 }

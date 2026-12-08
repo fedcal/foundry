@@ -17,6 +17,7 @@ import {
   configState, DEFAULT_PROTECTED_PATHS, gatePolicy, KERNEL_CONFIG_KEYS,
 } from '../lib/foundry.mjs';
 import { loadPluginConfigKeys } from '../lib/plugin-config.mjs';
+import { profilesDirs, profilesOverrideIgnored } from '../lib/profiles-dir.mjs';
 import {
   STATE_REL, readState, inspectAll, inspectFile, sourceFor, sha256, toPosix, revertMerges, leftInPlace,
   pruneEmptyDirs, confined, mkdirConfined, unsafeSharedFiles,
@@ -624,25 +625,22 @@ function validateCmd([schemaId, target]) {
 /** Profiles ship at the repository root, which sits at different depths depending on
  *  whether Foundry runs from a clone or from an installed plugin. Try both rather than
  *  assuming one layout. */
+/** Whether a `.foundry/` governs this project: its own, or any governing one above it. */
+function projectInitialised() {
+  return fs.existsSync(P.base) || gatePolicy(ROOT) !== null;
+}
+
 /**
- * `allowOverride` false: only the profiles shipped with this installation. FOUNDRY_PROFILES_DIR
- * and a project-local ./profiles/ are a caller's choice of profile; in an initialised project no
- * caller chooses what a profile is (re-review of e42bd85, F1b; of f674d17, F1c).
+ * The profiles directory under the one rule of lib/profiles-dir.mjs, which the hooks follow too:
+ * in an initialised project only the profiles shipped with this installation, because there no
+ * caller chooses what a profile or a scale is (re-review of e42bd85, F1b; of f674d17, F1c; issue
+ * #161). Outside one, FOUNDRY_PROFILES_DIR pins the directory outright, exactly as
+ * FOUNDRY_PROJECT_DIR pins the root above, and ./profiles/ of the project is the last candidate.
+ * `allowOverride: false` forces the shipped directories whatever the project is.
  */
-function profilesDir({ allowOverride = true } = {}) {
-  // FOUNDRY_PROFILES_DIR pins the directory outright, exactly as FOUNDRY_PROJECT_DIR pins the
-  // root above. Without it, candidate 2 always resolves to the checked-in profiles/ of
-  // whichever clone is executing, so candidate 3 is never consulted and the directory can
-  // never be absent — which made every error message below this function unreachable from a
-  // test, including the three written for the user the message at line 403 invites to drop a
-  // hand-written profile into ./profiles/.
-  if (allowOverride && process.env.FOUNDRY_PROFILES_DIR) return path.resolve(process.env.FOUNDRY_PROFILES_DIR);
-  const candidates = [
-    path.join(HERE, '..', 'profiles'),                    // bundled inside the plugin
-    path.join(HERE, '..', '..', '..', 'profiles'),        // repository / marketplace clone
-    ...(allowOverride ? [path.join(ROOT, 'profiles')] : []), // the project being worked on
-  ];
-  return candidates.find((d) => fs.existsSync(d)) || candidates[1];
+function profilesDir({ allowOverride = !projectInitialised() } = {}) {
+  const dirs = profilesDirs({ initialised: !allowOverride, projectRoot: ROOT });
+  return dirs.find((d) => fs.existsSync(d)) || dirs[Math.min(1, dirs.length - 1)];
 }
 
 /**
@@ -689,9 +687,9 @@ function profile(args) {
   }
   // Existing means any governing .foundry/, not only this root's own. It decides only whether a
   // caller may choose the profiles directory: in an initialised project, never.
-  const existing = fs.existsSync(P.base) || gatePolicy(ROOT) !== null;
+  const existing = projectInitialised();
   const dir = profilesDir({ allowOverride: !existing });
-  if (existing && process.env.FOUNDRY_PROFILES_DIR) {
+  if (profilesOverrideIgnored({ initialised: existing })) {
     console.error('FOUNDRY_PROFILES_DIR is ignored in an initialised project; using the profiles shipped with Foundry.');
   }
   // This guard used to sit inside the no-argument branch, so on a plugin-only install

@@ -29,6 +29,20 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
   `config.json` already carries `"minScore": 1` (the documented `memory_search` default) will see the
   hook inject weaker matches than before: remove the key to keep `3`.
 
+### Security
+
+- **The hooks no longer take the scale matrix from `FOUNDRY_PROFILES_DIR` (#161).** `foundry profile`
+  ignored the variable in an initialised project, because there no caller chooses what a profile or
+  a scale is, while `hooks/connector-gate.mjs` and the `SessionStart` hook read it unconditionally.
+  The variable reaches a hook through the `env` block of a project settings file as well as a
+  shell, so a planted `scales.json` could drop the distinct-approver rule the connector gate
+  enforces under `scale: enterprise`. There is now one rule in `lib/profiles-dir.mjs`, used by the
+  CLI and both hooks: in an initialised project only the profiles shipped with the installation
+  are read; `FOUNDRY_PROFILES_DIR` and the project's own `./profiles/` apply only where no
+  `.foundry/` governs. `foundry doctor` and `foundry models audit` follow it too, so doctor
+  describes the matrix the gate uses; `models audit --scales <file>` still names a file explicitly.
+  The `SessionStart` hook also stops reading `./profiles/scales.json` of the project.
+
 ### Fixed
 
 - **`product.desktop-app` is a fact of the pack vocabulary (#162).** The EU control
