@@ -8,7 +8,9 @@ Revision 2, 2026-11-29. Revision 1 ("Roadmap to 1.0.0", 2026-09-03) is mapped cr
 criterion in [§11 Revision log](#11-revision-log), so nothing it promised is lost or quietly
 reinterpreted. Revisions 2a and 2b, the same day, and revisions 2c and 2c-a (2026-12-05, standards
 in practice and the maintainer's answers to it) are additive. Revision 2d (2026-12-05) re-sequences
-the work behind a market-validation track. Each is listed in §11.
+the work behind a market-validation track. Revision 2e (2026-12-08) makes the requirements of
+three analysed catalogues, two benchmarks and an external review Foundry's own, and removes the
+dependency on `superpowers`. Each is listed in §11.
 
 **Revision 2d, 2026-12-05: validation first, then breadth.** The maintainer's decisions D22–D25
 (§7.2) set the headline (**"rules applied, not suggested"**), put three plugins on the first
@@ -17,22 +19,39 @@ Phases 2–5, the standards milestones (except M73) and multi-harness breadth. T
 close-out → Track V → Phases 2–5. Nothing was deleted or renumbered; what D24 overrides is kept and
 marked superseded (§7.2).
 
-**Status by exit-criteria checkboxes** (counted on 2026-12-05 over every `- [x]` and `- [ ]` in
-each §5 section, milestone boxes and gate boxes together; recount with the same rule at each
-release):
+**Revision 2e, 2026-12-08: own the disciplines, prove the work, show the limits.** The
+maintainer's decisions D26–D29 (§7.2) remove `superpowers` totally and make every one of its
+capabilities Foundry's own (D28); start the P0 parity work **now, alongside Track V**, while
+catalogue breadth still waits for the Track V gate (D26, superseding D24 in part); approve a paid
+outcome-eval pilot (D27); and make Foundry configurable for teams in three layers (D29). The 262
+requirements raised that day are deduplicated into 55 clusters in
+[`docs/requirements/parity-register.md`](docs/requirements/parity-register.md). They extend
+existing milestones or land in §5.14 (M92–M106; M107 is a reserved slot); 18 are declined in §9
+with a reason. §7.4 is a **weakness register**: this file does not claim that Foundry has no weak
+points. Nothing was deleted or renumbered, and no tick state changed.
 
-| Stage | Boxes ticked | Share | Note |
-|---|---|---|---|
-| Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | |
-| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | `0.2.4`–`0.2.9` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
-| **Track V · Market validation** (§5.13) | 0 of 54 | 0% | M82 first; shipping it early is proposed, not decided (§11, 2d); the interview kit may start now |
-| Phase 2 · Business departments → `0.4.0` | 0 of 61 | 0% | waits on the Track V gate (D24) |
-| Phase 3 · Security and infrastructure → `0.5.0` | 0 of 37 | 0% | waits on the Track V gate |
-| Phase 4 · Stacks and mobile → `0.6.0` | 0 of 29 | 0% | waits on the Track V gate |
-| Phase 5 · Standards → `0.7.0` | 0 of 59 | 0% | waits on the Track V gate (M73 is in Phase 1) |
-| Phase 6 · Stabilisation → `1.0.0` | 0 of 5 | 0% | |
-| Track E · Real-world evidence | 1 of 9 | 11% | E3 met |
-| `1.0.0` | 0 of 6 | 0% | |
+**Status by exit-criteria checkboxes** (recounted on 2026-12-08 by command over every `- [x]` and
+`- [ ]` in each §5 section, milestone boxes and gate boxes together; the rule is: a line that
+starts, after optional spaces, with `- [x]` or `- [ ]`, counted under the `### 5.n` heading it
+follows; recount with the same rule at each release). The 2026-12-05 table showed Track V at
+0 of 54: two M87 boxes were ticked on 2026-12-07 and the table had not been recounted. The
+"added by 2e" column is the number of boxes this revision added to milestones that had not
+started; no existing box was removed or reworded.
+
+| Stage | Boxes ticked | Share | Added by 2e | Note |
+|---|---|---|---|---|
+| Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | 0 | |
+| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | 0 | `0.2.4`–`0.2.9` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
+| **Track V · Market validation** (§5.13) | 2 of 81 | 2% | 27 | M82 first; the two ticked boxes are M87's; the 27 added boxes are on M83, M84 (including the approved pilot, D27), M85, M88, M89, M90 and M91 |
+| **Revision 2e milestones** (§5.14, M92–M106) | 0 of 111 | 0% | 111 | M92, M93, M94, M95 and M100 start now (D26); M101 is proposed with them; M96–M99, M102 and M103 are not placed (Q82); M104–M106 wait on the Track V gate |
+| Phase 2 · Business departments → `0.4.0` | 0 of 76 | 0% | 15 | waits on the Track V gate (D24, kept by D26) |
+| Phase 3 · Security and infrastructure → `0.5.0` | 0 of 38 | 0% | 1 | waits on the Track V gate |
+| Phase 4 · Stacks and mobile → `0.6.0` | 0 of 29 | 0% | 0 | waits on the Track V gate |
+| Phase 5 · Standards → `0.7.0` | 0 of 60 | 0% | 1 | waits on the Track V gate (M73 is in Phase 1) |
+| Phase 6 · Stabilisation → `1.0.0` | 0 of 5 | 0% | 0 | |
+| Track E · Real-world evidence | 1 of 9 | 11% | 0 | E3 met |
+| `1.0.0` | 0 of 6 | 0% | 0 | |
+| **All of §5** | 74 of 529 | 14% | 155 | 74 of 374 before this revision |
 
 ---
 
@@ -89,7 +108,7 @@ mission and is unchanged. What Foundry says first, and what it builds first, cha
 
 ## How to read this roadmap
 
-- **Milestone IDs are stable.** `M01`–`M91`, `E1`–`E9` and `V1`–`V12` are never renumbered or reused. A
+- **Milestone IDs are stable.** `M01`–`M107`, `E1`–`E9` and `V1`–`V12` are never renumbered or reused. A
   milestone that dies moves to [§9 Not now](#9-not-now) with its reason. It is not deleted.
 - **Version numbers are targets, not identities.** Each milestone reached is a patch release, and
   so is every real, verified improvement that is not on this list. An unplanned fix therefore takes
@@ -105,6 +124,15 @@ mission and is unchanged. What Foundry says first, and what it builds first, cha
 - **Track V is a gating track (revision 2d).** It holds the market-validation tests V1–V12 and the
   milestones M82–M91 that make them runnable. Its gate opens Phases 2–5, M71, M72, M74–M81 and
   multi-harness work beyond 1–2 pilot harnesses (D24, [§5.13](#513-track-v-market-validation-revision-2d-gates-phases-25-the-standards-work-and-multi-harness-breadth)).
+- **§5.14 holds the revision 2e milestones (M92–M107).** They are not a track and have no gate
+  and no minor of their own. Their targets read "unassigned": which of them start now is decided
+  (D26), and the rest of their order is not (§5.14.1). A box marked "Added by revision 2e" on an
+  older milestone was added on 2026-12-08, before that milestone started.
+- **Requirement ids** (`REQ-SP-…`, `REQ-ECCX-…` and the other families) are defined in the
+  research documents under `docs/research/` and indexed, one row each, in
+  `docs/requirements/parity-register.md`. A milestone's "Carries" line names the clusters it
+  owns.
+
 - **Checkboxes.**
   - `[x]` means met, with the figure or the command output that met it.
   - `[ ]` means not met.
@@ -128,6 +156,33 @@ This is what the plan was built from, and what was missing.
 | Architecture constraints | `AUTHORING.md`, `CLAUDE.md`, facts `fact-0003`, `fact-0011`, `fact-0015`, `fact-0019`. `docs/adr/` does **not exist**. | read. ADRs are created in M02. |
 | Repository state | `node scripts/validate-assets.mjs` → `13 plugins · 81 agents · 84 skills · 13 hooks · 3 workflows · 12 schemas · 3 output styles`; `gh`: tags `v0.1.0`, `v0.2.0`, `v0.2.1`; 6 open issues, all opened by the maintainer; 0 stars, 0 forks | read on 2026-11-29 |
 | Research | `research-01-stacks`, `research-02-infra-security`, `research-03-business`, `research-04-standards` (with `questions.md`), `research-05-lateral-protocol`, `ecc-vs-foundry-report` | read. All are desk research with **no practitioner access**, so every workflow claim is capped at `medium`. |
+
+Inputs added by revision 2e (2026-12-08):
+
+| Input | Source read | Status |
+|---|---|---|
+| Requirements | eight analyses under `docs/research/parity/` (superpowers, three on ECC, ECC's security scanner, two on `alirezarezvani/claude-skills`, competitors and communication); `docs/research/benchmarks/2026-12-08-measurement-quality.md` and `2026-12-08-performance.md`; an external LLM review supplied by the maintainer (a digest outside the repository); the docs audit and the orchestration finding of the same day | read: §4 to §7 of each analysis, the requirements and defects of each benchmark. **`docs/requirements/` now exists**: `parity-register.md`, 262 rows, 55 clusters, counted by command |
+| Capacity | unchanged: one maintainer with an agent fleet; no throughput baseline (M01) | **still missing as throughput**; no hours or dates are derived. D26 adds parallel work on the same capacity (R28) |
+| Risks | the weakness sections (§6) of every analysis; both benchmarks; the external review | read; consolidated in §7.4. No `risk.v1` register exists yet, so R28–R35 are added to the first assessment |
+| Architecture constraints | `AUTHORING.md` (rule 3 and §7 now contradict D28 until M92); `docs/adr/0001`–`0004`; ADR-0005 is an empty slot (M97); facts `fact-0004`, `fact-0025`, `fact-0026` as cited by the inputs and the coordinator | read. The facts were not re-read through `memory_search` from this worktree; their content is taken from the inputs |
+| Repository state | `git log` on `roadmap/parity-2026-12-08`; `node scripts/validate-assets.mjs` (exit 0, 1 warning); `grep` counts of superpowers references; the checkbox recount above | read on 2026-12-08. **`gh` was not queried**: issues and GitHub milestones are as revision 2d recorded them |
+| Code defects named by the docs audit | `plugins/foundry-core/hooks/prompt-context.mjs:23`, `lib/foundry.mjs:185` and `:208-233`, `foundry-business/hooks/action-ledger.mjs`, `.github/workflows/docs.yml` | **verified in code** by this revision (REQ-DOC-001 to -003) |
+
+Corrections applied to the revision 2e inputs:
+
+- The performance benchmark proposed a milestone "M92 · Runtime cost, measured and gated". In
+  this revision M92 is the independence milestone; that content is in M100.
+- The superpowers analysis counted 421 matching lines in 180 files before the other research was
+  merged. On this branch the same `grep` counts 633 lines, because the research documents
+  themselves name superpowers. The baseline M92 uses is the count under `plugins/` (211 lines).
+- Two analyses proposed optional coexistence with superpowers (REQ-SP-005) and optional interop
+  (REQ-MKT-015). D28 declines both.
+- The business analysis's legal values (§6.3) are carried as items to verify. None is asserted.
+- Third-party figures in the external review (competitor counts) are the reviewer's; the
+  competitors analysis §11.2 verified five, found two different and did not retrieve one. This
+  file quotes none of them.
+- The measurement benchmark's precision figures come from 23 events labelled by one person. They
+  are quoted with that caveat everywhere.
 
 Corrections applied to those inputs before planning:
 
@@ -390,6 +445,17 @@ All are `incubating`, `defaultEnabled: false`, in lockstep.
 The result is **24 plugins**, counting `foundry-office`. That count is not a goal, and the tree will hold it only if each new
 plugin earns its place. [§9](#9-not-now) and the M33 decision show that "no new plugin" is an
 acceptable outcome.
+
+**Revision 2e changes no plugin.** The marketplace stays at 13 plugins and the planned map is
+unchanged: M92–M106 add skills, agents, hooks, contracts and commands to existing plugins. Gates
+live in `foundry-core`, because a gate must not disappear when a vertical is disabled; the
+owned discipline skills are proposed for `foundry-dev` (`shape-change`, `write-plan`,
+`request-review`, `receive-review`, `finish-branch`) and `foundry-quality` (`test-first`,
+`debug-root-cause`, `verify-completion`); `foundry scan`, `foundry config`, `foundry bench` and
+the receipt gate are kernel. Two questions stay open: whether the development workflow deserves a
+dedicated plugin (Q84), and which plugin owns the metric registry (Q70) and the competitor
+register (Q79). D23's showcase (three plugins) is unchanged, which is why every asset M93 adds
+counts against V12's budget (§5.14.2).
 
 ### 3.4 Alternatives considered and rejected
 
@@ -1550,6 +1616,7 @@ It shipped:
 |---|---|---|---|
 | **1. Foundation** | `0.3.0` | M01–M17, M68–M70, M73 | A truthful surface; a cross-platform kernel with the prerequisites every department needs; a model registry, measured token accounting and a connector catalogue (revision 2b) |
 | **Track V. Market validation** (revision 2d) | gates Phases 2–5; no minor of its own | M82–M91, V1–V12 | Shell writes judged like Write/Edit; a measured rule-enforcement proof; the outcome eval run; a five-minute first gate on 3 OSes; a demo; the interview and tester kits; a token budget; published limits; the three-plugin showcase; the launch; and the maintainer's verdict from 10 interviews and 5 followed installs (D22–D25) |
+| **Revision 2e milestones** (§5.14) | no gate and no minor of their own; patches | M92–M106 (M107 is a reserved slot) | Independence from superpowers and a Foundry-owned discipline pipeline; verification receipts and a stack-aware completion gate; a version preflight, configuration for teams and a hook registry; an agent-surface scanner in code; security levels per category; the user's own rules enforced; signed provenance; gate telemetry and runtime cost; orchestration that stops safely; learning inside the one memory model; catalogue quality gates; then, after the Track V gate, stack packs, a pilot harness and the business shared context (D26–D29) |
 | **2. Business departments** | `0.4.0` | M66, M18–M33 | Every department as incubating checks: accounting (IT, EU, UK, US), finance, sales, marketing, social, support, HR, procurement, legal, product, strategy, operations |
 | **3. Security and infrastructure** | `0.5.0` | M34–M43 | Red team behind `engagement.v1`; blue team, DFIR, Linux, Windows Server, VPS, backup and recovery |
 | **4. Stacks and mobile** | `0.6.0` | M44–M54 | Lifecycle data, then React/Next.js, Node, Go, .NET, JVM, Python, Android, iOS, React Native, Flutter, store release |
@@ -1568,6 +1635,10 @@ It shipped:
     capacity ever allows, they can run in parallel with Phase 2 without breaking any dependency.
     **Superseded in part by D24 (revision 2d):** none of Phases 2–5 starts before the Track V
     gate passes. The technical statement (they depend only on Phase 1) still holds.
+  - **P0 parity work alongside Track V (D26, revision 2e)** is also a **sponsor decision**. It
+    supersedes D24 in part: M92–M95 and M100 start now; breadth (M104–M106, the Phase 2–5
+    extensions, M66) still waits for the gate. The middle set (M96–M99, M102, M103) is not placed
+    (§5.14.1, Q82).
   - **Validation before breadth (D24, revision 2d)** is a **sponsor decision, not a dependency**.
     No technical edge runs from Track V into Phases 2–5; the gate is chosen because building
     breadth for a segment that may not exist is the costliest way to learn that it does not.
@@ -4730,6 +4801,31 @@ M82 → M83 → M86 ; M85 → M86 ; M82 → M84 → M88 ; M82 → M89 ; M04 → 
 M83 + M84 + M85 + M86 + M87 + M88 + M89 + M90 → M91 → [Track V gate]   (gate edges V1, V2, V3, V5 by D24)
 ```
 
+Revision 2e adds the §5.14 edges. Only technical and data edges are drawn; "starts now" and
+"after the gate" are sponsor decisions (D26, D24) and are not edges:
+
+```
+M93 → M92 (last box only: a reference cannot be replaced before its target exists)
+M82 → M93, M94, M95 (shell-write parts), M96, M97, M98 ;  M16 + M68 → M93 ;  M11 → M94, M96
+M94 → M83 (the V7 instrument, Q30) ;  M84 arm redesign → M84 pilot (D27) → dataset.v2 → M84 runs
+M95 → M97 → M98 ;  M83 → M98 (strata) ;  M09 → M98, M102
+M87 (gates report, released) + M04 + M69 → M100 → M93 (warn → gate), M97 (benign corpora), M85 (cold start)
+M69 → M101 ;  M07 + M17 → M99 → M91 (proposed, Q50)
+M84 (runner pattern, pricing) + M88 → M103 → M104, M105 ;  M12 + M44 + M93 + M94 → M104
+M16 + M17 → M106 → the 2e boxes of M24, M27, M31, M32
+```
+
+**The longest forced chain inside revision 2e** is M82 → M95 → M97 → M98, and separately
+M82 → M93 → M92. M82 is therefore on the path of nine of the fifteen new milestones: it was
+already Track V's first milestone, and revision 2e makes it more so. No length is estimated, for
+the reason given under "Length" below. A range in hours would need the M01 baseline, which does
+not exist.
+
+**Capacity, stated as a risk and not as a schedule (R28).** D26 puts five P0 milestones (six with
+M101) beside the ten of Track V and the open boxes of Phase 1, on one maintainer's review time.
+The work is done by agents; the constraint is review. Trigger T16 (§8) fires when that constraint
+shows.
+
 Revision 2c adds the last two lines. The edges from M72 and M75–M79 back into Phase 2 (M18–M33)
 and Phase 3 (M39–M43) are real data dependencies, but those phases close before Phase 5 opens, so
 they add no length to the chain. M72 also waits on M59, inside Phase 5. Revision 2c-a moved M73 to
@@ -4765,6 +4861,11 @@ outcomes is unknowable until each is answered:
 | Standards-text policy | M71 | whether any publisher's terms require a lower limit than the D20 quotation limit (§4.14.1), and whether the CIS "derivative works" ruling (R8) has an analogue in ISO's terms |
 | Catalogue research | M71 | every † row of §4.14: edition, class and certifiability read on the publisher's page, or `unknown` with `searched[]` |
 | Harmonized Structure identifiers | M72 | the clause 4–10 numbering of I1–I9, read in the ISO/IEC Directives Part 1, Consolidated ISO Supplement, Annex SL, before any check cites a clause number |
+| Stop-hook visibility of live children (revision 2e) | M101 | whether `SubagentStop` or `Stop` input shows that background children are still running, and whether the agent id is present in hook input, on the pinned Claude Code version (`[UNVERIFIED]`, ECC agents analysis Q9; benchmark REQ-BENCH-E-011) |
+| Runtime-support data (revision 2e) | M95 | which Claude Code versions run which Foundry protection, read against the binary and the official documentation, never from memory |
+| Settings layering (revision 2e) | M95 | Claude Code's own user, project, local and managed layers, read in the official settings documentation before ADR-0006 aligns names with them |
+| Release provenance mechanism (revision 2e) | M99 | attestation in CI, a detached signature, or both, and who holds the key (Q50) |
+| Pilot variance (revision 2e) | M84 | the approved pilot (D27): tokens per run and between-run variance, which price and size the full run |
 
 ### 5.12 Target GitHub milestones (for `github-operator`)
 
@@ -4782,6 +4883,7 @@ list afterwards; this file makes no `gh` writes. One GitHub milestone per phase,
 | `1.0.0 — Stabilisation` | retitle the existing "1.0.0 — Declare stability" | M63–M65; keep #13 (it is M64) |
 | `Track E — Real-world evidence` | create, no due date | E1–E9; #11 becomes E1, #12 becomes E2; the call-for-testers issue (D6) |
 | `Track V — Market validation` (revision 2d) | create, no due date | one issue per milestone M82–M91; one issue per test V1–V12 holding its pre-registered thresholds verbatim; M82 labelled `sev:1` (a gate bypass, T7) |
+| `Revision 2e — Owned disciplines, evidence and trust` (revision 2e) | create, no due date | one issue per milestone M92–M106, each linking its register clusters; M92, M93, M94, M95 and M100 labelled `priority:p0` (D26, D28, D29); no issue for M107 until it has requirements; the 2e boxes added to M83–M91, M66, M24–M33, M39 and M71 are added to those milestones' existing issues, not opened as new ones |
 
 Issue titles take the form `M01 · Truthful surface`, so the stable ID leads. Each issue body links
 to its section in this file and copies its exit-criteria checkboxes. No due dates are set (§10).
