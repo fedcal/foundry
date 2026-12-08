@@ -5088,13 +5088,12 @@ judgeable protected-path forms escalated and **0 of 22** judgeable secret forms 
 - [x] `grep -rn THRIFTY_SONIC README.md site/src` prints nothing, or only lines that carry the
       official documentation URL and a retrieved date. **Prints nothing, exit 1 (2026-12-08).**
 - [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix. **Open: run
-      on one macOS machine only (2474 tests, 0 fail, 0 todo, on the tree with issue #166 fixed); no
+      on one macOS machine only (2493 tests, 0 fail, 0 todo, on the tree with issues #166, #169 and #180 fixed); no
       CI leg has run.**
 
 **Measured 2026-12-07 on the branch, and again 2026-12-08 on the tree merged after release 0.2.10
 (commit `7cd6346` plus the corpus additions), one macOS machine, by
-`node --test 'plugins/*/test/*.test.mjs'`** (2474 tests, 2474 pass, 0 fail, 0 todo on the final
-tree of the branch; boxes ticked
+`node --test 'plugins/*/test/*.test.mjs'`** (2493 tests, 2493 pass, 0 fail, 0 todo at `864b8d4`; boxes ticked
 above are the ones that run proves, with `plugins/foundry-core/test/shell-writes.test.mjs` and
 `shell-writes-gate.test.mjs` printing the figures):
 corpus **126 forms**, 90 judgeable and 36 residual (box 1); judgeable protected-path forms
