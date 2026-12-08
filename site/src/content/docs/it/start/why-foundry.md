@@ -1,6 +1,6 @@
 ---
 title: Perché Foundry
-description: Perché Foundry fa rispettare le regole con hook e schemi invece che con i prompt, come si rapporta a superpowers ed ECC, e che cosa è misurato e che cosa no.
+description: Perché Foundry fa rispettare le regole con hook e schemi invece che con i prompt, come si rapporta ad altri plugin, e che cosa è misurato e che cosa no.
 sidebar:
   order: 4
 last_reviewed: "2026-12-08"

@@ -38,7 +38,7 @@ Each plugin is a department with its own agents and skills; all share the kernel
 
 **Not for:**
 
-- Anyone who needs Cursor, Codex, Gemini CLI or Copilot. Foundry targets Claude Code only. Use [superpowers](https://github.com/obra/superpowers) or ECC for other harnesses.
+- Anyone who needs Cursor, Codex, Gemini CLI or Copilot. Foundry targets Claude Code only.
 - Anyone who needs a sandbox or a certified control. Hooks are a seatbelt: use a container or a VM.
 - Anyone who needs more than one maintainer behind a tool. Foundry has one.
 - Anyone who wants proof that sessions produce better work. The outcome evaluation is designed and has not been run.
@@ -134,7 +134,7 @@ The test count was measured on 2026-12-08 (macOS, Node v26.13.1, 19 s). CI runs 
 
 - Claude Code **2.1.332**, the runtime Foundry is verified against. Only 2.1.247, 2.1.250, 2.1.330, 2.1.332, 2.1.337 and 2.1.339 were ever checked, so no minimum version is claimed. Gating commands that skills inject while they load (`PreSkillShellCommand`) needs 2.1.332 or later; older versions run them ungated, and `foundry doctor` and the session start say so (the compatibility preflight).
 - Node.js **22+**. The kernel has no runtime dependencies, and `npm install` is never required to use Foundry.
-- Optional: [superpowers](https://github.com/obra/superpowers). Today, Foundry delegates test-driven development, systematic debugging and completion verification to it when it is installed, and degrades to a reduced checklist when it is absent. Changing: the maintainer decided on 2026-12-08 to remove this dependency and absorb those disciplines into Foundry. No version is promised.
+- No other plugin is required. Today, some skills hand test-driven development, systematic debugging and completion verification to an external plugin when it is installed, and use a reduced checklist when it is absent. Foundry is taking those disciplines in as its own (milestones M92 and M93): see [Foundry and superpowers](https://fedcal.github.io/foundry/en/project/foundry-and-superpowers/).
 
 ## Where to go next
 

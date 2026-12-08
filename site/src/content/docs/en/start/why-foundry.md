@@ -1,6 +1,6 @@
 ---
 title: Why Foundry
-description: Why Foundry enforces rules with hooks and schemas instead of prompts, how that relates to superpowers and ECC, and what is and is not measured.
+description: Why Foundry enforces rules with hooks and schemas instead of prompts, how that relates to other plugins, and what is and is not measured.
 sidebar:
   order: 4
 last_reviewed: "2026-12-08"

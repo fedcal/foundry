@@ -20,7 +20,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Foundry',
-      tagline: 'Rules applied, not suggested',
+      tagline: 'The departments of an IT consulting company, working together on your project',
       description:
         'Foundry is a framework built on Claude that reproduces the departments of a large IT consulting company and makes them work together on your project.',
       logo: { src: './src/assets/mark.svg', replacesTitle: false },
@@ -46,7 +46,7 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image', content: 'https://fedcal.github.io/foundry/og.png' } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Foundry logo mark and the line "Rules applied, not suggested"' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Foundry logo mark and the line "The departments of an IT consulting company, working together on your project."' } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://fedcal.github.io/foundry/og.png' } },
       ],
       defaultLocale: 'en',

@@ -38,7 +38,7 @@ Ogni plugin è un reparto con i propri agenti e le proprie skill; tutti condivid
 
 **Non per:**
 
-- Chi usa Cursor, Codex, Gemini CLI o Copilot. Foundry è solo per Claude Code. Per altri harness usa [superpowers](https://github.com/obra/superpowers) o ECC.
+- Chi usa Cursor, Codex, Gemini CLI o Copilot. Foundry è solo per Claude Code.
 - Chi ha bisogno di una sandbox o di un controllo certificato. Gli hook sono una cintura di sicurezza: usa un container o una VM.
 - Chi vuole più di un maintainer dietro uno strumento. Foundry ne ha uno.
 - Chi vuole la prova che le sessioni producano lavoro migliore. La valutazione degli esiti è progettata e non è stata eseguita.
@@ -134,7 +134,7 @@ Il conteggio dei test è stato misurato il 2026-12-08 (macOS, Node v26.13.1, 19 
 
 - Claude Code **2.1.332**, il runtime rispetto a cui Foundry è verificato. Sono state controllate solo le versioni 2.1.247, 2.1.250, 2.1.330, 2.1.332, 2.1.337 e 2.1.339, quindi non si dichiara alcuna versione minima. I comandi che le skill iniettano durante il caricamento (`PreSkillShellCommand`) richiedono la 2.1.332 o successiva; le versioni precedenti li eseguono senza gate, e `foundry doctor` e l'avvio della sessione lo dicono (il preflight di compatibilità).
 - Node.js **22+**. Il kernel non ha dipendenze a runtime e `npm install` non serve mai per usare Foundry.
-- Facoltativo: [superpowers](https://github.com/obra/superpowers). Oggi, quando è installato, Foundry gli delega sviluppo guidato dai test, debugging sistematico e verifica del completamento, e ripiega su una checklist ridotta in sua assenza. In cambiamento: il 2026-12-08 il maintainer ha deciso di rimuovere questa dipendenza e di assorbire quelle discipline in Foundry. Nessuna versione è promessa.
+- Nessun altro plugin è richiesto. Oggi alcune skill affidano sviluppo guidato dai test, debugging sistematico e verifica del completamento a un plugin esterno quando è installato, e usano una checklist ridotta in sua assenza. Foundry sta facendo proprie quelle discipline (milestone M92 e M93): vedi [Foundry e superpowers](https://fedcal.github.io/foundry/it/project/foundry-and-superpowers/).
 
 ## Dove andare dopo
 
