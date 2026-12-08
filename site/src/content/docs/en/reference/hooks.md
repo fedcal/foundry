@@ -152,10 +152,9 @@ measured and every form that is not judged, child processes first among them.
 
 ### Credential detection — hard deny
 
-Runs only when `secretScan` is `true`. Three exemptions:
+Runs only when `secretScan` is `true`. Two exemptions, and no directory is exempt:
 
 - files ending in `.example`, `.sample` or `.template` are skipped;
-- so is anything under `foundry-core/hooks/`, which contains the patterns themselves;
 - and three credential values published by vendors purely as documentation examples
   (`DOCUMENTED_EXAMPLES` in `guard-write.mjs`: `AKIAIOSFODNN7EXAMPLE`, `AKIAI44QH8DHBEXAMPLE` and
   the matching AWS example secret key) are allowed **by value**, at any path. Writing one of them

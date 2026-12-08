@@ -38,6 +38,12 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Security
 
+- **The secret scan skips no directory** (#180). It skipped `plugins/foundry-core/hooks/` by the
+  path relative to the project, in every project, so a credential written under a directory of
+  that name was never looked at, through Write or through the shell. The exemption is removed;
+  files ending `.example`, `.sample` or `.template` and the three AWS documentation values are
+  exempt as before. Foundry's own kernel and tests assemble credential-shaped test values at run
+  time, and a test fails if a literal one comes back.
 - **`foundry-config-write` has no override any more** (#169). The Bash gate consulted
   `overrides.json` for the rule that guards `overrides.json`, `config.json` and `approvals.json`,
   and its deny message printed the entry to add. With that entry in place every shell write to

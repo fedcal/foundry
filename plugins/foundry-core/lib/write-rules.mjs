@@ -8,7 +8,8 @@
  *  - where a write lands: the path relative to every governing root, as written and through
  *    symlinks (`writeNames`);
  *  - the secret scan: the detectors of `lib/secrets.mjs`, the vendor documentation examples
- *    allowlisted by value, and the two path exemptions (`findSecret`, `secretExempt`);
+ *    allowlisted by value, and the one path exemption, for `.example`, `.sample` and `.template`
+ *    files (`findSecret`, `secretExempt`);
  *  - the protected-path match: the project's globs, case folded where the volume folds case
  *    (`protectedGlob`);
  *  - Foundry's own switchboard files (`SWITCHBOARD`).
@@ -30,7 +31,6 @@ export const FOLD_CASE = process.platform === 'darwin' || process.platform === '
 export const SWITCHBOARD = /(^|[\\/])\.foundry[\\/]+(?:config|overrides|approvals)\.json$/i;
 
 const EXAMPLE_FILE = /\.(example|sample|template)$/;
-const OWN_HOOKS = /^plugins\/foundry-core\/hooks\//;
 const MAX_SYMLINK_HOPS = 40;
 
 const posix = (p) => p.replace(/\\/g, '/');
@@ -98,10 +98,9 @@ export function realRelative(rootDir, abs) {
  * the nearest repository, as written and as it really lands (through symlinks). A planted
  * `sub/.foundry/config.json` makes `sub` the nearest root, and judging paths against it alone let
  * a write to the outer `.github/workflows/` escape the outer project's protected paths.
- * `topRel` is relative to the OUTERMOST root, which a planted nested `.foundry/` cannot move.
  *
- * @param {{ policy: { root: string, top: string, chain: string[] }, stateRoot: string, cwd?: string, file: string }} where
- * @returns {{ target: string, rel: string, names: string[], topRel: string, realRel: string|null }}
+ * @param {{ policy: { root: string, chain: string[] }, stateRoot: string, cwd?: string, file: string }} where
+ * @returns {{ target: string, rel: string, names: string[], realRel: string|null }}
  */
 export function writeNames({ policy, stateRoot, cwd, file }) {
   const target = path.resolve(cwd || stateRoot, file);
@@ -113,16 +112,20 @@ export function writeNames({ policy, stateRoot, cwd, file }) {
     target,
     rel,
     names: inside.length ? inside : [rel],
-    topRel: posix(path.relative(policy.top, target)),
     realRel: realRelative(policy.root, target),
   };
 }
 
 /**
- * Paths the secret scan skips: an `.example`, `.sample` or `.template` file, and the Foundry
- * repository's own hooks, which quote credential shapes as test data.
+ * The one kind of path the secret scan skips: an `.example`, `.sample` or `.template` file.
+ *
+ * No directory is skipped. `plugins/foundry-core/hooks/` used to be, because the kernel quoted
+ * credential shapes as test data, and the test was on the path relative to the project: in ANY
+ * project a credential written under a directory of that name was never looked at, by either
+ * gate (issue #180). The kernel and its tests now assemble such values at run time, and
+ * test/secret-literals.test.mjs fails if a literal comes back.
  */
-export const secretExempt = ({ rel, topRel }) => EXAMPLE_FILE.test(rel) || OWN_HOOKS.test(topRel);
+export const secretExempt = ({ rel }) => EXAMPLE_FILE.test(rel);
 
 /**
  * The first detector `content` trips, or null. Every match is read, not just the first: a file

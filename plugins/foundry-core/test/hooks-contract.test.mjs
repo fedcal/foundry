@@ -530,7 +530,7 @@ describe('guard-write: field coverage across Write, Edit and NotebookEdit', () =
     assert.equal(out?.hookSpecificOutput?.permissionDecision, 'deny', 'NotebookEdit content arrives as new_source, not content');
   });
 
-  test('the plugin-hooks exemption does not apply when the substring appears elsewhere in the path', () => {
+  test('a path that merely resembles the kernel hooks directory is scanned', () => {
     const out = runHook('guard-write.mjs', {
       tool_name: 'Write',
       tool_input: { file_path: path.join(root, 'vendor/foundry-core/hooks/x.ts'), content: `const key = "${fakeKey}";` },
@@ -538,12 +538,14 @@ describe('guard-write: field coverage across Write, Edit and NotebookEdit', () =
     assert.equal(out?.hookSpecificOutput?.permissionDecision, 'deny', 'vendor/foundry-core/hooks/x.ts is not plugins/foundry-core/hooks/ and must be scanned');
   });
 
-  test('sanity: the exemption does apply to the real plugin hooks path', () => {
+  // Issue #180: the scan used to skip `plugins/foundry-core/hooks/` by path, in every project, so
+  // a directory anyone can create was a place where a credential was never looked at.
+  test('a credential under plugins/foundry-core/hooks/ is denied like anywhere else', () => {
     const out = runHook('guard-write.mjs', {
       tool_name: 'Write',
       tool_input: { file_path: path.join(root, 'plugins/foundry-core/hooks/x.mjs'), content: `const key = "${fakeKey}";` },
     }, root);
-    assert.equal(out, null);
+    assert.equal(out?.hookSpecificOutput?.permissionDecision, 'deny', 'no path is exempt from the secret scan but .example, .sample and .template files');
   });
 });
 

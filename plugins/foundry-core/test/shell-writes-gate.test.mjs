@@ -466,3 +466,31 @@ describe('foundry-config-write has no override, as the write gate\'s switchboard
     assert.match(out.reason, /add an override to `\.foundry\/overrides\.json`:\n\{"overrides":\[\{"gate":"rm-recursive-force"/);
   });
 });
+
+describe('the secret scan skips no directory (issue #180)', () => {
+  const HOOKS_FILE = 'plugins/foundry-core/hooks/evil.mjs';
+
+  test('a Write under plugins/foundry-core/hooks/ of any project is denied', async () => {
+    const out = await write(root(), HOOKS_FILE, `export const key = "${AWS}";`);
+    assert.equal(`${out.decision}/${out.rule}`, 'deny/secret', out.reason);
+  });
+
+  test('a shell write there is denied too, by redirection, tee and heredoc', async () => {
+    const dir = root();
+    for (const command of [
+      `mkdir -p plugins/foundry-core/hooks && echo "KEY=${AWS}" > ${HOOKS_FILE}`,
+      `echo "KEY=${AWS}" | tee ${HOOKS_FILE}`,
+      `cat > ${HOOKS_FILE} <<'EOF'\nexport const key = "${AWS}";\nEOF`,
+    ]) {
+      const out = await shell(dir, command);
+      assert.equal(`${out.decision}/${out.rule}`, 'deny/secret', `${command}\n${out.reason}`);
+    }
+  });
+
+  test('the .example exemption and the vendor documentation values are unchanged', async () => {
+    const dir = root();
+    assert.equal((await write(dir, 'plugins/foundry-core/hooks/keys.example', `KEY=${AWS}`)).decision, 'none');
+    const documented = ['AKIA', 'IOSFODNN7', 'EXAMPLE'].join('');
+    assert.equal((await write(dir, HOOKS_FILE, `// e.g. ${documented}`)).decision, 'none');
+  });
+});

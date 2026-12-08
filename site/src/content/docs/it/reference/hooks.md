@@ -161,8 +161,7 @@ giudicata, a partire dai processi figli.
 ### Rilevamento di credenziali — diniego netto
 
 Attivo solo quando `secretScan` è `true`. I file che terminano in `.example`, `.sample` o
-`.template` sono esclusi, così come tutto ciò che sta sotto `foundry-core/hooks/` (che contiene i
-pattern stessi).
+`.template` sono esclusi; nessuna cartella lo è.
 
 <!-- gen:secrets -->
 | Id rilevatore | Rileva | Pattern |

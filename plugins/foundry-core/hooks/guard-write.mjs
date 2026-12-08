@@ -75,8 +75,8 @@ const sessionCwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : stat
 const where = writeNames({ policy, stateRoot, cwd: sessionCwd, file });
 const { rel, names } = where;
 
-// The Foundry repository's own hooks quote credential shapes as test data, and `.example` files
-// hold placeholders: secretExempt() skips both.
+// `.example`, `.sample` and `.template` files hold placeholders: secretExempt() skips them, and
+// nothing else (no directory is exempt, issue #180).
 if (cfg.secretScan && content && !secretExempt(where)) {
   const secret = findSecret(content);
   if (secret) {
