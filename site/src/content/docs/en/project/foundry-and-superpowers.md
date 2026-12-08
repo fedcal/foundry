@@ -260,7 +260,7 @@ Each subsection says what the skill makes the agent do, when it triggers, what i
 
 ### writing-skills
 
-**What it does.** The agent treats a skill as code to be tested. It runs a pressure scenario with a subagent without the skill to record the failure and the excuses the agent gives, writes the skill to address those, re-runs the scenario, and closes new loopholes. A description says only when to use the skill, never what its workflow is, because a model that reads a workflow summary follows the summary. Companion files cover persuasion principles, bulletproofing, flowchart conventions and Anthropic's published best practices.
+**What it does.** The agent treats a skill as code to be tested. It first runs a pressure scenario with a subagent without the skill, to record the failure and the excuses the agent gives. It writes the minimal skill that answers those excuses, re-runs the scenario, and closes new loopholes. Before full scenarios it micro-tests the wording: one fresh-context sample per call, a control without the guidance, five or more repetitions per variant, and every flagged match read by hand. It classifies the baseline failure before choosing a form: a skipped rule gets a prohibition plus a rationalisation table, a wrongly shaped output gets a positive recipe, an omitted element gets a required field. A description says only when to use the skill, never what its workflow is, because a model that reads a workflow summary follows the summary. Different skill types (discipline, technique, pattern, reference) are tested differently. Companion files cover persuasion principles, bulletproofing, flowchart conventions and Anthropic's published best practices.
 
 **When it triggers.** Creating or editing a skill.
 
@@ -314,13 +314,13 @@ Each subsection says what the skill makes the agent do, when it triggers, what i
 
 ## The 39 mechanisms
 
-The analysis inventoried the hooks, scripts, tests, harness shapes and policy files. Each row gives the verdict and the reason as the register states it, checked against the files in the 7.0.2 cache. "Row" ids M1 to M39 are the analysis's own, written with a letter prefix here only inside this table.
+The analysis inventoried the hooks, scripts, tests, harness shapes and policy files. Each row gives the verdict and the reason as the register states it. Every row was checked on 2026-12-08 against the superpowers 7.0.2 files: the named file was opened in `hooks/`, `scripts/`, `tests/`, `docs/`, `skills/`, `.opencode/`, `.pi/` or `.hermes-plugin/`, or in `AGENTS.md`, `README.md` and `RELEASE-NOTES.md`, and what it does was confirmed. Where the source differed from the register's wording, the row above states what the source does. "Row" ids M1 to M39 are the analysis's own, written with a letter prefix here only inside this table.
 
 | Row | Mechanism | Verdict | Reason or home |
 |---|---|---|---|
 | M1 | `hooks/session-start` injects the bootstrap skill | Planned | REQ-SP-010, M93. Foundry injects routing, budgeted and measured. |
 | M2 | `hooks/run-hook.cmd` polyglot launcher | Not carried over | Foundry hooks are Node commands with arguments (`plugins/foundry-core/hooks/hooks.json`), so one command runs on three operating systems. |
-| M3 | One JSON output shape per harness | Not carried over | Foundry targets Claude Code (deferred decision D24). The lesson, emit exactly one shape, is kept in REQ-SP-031 (M105). |
+| M3 | One JSON output shape per harness (`hooks/session-start` branches on environment variables for Cursor, Claude Code, Muse, Copilot CLI and others) | Not carried over | Foundry targets Claude Code (deferred decision D24). The lesson, emit exactly one shape, is kept in REQ-SP-031 (M105). |
 | M4 | `hooks-cursor.json` | Not carried over | Cursor is a different harness; same deferral. |
 | M5 | `executing-plans/scripts/task-start` | Planned | REQ-SP-013, M93. |
 | M6 | `executing-plans/scripts/task-done` | Planned | REQ-SP-013, M93: the ledger is written only on a green check. |
@@ -345,10 +345,10 @@ The analysis inventoried the hooks, scripts, tests, harness shapes and policy fi
 | M25 | `tests/skill-size` (20,000-character cut) | Planned | REQ-SP-024, M93: a byte ceiling in the validator. |
 | M26 | `tests/skill-layout` | Planned | REQ-SP-024, M93. |
 | M27 | `tests/explicit-skill-requests` | Planned | REQ-SP-010, M93: routing acceptance eval. |
-| M28 | External quorum evals (`superpowers-evals`) | In Foundry today | `evals/outcome/` and `evals/lateral-strike/`. REQ-SP-024 adds per-asset scenarios. |
+| M28 | External evaluation harness (`superpowers-evals`, cloned into `evals/`; `docs/testing.md` describes tmux-driven real sessions) | In Foundry today | `evals/outcome/` and `evals/lateral-strike/`. REQ-SP-024 adds per-asset scenarios. |
 | M29 | `docs/porting-to-a-new-harness.md` | Not carried over | Multi-harness is deferred (D24). REQ-SP-031 keeps assets port-ready. |
 | M30 | `AGENTS.md` contribution policy for agent-written pull requests | Planned | REQ-SP-033, M92. |
-| M31 | `bump-version.sh` and `.version-bump.json` | In Foundry today | `plugins/foundry-oss/skills/version-bump/SKILL.md` and the version drift checks. |
+| M31 | `bump-version.sh` and `.version-bump.json` (one version across twelve manifest fields, with a drift audit) | In Foundry today | `plugins/foundry-oss/skills/version-bump/SKILL.md` and the version drift checks. |
 | M32 | `lint-shell.sh` | Not carried over | Foundry ships no shell scripts (`AUTHORING.md` section 0, rule 5: Node standard library). |
 | M33 | Codex packaging scripts | Not carried over | Codex is a different harness; deferred (D24). |
 | M34 | `render-antigravity-logo.sh` | Not carried over | Marketplace branding, and it needs `rsvg-convert`. |
@@ -361,7 +361,7 @@ The analysis inventoried the hooks, scripts, tests, harness shapes and policy fi
 Counts of this table by command: 3 in Foundry today (M17, M28, M31), 22 planned, 14 not carried over.
 
 ```bash
-grep -c '^| M[0-9]* ' site/src/content/docs/en/project/foundry-and-superpowers.md
+grep -c '^| M\([1-9]\|[12][0-9]\|3[0-9]\) ' site/src/content/docs/en/project/foundry-and-superpowers.md
 ```
 
 ## Session-start injection, the anti-skip technique and harness packaging
@@ -374,25 +374,25 @@ grep -c '^| M[0-9]* ' site/src/content/docs/en/project/foundry-and-superpowers.m
 
 ## Sister plugins
 
-Two plugins of the `superpowers-marketplace` cache are present locally: `superpowers` and `episodic-memory`. The other eight are described from the marketplace listing only, and none of them was installed or read. <!-- count-exempt -->
+Two plugins of the `superpowers-marketplace` cache are present locally: `superpowers` and `episodic-memory`. The other eight were read on 2026-12-08 from their public repositories, taking each repository URL from the marketplace manifest in `~/.claude/plugins/marketplaces/superpowers-marketplace/.claude-plugin/marketplace.json`. For each one the README, the plugin manifest and the list of files were fetched with a generic client name, and no personal details were sent. Every retrieval succeeded. The verdicts are the register's, restated with what the sources say. <!-- count-exempt -->
 
-**`episodic-memory` 1.6.0 (read in full, MIT, same author).** It indexes past conversations from Claude Code, Codex, Cursor, opencode and Oh My Pi into a local searchable store, runs a background sync from a `SessionStart` hook on `startup`, `resume` and `clear`, exposes search and read tools over MCP, and ships a `remembering-conversations` skill and a `search-conversations` agent. Verdict: not carried over as written (REQ-SP-030). It depends on native modules and embedding models, which the Foundry kernel does not allow, and reading raw transcripts adds a privacy surface that roadmap section 9 records as a deliberately deferred trade. Recall over Foundry's own curated records is planned separately in M102.
+**`episodic-memory` 1.6.0 (read locally in full, MIT, same author).** It indexes past conversations from Claude Code, Codex, Cursor, opencode and Oh My Pi into a local searchable store, runs a background sync from a `SessionStart` hook on `startup`, `resume` and `clear`, exposes search and read tools over MCP, and ships a `remembering-conversations` skill and a `search-conversations` agent. Verdict: not carried over as written (REQ-SP-030). It depends on native modules and embedding models, which the Foundry kernel does not allow, and reading raw transcripts adds a privacy surface that roadmap section 9 records as a deliberately deferred trade. Recall over Foundry's own curated records is planned separately in M102.
 
-**`superpowers-chrome` 3.0.5 (marketplace listing only).** Browser control through the Chrome DevTools Protocol. Not carried over: browser automation is outside the discipline scope, and Claude-in-Chrome and Playwright are already available.
+**`superpowers-chrome` (https://github.com/obra/superpowers-chrome, retrieved 2026-12-08).** The repository manifest says version 3.3.0 while the marketplace lists 3.0.5. The manifest description calls it beta and very lightly tested. It gives direct browser control through the Chrome DevTools Protocol in two modes: a `browsing` skill with a command-line tool of 17 commands, and an MCP server with a single `use_browser` tool. The README states zero dependencies. It also ships a `browser-user` agent. Verdict: not carried over. Browser automation is outside the discipline scope, and Claude-in-Chrome and Playwright are already available.
 
-**`elements-of-style` 1.0.0 (marketplace listing only).** Writing guidance from a 1918 style book. Not carried over: Foundry's `technical-writer` agent carries its own house style, and this is not a discipline gap.
+**`elements-of-style` (https://github.com/obra/the-elements-of-style, retrieved 2026-12-08).** Version 1.0.0, licence Public Domain in its manifest. It packages William Strunk's 1918 text: a `writing-clearly-and-concisely` skill that lists the rules at a glance, and the full reference, which the README sizes at about 12,000 tokens and opens only while writing or editing. Verdict: not carried over. The `technical-writer` agent carries Foundry's own house style, and prose style is not a discipline gap.
 
-**`superpowers-lab` 0.5.0 (marketplace listing only).** Experimental tools: tmux automation for interactive command-line programs, MCP discovery, duplicate-function detection and a headless Windows VM. Not carried over: it is experimental and the analysis marks it for a re-check at a later release.
+**`superpowers-lab` (https://github.com/obra/superpowers-lab, retrieved 2026-12-08).** Version 0.5.0, MIT. Its README calls the skills experimental and still being refined. They are `finding-duplicate-functions` (a two-phase check: function extraction, then model-based clustering of functions with the same intent), `mcp-cli` (use MCP servers on demand through a command-line tool), `using-tmux-for-interactive-commands` and `windows-vm`. Verdict: not carried over. The skills are experimental, none is a discipline, and the analysis marks the plugin for a re-check at a later release.
 
-**`superpowers-developing-for-claude-code` 0.3.1 (marketplace listing only).** Plugin, skill and MCP development documentation with self-update. Not carried over: `AUTHORING.md` and the `design-agent-tools` skill are the owned equivalents, and vendored official documentation is forbidden.
+**`superpowers-developing-for-claude-code` (https://github.com/obra/superpowers-developing-for-claude-code, retrieved 2026-12-08).** Version 0.3.1. Its README describes a `working-with-claude-code` skill holding 42 documentation files copied from the official documentation with a self-update script, and a `developing-claude-code-plugins` skill with workflows for building plugins, plus example plugins. Verdict: not carried over. `AUTHORING.md` and the `design-agent-tools` skill are the owned equivalents, and `AUTHORING.md` forbids vendored third-party content.
 
-**`superpowers-dev` (marketplace listing only).** The development channel of superpowers. Not carried over: it is a distribution channel, not a capability.
+**`superpowers-dev` (the `dev` branch of https://github.com/obra/superpowers, retrieved 2026-12-08).** The marketplace entry points at the same repository with `ref` set to `dev`. On the retrieval date the `dev` and `main` manifests both read version 7.0.2, and the `dev` branch head was commit `d3fd711`. Verdict: not carried over. It is a distribution channel, not a capability.
 
-**`claude-session-driver` 4.0.1 (marketplace listing only).** Launches and monitors other Claude Code sessions as tmux workers. Not carried over: Foundry orchestrates with subagents and workflows; process-level workers are a harness concern. The analysis marks it for a re-check.
+**`claude-session-driver` (https://github.com/obra/claude-session-driver, retrieved 2026-12-08).** Version 4.0.1, MIT. A controller session launches worker sessions in tmux through a command-line tool called `csd`, sends each a task, and reads their lifecycle events from a JSONL file. The README names Claude Code, Codex and Pi as supported workers and says workers run with permissions bypassed and that the events are observation only, so the plugin does not gate tool calls. Verdict: not carried over. Foundry orchestrates with subagents and workflows, and process-level workers are a harness concern. The analysis marks it for a re-check.
 
-**`private-journal-mcp` 2.0.2 (marketplace listing only).** A private journal with local embeddings. Not carried over: it overlaps governed memory and embeddings need runtime dependencies.
+**`private-journal-mcp` (https://github.com/obra/private-journal-mcp, retrieved 2026-12-08).** Version 2.0.2, MIT. An MCP server for journaling in several sections, with project notes kept in the project and personal notes in the home directory, plus semantic search over local embeddings computed with a transformers library and no external calls. Verdict: not carried over. It overlaps governed memory, and local embeddings need runtime dependencies the kernel does not allow.
 
-**`double-shot-latte` 1.2.0 (marketplace listing only).** Decides on the agent's behalf whether to continue instead of asking "continue?". Planned: REQ-SP-020 in M93 provides continuous execution with deterministic stop conditions instead of a model-judged decision.
+**`double-shot-latte` (https://github.com/obra/double-shot-latte, retrieved 2026-12-08).** Version 1.2.0, MIT. A Stop hook intercepts the agent's attempt to stop, and a separate Claude instance judges from recent context whether work should continue. It needs Claude Code and `jq`. Verdict: planned. REQ-SP-020 in M93 provides continuous execution with deterministic stop conditions instead of a decision judged by a model.
 
 ## Where Foundry delegates today
 
@@ -518,14 +518,42 @@ Foundry detects superpowers at run time. When it is installed, the quality asset
 
 You keep memory, contracts, every gate, orchestration, worktree isolation for agents, and every vertical. You lose the depth of the full test-first and debugging methods, the design-approval stop, task plans with interfaces, the execution ledger, the review loops and session diagnosis, until the milestones named above ship. The [FAQ](/foundry/en/project/faq/) answers the same question briefly.
 
+## Milestones named on this page
+
+Each milestone id below was checked in `ROADMAP.md` on 2026-12-08: the id exists, and the description matches its title. The last column counts ticked boxes against all boxes in its section.
+
+| Id | Title in `ROADMAP.md` | Boxes ticked |
+|---|---|---|
+| M66 | Agent office | 0 of 13 |
+| M68 | Model registry and routing policy | 6 of 8 |
+| M84 | Outcome eval at about 50 items, run | 0 of 16 |
+| M89 | Published limits | 0 of 6 |
+| M92 | Independence from superpowers | 0 of 7 |
+| M93 | Foundry-owned discipline pipeline | 0 of 11 |
+| M94 | Verification receipts and the stack-aware completion gate | 0 of 8 |
+| M100 | Gate telemetry and runtime cost, measured | 0 of 10 |
+| M101 | Orchestration that stops safely: budgets, checkpoints, stop reasons, salvage | 0 of 8 |
+| M102 | Learning within the one memory model, and memory that stays fast | 0 of 6 |
+| M103 | Catalogue quality gates: activation testing, collisions, freshness | 0 of 8 |
+| M105 | Pilot harness, and the portability decision | 0 of 4 |
+
+```bash
+for m in 66 68 84 89 92 93 94 100 101 102 103 105; do
+  awk -v m="#### M$m " 'index($0,m)==1{f=1;print;next} f&&/^#### /{exit} f{ if($0 ~ /^- \[x\]/)t++; if($0 ~ /^- \[[ x]\]/)a++ } END{print "   ticked/total:", t+0 "/" a+0}' ROADMAP.md
+done
+```
+
+Only M68 has started, which is why this page cites it as an existing registry that checks each agent's declared model. Every other milestone here is unstarted.
+
 ## Versions compared
 
 | Item | Value |
 |---|---|
-| superpowers | 7.0.2, read on 2026-12-08 from the local plugin cache. The commit is not recorded because the cache holds no git history. |
+| superpowers | 7.0.2, read on 2026-12-08 from the local plugin cache. `package.json`, `.claude-plugin/plugin.json` and `gemini-extension.json` each read `7.0.2`, and the top heading of `RELEASE-NOTES.md` is `v7.0.2 (2026-11-03)`. No commit hash can be verified: the cache holds no git history, so the version string and that heading are the only pins. |
 | superpowers licence | MIT, author Jesse Vincent. No superpowers code is copied into Foundry, and `NOTICE` carries the attribution. |
 | Marketplace | `superpowers-marketplace`, metadata version 1.0.13 |
-| `episodic-memory` | 1.6.0, read on 2026-12-08 |
+| `episodic-memory` | 1.6.0, read on 2026-12-08 from the local cache |
+| Other eight sister plugins | Read from their public repositories on 2026-12-08, as listed in the section on sister plugins. The `superpowers-chrome` repository reads 3.3.0 where the marketplace lists 3.0.5; the other manifests match the listing. |
 | Foundry | `main` at version 0.2.10 on 2026-12-08 |
 | Source of the requirements | `docs/research/parity/superpowers.md` and `docs/requirements/parity-register.md` |
 | Source of the mapping | `ROADMAP.md` section 5.14 |

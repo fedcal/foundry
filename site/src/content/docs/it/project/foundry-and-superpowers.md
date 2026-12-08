@@ -260,7 +260,7 @@ Ogni sottosezione dice che cosa la skill fa fare all'agente, quando scatta, che 
 
 ### writing-skills
 
-**Che cosa fa.** L'agente tratta una skill come codice da collaudare. Esegue uno scenario di pressione con un subagent senza la skill per registrare il guasto e le scuse che l'agente adduce, scrive la skill per affrontarle, riesegue lo scenario e chiude le nuove scappatoie. Una descrizione dice solo quando usare la skill, mai quale sia il suo flusso, perché un modello che legge un riassunto del flusso segue il riassunto. I file di supporto trattano i principi di persuasione, il rafforzamento, le convenzioni dei diagrammi di flusso e le migliori pratiche pubblicate da Anthropic.
+**Che cosa fa.** L'agente tratta una skill come codice da collaudare. Esegue prima uno scenario di pressione con un subagent senza la skill, per registrare il guasto e le scuse che l'agente adduce. Scrive la skill minima che risponde a quelle scuse, riesegue lo scenario e chiude le nuove scappatoie. Prima degli scenari completi collauda la formulazione con micro-test: un campione a contesto nuovo per chiamata, un controllo senza l'indicazione, cinque o più ripetizioni per variante e ogni corrispondenza segnalata letta a mano. Classifica il guasto di base prima di scegliere la forma: una regola saltata riceve un divieto più una tabella di razionalizzazioni, un output di forma sbagliata riceve una ricetta positiva, un elemento omesso riceve un campo obbligatorio. Una descrizione dice solo quando usare la skill, mai quale sia il suo flusso, perché un modello che legge un riassunto del flusso segue il riassunto. I diversi tipi di skill (disciplina, tecnica, schema, riferimento) si collaudano in modo diverso. I file di supporto trattano i principi di persuasione, il rafforzamento, le convenzioni dei diagrammi di flusso e le migliori pratiche pubblicate da Anthropic.
 
 **Quando scatta.** Creazione o modifica di una skill.
 
@@ -314,13 +314,13 @@ Ogni sottosezione dice che cosa la skill fa fare all'agente, quando scatta, che 
 
 ## I 39 meccanismi
 
-L'analisi ha censito hook, script, test, forme per gli ambienti e file di politica. Ogni riga dà il verdetto e il motivo come li riporta il registro, verificati sui file della cache 7.0.2. Gli id di riga da M1 a M39 sono quelli dell'analisi, scritti con prefisso a lettera solo dentro questa tabella.
+L'analisi ha censito hook, script, test, forme per gli ambienti e file di politica. Ogni riga dà il verdetto e il motivo come li riporta il registro. Ogni riga è stata verificata il 2026-12-08 sui file di superpowers 7.0.2: il file nominato è stato aperto in `hooks/`, `scripts/`, `tests/`, `docs/`, `skills/`, `.opencode/`, `.pi/` o `.hermes-plugin/`, oppure in `AGENTS.md`, `README.md` e `RELEASE-NOTES.md`, e ne è stato confermato il comportamento. Dove la fonte differiva dalla formulazione del registro, la riga qui sopra dice che cosa fa la fonte. Gli id di riga da M1 a M39 sono quelli dell'analisi, scritti con prefisso a lettera solo dentro questa tabella.
 
 | Riga | Meccanismo | Verdetto | Motivo o sede |
 |---|---|---|---|
 | M1 | `hooks/session-start` inietta la skill di avvio | Pianificato | REQ-SP-010, M93. Foundry inietta l'instradamento, con budget e misurato. |
 | M2 | Lanciatore poliglotta `hooks/run-hook.cmd` | Non ripreso | Gli hook di Foundry sono comandi Node con argomenti (`plugins/foundry-core/hooks/hooks.json`), quindi un solo comando gira su tre sistemi operativi. |
-| M3 | Una sola forma di output JSON per ambiente | Non ripreso | Foundry è pensato per Claude Code (decisione rinviata D24). La lezione, emettere esattamente una forma, è conservata in REQ-SP-031 (M105). |
+| M3 | Una sola forma di output JSON per ambiente (`hooks/session-start` si ramifica sulle variabili d'ambiente per Cursor, Claude Code, Muse, Copilot CLI e altri) | Non ripreso | Foundry è pensato per Claude Code (decisione rinviata D24). La lezione, emettere esattamente una forma, è conservata in REQ-SP-031 (M105). |
 | M4 | `hooks-cursor.json` | Non ripreso | Cursor è un altro ambiente; stesso rinvio. |
 | M5 | `executing-plans/scripts/task-start` | Pianificato | REQ-SP-013, M93. |
 | M6 | `executing-plans/scripts/task-done` | Pianificato | REQ-SP-013, M93: il registro è scritto solo con un controllo verde. |
@@ -345,10 +345,10 @@ L'analisi ha censito hook, script, test, forme per gli ambienti e file di politi
 | M25 | `tests/skill-size` (taglio a 20.000 caratteri) | Pianificato | REQ-SP-024, M93: un tetto di byte nel validatore. |
 | M26 | `tests/skill-layout` | Pianificato | REQ-SP-024, M93. |
 | M27 | `tests/explicit-skill-requests` | Pianificato | REQ-SP-010, M93: valutazione di accettazione dell'instradamento. |
-| M28 | Valutazioni a quorum esterne (`superpowers-evals`) | In Foundry oggi | `evals/outcome/` e `evals/lateral-strike/`. REQ-SP-024 aggiunge scenari per asset. |
+| M28 | Harness di valutazione esterno (`superpowers-evals`, clonato in `evals/`; `docs/testing.md` descrive sessioni reali guidate via tmux) | In Foundry oggi | `evals/outcome/` e `evals/lateral-strike/`. REQ-SP-024 aggiunge scenari per asset. |
 | M29 | `docs/porting-to-a-new-harness.md` | Non ripreso | Il multi-ambiente è rinviato (D24). REQ-SP-031 mantiene gli asset pronti al porting. |
 | M30 | Politica di contributo di `AGENTS.md` per le pull request scritte da agenti | Pianificato | REQ-SP-033, M92. |
-| M31 | `bump-version.sh` e `.version-bump.json` | In Foundry oggi | `plugins/foundry-oss/skills/version-bump/SKILL.md` e i controlli di deriva delle versioni. |
+| M31 | `bump-version.sh` e `.version-bump.json` (una sola versione su dodici campi di manifest, con un audit di deriva) | In Foundry oggi | `plugins/foundry-oss/skills/version-bump/SKILL.md` e i controlli di deriva delle versioni. |
 | M32 | `lint-shell.sh` | Non ripreso | Foundry non include script di shell (`AUTHORING.md` sezione 0, regola 5: libreria standard di Node). |
 | M33 | Script di pacchettizzazione per Codex | Non ripreso | Codex è un altro ambiente; rinviato (D24). |
 | M34 | `render-antigravity-logo.sh` | Non ripreso | Branding del marketplace, e richiede `rsvg-convert`. |
@@ -361,7 +361,7 @@ L'analisi ha censito hook, script, test, forme per gli ambienti e file di politi
 Conteggio di questa tabella da comando: 3 in Foundry oggi (M17, M28, M31), 22 pianificati, 14 non ripresi.
 
 ```bash
-grep -c '^| M[0-9]* ' site/src/content/docs/it/project/foundry-and-superpowers.md
+grep -c '^| M\([1-9]\|[12][0-9]\|3[0-9]\) ' site/src/content/docs/it/project/foundry-and-superpowers.md
 ```
 
 ## Iniezione all'avvio, tecnica anti-salto e pacchettizzazione per gli ambienti
@@ -374,25 +374,25 @@ grep -c '^| M[0-9]* ' site/src/content/docs/it/project/foundry-and-superpowers.m
 
 ## Plugin sorelle
 
-Nella cache del `superpowers-marketplace` sono presenti in locale due plugin: `superpowers` ed `episodic-memory`. Le altre otto sono descritte solo dall'elenco del marketplace e nessuna è stata installata o letta. <!-- count-exempt -->
+Nella cache del `superpowers-marketplace` sono presenti in locale due plugin: `superpowers` ed `episodic-memory`. Le altre otto sono state lette il 2026-12-08 dai loro repository pubblici, prendendo l'URL di ciascun repository dal manifest del marketplace in `~/.claude/plugins/marketplaces/superpowers-marketplace/.claude-plugin/marketplace.json`. Per ciascuna sono stati scaricati il README, il manifest del plugin e l'elenco dei file con un nome di client generico, senza inviare dati personali. Ogni scaricamento è riuscito. I verdetti sono quelli del registro, riformulati con ciò che dicono le fonti. <!-- count-exempt -->
 
-**`episodic-memory` 1.6.0 (letto per intero, MIT, stesso autore).** Indicizza le conversazioni passate di Claude Code, Codex, Cursor, opencode e Oh My Pi in un archivio locale ricercabile, esegue una sincronizzazione in background da un hook `SessionStart` su `startup`, `resume` e `clear`, espone strumenti di ricerca e lettura via MCP e include una skill `remembering-conversations` e un agente `search-conversations`. Verdetto: non ripreso così com'è (REQ-SP-030). Dipende da moduli nativi e modelli di embedding, che il kernel di Foundry non ammette, e la lettura delle trascrizioni grezze aggiunge una superficie di privacy che la sezione 9 della roadmap registra come scambio rinviato deliberatamente. Il richiamo sui record curati di Foundry è pianificato a parte in M102.
+**`episodic-memory` 1.6.0 (letto per intero in locale, MIT, stesso autore).** Indicizza le conversazioni passate di Claude Code, Codex, Cursor, opencode e Oh My Pi in un archivio locale ricercabile, esegue una sincronizzazione in background da un hook `SessionStart` su `startup`, `resume` e `clear`, espone strumenti di ricerca e lettura via MCP e include una skill `remembering-conversations` e un agente `search-conversations`. Verdetto: non ripreso così com'è (REQ-SP-030). Dipende da moduli nativi e modelli di embedding, che il kernel di Foundry non ammette, e la lettura delle trascrizioni grezze aggiunge una superficie di privacy che la sezione 9 della roadmap registra come scambio rinviato deliberatamente. Il richiamo sui record curati di Foundry è pianificato a parte in M102.
 
-**`superpowers-chrome` 3.0.5 (solo elenco del marketplace).** Controllo del browser tramite il Chrome DevTools Protocol. Non ripreso: l'automazione del browser è fuori dall'ambito delle discipline, e Claude-in-Chrome e Playwright sono già disponibili.
+**`superpowers-chrome` (https://github.com/obra/superpowers-chrome, scaricato il 2026-12-08).** Il manifest del repository dice versione 3.3.0 mentre il marketplace elenca 3.0.5. La descrizione del manifest lo definisce beta e provato molto poco. Offre il controllo diretto del browser tramite il Chrome DevTools Protocol in due modalità: una skill `browsing` con uno strumento a riga di comando di 17 comandi e un server MCP con un solo strumento `use_browser`. Il README dichiara zero dipendenze. Include anche un agente `browser-user`. Verdetto: non ripreso. L'automazione del browser è fuori dall'ambito delle discipline, e Claude-in-Chrome e Playwright sono già disponibili.
 
-**`elements-of-style` 1.0.0 (solo elenco del marketplace).** Indicazioni di scrittura da un manuale di stile del 1918. Non ripreso: l'agente `technical-writer` di Foundry porta il proprio stile editoriale, e non è una lacuna di disciplina.
+**`elements-of-style` (https://github.com/obra/the-elements-of-style, scaricato il 2026-12-08).** Versione 1.0.0, licenza Public Domain nel manifest. Impacchetta il testo di William Strunk del 1918: una skill `writing-clearly-and-concisely` che elenca le regole a colpo d'occhio e il riferimento completo, che il README stima in circa 12.000 token e apre solo mentre si scrive o si modifica. Verdetto: non ripreso. L'agente `technical-writer` porta lo stile editoriale proprio di Foundry, e lo stile della prosa non è una lacuna di disciplina.
 
-**`superpowers-lab` 0.5.0 (solo elenco del marketplace).** Strumenti sperimentali: automazione tmux per programmi a riga di comando interattivi, scoperta MCP, rilevamento di funzioni duplicate e una VM Windows senza interfaccia. Non ripreso: è sperimentale e l'analisi lo segna per un nuovo controllo in una versione successiva.
+**`superpowers-lab` (https://github.com/obra/superpowers-lab, scaricato il 2026-12-08).** Versione 0.5.0, MIT. Il README definisce le skill sperimentali e ancora in affinamento. Sono `finding-duplicate-functions` (un controllo in due fasi: estrazione delle funzioni, poi raggruppamento basato su modello delle funzioni con lo stesso intento), `mcp-cli` (usare server MCP su richiesta tramite uno strumento a riga di comando), `using-tmux-for-interactive-commands` e `windows-vm`. Verdetto: non ripreso. Le skill sono sperimentali, nessuna è una disciplina e l'analisi segna il plugin per un nuovo controllo in una versione successiva.
 
-**`superpowers-developing-for-claude-code` 0.3.1 (solo elenco del marketplace).** Documentazione per sviluppare plugin, skill e MCP con aggiornamento automatico. Non ripreso: `AUTHORING.md` e la skill `design-agent-tools` sono gli equivalenti propri, e la documentazione ufficiale copiata è vietata.
+**`superpowers-developing-for-claude-code` (https://github.com/obra/superpowers-developing-for-claude-code, scaricato il 2026-12-08).** Versione 0.3.1. Il suo README descrive una skill `working-with-claude-code` con 42 file di documentazione copiati dalla documentazione ufficiale e uno script di aggiornamento automatico, e una skill `developing-claude-code-plugins` con flussi per costruire plugin, più plugin di esempio. Verdetto: non ripreso. `AUTHORING.md` e la skill `design-agent-tools` sono gli equivalenti propri, e `AUTHORING.md` vieta contenuti di terzi inclusi nel repository.
 
-**`superpowers-dev` (solo elenco del marketplace).** Il canale di sviluppo di superpowers. Non ripreso: è un canale di distribuzione, non una capacità.
+**`superpowers-dev` (il branch `dev` di https://github.com/obra/superpowers, scaricato il 2026-12-08).** La voce del marketplace punta allo stesso repository con `ref` impostato a `dev`. Alla data di scaricamento i manifest di `dev` e `main` riportavano entrambi la versione 7.0.2 e la testa del branch `dev` era il commit `d3fd711`. Verdetto: non ripreso. È un canale di distribuzione, non una capacità.
 
-**`claude-session-driver` 4.0.1 (solo elenco del marketplace).** Avvia e monitora altre sessioni di Claude Code come lavoratori tmux. Non ripreso: Foundry orchestra con subagent e workflow; i lavoratori a livello di processo sono un affare dell'ambiente. L'analisi lo segna per un nuovo controllo.
+**`claude-session-driver` (https://github.com/obra/claude-session-driver, scaricato il 2026-12-08).** Versione 4.0.1, MIT. Una sessione controllore avvia sessioni lavoratrici in tmux tramite uno strumento a riga di comando chiamato `csd`, assegna a ciascuna un task e legge i loro eventi di ciclo di vita da un file JSONL. Il README nomina Claude Code, Codex e Pi come lavoratori supportati e dice che i lavoratori girano con i permessi aggirati e che gli eventi sono di sola osservazione, quindi il plugin non filtra le chiamate agli strumenti. Verdetto: non ripreso. Foundry orchestra con subagent e workflow, e i lavoratori a livello di processo sono un affare dell'ambiente. L'analisi lo segna per un nuovo controllo.
 
-**`private-journal-mcp` 2.0.2 (solo elenco del marketplace).** Un diario privato con embedding locali. Non ripreso: si sovrappone alla memoria governata e gli embedding richiedono dipendenze a runtime.
+**`private-journal-mcp` (https://github.com/obra/private-journal-mcp, scaricato il 2026-12-08).** Versione 2.0.2, MIT. Un server MCP per tenere un diario in più sezioni, con le note di progetto nel progetto e quelle personali nella directory home, più una ricerca semantica su embedding locali calcolati con una libreria transformers e senza chiamate esterne. Verdetto: non ripreso. Si sovrappone alla memoria governata, e gli embedding locali richiedono dipendenze a runtime che il kernel non ammette.
 
-**`double-shot-latte` 1.2.0 (solo elenco del marketplace).** Decide al posto dell'agente se proseguire invece di chiedere "continuo?". Pianificato: REQ-SP-020 in M93 offre un'esecuzione continua con condizioni di arresto deterministiche invece di una decisione giudicata dal modello.
+**`double-shot-latte` (https://github.com/obra/double-shot-latte, scaricato il 2026-12-08).** Versione 1.2.0, MIT. Un hook Stop intercetta il tentativo dell'agente di fermarsi e un'istanza separata di Claude giudica, dal contesto recente, se il lavoro debba proseguire. Richiede Claude Code e `jq`. Verdetto: pianificato. REQ-SP-020 in M93 offre un'esecuzione continua con condizioni di arresto deterministiche invece di una decisione giudicata da un modello.
 
 ## Dove Foundry delega oggi
 
@@ -518,14 +518,42 @@ Foundry rileva superpowers a runtime. Quando è installato, gli asset di qualit�
 
 Mantieni memoria, contratti, ogni gate, orchestrazione, isolamento in worktree per gli agenti e ogni verticale. Perdi la profondità dei metodi completi di test-first e debug, l'arresto per l'approvazione del design, i piani per task con interfacce, il registro di esecuzione, i cicli di revisione e la diagnosi di sessione, finché non saranno rilasciate le milestone indicate sopra. Le [FAQ](/foundry/it/project/faq/) rispondono alla stessa domanda in breve.
 
+## Milestone nominate in questa pagina
+
+Ogni id di milestone qui sotto è stato controllato in `ROADMAP.md` il 2026-12-08: l'id esiste e la descrizione corrisponde al titolo. L'ultima colonna conta le caselle spuntate rispetto a tutte le caselle della sua sezione.
+
+| Id | Titolo in `ROADMAP.md` | Caselle spuntate |
+|---|---|---|
+| M66 | Agent office | 0 di 13 |
+| M68 | Registro dei modelli e politica di instradamento | 6 di 8 |
+| M84 | Valutazione di esito su circa 50 voci, eseguita | 0 di 16 |
+| M89 | Limiti pubblicati | 0 di 6 |
+| M92 | Indipendenza da superpowers | 0 di 7 |
+| M93 | Pipeline di discipline di proprietà di Foundry | 0 di 11 |
+| M94 | Ricevute di verifica e gate di completamento consapevole dello stack | 0 di 8 |
+| M100 | Telemetria dei gate e costo a runtime, misurati | 0 di 10 |
+| M101 | Orchestrazione che si ferma in sicurezza: budget, punti di controllo, motivi di arresto, recupero | 0 di 8 |
+| M102 | Apprendimento dentro l'unico modello di memoria, e memoria che resta veloce | 0 di 6 |
+| M103 | Gate di qualità del catalogo: test di attivazione, collisioni, freschezza | 0 di 8 |
+| M105 | Harness pilota e decisione sulla portabilità | 0 di 4 |
+
+```bash
+for m in 66 68 84 89 92 93 94 100 101 102 103 105; do
+  awk -v m="#### M$m " 'index($0,m)==1{f=1;print;next} f&&/^#### /{exit} f{ if($0 ~ /^- \[x\]/)t++; if($0 ~ /^- \[[ x]\]/)a++ } END{print "   ticked/total:", t+0 "/" a+0}' ROADMAP.md
+done
+```
+
+Solo M68 è iniziata, ed è per questo che questa pagina la cita come un registro esistente che controlla il modello dichiarato di ogni agente. Ogni altra milestone qui è non iniziata.
+
 ## Versioni confrontate
 
 | Voce | Valore |
 |---|---|
-| superpowers | 7.0.2, letto il 2026-12-08 dalla cache locale dei plugin. Il commit non è registrato perché la cache non contiene la cronologia git. |
+| superpowers | 7.0.2, letto il 2026-12-08 dalla cache locale dei plugin. `package.json`, `.claude-plugin/plugin.json` e `gemini-extension.json` riportano ciascuno `7.0.2`, e la prima intestazione di `RELEASE-NOTES.md` è `v7.0.2 (2026-11-03)`. Nessun hash di commit è verificabile: la cache non contiene la cronologia git, quindi la stringa di versione e quell'intestazione sono gli unici riferimenti. |
 | Licenza di superpowers | MIT, autore Jesse Vincent. Nessun codice di superpowers è copiato in Foundry e `NOTICE` riporta l'attribuzione. |
 | Marketplace | `superpowers-marketplace`, versione dei metadati 1.0.13 |
-| `episodic-memory` | 1.6.0, letto il 2026-12-08 |
+| `episodic-memory` | 1.6.0, letto il 2026-12-08 dalla cache locale |
+| Altre otto plugin sorelle | Lette dai loro repository pubblici il 2026-12-08, come elencato nella sezione sulle plugin sorelle. Il repository di `superpowers-chrome` riporta 3.3.0 dove il marketplace elenca 3.0.5; gli altri manifest coincidono con l'elenco. | <!-- count-exempt -->
 | Foundry | `main` alla versione 0.2.10 il 2026-12-08 |
 | Fonte dei requisiti | `docs/research/parity/superpowers.md` e `docs/requirements/parity-register.md` |
 | Fonte della mappatura | `ROADMAP.md` sezione 5.14 |
