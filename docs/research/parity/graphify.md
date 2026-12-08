@@ -43,9 +43,11 @@ current package differ:
 - **P** — observed only in the `0.9.128` package (cited by file in the sdist): capabilities the
   skill on this machine does not mention but a user who installs today would get.
 
-A row is never tagged from memory. Rows tagged P were established from module docstrings, the CLI
-dispatcher (`graphify/cli.py`) and the README of the sdist; where a module was not traced further
-than its docstring the row says so.
+A row is never tagged from memory. Rows tagged P rest on module docstrings, the comments of the
+CLI dispatcher (`graphify/cli.py`) and the README of the sdist. **None of them was traced through
+the code paths**, and five modules have no docstring (`affected.py`, `global_graph.py`,
+`pg_introspect.py`, `security.py`, `hooks.py`): their rows rest on function names and the first
+lines of the file. A layer-P row therefore says that a capability is offered, not how well it works.
 
 ### 1.3 Counts
 
@@ -53,11 +55,11 @@ Taken by command from the inventory file (Appendix A; the commands are in §3.4)
 
 | Quantity | Count |
 |---|---|
-| Capabilities inventoried | **130** (77 from the installed skill `0.8.25`, 53 only in package `0.9.128`) |
+| Capabilities inventoried | **143** (80 from the installed skill `0.8.25`, 63 only in package `0.9.128`) |
 | Verdict EXISTS | 3 |
 | Verdict PLANNED | 0 |
-| Verdict GAP | 101 |
-| Verdict DECLINE | 26 |
+| Verdict GAP | 111 |
+| Verdict DECLINE | 29 |
 | Requirements written | **33** (REQ-GRAPH-001 … 033) |
 | Priority P0 / P1 / P2 | 14 / 12 / 7 |
 | Open questions for the maintainer | 15 (§7) |
@@ -75,8 +77,8 @@ graphify is two things that ship together.
    to run, a subagent prompt template the model is told to send, and rules the model is told to
    keep. The model is the control flow: it decides which step comes next, substitutes paths into
    the shell blocks, dispatches subagents, names the communities and writes the final message.
-2. **A Python package** (`graphifyy`, about 75,000 lines of Python in `0.9.128` by `wc -l` over
-   `graphify/*.py`, of which `extract.py` alone is 15,439). It does the deterministic work:
+2. **A Python package** (`graphifyy`; in `0.9.128`, 121,481 lines of Python across the package by
+   `wc -l`, 74,791 of them in the top-level modules, of which `extract.py` alone is 15,439). It does the deterministic work:
    classifying files, parsing code, caching, building the graph, clustering, scoring, exporting,
    answering queries, serving MCP.
 
@@ -102,7 +104,7 @@ counts were taken from the PyPI `requires_dist` list by script.
 | 5 | The model reads each community's node labels and invents a 2–5 word name for it; the report is regenerated with the names | host model | 564–602 |
 | 6–7d | Outputs: an interactive HTML page (always, unless suppressed; aggregated to a community view above 5,000 nodes), and on request an Obsidian vault, a wiki, a Cypher file or a direct push to Neo4j, SVG, GraphML, and a stdio MCP server | package (`export`, `wiki`, `serve`) | 604–680 |
 | 8 | If the corpus has more than 5,000 words a token-reduction benchmark is run and printed | package (`benchmark`) | 682–690 |
-| 9 | A manifest of the scanned files is saved for later incremental runs, token counts are appended to a cumulative cost file, intermediate files are deleted, three report sections are pasted into the chat, and the model offers to trace the "most interesting" question | host model runs shell | 694–764 |
+| 9 | A manifest of the scanned files is saved for later incremental runs, token counts are appended to a cumulative cost file, intermediate files are deleted, three report sections are pasted into the chat, and the model offers to trace the question it judges most worth following | host model runs shell | 694–764 |
 
 ### 2.3 What the extraction contract looks like
 
@@ -201,7 +203,7 @@ Read from the sdist; none of this is in the `0.8.25` skill on this machine.
 
 | Enforced by code | Advisory (held only by the prompt) |
 |---|---|
-| File classification, ignore rules and the sensitive-file skip | "Follow these steps in order. Do not skip steps." |
+| File classification, ignore rules and the sensitive-file skip | The instruction to run the steps in order and to skip none |
 | Structural extraction, the content-keyed cache, the manifest diff | Dispatching subagents in parallel, and using a subagent type that can write files (the skill spends several paragraphs on what happens when the model picks a read-only type and the chunk silently disappears) |
 | Graph build, clustering, cohesion scores, the report text | The whole semantic fragment: which nodes exist, which edges are `INFERRED`, and every confidence score |
 | Query matching, traversal and the token budget | Choosing expansion tokens only from the vocabulary file |
@@ -219,9 +221,23 @@ rests on a prompt, and its audit trail records what a model said about its own c
 
 ### 3.1 Method
 
-Every capability the installed skill describes, and every capability the `0.9.128` package adds,
-is one row in Appendix A with exactly one verdict against Foundry as it stands on branch
-`phase1/integration` (kernel `0.2.9`). The comparison points were read, not assumed:
+Each capability the installed skill describes, and each capability found in the `0.9.128` package
+by the method of §1.2, is one row in Appendix A with exactly one verdict against Foundry as it
+stands on branch `phase1/integration` (kernel `0.2.9`).
+
+**What counts as a row, and what was folded.** A subcommand, an input type, an output format or a
+pipeline step is a row. A flag that only tunes a capability already listed is folded into that
+capability's row: `--obsidian-dir` into the Obsidian row (G071); `--node-limit` into the
+aggregation row (G067); `--resolution` and `--exclude-hubs` into G054; `--batch-size` and
+`--missing-only` into the label row (G131); `--dedup-llm` and `--no-dedup` into deduplication
+(G042); `--global` into the global graph (G120); `--postgres` and `--google-workspace` into G017
+and G014; the `provider` subcommand into G034; the standalone most-connected-nodes subcommand
+into G056. The five "Honesty Rules" that close the skill are not rows: each restates a row
+(G045, G023, G048, G055, G067). The 11 optional language extras are part of G001. The package's
+112 Python files were not each opened (§1.2), so a capability that appears in none of the three
+places read can be missing from the inventory.
+
+The comparison points on Foundry's side were read, not assumed:
 
 | Foundry surface | What was read |
 |---|---|
@@ -243,41 +259,42 @@ milestone whose text covers the item.
 
 | Verdict | Rows | Meaning here |
 |---|---|---|
-| EXISTS | 3 | usage recording (`lib/usage.mjs`), pull-request listing and triage (`issue-triager`, `github-operator`) |
+| EXISTS | 3 | usage recording (`lib/usage.mjs`); pull-request listing with review and check state, and pull-request triage (`issue-triager`) |
 | PLANNED | 0 | no roadmap milestone builds or consumes a project graph |
-| GAP | 101 | covered by REQ-GRAPH-001…033 (§4) |
-| DECLINE | 26 | each with its reason in the row; grouped in §3.3 |
-| **Total** | **130** | 77 from the installed skill (layer S), 53 only in `0.9.128` (layer P) |
+| GAP | 111 | covered by REQ-GRAPH-001…033 (§4) |
+| DECLINE | 29 | each with its reason in the row; grouped in §3.3 |
+| **Total** | **143** | 80 from the installed skill (layer S), 63 only in `0.9.128` (layer P) |
 
 | Group | Rows | GAP | EXISTS | DECLINE |
 |---|---|---|---|---|
-| Inputs | 19 | 14 | 0 | 5 |
+| Inputs | 20 | 15 | 0 | 5 |
 | Detection | 7 | 7 | 0 | 0 |
-| Extraction | 18 | 16 | 0 | 2 |
+| Extraction | 25 | 22 | 0 | 3 |
 | Audit trail | 5 | 3 | 1 | 1 |
-| Build and analysis | 14 | 14 | 0 | 0 |
-| Outputs | 14 | 10 | 0 | 4 |
-| Query | 18 | 14 | 0 | 4 |
+| Build and analysis | 16 | 16 | 0 | 0 |
+| Outputs | 15 | 10 | 0 | 5 |
+| Query | 19 | 15 | 0 | 4 |
 | Incremental | 7 | 7 | 0 | 0 |
 | Freshness | 4 | 3 | 0 | 1 |
-| Activation | 4 | 1 | 0 | 3 |
+| Activation | 5 | 1 | 0 | 4 |
 | Operations | 16 | 9 | 2 | 5 |
 | Security | 4 | 3 | 0 | 1 |
 
 ### 3.3 The declines, and the instruction "all of graphify's functionality"
 
-The maintainer asked for **all** of graphify's functionality. 104 of 130 rows are met by an
-existing asset or a requirement. The 26 declines are listed here in one place so that the
+The maintainer asked for **all** of graphify's functionality. 114 of 143 rows are met by an
+existing asset or a requirement. The 29 declines are listed here in one place so that the
 maintainer can overrule any of them (§7, Q1); none is silent.
 
 | Reason | Rows | Items |
 |---|---|---|
-| **It sends project content, or a request, off the machine from inside the plugin** — the opposite of the privacy requirement in the task and of Track V pain cluster #1 | 9 | `add <url>` fetcher; Gemini backend; the other model backends; Neo4j push; FalkorDB export; Google Workspace export; live PostgreSQL introspection; `check-update`; the hosted product |
+| **It sends project content, or a request, off the machine from inside the plugin** — the opposite of the privacy requirement in the task and of Track V pain cluster #1 | 10 | `add <url>` fetcher; Gemini backend; the other model backends and their tuning settings (two rows); Neo4j push; FalkorDB export; Google Workspace export; live PostgreSQL introspection; `check-update`; the hosted product |
 | **It exists only because the source is a Python package** | 3 | automatic installation (including `--break-system-packages`); interpreter discovery; Whisper model selection |
 | **It would create a second memory or a second rule channel beside Foundry's own** | 5 | `save-result`; `reflect`; the query log outside the project; the `CLAUDE.md` section; `hook-guard` |
 | **A better Foundry mechanism makes it unnecessary** | 4 | model-assigned confidence scores (replaced by REQ-GRAPH-006); the git merge driver (REQ-GRAPH-028); the fetch guard (nothing to guard); branch selection for a clone (a git argument) |
 | **A single vendor's format** | 2 | Obsidian vault; Cypher file |
 | **Outside this plugin's scope today** | 3 | installers for other assistants (gated by D24); non-Latin tokenisation (a dependency; published as a limit); the sponsorship link |
+| **It has no behaviour to adopt** | 2 | `hook-check` (a compatibility stub); the `--html` flag (documented as a no-op) |
 
 Each decline that removes a user-visible capability names the requirement that gives the user
 the same outcome by another route: a fetched document is still graphed (REQ-GRAPH-024), a remote
@@ -312,7 +329,9 @@ plugin proposed under the name **`foundry-graph`** plus the small kernel surface
 owner of each requirement — the person who decides whether it is satisfied — is the maintainer;
 that is stated once here and not repeated per requirement.
 
-Every acceptance criterion names a command and an exit code. Paths such as
+Every acceptance criterion states an outcome that a test under `plugins/foundry-graph/test/` can
+assert, so each is checked by one command: `node --test 'plugins/*/test/*.test.mjs'`, which exits
+0 or 1. Where the outcome is a command's own exit code, the criterion states it. Paths such as
 `plugins/foundry-graph/test/fixtures/js-small` are proposed fixture names. A number that appears
 inside a criterion is a **test input** (a fixture size, a budget passed on the command line), not
 a product threshold. Product thresholds that nobody has chosen yet are written as a configuration
@@ -445,7 +464,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 
 #### REQ-GRAPH-002 · Standard-library extractors, each with a statement of what it cannot see
 
-- **Derives from:** G001, G002, G015, G027, G028, G089 (Appendix A).
+- **Derives from:** G001, G002, G015, G027, G028, G089, G134 (Appendix A).
 - **User problem:** a user of a zero-dependency framework cannot be asked to install a parser
   toolchain before the first answer, and a graph that silently misses edges is worse than none.
 - **Requirement:** tier 1 ships these extractors, written in Node standard library:
@@ -464,8 +483,8 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   spots. A file the lexer cannot tokenise keeps its `file` node, is counted in
   `build.extractorErrors`, and sets `build.complete` to `false`.
 - **Difference from the source:** the source parses the languages its README counts as "~40" through 26 required
-  parser packages and, per its own README, parses a file under the wrong language "without
-  failing" when an extension is ambiguous. Here the first tier needs nothing installed, says per
+  parser packages and, per its own README, parses a file under the wrong language with no error
+  when an extension is ambiguous. Here the first tier needs nothing installed, says per
   extractor what is missing, and counts what it could not resolve.
 - **Configuration:** `graph.include`, `graph.exclude`, `graph.aliases` (specifier prefix → path).
 - **Acceptance criteria:**
@@ -486,7 +505,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 
 #### REQ-GRAPH-003 · Symbol tier: definitions, exports and labelled heuristic call edges
 
-- **Derives from:** G029, G086 (Appendix A).
+- **Derives from:** G029, G086, G142 (Appendix A).
 - **User problem:** "where is this defined" and "which files use it" are the two lookups that
   today cost a Grep across the tree and a read of every hit.
 - **Requirement:** for the JS/TS family the plugin records top-level declarations (functions,
@@ -762,9 +781,9 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
     cites no path under `plugins/foundry-graph/`.
   - Given the plugin disabled (rejection path), when `foundry doctor` runs, then it exits 0 and
     reports no missing reference from the broker.
-  - Given a fixture run recorded under REQ-GRAPH-011, when its event log is counted, then the
-    number of `graph_lookup` events is reported per briefing (boundary: a briefing with zero
-    lookups is reported as `search`, not dropped).
+  - Given a fixture run recorded under REQ-GRAPH-011, when `node evals/graph/report.mjs <run>`
+    runs, then it exits 0 and prints the number of `graph_lookup` events per briefing (boundary: a
+    briefing with zero lookups is printed as `search`, not dropped).
 - **Proposed home:** `plugins/foundry-core/agents/context-broker.md`; a validator rule in
   `scripts/validate-assets.mjs`.
 - **Depends on:** REQ-GRAPH-007, REQ-GRAPH-009.
@@ -939,7 +958,8 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
     it exits 0 only if every agent's block equals the Card (rejection path: one stale block makes
     it exit 1).
   - Given the lateral eval dataset, when the arm with the probe is run, then its result is
-    recorded beside the other arms; with no run file (boundary) the Card is unchanged.
+    written to a run file beside the other arms; with no such run file (boundary),
+    `git diff --exit-code plugins/foundry-core/references/lateral-strike.md` exits 0.
 - **Proposed home:** an extension of M14 or M67, decided after the lateral eval.
 - **Depends on:** REQ-GRAPH-013; M13.
 - **Priority:** P2 — bound to an eval that has its own schedule.
@@ -1068,7 +1088,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 
 #### REQ-GRAPH-020 · Grouping into subsystems that is the same on each run
 
-- **Derives from:** G037, G052, G053, G054, G055, G059, G060, G100 (Appendix A).
+- **Derives from:** G037, G052, G053, G054, G055, G059, G060, G100, G131, G137 (Appendix A).
 - **User problem:** groups that reshuffle between runs cannot be named, compared or referred to
   in a review.
 - **Requirement:** nodes are grouped by declared boundaries first — workspace packages from
@@ -1130,7 +1150,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 
 #### REQ-GRAPH-022 · Other languages and parser-grade edges through indexes the user's tools produce
 
-- **Derives from:** G001, G018, G029, G030 (Appendix A).
+- **Derives from:** G001, G018, G029, G030, G135 (Appendix A).
 - **User problem:** a Java, Go or Python project gets a file graph from tier 1 and nothing at
   symbol level, and a JS/TS project gets matched edges where it wants parsed ones.
 - **Requirement:** an **importer** reads an index file, or the output of a tool found on `PATH`,
@@ -1166,11 +1186,14 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 
 #### REQ-GRAPH-023 · An opt-in reading pass by the host session: concepts and inferred edges
 
-- **Derives from:** G002, G031, G035, G036, G042 (Appendix A).
+- **Derives from:** G002, G031, G035, G036, G042, G132, G139, G140, G141 (Appendix A).
 - **User problem:** design intent lives in prose that no lexer can turn into edges.
 - **Requirement:** the skill `foundry-graph:enrich` dispatches a plugin agent that has a write
-  tool, in chunks, over the documents the user selects. Each chunk writes a fragment file; the
-  file on disk is the success signal, and a missing file is reported, never skipped silently. A
+  tool, in chunks, over the documents the user selects. Before any dispatch it prints the number
+  of documents, the number of chunks and a token estimate labelled `estimated`. Each chunk writes
+  a fragment file; the file on disk is the success signal, a missing file is reported and
+  counted, and the pass stops when the share of missing fragments exceeds
+  `graph.semanticMaxMissing`. A
   fragment is validated against a plugin-local schema before merging, and adds `concept` nodes
   and edges of basis `inferred` only. Results are cached by the document's content hash and the
   prompt version. Token cost comes from measured usage events, not from numbers a subagent
@@ -1422,7 +1445,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 
 #### REQ-GRAPH-030 · Size and time are measured on three operating systems, with a stated behaviour past the limit
 
-- **Derives from:** G021, G023, G044 (Appendix A).
+- **Derives from:** G021, G023, G044, G136 (Appendix A).
 - **User problem:** the user wants to know before enabling it whether the build takes a second or
   a coffee break on a repository of their size, and what happens when the repository is larger
   than the tool was tested on.
@@ -1549,8 +1572,9 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
     exactly the allowed files), and a test asserting the allowed list exits 0.
   - Given the repository, when `git ls-files | grep -i graphifyy` runs (rejection path: a
     committed copy of the package), then it prints nothing.
-  - Given the plugin's pull request, when the review artifact is read, then it records that the
-    reviewer compared the implementation with this document's requirements and not with the source.
+  - Given the plugin's pull request, when `foundry validate review.v1 <artifact>` runs on its
+    review, then it exits 0 and the artifact's `summary` states that the implementation was
+    compared with this document's requirements and not with the source.
 - **Proposed home:** a rule in the plugin's contributing note and a test.
 - **Depends on:** nothing.
 - **Priority:** P0 — it has to hold from the first commit; it cannot be added afterwards.
@@ -1757,7 +1781,7 @@ each weakness gets a requirement or a published limit, never a claim.
 | # | Weakness | Observed in | Foundry's answer |
 |---|---|---|---|
 | W1 | **The audit trail is a model's opinion of its own output.** Confidence classes and scores are assigned by the extracting subagent; a rubric of five fixed values was added because scores collapsed into two clusters | skill lines 376–388 | REQ-GRAPH-006: basis and evidence line; no score |
-| W2 | **The control flow is a prompt.** Nine steps and their order are instructions; the skill documents its own failure modes — a subagent of the wrong type "silently drops extraction results", token counts are placeholders unless the model copies them in | skill lines 58, 314, 404–409 | the deterministic tiers are one command; the opt-in pass uses a named agent with a write tool and measured usage (REQ-GRAPH-023) |
+| W2 | **The control flow is a prompt.** Nine steps and their order are instructions; the skill documents its own failure modes — with a subagent of the wrong type the chunk's results vanish with no error, and token counts are placeholders unless the model copies them in | skill lines 58, 314, 404–409 | the deterministic tiers are one command; the opt-in pass uses a named agent with a write tool and measured usage (REQ-GRAPH-023) |
 | W3 | **Node ids are not unique by construction.** The id uses one parent directory level and the file stem, so `a/util/x` and `b/util/x` produce the same prefix; the skill warns of "ghost" duplicates when ids are built differently | skill line 390 (the format as stated there; no collision was reproduced, the package was not run) | REQ-GRAPH-001: ids from the full root-relative path |
 | W4 | **It installs software without asking**, falling back to a flag that overrides the system package manager's protection; and it needs 31 required packages | skill lines 124–133; PyPI `requires_dist` | nothing is installed (REQ-GRAPH-032); no dependency (§4.0.2) |
 | W5 | **Its token benchmark is an estimate against a baseline nobody uses.** Characters divided by four; the comparison is with reading the whole corpus; correctness is not checked | `graphify/benchmark.py` (`_CHARS_PER_TOKEN = 4`, module docstring) | REQ-GRAPH-011 |
@@ -1767,7 +1791,7 @@ each weakness gets a requirement or a published limit, never a claim.
 | W9 | **Answers are fed back into the corpus.** Each answer the model writes is saved and extracted as a node at the next update, so a wrong answer becomes source material. This is a risk read from the design, not an observed failure | skill lines 1017–1023 | declined (G084, G085); corrections go through Foundry's candidate path |
 | W10 | **It changes how the repository behaves.** Git hooks are appended to existing ones, a section is written into `CLAUDE.md`, a merge driver is configured | skill lines 1118–1146; `graphify/hooks.py` | REQ-GRAPH-026 prints, never installs; no merge driver (REQ-GRAPH-028) |
 | W11 | **Skill and package drift apart.** The skill on this machine is `0.8.25`; its first step runs an upgrade install, which today would fetch `0.9.128`. The prompt and the code it drives would then be one minor version apart, across a licence change | `.graphify_version`; skill line 126; PyPI | one repository, lockstep versions (ADR 0001) |
-| W12 | **A wrong language is parsed without an error.** For an ambiguous extension the README says the file "does not fail: it parses as the wrong language" and the graph "looks populated" | README "Project configuration" | REQ-GRAPH-002 blind-spot statements; `graph.languages` (REQ-GRAPH-027) |
+| W12 | **A wrong language is parsed without an error.** For an ambiguous extension the README says the file is parsed as the wrong language with no failure, leaving a graph that appears filled while the real symbols are absent | README "Project configuration" | REQ-GRAPH-002 blind-spot statements; `graph.languages` (REQ-GRAPH-027) |
 | W13 | **Scale is handled by asking.** Above 500 files or 2,000,000 words the model asks the user to pick a folder | skill lines 173–179 | REQ-GRAPH-030: measured limits, a labelled partial graph |
 | W14 | **Commercial prompts inside tool output.** The skill ends with a sponsorship link; the README's capability section links a hosted product | skill line 747; README | declined (G114, G129) |
 | W15 | **Published benchmark figures could not be checked here.** The README reports retrieval and question-answering figures and points to a `BENCHMARKS.md` that is not in the sdist | README "Benchmarks" | recorded as the source's claims; Foundry makes none (REQ-GRAPH-011) |
@@ -1806,12 +1830,12 @@ behalf; where this document had to proceed, it took the stricter reading and say
 
 | # | Question | Blocks | Taken for now |
 |---|---|---|---|
-| Q1 | You asked for **all** of graphify's functionality. 26 of 130 capabilities are declined (§3.3), nine of them because they send content or requests off the machine. Do you confirm the declines, or should any of them — model backends by API key, the URL fetcher, the Neo4j push, the Obsidian vault — become requirements? | the scope of the plugin | declined, each with the route that gives the same outcome |
+| Q1 | You asked for **all** of graphify's functionality. 29 of 143 capabilities are declined (§3.3), ten of them because they send content or requests off the machine. Do you confirm the declines, or should any of them — model backends by API key, the URL fetcher, the Neo4j push, the Obsidian vault — become requirements? | the scope of the plugin | declined, each with the route that gives the same outcome |
 | Q2 | Should `foundry-graph` get an **exception to the zero-dependency rule** (for a parser library), through an `AUTHORING.md` change and an ADR? | REQ-GRAPH-002, 003, 022 | no exception; three tiers (§4.0.2) |
 | Q3 | Is the walking skeleton (14 requirements) **P0 parity work that starts now** under D26, or breadth that waits for the Track V gate? It is not on D26's list and no V-test depends on it | every schedule in §5.5 | proposed as P0, with the caution in §5.5 |
 | Q4 | For the token measurement: how many questions, on which repositories, and what paired difference — with what floor on correctness — may be described as "the graph reduces tokens"? Who approves the cost of the run? | REQ-GRAPH-011 | no wording is permitted until a run exists; no threshold assumed |
 | Q5 | May the kernel CLI gain a generic dispatch so an enabled plugin can serve `foundry <name> …`, or does the plugin keep its own entry point? | REQ-GRAPH-007 | the plugin's own entry point |
-| Q6 | Values for the keys that have none: `graph.maxFileBytes`, `graph.maxFiles`, `graph.maxGraphBytes`, `graph.queryBudget`, `graph.impactDepth`, `graph.mcpDescriptionBudget`, `graph.gateDependents`, `graph.viewNodeLimit`, `graph.reportTop`, `graph.watchDebounceMs`; the fixture sizes and the time and memory budgets of REQ-GRAPH-030; the time budget of the dirty hook and of the gate lookup | REQ-GRAPH-005, 007, 008, 009, 013, 014, 018, 019, 026, 030 | keys named, no values; criteria use test inputs |
+| Q6 | Values for the keys that have none: `graph.maxFileBytes`, `graph.maxFiles`, `graph.maxGraphBytes`, `graph.queryBudget`, `graph.impactDepth`, `graph.mcpDescriptionBudget`, `graph.gateDependents`, `graph.viewNodeLimit`, `graph.reportTop`, `graph.watchDebounceMs`, `graph.semanticMaxMissing`; the fixture sizes and the time and memory budgets of REQ-GRAPH-030; the time budget of the dirty hook and of the gate lookup | REQ-GRAPH-005, 007, 008, 009, 013, 014, 018, 019, 026, 030 | keys named, no values; criteria use test inputs |
 | Q7 | Should the graph artefact be **untracked by default**, with tracking a team choice? And for Foundry's own repository, tracked or not? | REQ-GRAPH-028 | untracked by default |
 | Q8 | M66's event allowlist records no file path. A live overlay of agents on the project map would need one. Is that acceptable, and under what allowlist? (`privacy-engineer` first.) | part of REQ-GRAPH-018 | no live overlay; a static floor plan only |
 | Q9 | Is `foundry-graph` the name? Plugin names are public surface and are not renamed (roadmap §3.1) | REQ-GRAPH-032 | `foundry-graph`, as proposed in the task |
@@ -1970,7 +1994,7 @@ present only in the `0.9.128` package (file in the sdist, or README section).
 | G119 | P | Operations | Team setup: commit or share the graph | README "Team setup" | **GAP** | REQ-GRAPH-028 |  |
 | G120 | P | Operations | Cross-project global graph (add, remove, list) | global_graph.py | **GAP** | REQ-GRAPH-025 |  |
 | G121 | P | Operations | Cross-repository call completion | cross_repo_calls.py | **GAP** | REQ-GRAPH-025 |  |
-| G122 | P | Operations | Pull-request dashboard: CI and review state | prs.py | **EXISTS** | plugins/foundry-oss/agents/issue-triager.md; plugins/foundry-pmo/agents/github-operator.md | read through gh; no graph needed |
+| G122 | P | Operations | Pull-request dashboard: CI and review state | prs.py | **EXISTS** | plugins/foundry-oss/agents/issue-triager.md (lines 31-32) | `gh pr list` with review decision, mergeable state and check status; no graph needed |
 | G123 | P | Operations | Pull-request triage ranked by a model | prs.py (--triage) | **EXISTS** | plugins/foundry-oss/agents/issue-triager.md | a protocol with severity and priority, not a ranking call |
 | G124 | P | Operations | Pull-request graph impact and shared-subsystem conflicts | prs.py (<number>, --conflicts) | **GAP** | REQ-GRAPH-016 |  |
 | G125 | P | Security | Graph path validation and size cap | security.py | **GAP** | REQ-GRAPH-009 | the kernel reader refuses a path outside the project and a file over the size cap |
@@ -1979,3 +2003,16 @@ present only in the `0.9.128` package (file in the sdist, or README section).
 | G128 | P | Security | No telemetry | README "Privacy" | **GAP** | REQ-GRAPH-029 | proved by a test, not stated |
 | G129 | P | Operations | Hosted product for continuous multi-repository graphs | README tip box | **DECLINE** | - | a hosted service; outside a local plugin |
 | G130 | P | Query | Non-Latin tokenisation (extra "chinese") | pyproject extras | **DECLINE** | - | needs a segmentation dependency; the limit is published (REQ-GRAPH-031) |
+| G131 | P | Build and analysis | label subcommand: hub-derived community names without a model, and batched model labelling of unnamed communities | cli.py "label"; README "Labeling and rendering limits" | **GAP** | REQ-GRAPH-020 | deterministic names by default |
+| G132 | P | Extraction | cache-check, merge-chunks, merge-semantic: package subcommands for the cache lookup and fragment merging that the 0.8.25 skill does with inline scripts | cli.py, comments at each branch | **GAP** | REQ-GRAPH-023 | the opt-in pass does these steps in code |
+| G133 | P | Activation | hook-check: a no-op kept so that hooks installed for another assistant do not fail | cli.py, comment at "hook-check" | **DECLINE** | - | a compatibility stub with no behaviour to adopt |
+| G134 | P | Extraction | extract --code-only: index code and skip the inputs that need a model | README "Privacy"; cli.py | **GAP** | REQ-GRAPH-002 | the deterministic tiers are the default; the reading pass is a separate command |
+| G135 | P | Inputs | extract --cargo: workspace-internal crate dependencies | cargo_introspect.py docstring | **GAP** | REQ-GRAPH-022 | a language's own module listing, read as an external index |
+| G136 | P | Extraction | extract --allow-partial: accept an incomplete extraction into the manifest | cli.py, comments near the stamping logic | **GAP** | REQ-GRAPH-030 | a partial build is labelled in each case, never accepted silently |
+| G137 | P | Build and analysis | extract --no-cluster: build without clustering | cli.py; SKILL 178 | **GAP** | REQ-GRAPH-020 | grouping is a separate step |
+| G138 | S | Outputs | --html flag, documented as a no-op | SKILL 25 | **DECLINE** | - | a flag with no effect |
+| G139 | S | Extraction | Failed chunks are warned about and skipped; the run stops when more than half fail | SKILL 401-407 | **GAP** | REQ-GRAPH-023 | a missing fragment is reported and counted |
+| G140 | S | Extraction | Time estimate printed before subagents are dispatched | SKILL 276-280 | **GAP** | REQ-GRAPH-023 | documents, chunks and tokens, labelled estimated, before any dispatch |
+| G141 | P | Extraction | A setting that disables every model backend | README "Privacy" | **GAP** | REQ-GRAPH-023 | off is the default and a team can lock it |
+| G142 | P | Query | callers cross-checked against a text search | README "Using the graph directly" | **GAP** | REQ-GRAPH-003 | the symbol tier is itself a text match; its measured precision is published (REQ-GRAPH-031, limit 6) |
+| G143 | P | Extraction | Prompt-caching and model-selection settings of the command-line backends | README "Environment variables" | **DECLINE** | - | belongs to the declined backends (G033, G034) |
