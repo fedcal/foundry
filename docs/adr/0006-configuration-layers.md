@@ -1,14 +1,14 @@
-# 0006. Resolve configuration from global, team and local layers; gate keys bind unless the team releases them
+# 0006. Resolve configuration from global, team and local layers; local wins unless the team locks the key
 
 <!-- adr.v1: number + title -->
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-08
-- **Deciders:** maintainer (decision D29 in `ROADMAP.md` §7.2; signs this record per M95)
-- **Decision class:** one-way door (file names, the `locks` syntax and the default lock direction become things users write into tracked files; tightening a default later breaks working setups)
+- **Deciders:** maintainer (decision D29 in `ROADMAP.md` §7.2, and the four decisions of 2026-12-08 listed under "Decisions taken", relayed by the coordinator)
+- **Decision class:** one-way door (file names, the `locks` syntax and the open default become things users write into tracked and personal files; closing a default later breaks working setups)
 - **Supersedes:** —
 - **Superseded by:** —
-- **Review by:** M95, when the resolver slice (S3 below) and its tests land
+- **Review by:** M97 (security levels), which reads this model and settles open point 4
 
 ## Context
 
@@ -33,18 +33,23 @@ What the code does today, read on 2026-12-08:
   directories, the worktree and the main checkout above it.
 - **Other readers.** `stop-verify` (`hooks/stop-verify.mjs:37`), `subagent-firewall` (`:21`),
   `strike-check` (`:39`), `session-start`, `prompt-context`, `lateral-inject`, `session-end` and the
-  MCP server read `config(projectRoot(cwd))`: the nearest root alone, with no join. So
-  `verifyOnStop`, `handoffSummaryTokenBudget` and `lateralStrike` are not joined across governing
-  directories, although fact-0026 names `lateralStrike`. Two plugin hooks carry their own copy of
-  the reader (`foundry-growth/hooks/guard-claims.mjs:399`, `foundry-business/hooks/action-ledger.mjs:163`).
+  MCP server read `config(projectRoot(cwd))`: the nearest root alone, with no join. Two plugin hooks
+  carry their own copy of the reader (`foundry-growth/hooks/guard-claims.mjs:399`,
+  `foundry-business/hooks/action-ledger.mjs:163`).
 - **Writes to the switchboard.** `guard-write` always asks for a write to `.foundry/config.json`,
-  `overrides.json` or `approvals.json`, with no override (`hooks/guard-write.mjs:110`); `guard-bash`
-  denies shell writes to them (`lib/switchboard-write.mjs:61`, which lists the forms it cannot
-  see). Both run after two early exits: no governing `.foundry/`, and `enforcement: "off"`
-  (`guard-write.mjs:65`, `:67`).
+  `overrides.json` or `approvals.json`, with no override (`hooks/guard-write.mjs:110`). `guard-bash`
+  denies shell writes to them (`lib/switchboard-write.mjs:61`, whose header lists the forms it
+  cannot see), but honours an override for that very rule (`hooks/guard-bash.mjs:256`, issue #169).
+  Both run after two early exits: no governing `.foundry/`, and `enforcement: "off"`
+  (`guard-write.mjs:65`, `:67`). The hooks are registered for `Bash`, `PowerShell`,
+  `Write|Edit|NotebookEdit` and `mcp__.*` (`hooks/hooks.json`) and start in every session in which
+  the plugin is enabled, initialised project or not.
 - **Writers.** `foundry init` writes the file and four `.gitignore` entries (`bin/foundry.mjs:96`,
   `:117`). `foundry profile` reads `config(ROOT)`, merges what tightens (`lib/profile-guard.mjs:160`)
   and writes the whole result back (`bin/foundry.mjs:779`, `:783`).
+- **Metrics.** Gates append events to `.foundry/metrics/events.jsonl`; a gate that exits because
+  `enforcement` is `off` records nothing, and `foundry gates report` reads only `kind` and `gate`
+  (`lib/gates-report.mjs`).
 - **Strictness orders** live in three places: `STRICTNESS` (`foundry.mjs:58`), `ORDERS` and the
   allow-list in `profile-guard.mjs` (`:88`), and `profiles/scales.json`.
 
@@ -56,43 +61,38 @@ Claude Code's own layering, read from the official documentation on 2026-12-08
 | User | `~/.claude/settings.json` | global |
 | Shared project | `.claude/settings.json`, committed | team |
 | Project local | `.claude/settings.local.json`, kept out of git | local |
-| Managed | `managed-settings.json` in a system directory, MDM, or server-managed | none (see Q38) |
+| Managed | `managed-settings.json` in a system directory, MDM, or server-managed | none |
 
 Its precedence, highest first, is managed, command line, project local, shared project, user. Lists
-merge instead of overriding. A permission denied at any scope cannot be allowed by another. For a
-short list of keys a stricter value from a lower scope is honoured over a managed one.
-`permissions.allow` rules from the committed file wait for workspace trust; `auto` and
-`bypassPermissions` as a default mode take no effect from project or local settings. A local
-settings file that is tracked in git, or whose `.claude` is a symbolic link, is treated as supplied
-by the repository. Claude Code keeps the local file out of git through the user's global git
-excludes, and in a worktree it uses the file at the main checkout's root.
+merge instead of overriding. A permission denied at any scope cannot be allowed by another.
+`permissions.allow` rules from the committed file wait for workspace trust. A local settings file
+that is tracked in git, or whose `.claude` is a symbolic link, is treated as supplied by the
+repository. Claude Code keeps the local file out of git through the user's global git excludes, and
+in a worktree it uses the file at the main checkout's root.
 
 Constraints treated as fixed (not decided here):
 
-- D29 as recorded in `ROADMAP.md` §7.2: three layers over the defaults; the order defaults, then
-  global, then team, then local; the team layer can lock keys; loosening is a human action; an
-  inspection command; migration from the single file. Owner: maintainer.
 - The CLI never widens permissions automatically, and no trust is placed in a TTY, a flag or an
   environment marker (fact-0025).
 - An enforcement level never disables a gate whose own flag says it is on (fact-0009).
-- The kernel has no runtime dependency (fact-0002). Gates fail closed. Gates stay silent in a project
-  that never ran `foundry init` (`foundryInitialised`, `foundry.mjs:1154`); K7 proposes one
-  exception to this, for the maintainer to confirm.
-- The engagement gate is disabled only by one key "in `.foundry/config.json`" (ADR-0004).
-- Shell-write coverage of the layer files depends on M82.
+- The kernel has no runtime dependency (fact-0002). Gates fail closed.
+- No Foundry gate is armed by installing the plugin: a project that never ran `foundry init` has no
+  gate on its own work (`foundryInitialised`, `foundry.mjs:1154`).
+- Shell-write coverage of the configuration files is M82's corpus.
 
 ## Decision drivers
 
 <!-- adr.v1: drivers[] -->
 
-Weights are the author's assessment (solution-architect, 2026-12-08), not numbers set by the
-maintainer; that is one reason this record is `proposed`.
+Weights are the author's assessment (solution-architect, 2026-12-08). The maintainer did not set
+weights; the maintainer chose the option directly, and the choice shows that D3 weighs more for the
+project than the author assumed.
 
 | # | Driver (source → stimulus → response measure) | 25010 characteristic | Weight |
 |---|---|---|---|
 | D1 | An agent, or a person by accident, creates or edits the untracked local file or the machine-level global file, in a project whose team file says nothing about locks → no gate setting ends below the team layer's position → gate keys loosened without a tracked act: 0 keys | Security | 30 |
 | D2 | A team lead shares policy and bounds personal change → the six statements of D29 (three layers; local untracked; nearest layer wins; per-key team locks; loosening only by a person; origin inspection) hold with no further component → statements satisfied: 6 of 6 | Functional suitability | 20 |
-| D3 | One person changes a setting for themselves in one project → tracked files they must edit: 0 files for a preference key, at most 1 one-off team edit per released gate key | Interaction capability | 15 |
+| D3 | One person changes a setting for themselves in one project → tracked files they must edit: 0 files for any key the team did not lock | Interaction capability | 15 |
 | D4 | A person or a lead asks why a value is in effect → one command shows the origin of 100% of effective keys and 100% of refused personal values with the reason, and the rules needed to predict a value number at most 4 rules | Interaction capability | 10 |
 | D5 | A project holding only today's `.foundry/config.json` upgrades → keys whose effective value differs before and after, over the fixture corpus: 0 keys | Compatibility | 10 |
 | D6 | The change lands in the reader every gate depends on → existing tests whose expectations must change: 0 tests; kernel modules that parse a layer file afterwards: 1 module | Maintainability | 10 |
@@ -101,16 +101,15 @@ maintainer; that is one reason this record is `proposed`.
 
 By characteristic: Security 30, Interaction capability 25, Functional suitability 20 (the three
 above 15), Compatibility 10, Maintainability 10, Performance efficiency 5. Reliability, Flexibility
-and Safety were considered and carry 0: no driver here is measured in availability, exit cost or a
-fail-safe state distinct from D1.
+and Safety carry 0.
 
 ## Considered options
 
 <!-- adr.v1: options[] -->
 
-The options differ on two of the structural axes: the consistency rule between layers (strictest
-vote, or nearest layer wins) and the failure mode (what a new, unreviewed personal file can do in a
-project that changed nothing).
+The options differ on two structural axes: the consistency rule between layers (strictest vote, or
+nearest layer wins) and the failure mode (what a new, unreviewed personal file can do in a project
+that changed nothing).
 
 ### Option A — Keep one tracked file and "strictest wins" (extend what exists)
 
@@ -129,54 +128,48 @@ entries in the tracked, expiring `overrides.json`.
 ### Option B — Three layers that all vote; the strictest wins; no locks
 
 Global, team and local are read for every governing directory. For a gate setting the strictest of
-the three wins, exactly as across governing directories today; for a preference the nearest layer
-wins. There is no lock syntax: a personal layer can tighten a gate and can never loosen one.
+the three wins; for a preference the nearest layer wins. There is no lock syntax: a personal layer
+can tighten a gate and can never loosen one.
 
 - **Pros:**
   - Fail-closed by construction: no personal file can lower a gate, so D1 holds with no lock to forget.
   - The smallest build: the join `gatePolicy` already has, applied to two more files.
 - **Cons:**
-  - A team cannot release a gate key to its members and cannot pin a preference: no per-key lock.
+  - A team cannot leave a gate to its members and cannot pin a preference: no per-key lock.
   - The local layer cannot "override the framework's" for any gate setting, which is the maintainer's stated purpose for it.
-- **Cost:** build: resolver, write guards, `init`, `doctor`, inspection command (slices S1 to S3 and
-  S5 to S7 below, without the lock logic) · run: 3 file reads per governing directory per hook call ·
-  reverse: low; adding locks later is additive and breaks no file.
+- **Cost:** build: resolver, write gates, `init`, `doctor`, inspection command, without the lock
+  logic · run: 3 file reads per session per hook call · reverse: low; adding locks later is additive.
 
-### Option C — Nearest layer wins; locks are opt-in (D29 as recorded)
+### Option C — The nearest layer wins for every key; only a team lock binds a personal layer (decided)
 
-The order is defaults, global, team, local, key by key. The team file may carry `locks`; a key it
-locks cannot be loosened by global or local. A key the team did not lock, gate keys included, is
-overridden by any later layer.
+The order is defaults, global, team, local, key by key, for gate keys and preferences alike. The
+team file may carry `locks`. A key the team did not lock is the person's to set: the local layer
+may lower any such gate, `enforcement: "off"` included. "The model as decided" specifies it.
 
 - **Pros:**
-  - Exactly the model recorded in D29 and described in M95; nothing to amend.
-  - The most freedom for one person: any unlocked setting changes with 0 tracked edits.
+  - The local layer does what the maintainer asked of it: any unlocked setting changes for one person with 0 tracked edits.
+  - One rule for every key, and one way to bind it (a lock), which is the model D29 recorded.
 - **Cons:**
-  - On the day it ships, every existing project gains an untracked file that can lower every gate, and a machine-level file that can lower them in all projects at once, until each team writes locks (D1 holds only with a component the option does not contain).
-  - A gate key added by a later Foundry release is unlocked in every project until each team notices it.
-- **Cost:** build: as Option D · run: as Option D · reverse: high in one direction; locking by default
-  later breaks every local file that relied on the open default.
+  - On the day it ships, every existing project gains an untracked file that can lower every gate the team has not locked, and nothing in git shows it (D1 holds only where a team writes locks).
+  - A gate key added by a later Foundry release is unlocked in every project until each team locks it.
+- **Cost:** build: slices S1 to S10 below, about nine kernel modules touched and two new ones · run: 3
+  file reads per session per hook call, measured at 0.08 ms p95 · reverse: high; closing the default
+  later breaks every local file that relied on it.
 
-### Option D — Nearest layer wins for preferences; gate keys bind unless the team releases them (recommended; amends D29's default)
+### Option D — Nearest layer wins for preferences; gate keys bind unless the team releases them (ranked first by the author; not chosen)
 
-Same files and order as Option C, and the same `locks` block, with the default reversed for gate
-keys. Every key in the registry has a class. A **preference** key (budgets, retrieval settings) is
-free unless the team locks it. A **gate** key (anything a gate reads) is locked unless the team
-releases it: the strictest of global, team and local applies, so a personal layer can always
-tighten. Only the **local** layer can go below the team's position, only for a key the team file
-released, and never to `enforcement: "off"`. The global layer sets preferences and tightens gates;
-it never loosens one. Section "The model in detail" specifies it.
+Same files and order as Option C, with the default reversed for gate keys: a gate key is held at
+the strictest of the layers unless the team file releases it to the local layer; the global layer
+never lowers a gate; no personal layer can set `enforcement: "off"`.
 
 - **Pros:**
   - A project that changes nothing is exactly as hard to loosen after the upgrade as before: the right to loosen personally is itself granted by a tracked, reviewable edit (D1).
   - One compromised or mistaken global file lowers 0 gate keys in any project.
-  - Choosing Option C instead later is a one-line change of the class default and breaks no file.
 - **Cons:**
-  - A person cannot lower a gate for themselves until the team file releases that key: one tracked edit per key, once (D3).
-  - One more rule to learn than Option C: the default depends on the key's class (D4).
-- **Cost:** build: slices S1 to S9 below, about nine kernel modules touched and two new ones · run: 3
-  file reads per governing directory per hook call, measured at 0.08 ms p95 · reverse: to Option C,
-  one constant; to Option B, remove `locks` handling, which breaks team files that use it.
+  - A person cannot lower a gate for themselves until the team file releases that key: one tracked edit per key, which is not what the maintainer wants from a local layer (D3).
+  - Two defaults to learn, one per key class (D4).
+- **Cost:** build: as Option C · run: as Option C · reverse: low; opening the default later is one
+  constant and breaks no file.
 
 ## Scoring
 
@@ -200,52 +193,51 @@ of this repository's `config.json` 2,000 times took 0.037 ms at p50, 0.081 ms at
 at p99 (Node v26.13.1, macOS, 2026-12-08; a `process.hrtime.bigint()` loop over
 `fs.lstatSync` + `fs.readFileSync` + `JSON.parse`); not measured on Windows or Linux, hence 4 and
 not 5. Every 1, 2 and 3 is unevidenced: nothing of B, C or D is built, and the tests of slices S1
-to S3 are the spike. C scores 1 on D1 because it meets the measure only when every team adds a lock
-block, which is not part of the option. B scores 1 on D2 and D3 because it has no per-key lock and
-no way to lower a gate personally.
+to S5 are the spike. C scores 1 on D1 because it meets the measure only where a team adds locks,
+which is not part of the option.
 
-**Option A has the highest total and is not chosen.** It leads because it is the only option that
-is already built and evidenced, and because not adding files adds no surface. It scores 0 on D2 and
-D3: it structurally cannot provide the layers D29 decided. D29 is a fixed constraint, not a weight,
-so A is disqualified; the 35 points between A and D are the measured price of the feature, and the
-weights were not retuned to hide it.
+**The decided option is not the one with the highest total.** Option A leads (305) because it is the
+only option already built and because not adding files adds no surface; it cannot provide the
+layers D29 decided and is disqualified. Among the options that satisfy D29 the author's weights
+rank D (270) above C (235). The maintainer chose C on 2026-12-08: a local layer that needs the
+team's permission to change a gate is not the local layer the project wants. The 35 points between
+C and D are the security the decision trades for that, and "Consequences" states it plainly.
 
-**Sensitivity**, computed on C against D because that is the open choice:
+**Sensitivity**, on C against D:
 
 - Top-weight flip by characteristic (Security 30 and Interaction capability 25 exchanged, so D1
   weighs 25, D3 18 and D4 12): D 265, C 245, B 229, with A at 286. C is at 92% of D, inside the
   10% tie band.
 - Top-weight flip by driver, as ADR-0004 computed it (D1 at 20, D2 at 30): D 270, C 255, B 215,
   with A at 255. C is at 94% of D, again inside the tie band.
-- In both flips D stays first among the options that satisfy D29, but only inside the tie band.
-  The choice between C and D is therefore a **values decision** between a closed default and
-  personal freedom, not a technical one. C overtakes D only when D3 and D4 together weigh more
-  than twice D1.
-- Score haircut (every unevidenced non-zero score lowered by one): A 295, D 175, B 140, C 140. The
-  order among the options that satisfy D29 does not change.
-- Tie rule: where C and D tie, reversibility decides, and D is the cheaper one to undo. Opening a
-  default later breaks nothing; closing one later breaks every local file that relied on it.
+- Score haircut (every unevidenced non-zero score lowered by one): A 295, D 175, B 140, C 140.
+- The two flips put C and D inside the tie band, so the choice between them is a **values
+  decision**, not a technical one, and it was taken by the person who owns the values. C overtakes
+  D outright when D3 and D4 together weigh more than twice D1.
 
 ## Decision outcome
 
 <!-- adr.v1: decision -->
 
-We will resolve Foundry configuration from four layers (built-in defaults, a global file per machine, the tracked team file `.foundry/config.json` and an untracked local file `.foundry/config.local.json`), with the nearest layer winning for preference keys and every gate key held at the strictest of the layers unless the team file releases it to the local layer, because a project that adds no file and no lock must have 0 gate keys loosened without a tracked act (D1).
+We will resolve Foundry configuration from four layers (built-in defaults, a global file per machine, the tracked team file `.foundry/config.json` and an untracked local file `.foundry/config.local.json`), the nearest layer that sets a key winning for every key, with a lock in the team file as the only thing that binds a personal layer, because one person must be able to change any setting the team did not lock with 0 tracked edits (D3).
 
-This amends D29 in three points and one fixed constraint in one, and the maintainer must confirm
-each (the numbers are the questions at the end of this record):
+### Decisions taken
 
-1. D29 as recorded leaves a key open unless the team locks it (Option C); this record closes gate
-   keys unless the team releases them (question 1). If the maintainer prefers Option C, the rest of
-   this record stands and the change is the class default named in decision K3.
-2. D29's order lets the global layer override a default the team left alone; here the global layer
-   never lowers a gate key (question 2).
-3. D29's order lets a personal layer set any value of an unlocked key; here no personal layer can
-   set `enforcement: "off"` (question 3).
-4. "Gates stay silent in a project that never ran `foundry init`" gains one exception: a write to
-   the global file is asked in every session (K7, question 5).
+Taken by the maintainer on 2026-12-08, after reading the first version of this record:
 
-### The model in detail
+1. For gate keys the local layer always wins, except for keys the team explicitly locks.
+2. A gate key the team file does not mention is free: a person may loosen it locally. The team locks
+   what it wants to impose.
+3. A personal layer, local or global, may always set `enforcement: "off"`, unless the team locks
+   `enforcement`. A lock is the only thing that binds a personal layer.
+4. The global file is `~/.config/foundry/config.json` under the operating system's account home,
+   with no environment override.
+
+Also decided the same day: the file names of K1; preferences resolve nearest layer first; the lock
+syntax lives in the team file only; `overrides.json` and `approvals.json` stay team-only; a tracked
+local file makes `foundry doctor` exit 1; Foundry has no managed layer.
+
+### The model as decided
 
 **K1. Files.**
 
@@ -264,117 +256,173 @@ that `os.homedir()` reads `HOME` or `USERPROFILE` first while `os.userInfo().hom
 by the operating system" (`https://nodejs.org/api/os.html`, read 2026-12-08), and
 `profile-guard.mjs:53` already relies on that difference. If the account has no home entry
 (`os.userInfo()` throws), no global layer is read and the inspection command says so. Under WSL the
-Linux account and the Windows account are different accounts with different global files. The
-global directory is never named `.foundry`: `policyChain` would take `HOME/.foundry/` for the
-governing directory of every directory under the home directory that is outside a repository. All four are strict JSON, as today.
+Linux account and the Windows account have different global files. The global directory is never
+named `.foundry`: `policyChain` would take `HOME/.foundry/` for the governing directory of every
+directory under the home directory that is outside a repository. All four are strict JSON.
 
-**K2. Preference keys: the nearest layer wins.** Local, else team, else global, else the default.
-A team lock pins the team's value (or the default when the team sets none).
+**K2. Precedence.** For every key, gate or preference, the value in effect is the one from the
+nearest layer that sets it: local, else team, else global, else the default. The global layer sits
+below the team layer, as D29 orders them: a global value takes effect only for a key no governing
+team file sets. So a global `enforcement: "off"` switches gates off in a project whose team file
+does not set `enforcement`, and does nothing in a project whose team file sets it (the file
+`foundry init` writes does); the local file switches them off in either. A global value stricter
+than the team's is shadowed by the team's as well: a person who wants a tightening to hold in one
+project writes it in that project's local file.
 
-**K3. Gate keys: the strictest wins, unless released.** The team layer's *position* for a key is
-its value, or the default when it sets none. The effective value is the strictest of the position,
-the global value and the local value. If the team file releases the key, the local value applies
-as written, down to the released floor. The global layer never lowers a gate key. No personal
-layer can produce `enforcement: "off"`: the master switch is off only in the tracked team file; a
-person who wants no Foundry gates disables the plugin in Claude Code. A gate key that names
-something only the team may decide is **team-only** and read from the team file alone:
-`engagementGate` (ADR-0004), and plugin switches such as `growth.claimGuard` and
-`business.actionLedger` until their hooks use the shared resolver.
-
-**K4. Locks.** One reserved key, `locks`, valid in the team file only, maps a dotted key to one of
-three values:
+**K3. Locks.** One reserved key, `locks`, valid in the team file only, maps a dotted key to one of
+two values:
 
 ```json
 {
   "enforcement": "gate",
+  "secretScan": true,
   "indexTokenBudget": 4000,
   "locks": {
     "enforcement": { "min": "warn" },
-    "readBeforeWrite": "free",
+    "secretScan": "locked",
     "indexTokenBudget": "locked"
   }
 }
 ```
 
-- `"locked"`: for a key with a strictness order, a minimum (personal layers may only be stricter);
-  for a key without one, a fixed value. This is the default for every gate key.
-- `"free"`: the local layer may set the key. This is the default for every preference key. For
-  `enforcement` it means down to `warn`.
-- `{ "min": VALUE }`: only for a key with a strictness order; the local layer may go down to
-  `VALUE` and no further. In the example the team runs at `gate` and lets a member choose `warn`.
+- `"locked"`: the key is held at the team's position (its value, or the default when it sets
+  none). For a key with a strictness order that is a minimum: a personal layer may be stricter,
+  never looser. For a key without an order it is a fixed value.
+- `{ "min": VALUE }`: only for a key with a strictness order; a personal layer may go down to
+  `VALUE` and no further. In the example the team runs at `gate` and a member may choose `warn`,
+  never `off`.
 
-Which of "fixed" and "minimum" applies is decided by the key registry, not by the lock's author, so
-a minimum on a key that has no order cannot be written. An unknown key, an unknown value, or
-`locks` in a personal layer is reported and counts as `"locked"`. The syntax cannot express a fixed
-value that forbids tightening a gate; that is deliberate ("a stricter personal value is always
-accepted", D29).
+A key absent from `locks` is free. Which of "minimum" and "fixed" applies is decided by the key
+registry, not by the lock's author. An unknown key or an unknown lock value is reported and reads
+as `"locked"`. `locks` in a personal layer is ignored and reported. No syntax forbids tightening a
+gate ("a stricter personal value is always accepted", D29). **Interaction with decision 3:** with
+`"enforcement": "locked"` on a team value of `gate`, no personal file can produce `warn` or `off`;
+with `{ "min": "warn" }`, none can produce `off`; with no lock on `enforcement`, a personal layer
+switches every gate off under K2. Nothing else in Foundry stands between a personal layer and a
+gate: not the key's class, not the layer it sits in.
 
-**K5. Lists.** A list whose entries restrict (`protectedPaths`, `connectors.toolClasses.outward`
-and `.irreversible`) only grows: the base is the team's list, or the default list when the team
-sets none (as today, a team list replaces the default list), and global and local entries are
-added. A list whose entries exempt (`connectors.toolClasses.read` and `.local`) takes local
-additions only when the team released that key. No personal layer removes an entry. This matches
-Claude Code's "lists merge instead of overriding".
+**K4. Lists.** A list key follows K2 like any other: the nearest layer that sets it supplies the
+whole list, exactly as a team list replaces the default list today. A local `protectedPaths` can
+therefore drop entries. Under a lock, a restricting list (`protectedPaths`,
+`connectors.toolClasses.outward` and `.irreversible`) only grows: the team's list plus the
+personal entries; an exempting list (`connectors.toolClasses.read` and `.local`) stays the team's.
+This differs from Claude Code, whose lists always merge, because a merged list could never be
+loosened and decision 2 says an unlocked gate key can be.
 
-**Key classes** (from `CONFIG_RULES`, `profile-guard.mjs` and `gatePolicy`, to be held in one
-registry):
+**Key registry** (from `CONFIG_RULES`, `profile-guard.mjs` and `gatePolicy`, held in one module):
 
-| Key | Class | Stricter means |
+| Key | Kind | Stricter means |
 |---|---|---|
 | `enforcement` | gate | `off`, then `warn`, then `gate` |
 | `lateralStrike` | gate | `off`, then `warn`, then `block` |
-| `secretScan`, `readBeforeWrite`, `verifyOnStop`, `connectors.gate`, `lateral.enabled` | gate | `true` |
+| `secretScan`, `readBeforeWrite`, `verifyOnStop`, `connectors.gate`, `lateral.enabled`, `growth.claimGuard`, `business.actionLedger` | gate | `true` |
 | `handoffSummaryTokenBudget` | gate | a smaller number |
 | `scale` | gate | later in `profiles/scales.json` `order`; an unknown id ranks strictest |
 | `protectedPaths`, `connectors.toolClasses.outward`, `.irreversible` | gate, restricting list | more entries |
 | `connectors.toolClasses.read`, `.local` | gate, exempting list | fewer entries |
-| `engagementGate`, `growth.*`, `business.*` | gate, team-only | read from the team file |
-| `indexTokenBudget`, `memoryRetrieval.*`, `tokenBudgets` | preference | no order |
+| `indexTokenBudget`, `memoryRetrieval.*`, `tokenBudgets` | preference | no order; a lock fixes the value |
 
-**K6. Nested governing directories (fact-0026).** The two mechanisms compose in a fixed order:
-first each governing directory resolves its own layers (K2 to K5) with its own team and local file
-and the one global file; then `gatePolicy` joins those effective values exactly as today, strictest
-wins, union of `protectedPaths`. fact-0026 therefore stays in force unchanged across directories,
-and across layers it holds for every gate key that is not released. Worked example: in this
-worktree, `policyChain` returns the worktree and the main checkout. A local file in the main
-checkout that lowers a released key does not reach the worktree, because the worktree's own vote
-(no local file, so the team value) is stricter; a local file that tightens does reach it. The local
-layer belongs to one working tree; a new git worktree starts without one. An override or approval
-still counts only when every governing directory carries it. The hooks that read
-`config(projectRoot(cwd))` get the layered value of that one root; that they do not join across
-directories is today's behaviour and is not changed here (see "New defects").
+The kind decides only what a lock means and what the inspection command calls "loosened". It does
+not change precedence.
 
-**K7. Loosening stays a human action.**
+**K5. Nested governing directories (fact-0026, restated).** "Strictest wins" now describes how the
+**team layers** of nested governing directories combine, and their locks. A session resolves in
+this order:
 
-- An agent write to any layer file is handled as a write to `.foundry/config.json` is today:
-  `guard-write` asks, with no override; `guard-bash` denies the shell forms M82's corpus covers.
-  The match is on the path, so creating a local file that does not exist yet is covered. The names
-  are defined once, in the resolver module, and both guards import them.
-- The global file's guard does not depend on the project the session is in: it applies when no
-  `.foundry/` governs and when `enforcement` is `off`, because the file acts on other projects.
-  It is the only path for which a gate gives an opinion in a project that never ran `foundry init`.
-- A local file that is a symbolic link is not read and is reported as unreadable; a link's target
-  is a path no guard protects. The global file may be a link (dotfile managers) and is protected at
-  its resolved target as well.
-- The write guards have documented blind spots (`switchboard-write.mjs`: a name assembled inside an
-  interpreter, a script file, an archive). For the tracked team file git shows such a write; for an
-  untracked file nothing does. K3 is the answer: a local file an agent managed to write lowers no
-  gate key the team did not release, and every key it does lower is printed at each session start.
-- No CLI command writes a personal layer or a `locks` entry that releases (fact-0025). `foundry
-  profile` and every other writer read the **team layer alone** and write the team file alone, so
-  a personal value is never copied into the tracked file.
-- No shipped module reads an environment variable to find a layer. Tests supply a global file to a
-  hook subprocess with a test-only `node --import` preload that replaces `os.userInfo`.
+1. *Team position.* For each of the six settings `gatePolicy` joins today, the team position is
+   the strictest of every governing directory's vote, where a directory votes its team value or,
+   when its team file does not set the key (or does not exist), the default. Union for
+   `protectedPaths`, as today. For any other key it is the nearest root's team value or the
+   default, as today.
+2. *Locks.* A lock in any governing directory's team file binds. `"locked"` puts the floor at the
+   team position of step 1; `{ "min": VALUE }` puts it at `VALUE`; several locks on one key give
+   the strictest floor.
+3. *Personal layers.* One local file is read, the one of the **outermost** governing directory,
+   and the one global file. The candidate value is the local value if the local file sets the key;
+   else the team position if any governing team file sets the key; else the global value; else the
+   default.
+4. *Bound.* With no lock the candidate is the value in effect. With a lock it is the stricter of
+   the candidate and the floor (for a key without an order, the team position).
 
-**K8. Git.** `foundry init` adds `.foundry/config.local.json` to the project's `.gitignore`
+An override or approval still counts only when every governing directory carries it. Worked
+example: in this record's worktree `policyChain` returns the worktree and the main checkout. Their
+two team files are joined strictest-wins; the local file read is the main checkout's; a local file
+inside the worktree is not read.
+
+Step 3 reads the outermost directory's local file, and no other, because fact-0026 exists for the
+case that "anything below an initialised project could have been planted" (`foundry.mjs`,
+`gatePolicy`). A cloned repository, a submodule or an extracted archive can carry a
+`.foundry/config.local.json`; if the nearest one were read, `git clone` followed by `cd` would
+switch every unlocked gate off without one gated write. A local file below the outermost governing
+directory is reported by `foundry doctor` as not read. For git worktrees this means: a worktree
+created inside the main checkout (Claude Code's own `.claude/worktrees/`) uses the main checkout's
+local file, as Claude Code does with its local settings; a worktree created elsewhere has its own
+and starts without one. The hooks that read `config(projectRoot(cwd))` get the value this
+procedure gives for their root; that they do not join team layers across directories is today's
+behaviour (see "Defects found").
+
+**K6. Binding requirements on configuration writes.** Under K2 and K3 any unlocked gate is one
+file edit away from off, so the write gate on the configuration files is the only barrier between
+an agent and switched-off gates. These are requirements, each with a test in the fitness table:
+
+- **R1. Every layer, every session.** An agent write to the local file or the global file is gated
+  in every session in which the plugin's hooks run: `guard-write` asks for `Write`, `Edit` and
+  `NotebookEdit`; `guard-bash` denies every shell and PowerShell write form of M82's corpus. The
+  check runs before both early exits, so it applies with no governing `.foundry/` and with
+  `enforcement` at `off`, whatever layer set it. The team file, `overrides.json` and
+  `approvals.json` keep today's gate and additionally stay gated when `off` comes from a personal
+  layer.
+- **R2. Creating is editing.** The match is on the path, so writing a local or global file that
+  does not exist yet is gated exactly like changing one. Both files are also matched by identity
+  (resolved path, device and inode), so a link to one, or a link in its place, is the file.
+- **R3. No override reaches a configuration write.** Issue #169 is fixed before any layer is read:
+  an entry in `overrides.json` for `foundry-config-write` opens nothing, and the deny message no
+  longer suggests one. No override, approval, enforcement level, scale or profile applies to a
+  write to any configuration file, in either guard.
+- **R4. Loosening is printed on every run.** `foundry doctor` and `foundry config show --origin`
+  print one line for every gate key a personal layer set below the team position, on every run,
+  naming the layer.
+- **R5. The session says so.** At each session start the person is told when a personal layer has
+  lowered any gate key, and in a separate, first line when the effective `enforcement` is `off` or
+  `warn` because of a personal layer. `session-start` prints this even when gates are off.
+- **R6. The log cannot be read as "gates were on".** `session-start` appends one event per session
+  with the effective `enforcement` (`gate`, `warn` or `off`) and the layer that supplied it
+  (`default`, `global`, `team` or `local`), a closed vocabulary. `foundry gates report` prints the
+  number of sessions at each level above its counts, says "not recorded" for a log that carries no
+  such event, and never prints block counts without that line.
+- **R7. Writers read the team layer alone.** `foundry profile` and every other writer read and
+  write the team file only, so a personal value is never copied into the tracked file. No CLI
+  command writes a personal layer (fact-0025).
+- **R8. No environment variable finds a layer.** Tests supply a global file to a hook subprocess
+  with a test-only `node --import` preload that replaces `os.userInfo`.
+
+What a hook can and cannot enforce for the global file. The hooks start in every session where
+the plugin is enabled, so R1 holds in a project that never ran `foundry init`: the hook gives an
+opinion on that one path and stays silent on everything else there. In such a project it records
+no metric, because recording would create a `.foundry/` directory. A hook cannot enforce R1:
+
+- in a session where foundry-core is not enabled, where hooks are disabled, or on a Claude Code
+  version or another harness in which the event does not fire (the M95 preflight reports the
+  version case);
+- on a write that is not a tool call of the session: the person's editor, a program started
+  outside the session, another agent;
+- on a file write made through an MCP tool: `mcp__.*` calls reach `connector-gate`, which
+  classifies tools and does not read file paths;
+- on a shell form outside M82's corpus, which `switchboard-write.mjs` lists: a name assembled
+  inside an interpreter, a script file or Makefile, an archive whose members name the file, a git
+  command that rewrites files wholesale;
+- when the hook exceeds its 15 s timeout (`hooks.json`; `guard-bash.mjs` notes that a gate which
+  outlasts it lets the call through).
+
+**K7. Git.** `foundry init` adds `.foundry/config.local.json` to the project's `.gitignore`
 (tracked, so every clone is covered; Claude Code uses the user's global excludes instead) and
 never creates the local file. `foundry doctor` fails (exit 1) when the local file exists and is
 tracked or not ignored, with the fix `git rm --cached .foundry/config.local.json`; it reports
 could-not-measure (exit 2) when git cannot answer in a repository. `session-start`, which already
-runs git, prints the same line. Gates do not run git and keep reading a tracked local file; K3
-bounds what it can do, exactly as for an untracked one.
+runs git, prints the same line. Gates do not run git, so a tracked local file is read like any
+other until someone runs `doctor`.
 
-**K9. Inspection.** `foundry config show [--origin] [--strict] [--json] [--global-file PATH]`:
+**K8. Inspection.** `foundry config show [--origin] [--strict] [--json] [--global-file PATH]`:
 
 ```text
 layers
@@ -383,88 +431,90 @@ layers
   local   .foundry/config.local.json              ok
 governing directories: 1
 
-key                       value    origin      lock        note
-enforcement               "warn"   local       min "warn"  loosened: team "gate"
-secretScan                true     team        locked      shadowed: global false
-readBeforeWrite           true     default     locked      refused: local false (not released by the team file)
-protectedPaths            7 globs  team+local  locked      2 added by local
-indexTokenBudget          4000     team        locked      refused: local 9000 (locked by the team file)
-memoryRetrieval.maxFacts  12       local       free        shadowed: global 20
+key                       value    origin  lock        note
+enforcement               "warn"   local   min "warn"  loosened: team "gate"
+readBeforeWrite           false    local   free        loosened: team true (default)
+secretScan                true     team    locked      refused: local false (locked by the team file)
+protectedPaths            5 globs  local   free        loosened: 2 team entries dropped
+indexTokenBudget          4000     team    locked      refused: local 9000 (locked by the team file)
+memoryRetrieval.maxFacts  12       local   free        shadowed: global 20
 
-loosened: 1   refused: 2   shadowed: 2   unreadable layers: 0
+loosened: 3   refused: 2   shadowed: 1   unreadable layers: 0
 ```
 
-One line per registry key. Three words describe a personal value that is not in effect or that
-lowers something:
+One line per registry key. Three words describe a personal value:
 
-- **loosened**: the effective value is less strict than the team layer's position, which only a
-  local value on a released key can cause.
-- **refused**: a value the person wrote for this project, or an entry that is invalid, and that
-  Foundry will not apply: a local value below the floor of a gate key, a local value for a
-  preference the team locked, a team-only key or `locks` in a personal layer, `enforcement: "off"`
-  in a personal layer, a wrong type, an unknown key. A refusal is a disagreement between a file and
-  the policy, so it fails the command.
-- **shadowed**: a value that loses by the ordinary rules and needs no action: a global preference
-  the team or the local layer also sets, a global gate value less strict than the team's position.
-  It is shown and never fails anything; otherwise one line in a person's global file would turn
-  `doctor` red in every project.
+- **loosened**: a gate key whose value in effect is less strict than the team position, because a
+  personal layer set it. Allowed for an unlocked key; always printed (R4).
+- **refused**: a personal value Foundry does not apply: below the floor of a lock, a locked
+  preference, `locks` in a personal layer, a wrong type, an unknown key. The file disagrees with
+  the policy, so the command fails.
+- **shadowed**: a value that loses by K2 and needs no action, such as a global value for a key the
+  team or the local file also sets. Shown, never a failure.
 
-`origin` is `default`, `global`, `team`, `local`, or a `+` list for
-merged lists; with more than one governing directory the directory is appended after `@`.
-`--json` prints `{ "format": 1, "layers": [], "governing": [], "keys": [], "summary": {} }`, each
-key carrying `key`, `class`, `value`, `origin`, `lock`, `loosened`, `refused[]` and `shadowed[]`; it is a CLI
-output with a format number, not a contract schema. `--global-file` inspects a named file as the
-global layer and says so in the first line; no hook honours it. Exit codes:
+`origin` is `default`, `global`, `team` or `local`; with more than one governing directory the
+directory is appended after `@`. `--json` prints `{ "format": 1, "layers": [], "governing": [],
+"keys": [], "summary": {} }`, each key carrying `key`, `kind`, `value`, `origin`, `lock`,
+`loosened`, `refused[]` and `shadowed[]`; it is a CLI output with a format number, not a contract
+schema. `--global-file` inspects a named file as the global layer and says so in the first line;
+no hook honours it. Exit codes:
 
 | Code | Meaning |
 |---|---|
-| 0 | every layer file that exists was read and no personal value was refused; loosened keys are listed and do not change this without `--strict` |
-| 1 | a personal value was refused, as defined above, or `--strict` and at least one key is loosened; a shadowed value never causes 1 |
+| 0 | every layer file that exists was read and no personal value was refused; loosened keys are printed and do not change this without `--strict` |
+| 1 | a personal value was refused, or `--strict` and at least one key is loosened; a shadowed value never causes 1 |
 | 2 | a layer file exists and could not be read (invalid JSON, not an object, a linked local file, a permission error); 2 wins over 1, and missing input never yields 0 |
 
-`foundry doctor` prints one line per loosened key (reported, not a failure), fails on every refused
-value, and reports an unreadable layer as could-not-measure. `session-start` prints one line when
-any key is loosened or any layer is unreadable.
+`foundry doctor` prints the loosened lines (R4) without failing on them, fails on every refused
+value, and reports an unreadable layer as could-not-measure.
 
-**K10. Overrides, approvals, profiles, scales.** `overrides.json` and `approvals.json` are not
+**K9. Overrides, approvals, profiles, scales.** `overrides.json` and `approvals.json` are not
 layered: both stay single, tracked team files, and no personal variant is read. An override is
-already the reviewed, expiring exception; an untracked approval would let one person attest alone.
-Locks bind personal layers, not overrides. `foundry profile` keeps writing only what tightens, to
-the team file; a profile never writes a release. `scale` is a gate key ranked by `scales.json`, so
-a personal layer can choose a stricter scale. Security levels (M97, ADR-0005) will be gate keys in
-the same registry.
+the reviewed, expiring exception to one rule; an untracked approval would let one person attest
+alone. `foundry profile` keeps writing only what tightens, to the team file, and never writes or
+removes a lock. `scale` is a gate key ranked by `scales.json`. Security levels (M97, ADR-0005)
+will be gate keys in the same registry.
+
+**K10. Unreadable and linked files.** An unreadable team file falls back to the defaults, as
+today. An unreadable personal file contributes nothing and is reported. A local file that is a
+symbolic link is not read and is reported as unreadable: its target is a path the write gate
+would have to know. The global file may be a link (dotfile managers) and is gated at its resolved
+target as well (R2).
 
 **K11. Migration.** `.foundry/config.json` is the team layer, at the same path, unchanged. A project
-that adds no file resolves to the configuration it has today, key for key, including the issues
-`foundry doctor` prints. An unreadable team file falls back to the defaults, as today. An
-unreadable personal file contributes nothing. An older Foundry reading a team file with `locks`
-reports one unknown setting and ignores personal files, which is the stricter reading.
+with no local file, on a machine with no global file, resolves to the configuration it has today,
+key for key, including the issues `foundry doctor` prints: steps 1 and 2 of K5 are today's
+`gatePolicy`, and steps 3 and 4 have nothing to apply. A team value below the framework default is
+allowed, as it is today. An older Foundry reading a team file with `locks` reports one unknown
+setting and ignores personal files.
 
 **Where Foundry differs from Claude Code, and why.**
 
 | Claude Code | Foundry | Why |
 |---|---|---|
-| Names: user, shared project, project local | global, team, local, in the same order and with the same tracked or untracked status | the maintainer's words in D29; "team" says who owns the file, and "project" in Foundry already means a governing directory |
-| Managed layer above everything | none; locks live in the team file | no administrator channel exists for a plugin; Q38 |
-| Local overrides shared project for nearly every key | local lowers a gate key only when released | the local file is untracked, and Foundry's settings are gates |
-| User scope can be overridden by the project for most keys | global tightening of a gate always holds | "a stricter personal value is always accepted" (D29) |
+| Names: user, shared project, project local | global, team, local, in the same order and with the same tracked or untracked status | the maintainer's words in D29; "project" in Foundry already means a governing directory |
+| Managed layer above everything | none; a lock in the team file is the only bound | no administrator channel exists for a plugin |
+| Lists merge across scopes | the nearest layer's list wins, unless locked | decision 2: an unlocked gate key can be loosened |
+| A denial at any scope cannot be undone by another | a local value undoes a team gate unless locked | decision 1 |
 | Capability from the repository waits for a trust dialog | no dialog; a repository's team file applies | a hook cannot show one; an uninitialised repository has no gates either |
-| Local file ignored through the user's global git excludes | entry in the project's `.gitignore` | protects every clone, including people who never ran `init` |
-| In a worktree, the main checkout's local file | the local file of the working tree | no `.git` parsing in a gate; loosening does not travel to new worktrees |
+| Local file ignored through the user's global git excludes | entry in the project's `.gitignore` | covers every clone, including people who never ran `init` |
 | `CLAUDE_CONFIG_DIR` moves the user directory | no environment variable moves the global file | an environment a repository can set must not hide a layer |
 
-### Threat model of the new surface
+### Threat model of the decided model
 
-| Threat | What it can do under this record | What stops or shows it |
+| Threat | What it can do | What stops or shows it |
 |---|---|---|
-| A repository ships a team file that loosens (`enforcement: "off"`, everything released) | lower the gates inside that repository only | not new: today's file can do the same, and a repository with no `.foundry/` has no gates at all; `session-start` states the level; the person's global tightening still holds for gate keys |
-| A repository ships a tracked `.foundry/config.local.json`, or a symbolic link in its place | nothing beyond what its own team file releases; a link is not read | K3, K7; `doctor` exit 1 and the `session-start` line |
-| An agent creates or edits the local file | lower only released keys, never to `off` | `guard-write` ask and `guard-bash` deny on the path; K3; one line per loosened key each session |
-| A compromised or mistaken global file | change preferences; tighten gates (a nuisance: for example `protectedPaths: ["**"]`); lower 0 gate keys | K3; origin column; the global write guard in every session |
-| An agent in an uninitialised or switched-off project writes the global file | as the row above, for every other project | the global guard is independent of the project's policy (K7) |
-| An environment variable redirects a layer | nothing: none is read | K1, K7 |
-| A planted nested `.foundry/` with its own local file | tighten only | K6: its vote is joined strictest-wins |
-| Path aliases on Windows (8.3 short names, alternate data streams, junctions) for the layer files | not verified | to be checked by `appsec-reviewer` against the existing alias tests before S2 merges |
+| An agent writes or creates the local file | switch off every gate the team did not lock, for that checkout | R1 to R3 are the only barrier; R4 to R6 show it afterwards. A team lock is the only bound |
+| An agent writes the global file, from any project | lower every gate a project's team file neither sets nor locks, in every such project on the machine | R1 in every session; the origin column; K2 limits it to keys no team file sets |
+| A shell form outside M82's corpus, or an MCP file tool, writes either file | the two rows above, ungated | nothing stops it; R5 tells the person at the next session start, R6 records the level |
+| A repository ships a team file that is loose (`enforcement: "off"`, no locks) | run that repository with gates off for whoever clones it | this is today's behaviour and is not new: the team file sets team values, and a value below the default is allowed. A cloned repository with no `.foundry/` has no gates either. `session-start` states the level; a person who wants gates there sets them in the local file. A team file cannot lower another project, and it cannot lower below a lock an enclosing governing directory holds |
+| A repository ships a team file to shadow a person's global tightening | make a stricter global value ineffective in that repository (K2) | printed as shadowed; the local file is the place for a tightening that must hold |
+| A cloned repository, submodule or archive below the project carries a local file | nothing: only the outermost governing directory's local file is read (K5) | `doctor` reports the unread file |
+| The repository that is itself the outermost directory ships a tracked local file | what its own team file could do anyway, minus what it locks | K7: `doctor` exit 1 and the `session-start` line; gates cannot tell |
+| A local file tracked by mistake | one person's loosening applies to everyone who pulls, labelled "local" | K7; `doctor` in CI on a clean checkout catches it |
+| A symbolic link in place of the local file | nothing: not read (K10) | reported as unreadable, exit 2 |
+| An environment variable redirects a layer | nothing: none is read | K1, R8 |
+| Path aliases on Windows (8.3 short names, alternate data streams, junctions) | not verified | open point 2 |
 
 ## Consequences
 
@@ -472,41 +522,41 @@ reports one unknown setting and ignores personal files, which is the stricter re
 
 **Positive**
 
-- D1: in a project that adds no file and no lock, gate keys a personal file can lower: 0 keys; a
-  compromised global file lowers 0 gate keys in any project.
-- D2: all 6 statements of D29 hold, with the default of the fourth reversed for gate keys.
-- D3: a preference changes for one person with 0 tracked edits.
+- D3: one person changes any setting the team did not lock, gate or preference, with 0 tracked edits.
+- D2: all 6 statements of D29 hold as recorded.
 - D4: one command prints the origin of every effective key and every refused value; four rules
   predict a value (K2, K3, K4, K5).
 - D5: a single-file project resolves to the same configuration as today (0 keys differ), checked by
   an oracle test.
-- D6: one kernel module parses layer files, and slices S1 and S3 are built to change 0 existing test
-  expectations; as a side effect one key registry replaces the three places that hold a strictness
-  order today.
+- D6: one kernel module parses layer files, and one key registry replaces the three places that
+  hold a strictness order today.
 
 **Negative**
 
-- We accept Interaction capability at "a person cannot lower a gate for themselves until the team
-  file releases that key, one tracked edit per key" in exchange for Security at "0 gate keys
-  loosened without a tracked act".
-- The matrix scores doing nothing higher (305 against 270): the feature adds two files, a lock
-  syntax and a class rule to the reader every gate depends on, and that surface is the price of D29.
-- An unreadable personal file drops that person's own tightening until it is fixed; it is reported,
-  not enforced.
+- We accept Security at "any person, and any agent that gets one ungated write to a personal file,
+  can lower or switch off every gate the team did not lock, with nothing in git to show it" in
+  exchange for Interaction capability at "0 tracked edits to change any unlocked setting".
+- The only barrier between an agent and switched-off gates is the write gate on the configuration
+  files (K6). That gate has documented blind spots, and for an untracked file git no longer shows
+  what slipped through; R4 to R6 detect, they do not prevent.
+- A team that writes no locks imposes nothing. After this ships, "the team file says `gate`" means
+  "gates are on for people who did not choose otherwise".
+- The author's matrix ranks this option below Option D (235 against 270) and below doing nothing
+  (305); the difference is the measured price of the decision.
+- A global tightening does not hold against a team file that sets the same key (K2).
+- An unreadable personal file is ignored and reported, in both directions.
 - Gates cannot tell a tracked local file from an untracked one; only `doctor` and `session-start` can.
-- `foundry config show` and the hooks disagree with an older Foundry on a teammate's machine, which
-  ignores personal layers.
 
 **Risks**
 
 | Risk | Detection signal | Mitigation | Owner |
 |---|---|---|---|
-| A team releases keys broadly and a local file lowers them unseen by the team (R33) | only on the member's own machine: the `session-start` line, the `doctor` line, and `foundry config show --origin --strict` exiting 1. A clean CI checkout has no local file and cannot see it; CI can only catch a tracked local file (K8) | the bound is what the team released: release few keys, and prefer `{ "min": VALUE }` to `"free"`; nothing reports one member's loosening to the team | maintainer |
-| The plugin hooks with their own reader (`guard-claims`, `action-ledger`) read the team file while the kernel reads layers, so one gate is on and another off | the parity test of slice S8 fails | their keys are team-only until S8; S8 gives them the shared resolver | maintainer |
-| `foundry profile` copies a personal value into the tracked file | the K7 writer test fails | writers read the team layer alone | maintainer |
-| A new key ships without a class and defaults open | the registry test fails: every key `CONFIG_RULES` accepts has a class | a key with no class is treated as a locked gate key | maintainer |
-| The class default (K3) is disputed after release | issues asking why a local value is ignored | the refused line names the fix; switching to Option C is one constant | maintainer |
-| A shell form outside M82's corpus writes a layer file | a loosened line at session start that the person did not make | K3 bounds the effect; the limit is published with M89 | maintainer |
+| An agent lowers gates through a write the gate does not see | a loosened or `off` line at session start that the person did not make (R5); sessions at `off` in `foundry gates report` (R6) | team locks; M82's corpus; the limit is published with M89 | maintainer |
+| A member lowers gates and the team never learns (R33) | only on the member's machine: R4 and R5. A clean CI checkout has no local file and cannot see it | lock what must hold; nothing reports one member's choice to the team | maintainer |
+| The plugin hooks with their own reader read the team file while the kernel reads layers | the parity test of slice S9 fails | S4 to S9 ship in one release | maintainer |
+| `foundry profile` copies a personal value into the tracked file | the R7 test fails | writers read the team layer alone | maintainer |
+| A new gate key ships and no team has locked it | the release notes list it; `config show` prints its lock as `free` | the changelog names every new gate key under a fixed heading | maintainer |
+| The session-start line is not seen by the person | open point 3 | the slice verifies the user-visible hook field before S7 merges | maintainer |
 
 ## Fitness function
 
@@ -521,78 +571,86 @@ test -z "$(grep -rlE 'config\.local\.json' plugins scripts --include='*.mjs' | g
 
 The first line fails if any module other than the resolver names the local file (the guards import
 the name). The second fails if the resolver reads an environment variable. The third runs every
-test whose name starts with `config layers`. Before M95 the resolver and those tests do not exist,
-so lines two and three pass trivially; that is expected, not evidence that the decision is
-implemented. One named test per decision, each written before its code:
+test whose name starts with `config layers`. Until M95 builds the resolver, lines two and three
+pass because nothing matches; the decision is implemented when the tests below exist and pass.
+One named test per decision, each written before its code:
 
 | Decision | Test (name starts with `config layers:`) | It fails when |
 |---|---|---|
 | K1 | `layer paths on posix and win32; never under .foundry; no environment variable` | a layer moves, or `policyChain` can return the global directory |
-| K2 | `preference key: local, then team, then global, then default` | the order changes |
-| K3 | `every gate key: an unreleased local or global value never lowers the team position` (loops over the registry) | any gate key opens by default |
-| K3 | `no personal layer yields enforcement off` | a local or global `off` takes effect |
-| K4 | `locks: locked, free, min; invalid entries read as locked; locks outside the team file ignored` | a lock is misread open |
-| K5 | `restricting lists only grow; exempting lists grow only when released` | a personal layer removes an entry |
-| K6 | `gatePolicy is never weaker than any governing directory's own effective value` (generated cases) | layers weaken the join of fact-0026 |
-| K7 | `Write, Edit and the M82 shell corpus on each of the three files, existing or not` and `global file asked with no .foundry and with enforcement off` | an agent write goes unasked |
-| K7 | `foundry profile with global and local present writes neither into config.json` | a writer reads the layered value |
-| K8 | `init ignores the local file; git status never lists it; doctor exits 1 when it is tracked` | the local file can be committed unnoticed |
-| K9 | `config show: exit 0, 1 and 2; origin of every registry key; --strict; --json format 1` | the output contract drifts |
-| K10 | `a personal overrides or approvals file opens nothing` | overrides become layered |
+| K2 | `every key: local, then team, then global, then default` (loops over the registry) | a key resolves in another order |
+| K2, decision 3 | `enforcement off from local, and from global when no team file sets it, takes effect without a lock` | a personal layer is bound by anything but a lock |
+| K3 | `locked and min: no personal value goes below the floor; invalid entries read as locked; locks outside the team file ignored` | a lock is misread open |
+| K4 | `an unlocked list is replaced by the nearest layer; a locked restricting list only grows` | list handling drifts |
+| K5 | `nested directories: team values and locks join strictest; only the outermost local file is read` (generated cases) | a nested team file or a planted local file lowers a gate |
+| R1 | `Write, Edit, NotebookEdit and the M82 shell corpus on the local and the global file: with no .foundry, with enforcement off from each layer` | an agent write goes ungated |
+| R2 | `creating either file, and writing through a link to it, is gated` | creation or an alias slips through |
+| R3 | `an override for foundry-config-write opens nothing in guard-bash and guard-write` (#169) | an override reaches a configuration write |
+| R4 | `doctor and config show print one line per loosened gate key on every run` | a loosening is silent |
+| R5 | `session-start prints the loosened line and the enforcement line, also at off` | the person is not told |
+| R6 | `session-start records the effective level; gates report prints levels and never counts without them` | the log reads as "gates were on" |
+| R7 | `foundry profile with global and local present writes neither into config.json` | a writer reads the layered value |
+| K7 | `init ignores the local file; git status never lists it; doctor exits 1 when it is tracked` | the local file can be committed unnoticed |
+| K8 | `config show: exit 0, 1 and 2; origin of every registry key; --strict; --json format 1` | the output contract drifts |
+| K9 | `a personal overrides or approvals file opens nothing` | overrides become layered |
+| K10 | `a linked local file is not read and exits 2` | a link is followed |
 | K11 | `single-file corpus: resolved configuration and issues equal the frozen legacy reader` | an existing project changes behaviour |
 
-Wired into: not yet in CI; the third line becomes part of `node --test 'plugins/*/test/*.test.mjs'`
-as the tests land. Failure means: restore the violated rule, or supersede this record.
+Wired into: `node --test 'plugins/*/test/*.test.mjs'` in CI as each test lands. Failure means:
+restore the violated rule, or supersede this record.
 
 ## Implementation notes
 
 - Affected components: new `plugins/foundry-core/lib/config-keys.mjs` (registry) and
   `lib/config-layers.mjs` (resolver); `lib/foundry.mjs` (`config`, `readConfig`, `gatePolicy`,
   `DEFAULT_PROTECTED_PATHS`); `lib/profile-guard.mjs`; `lib/switchboard-write.mjs`;
-  `hooks/guard-write.mjs`, `guard-bash.mjs`, `session-start.mjs`; `bin/foundry.mjs` (`init`,
-  `doctor`, `profile`, new `config show`); the two plugin hooks with their own reader;
-  `hooks/integrity.json`; docs and `CHANGELOG.md`.
-- Slice plan, each slice test first (write the named test, see it fail for the stated reason, then
-  implement), each one a commit that leaves the suite green:
+  `lib/gates-report.mjs`; `hooks/guard-write.mjs`, `guard-bash.mjs`, `session-start.mjs`;
+  `bin/foundry.mjs` (`init`, `doctor`, `profile`, new `config show`); the two plugin hooks with
+  their own reader; `hooks/integrity.json`; docs and `CHANGELOG.md`.
+- Slice plan. Each slice is test first (write the named test, see it fail for the stated reason,
+  then implement) and one commit that leaves the suite green. The write gates land before any
+  layer is read:
 
   | Slice | Tests first | Then | Done when |
   |---|---|---|---|
-  | S1 | registry covers every key `CONFIG_RULES` accepts plus `business.*` and `growth.*`; each gate key has an order | `config-keys.mjs`; `gatePolicy` and `profile-guard` consume it | the existing suite passes with 0 changed expectations |
-  | S2 | K7 hook tests for the local and global paths (fail: today's `SWITCHBOARD` does not match them) | extend both guards; global guard ahead of the early exits; regenerate `integrity.json` | no later slice reads a file the guards do not protect |
-  | S3 | K11 oracle (a frozen copy of today's `readConfig` in `test/fixtures`), then K2, K3, K4, K5 | `config-layers.mjs`; `config()` delegates to it | K11 passes with no personal file present |
-  | S4 | K6 generated cases over two and three governing directories | `gatePolicy` joins the layered values | the fact-0026 tests pass unchanged |
-  | S5 | K7 writer test | `profile` and every writer read the team layer alone | the profile tests pass unchanged |
-  | S6 | K8 | `init` ignore entry; `doctor` and `session-start` lines | on the three operating systems in CI |
-  | S7 | K9 | `foundry config show` | exit codes proven on fixtures with all four layers |
-  | S8 | parity test: both plugin hooks agree with the kernel on `enforcement` under every layer fixture | give them the shared resolver | their keys may leave the team-only class by a later record |
-  | S9 | docs-versus-registry check | docs pages, `CHANGELOG.md`, site generation; fact-0026 and fact-0036 superseded through `memory-curator` | this record is `accepted` |
+  | S1 | R3 (fails today: the hook exits 0 with the override entry) | remove the override path from the configuration rule; fix the deny message | #169 closed |
+  | S2 | R1, R2 (fail today: `SWITCHBOARD` matches neither file, and both guards exit before the check) | layer-file names in one module; both guards check them ahead of the early exits; no metric in an uninitialised project; regenerate `integrity.json` | nothing later reads a file the guards do not gate |
+  | S3 | the registry covers every key `CONFIG_RULES` accepts plus `business.*` and `growth.*`; each gate key has an order | `config-keys.mjs`; `gatePolicy` and `profile-guard` consume it | the existing suite passes with 0 changed expectations |
+  | S4 | K11 oracle (a frozen copy of today's `readConfig` in `test/fixtures`), then K1, K2, K3, K4, K10 | `config-layers.mjs`; `config()` delegates to it | K11 passes with no personal file present |
+  | S5 | K5 generated cases over two and three governing directories | `gatePolicy` applies steps 1 to 4 | the fact-0026 tests pass unchanged |
+  | S6 | R7 | `profile` and every writer read the team layer alone | the profile tests pass unchanged |
+  | S7 | R4, R5, R6, K7 | `session-start` lines and event; `gates report` level line; `doctor` lines; `init` ignore entry | on the three operating systems in CI |
+  | S8 | K8 | `foundry config show` | exit codes proven on fixtures with all four layers |
+  | S9 | parity: both plugin hooks agree with the kernel on every layer fixture | give them the shared resolver | `growth.claimGuard` and `business.actionLedger` resolve like any gate key |
+  | S10 | docs-versus-registry check | docs pages, `CHANGELOG.md`, site generation; the limits page states K6's uncovered cases | fact-0026 and fact-0036 superseded through `memory-curator` by the lead |
 
-  S2 comes before S3 on purpose: the guards protect the new files before anything reads them.
-  S3 to S8 land in one release: between S3 and S8 the two plugin hooks read `enforcement` from the
-  team file while the kernel reads the layers, so no release is cut in that interval.
+  S4 to S9 land in one release: between S4 and S9 the two plugin hooks read the team file while
+  the kernel reads the layers, so no release is cut in that interval. S1 and S2 can ship earlier.
 - Exit path if we are wrong: with no personal file present the resolver is today's reader (K11), so
-  reversal is deleting the two personal files' handling; team files that carry `locks` would then
-  report one unknown setting.
+  reversal is deleting the handling of the two personal files; team files that carry `locks` would
+  then report one unknown setting. Closing the default (Option D) needs a superseding record and
+  breaks local files that lower a gate.
 
-### Decisions the maintainer must make
+### Open points
 
-Each with the recommended answer; none is assumed until this record is `accepted`.
+1. What a `PreToolUse` `ask` does where nobody can answer it (`auto`, `bypassPermissions`,
+   `dontAsk`, `claude -p`) on the supported Claude Code versions is not measured. R1 relies on
+   `ask` for `Write` and `Edit`. Owner: `appsec-reviewer`, measured before S2 merges.
+2. Windows path aliases of the two new files (8.3 short names, alternate data streams, junctions)
+   are not verified against the write gate. Owner: `appsec-reviewer`, with S2.
+3. `session-start` writes to the model's context today (`addContext`); which hook output field
+   reaches the person on the supported versions is not verified. Owner: the implementer of S7,
+   against the hooks reference.
+4. Whether a write to the team file is asked when the team itself sets `enforcement: "off"` is
+   Q44, decided with the security levels. Owner: maintainer, M97.
+5. Whether `engagementGate` (ADR-0004, built in M34) can be set from a personal layer. ADR-0004
+   says "in `.foundry/config.json`"; decision 3 says only a lock binds a personal layer. Owner:
+   maintainer, before M34.
+6. File writes through MCP tools are outside the write gate (K6). Owner: `security-architect`,
+   in the M96 surface scan.
+7. D7 is measured on macOS only. Owner: the implementer of S4, on Windows and Linux in CI.
 
-1. Is a gate key the team file does not mention locked (Option D) or open (Option C, D29 as recorded)? **Locked.**
-2. May the global layer ever lower a gate key? **No: it sets preferences and tightens; only the local layer lowers a released key.**
-3. May a personal layer set `enforcement: "off"`? **No: `warn` is the lowest personal value; `off` is the team file's, or disable the plugin.**
-4. Where does the global file live: `HOME/.config/foundry/config.json` from the account home with no environment override, or under `~/.claude/`? **The former, on all three operating systems.**
-5. Is a write to the global file asked in every session, including projects that never ran `foundry init` and projects at `enforcement: "off"`? **Yes, for that one path only.**
-6. Under a team `enforcement: "off"`, do agent writes to the team and local files stay unasked, as today? **Decide with Q44 in M97 ("switchboard always asked" as an absolute floor); this record does not change it.**
-7. Is the lock syntax `"locked"`, `"free"` and `{ "min": VALUE }` in a `locks` block of the team file only? **Yes.**
-8. A tracked local file: `doctor` exit 1 and a `session-start` line, while gates keep reading it under the locks? **Yes; gates must not run git.**
-9. In a git worktree, is the local layer the working tree's own (a new worktree starts without one), unlike Claude Code? **Yes.**
-10. Do `overrides.json` and `approvals.json` stay single, tracked team files with no personal variant? **Yes.**
-11. Does Foundry need a managed layer now (Q38)? **No: team locks first.**
-12. Does a legitimately loosened key leave `doctor` green (reported) and fail only under `--strict`? **Yes.**
-13. Are the weights of this record (Security 30, Functional suitability 20, Interaction capability 25) the maintainer's? **Confirm or replace; the choice between C and D depends on them.**
-
-### New defects found while reading the code (not fixed here)
+### Defects found while reading the code (not fixed here)
 
 - fact-0026 says `lateralStrike` is joined strictest-wins across governing directories; `gatePolicy`
   does not join it, and `strike-check`, `stop-verify` and `subagent-firewall` read the nearest
@@ -600,11 +658,12 @@ Each with the recommended answer; none is assumed until this record is `accepted
   protected by the join. `projectRoot` also stops at the first `.git`, the case `policyChain` was
   written to close for the three gates.
 - `foundry profile` writes the whole effective configuration, defaults included, back into
-  `.foundry/config.json` (`bin/foundry.mjs:779`), which K7 has to change before a second layer exists.
+  `.foundry/config.json` (`bin/foundry.mjs:779`); R7 changes it before a second layer exists.
+- Issue #169, confirmed at `hooks/guard-bash.mjs:256`; S1 fixes it.
 
 ## Related
 
 - Supersedes / superseded by: —
-- Depends on: ADR-0004 (the engagement gate key is team-only); ADR-0005 (reserved for security levels, M97) reads this model
-- Requirements: REQ-EXT-CFG-001; `ROADMAP.md` §5.14 M95, D29 in §7.2, R33, Q38 and Q44; M82 for the shell-write forms
-- Memory fact: none written while `proposed`; on acceptance, fact-0026 and fact-0036 are superseded through `memory-curator`
+- Depends on: M82 (shell-write corpus); issue #169 (S1). ADR-0005 (reserved for security levels, M97) reads this model; ADR-0004 is touched by open point 5
+- Requirements: REQ-EXT-CFG-001; `ROADMAP.md` §5.14 M95, D29 in §7.2, R33, Q38 (answered: no managed layer) and Q44
+- Memory fact: fact-0026 and fact-0036 are superseded through `memory-curator` by the lead (memory writes go to the main checkout, which this branch does not touch)

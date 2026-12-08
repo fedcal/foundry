@@ -13,7 +13,7 @@ supersedes the old one.
 | [0002](0002-plugin-map-coherence.md) | Draw the plugin map by owner: one plugin per recognisable department, no renames, no merges | accepted | 2026-11-29 | — |
 | [0003](0003-pack-v2.md) | Add pack.v2 as a new format and keep pack.v1 frozen and loadable | accepted | 2026-11-29 | — |
 | [0004](0004-engagement-gate.md) | Never let overrides bypass the engagement gate; allow disabling only by one explicit, reasoned, recorded key | accepted | 2026-11-29 | — |
-| [0006](0006-configuration-layers.md) | Resolve configuration from global, team and local layers; gate keys bind unless the team releases them | proposed | 2026-12-08 | — |
+| [0006](0006-configuration-layers.md) | Resolve configuration from global, team and local layers; local wins unless the team locks the key | accepted | 2026-12-08 | — |
 
 Number 0005 is reserved for the security-levels record (`ROADMAP.md` M97); it is not a gap to fill.
 
