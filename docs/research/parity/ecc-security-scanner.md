@@ -27,8 +27,8 @@ superpowers, ECC and claude-skills become Foundry's own requirements, never depe
 | Security-primary files added by hand (not matched by the grep: helper modules, `hook-flags.js`, `release-approval-gate.js`, `gateguard-report.js`, the two root documents) | **16** | `comm -13` |
 | Incidental grep matches (the word appears; the file is not about security) | **435** | `comm -23` |
 | False hits inside the 79 (path matched the filter, content is not security) | **4** (`angular-developer/references/injection-context.md` = Angular dependency injection; `docs-governance`, `living-docs-governance`, `module-governance`) | read |
-| **Inventory unit** | **66 assets** (an asset = one skill, agent, command, rule file, hook id or script family; a family of helper files counts once) | §3.2 table, counted with `grep -c` on the verdict column |
-| Verdict totals | EXISTS 12 · PLANNED 0 · GAP 16 · DECLINE 38 | §3.3, counted with `grep -c` on the table |
+| **Inventory unit** | **66 assets**: the 91 non-false-hit files form 63 assets (a family of helper files counts once); 3 are added — two hook ids taken from `hooks/hooks.json` whose scripts the path filter missed (#50 `config-protection`, #52 `mcp-health-check`) and AgentShield (#66, external) | §3.2 table, counted with `grep -cE` on the verdict column |
+| Verdict totals | EXISTS 10 · PLANNED 0 · GAP 16 · DECLINE 40 (of which 32 are routed to the ECC rules/skills parity documents, 8 are rejected) | §3.3, counted with `grep -cE` on the table |
 | AgentShield rule-object literals | **271** lines matching `^\s*id: "` across the 15 rule modules (not de-duplicated against finding ids built in the same files; the README claims 268) | `grep -cE '^\s*id: "' rules/*.ts` |
 | REQ-ECCX requirements | **32** (30 from the ECC analysis, 2 from the external review of 2026-12-08, verified against the code) | §4 |
 
@@ -267,7 +267,9 @@ rate limit; its policy loader returns allow-all when the policy file is invalid 
    hook-flags|issue-submission-guard|pr-burst-guard|release-approval`): 79 in the grep, 16 added
    by hand (helper modules of the same families and the two root documents) = 95 files.
 2. Four of the 95 are false hits (§1.1) and are excluded.
-3. The remaining files were grouped into **66 assets**: helper files of one family count once
+3. The remaining 91 files were grouped into **63 assets**, and 3 assets were added from outside
+   the file list (#50 and #52 are hook ids read from `hooks/hooks.json` whose scripts the path
+   filter missed; #66 AgentShield is external), giving **66**. Helper files of one family count once
    (gateguard = skill + hook + ten `lib/gateguard-*` modules + report + eval; config-health = four
    Python files; mcp-inventory = five files; harness-audit = command + script + consumer; hookify =
    skill + runtime hook; supply-chain IOC scan = scanner + advisory sources).
@@ -275,8 +277,9 @@ rate limit; its policy loader returns allow-all when the policy file is invalid 
    agents, skills and commands whose subject is not security and that are analysed by the
    catalogue-wide parity documents (`ecc-agents.tsv`, `ecc-skills.tsv`, `ecc-commands.tsv`,
    `ecc-rules.tsv`). Counting them here would double-count them.
-5. The 21 language-specific `rules/*/security.md` files and the 7 framework/domain security
-   skills are **DECLINE here, routed**: they are language or domain checklists owned by the ECC
+5. The 21 language-specific `rules/*/security.md` files and 11 framework/domain security
+   skills (#30, 31, 33, 34, 36, 37, 39, 40, 41, 46, 47) — **32 assets** — are **DECLINE here,
+   routed**: they are language or domain checklists owned by the ECC
    rules and ECC skills parity documents, not by the agent-surface scanner.
 
 ### 3.2 Per-asset verdict table
@@ -329,7 +332,7 @@ rate limit; its policy loader returns allow-all when the policy file is invalid 
 | 44 | `skills/security-review` (+ `cloud-infrastructure-security.md`) | skill | code security checklist | EXISTS | `plugins/foundry-dev/skills/security-review/SKILL.md` |
 | 45 | `skills/security-scan` | skill | AgentShield wrapper | GAP | REQ-ECCX-001 |
 | 46 | `skills/springboot-security` | skill | framework checklist | DECLINE | routed |
-| 47 | `skills/web-perimeter-owasp-2025-audit` | skill | passive web perimeter audit | EXISTS | `plugins/foundry-dev/skills/harden-headers/SKILL.md` (perimeter breadth beyond headers routed to ECC skills parity) |
+| 47 | `skills/web-perimeter-owasp-2025-audit` | skill | passive web perimeter audit (cache poisoning, exposed `.git`, headers, crawler files) | DECLINE | routed to ECC skills parity; Foundry `plugins/foundry-dev/skills/harden-headers` covers headers and cookies only, so this is not EXISTS |
 | 48 | `skills/ecc-contribution-review` (security evidence tests) | skill | ECC's own contribution intake | DECLINE | ECC-internal process |
 | 49 | hook `pre:bash:block-no-verify` | hook | blocks `--no-verify` and hooks-path redirection | GAP | REQ-ECCX-017 |
 | 50 | hook `pre:config-protection` | hook | blocks edits to lint/formatter configs | EXISTS | `DEFAULT_PROTECTED_PATHS` in `plugins/foundry-core/lib/foundry.mjs` (ask, not block) |
@@ -344,7 +347,7 @@ rate limit; its policy loader returns allow-all when the policy file is invalid 
 | 59 | `scripts/ci/validate-hooks.js` | CI script | `hooks.json` schema validation | EXISTS | `scripts/validate-assets.mjs` |
 | 60 | `scripts/ci/issue-submission-guard.js` | CI script | issue intake abuse guard | DECLINE | repository-maintenance automation, not agent-surface security |
 | 61 | `scripts/ci/pr-burst-guard.js` | CI script | PR flood guard | DECLINE | same |
-| 62 | `scripts/release-approval-gate.js` | script | release approval check | EXISTS | `publish-release` runbook and `.foundry/approvals.json` two-person attestation |
+| 62 | `scripts/release-approval-gate.js` | script | checks that recorded release decisions exist for each distribution channel (GitHub prerelease, npm, plugin tag, …) | DECLINE | release-process automation, outside the agent-surface scope; Foundry's release authorization is the `Authorization` section of `.foundry/runbooks/publish-release.md` (a runbook, not a machine gate) |
 | 63 | `scripts/lib/claude-dry-run-sandbox.js` | script | installer dry run over Claude state | EXISTS | `foundry uninstall` / `foundry repair` dry runs (`plugins/foundry-core/lib/install-record.mjs`) |
 | 64 | `scripts/lib/install/hook-consent.js` | script | consent and capability disclosure before hooks materialise | GAP | REQ-ECCX-028 |
 | 65 | `scripts/lib/hook-flags.js` | script | profiles and per-hook disable by environment | DECLINE | environment switches outside a protected file are the weakness REQ-ECCX-022/-027 remove; the useful idea (profiles) is re-specified there |
@@ -352,8 +355,12 @@ rate limit; its policy loader returns allow-all when the policy file is invalid 
 
 ### 3.3 Verdict totals
 
-Counted with `grep -cE '^\| [0-9]+ \|.*\| <VERDICT> \|'` on the table above: **EXISTS 12 ·
-PLANNED 0 · GAP 16 · DECLINE 38 = 66**. PLANNED is zero because no milestone read for this
+Counted with `grep -cE '^\| [0-9]+ \|.*\| <VERDICT> \|'` on the table above: **EXISTS 10 ·
+PLANNED 0 · GAP 16 · DECLINE 40 = 66**. Of the 40 DECLINE, **32 are routed** (21 language rules,
+11 framework/domain skills) to the ECC rules and skills parity documents, and **8 are rejected**
+for the reasons in the table (#6, 43, 48, 53, 60, 61, 62, 65). The EXISTS verdicts were checked by
+opening the Foundry asset's frontmatter (#3, 7, 44) or code (#32, 50, 52, 54, 59, 63) and the
+repository `SECURITY.md` (#2). PLANNED is zero because no milestone read for this
 analysis (M07, M17 opening, M35/M37/M39/M74 opening lines, M63, M82, M89) carries an exit
 criterion that delivers any of the 16 gaps; M63 only decides *whether* `finding` gets a v2.
 
@@ -429,7 +436,11 @@ Common definitions used below:
   | Memory | `.foundry/memory` index and facts (read through the kernel, not by hand) | hidden content and instruction-shaped text in facts (memory-poisoning surface named by the ECC guide) |
 
   A layer that exists but cannot be read is CNM for that layer with the reason; an absent layer
-  is reported as absent (a note), never silently skipped.
+  is reported as absent (a note), never silently skipped. The rows mechanise what
+  `audit-agent-surface/references/hardening.md` §1–10 and `threat-model.md` already state as
+  advice (mode per machine, verified deny lists, unwritable hook scripts, exec form, narrow allows,
+  outward actions in `ask`, pinned marketplaces, separated read/egress MCP servers,
+  `disallowed-tools`, re-audit triggers): the knowledge exists; the code does not.
 - **Configuration surface:** `--scope`; surfaces can be excluded only through the rule-set file
   (REQ-ECCX-003), and every exclusion is printed in the report header.
 - **Acceptance criteria:**
@@ -546,8 +557,11 @@ Common definitions used below:
     fields in a scanner report wrapper, not inside the finding.
   - **Run status.** One `check-result.v1` per scan run (`checkId: agent-surface-scan`,
     `plugin: foundry-core`, `kind: script`, status `pass | fail | could-not-measure` from the exit
-    code, `reason` per the existing enum), so the M11 check runner and packs can invoke the
-    scanner like any check.
+    code, `reason` per the existing enum). The M11 runner's `script` kind runs a plugin's
+    `scripts/*.mjs` (header of `lib/checks.mjs`) and pack.v2 `checks[]` live inside each
+    `controls[]` entry, so a pack can call the scanner only through a thin wrapper
+    `plugins/foundry-core/scripts/agent-surface-scan.mjs` that execs the scanner with fixed
+    arguments; that wiring is a design proposal, not yet tried.
   - **Roll-up.** One `review.v1` (`dimension: agent-surface`) whose `verdict` answers the
     skill's question: "would this machine be safe to leave running an autonomous agent?"
   - **Report wrapper (JSON).** `{ tool: {name, version}, scannedAt, scope, layers[{layer, path,
@@ -636,7 +650,9 @@ Common definitions used below:
 - **User problem:** I want agent-configuration findings in the same Security tab as my code
   findings, deduplicated across runs.
 - **Requirement:** `--format sarif` writes SARIF 2.1.0 that satisfies GitHub's documented
-  requirements (GitHub Docs, "SARIF support for code scanning", retrieved 2026-12-08: only 2.1.0
+  requirements (GitHub Docs, "SARIF support for code scanning", retrieved 2026-12-08; the severity bands, the
+`primaryLocationLineHash` key and the 10 MB / 25 000 / 5 000 limits were re-checked in the raw
+page text: only 2.1.0
   is accepted; rules need `id`, `shortDescription.text`, `fullDescription.text`, `help.text`;
   results need `message.text`, `locations[]` and `partialFingerprints`; the only fingerprint key
   GitHub uses is `primaryLocationLineHash`; `properties["security-severity"]` on a rule takes a
@@ -649,7 +665,8 @@ Common definitions used below:
   action would compute. File-level findings get `region.startLine: 1` with columns. Category
   `foundry/agent-surface`. Suppressed findings are emitted with a SARIF `suppressions` entry;
   **how GitHub displays them is not stated on the page read and is unverified** — a test upload
-  on a scratch repository settles it before the docs claim anything. Output above the limits is
+  on a scratch repository settles it, together with whether GitHub deduplicates on a
+  `primaryLocationLineHash` that Foundry supplies, before the docs claim either. Output above the limits is
   truncated by severity and the truncation is reported (exit 2 is not used for this; the run
   measured everything).
 - **Configuration surface:** `--format sarif --out <file>`, `--sarif-category <name>`.
@@ -1000,8 +1017,11 @@ to that ADR; they do not decide it.
 **Constraints the design must keep (from the code and facts read):**
 - fact-0009: an enforcement level never disables a gate whose own flag says it is on;
 - the strictest value wins across governing roots (`config()` merge in `lib/foundry.mjs`);
-- **floors no level can lower**: the credential-write deny (no override today), the switchboard
-  ask (never overridable), fail-closed on unreadable input for blocking gates;
+- **what no level may lower**: the credential-write deny (no per-gate override exists today), the
+  switchboard ask (never overridable), fail-closed on unreadable input for blocking gates. Note:
+  today `secretScan: false` or `enforcement: "off"` still disable the credential deny, so these
+  are "not lowered by a level", **not** absolute floors; whether to make them absolute is open
+  question 10;
 - `ask` becomes deny for skill-injected commands (PreSkillShellCommand) and in headless runs
   (measured for `default` and `dontAsk` on 2.1.337; `bypassPermissions` not measured, per
   `connector-gate.mjs`);
@@ -1018,17 +1038,21 @@ to that ADR; they do not decide it.
   `network`, `connectors` (MCP), `secrets`, `git` — each set to `relaxed | standard | strict |
   locked`. `standard` reproduces **exactly** today's behaviour, so an upgrade changes nothing.
   Every built-in gate rule belongs to exactly one category (table below, kept as data in
-  `data/security-levels.json` with the rule ids). `enforcement` stays the master switch
+  `data/security-levels.json` with the rule ids): `rm-recursive-force`, `db-drop`, `chmod-777`
+  → shell; `curl-pipe-shell` → network; `git-push-force`, `git-reset-hard-remote`,
+  `git-clean-force`, `history-rewrite` → git; `protected-path`, `read-before-write` →
+  fileWrites; `secret:*` → secrets; connector-gate → connectors; `foundry-config-write` and the
+  switchboard ask belong to no category (they guard the level system itself). `enforcement` stays the master switch
   (`off` disables gates; `warn` keeps its current meaning); levels act only when enforcement is
   `gate` or `warn`.
 
   | Category | relaxed | standard (today) | strict | locked |
   |---|---|---|---|---|
-  | shell | destructive rules **ask** | `rm-recursive-force`, `db-drop`, `chmod-777`, `curl-pipe-shell` **deny** | + inline interpreter code (`node -e`, `python -c`, `bash -c` of a variable) ask; + commands above the length cap deny (already) | every shell command asks except a read-only allow-list |
+  | shell | destructive rules **ask** | `rm-recursive-force`, `db-drop`, `chmod-777` **deny** | + inline interpreter code (`node -e`, `python -c`, `bash -c` of a variable) ask; + commands above the length cap deny (already) | every shell command asks except a read-only allow-list |
   | fileWrites | protected paths ask only for CI workflows and switchboard; read-before-write off | protected paths ask; read-before-write ask; shell writes judged (M82) | + writes outside the project root ask | writes only inside a declared write scope (`writeScope` globs, ECC's "freeze"); everything else denied |
-  | network | none beyond the floor | `curl-pipe-shell` (in shell) | outbound-send commands ask (REQ-019) | every network command asks; allow-listed hosts excepted |
+  | network | `curl-pipe-shell` asks | `curl-pipe-shell` **deny** | outbound-send commands ask (REQ-019) | every network command asks; allow-listed hosts excepted |
   | connectors | irreversible asks; outward no opinion | outward and irreversible ask; unknown = outward | + `read` tools of servers not in the table ask; ledger mandatory | every `mcp__` call asks except Foundry's local server |
-  | secrets | floor only: credential writes denied | floor + shell-write content scan (M82) | + secret-path reads ask (REQ-018) | + secret-path reads denied |
+  | secrets | credential writes denied (no override, as today) | same + shell-write content scan (M82) | + secret-path reads ask (REQ-018) | + secret-path reads denied |
   | git | force push and history rewrite ask | force push, hard reset to remote, forced clean, history rewrite deny | + hook bypass deny (REQ-017); push to the default branch asks | + every push, tag and release asks |
 
   Better than the source: ECC's profiles (`minimal/standard/strict`) are one global axis set by an
@@ -1082,10 +1106,14 @@ to that ADR; they do not decide it.
 - **Derives from:** Foundry config merge and fact-0009.
 - **User problem:** a nested project or an old flag must never quietly weaken what I set.
 - **Requirement:** per category, the **strictest** level across governing roots wins (as
-  `enforcement` does). Legacy flags keep precedence in the strict direction: `secretScan: true`,
-  `readBeforeWrite: true` and a non-empty `protectedPaths` hold even if a category is set to
-  `relaxed` (fact-0009), and `doctor` prints a note naming the conflict. Floors (credential-write
-  deny, switchboard ask, fail-closed input) are outside the level system. Overrides keep working
+  `enforcement` does). Legacy flags keep precedence in the strict direction **when they are explicitly set in a
+  config file**: an explicit `secretScan: true`, `readBeforeWrite: true` or `protectedPaths` list
+  holds even if its category is `relaxed` (fact-0009), and `doctor` prints a note naming the
+  conflict. A flag that is absent follows the level (the defaults are on, so treating an absent
+  flag as "on" would make `relaxed` impossible). This reading of fact-0009 is a proposal for
+  ADR-0005 to confirm. The credential-write
+  deny, switchboard ask and fail-closed input are outside the level system (no level lowers
+  them; `enforcement: "off"` still does, see open question 10). Overrides keep working
   per gate id and expire as today; a level cannot be lowered "temporarily" except through
   overrides, so expiry stays the only path to a temporary weakening. Unknown level strings resolve
   to `locked` (the strictest), as an unknown scale resolves to the strictest scale today.
@@ -1222,9 +1250,9 @@ document's area. Both were checked against the worktree first:
   - version **unreadable** ⇒ CNM, same wording.
   The security-level view (REQ-ECCX-025) shows an "inactive on this runtime" marker on every
   affected cell. Whether an unsupported version should **block** (deny every gated tool call
-  until the user acknowledges) is an option, `runtime.unsupported: warn | block`, default `warn`
-  for `relaxed`/`standard`, `block` for `strict`/`locked` (the user who asked for strict
-  protection gets no silent gap).
+  until the user acknowledges) is an option, `runtime.unsupported: warn | block`, default `block`
+  when **any** category is at `strict` or `locked`, otherwise `warn` (the user who asked for
+  strict protection somewhere gets no silent gap).
 - **Configuration surface:** `runtime.unsupported`; acknowledgement recorded with an expiry, like
   an override.
 - **Acceptance criteria:**
@@ -1257,8 +1285,9 @@ in `foundry security`, sees the scanner's secrets findings under the same headin
 same heading in `foundry gates report`.
 
 **Contracts.** Findings are `finding.v1` now and `finding.v2` when M63 decides (REQ-006); each
-scan run is a `check-result.v1`, so the M11 runner and pack.v2 `checks[]` can call the scanner
-exactly like any other check; the roll-up is `review.v1`. No new contract is created unless a
+scan run is a `check-result.v1`; a pack.v2 control's `checks[]` can reach it through a thin
+`scripts/agent-surface-scan.mjs` wrapper (the runner's `script` kind runs plugin scripts, not
+`bin/foundry.mjs`), which is proposed and untried; the roll-up is `review.v1`. No new contract is created unless a
 second consumer needs the report wrapper (open question 3).
 
 **Exit codes and CNM.** The scanner, `doctor --verify-release` (REQ-031) and the preflight
@@ -1370,5 +1399,9 @@ gates for the new strict cells → REQ-009/016 SARIF and CI → the P2 items. RE
 8. **Scanning third-party plugin content by default.** Scanning every enabled plugin's agents and
    skills is the safe default but will produce findings against other vendors' assets. Report
    them under `plugin-installed` (proposed) or require `--include-plugins`?
-9. **Routing of the 28 DECLINE-here language/domain items** to the ECC rules and skills parity
+9. **Routing of the 32 DECLINE-here language/domain items** to the ECC rules and skills parity
    documents — confirm that those documents own them, so nothing falls between the two.
+10. **Absolute floors?** Today `secretScan: false` and `enforcement: "off"` disable the
+    credential-write deny. Should the security-level design make "credential writes denied" and
+    "switchboard always asked" absolute (on whenever Foundry is initialised), or keep the master
+    switch able to turn everything off?
