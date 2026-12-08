@@ -275,8 +275,8 @@ Recount from this file: `for v in EXISTS PLANNED GAP DECLINE; do printf "$v "; g
 - **EXISTS** cites the Foundry file that does the job today. Where the Foundry asset covers the
   intent but not every feature of the source item, the residual is named in the Reason column or
   in §6, and is not silently treated as covered.
-- **PLANNED** cites a milestone whose scope or outcome text was read for this document (M16, M25,
-  M28, M32, M35, M36, M38, M39, M54 in `ROADMAP.integration.md`). Business-slice items whose
+- **PLANNED** cites a milestone whose scope or outcome text was read for this document (M25, M35,
+  M36, M39, M52, M54 in `ROADMAP.integration.md`). Business-slice items whose
   milestone only plans a lint check, not the source's workflow, were moved to DECLINE with a
   pointer to the sibling document.
 - **GAP** references one requirement in §4. Several rows reference the same requirement: the brief
