@@ -111,7 +111,7 @@ The skill runs on model `opus`. Steps:
 2. Build the dataset from those classes.
 3. Write deterministic checks first (JSON parses, enums are members, numbers in range).
 4. Write rubrics for what remains.
-5. Calibrate the judge: two humans label at least 100 items; inter-human agreement first; then judge-versus-human Cohen's kappa. Kappa of 0.8 or more may block a release, 0.6 to 0.8 is directional and labelled so in every report, below 0.6 the judge may not be quoted as a measurement. Judge model id, prompt hash, calibration set version, kappa and date go in the suite header; re-validate at least every 90 days.
+5. Calibrate the judge: two humans label at least 100 items; inter-human agreement first; then judge-versus-human Cohen's kappa. kappa of 0.8 or more can block a release, 0.6 to 0.8 is directional and labelled so in every report, below 0.6 the judge must not be quoted as a measurement. Judge model id, prompt hash, calibration set version, kappa and date go in the suite header; re-validate at least every 90 days.
 6. Run each case k times.
 7. Wire CI in three tiers: fast on every pull request touching prompts, tools, retrieval or model config; full nightly and on release candidates; red team before release and after any tool or permission change. A per-stratum regression blocks even when the aggregate improved.
 8. Report with uncertainty.

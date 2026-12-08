@@ -6,14 +6,9 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-quality` decide che cosa testare e che cosa lasciare deliberatamente non testato, tiene le
-suite verdi per ragioni reali, imposta budget di performance che fanno fallire la build, e
-trasforma i percorsi utente in SLO con una policy di error budget che ha conseguenze.
+`foundry-quality` serve a chi possiede una suite di test, una pipeline o un turno di reperibilità e deve decidere che cosa testare e che cosa lasciare non testato, mantenere le suite verdi per motivi reali, far fallire la build su una regressione di prestazioni e trasformare i percorsi utente in SLO con una policy di error budget che ha conseguenze. Contiene 6 agenti e 5 skill.
 
-Non reimplementa il test-driven development. Foundry dichiara una dipendenza debole da
-[superpowers](https://github.com/obra/superpowers) e gli delega la disciplina TDD, il debugging
-sistematico e la verifica prima del completamento. Quando `superpowers` è assente vale la checklist
-ridotta in `references/tdd-fallback.md`.
+Oggi alcune skill delegano la disciplina di TDD, debug e verifica al plugin superpowers quando è installato, e usano la checklist ridotta in `references/tdd-fallback.md` quando non lo è. Il maintainer ha deciso il 2026-12-08 di rimuovere quella dipendenza; questa pagina descrive il codice com'è adesso.
 
 ## Abilitarlo
 
@@ -29,21 +24,21 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 
 ## Quando installarlo
 
-- Nessuno sa dire a che cosa *serve* la suite di test, oppure la copertura è inseguita come numero.
-- La CI è rossa per motivi indipendenti dal cambiamento, e si rilanciano le build per farle
-  diventare verdi.
-- È andata in produzione una regressione di latenza o di dimensione del bundle perché nulla la
-  misurava.
-- L'affidabilità si discute con aggettivi invece che con un obiettivo, una finestra e un error
-  budget.
+- Nessuno sa dire a che cosa serve la suite, o la coverage è inseguita come numero.
+- La CI è rossa per motivi estranei alla modifica e si rilanciano le build per ottenere il verde.
+- Una regressione di latenza o di dimensione del bundle è stata rilasciata perché nulla la misurava.
+- L'affidabilità si discute con aggettivi invece che con un obiettivo, una finestra e un error budget.
 
-## Quando non usarlo
+## Scegliere l'agente
 
-- Non scrive codice di funzionalità. Scrive test, budget, strumentazione e policy.
-- Se `superpowers` è installato, usalo per il ciclo rosso-verde-refactor vero e proprio: questo
-  plugin decide *che cosa* testare, non *come* condurre un singolo cambiamento.
-- Gli SLO senza telemetria di produzione sono ipotesi. `define-slo` richiede misure reali, altrimenti
-  lo dichiara.
+| Se la domanda è… | Usa | Non |
+|---|---|---|
+| che cosa testare, a quale livello, che cosa lasciare non testato | `test-strategist` | `e2e-engineer` |
+| suite E2E lente, instabili o screditate; un nuovo percorso critico | `e2e-engineer` | `test-strategist` (strategia, non suite) |
+| due componenti rilasciati in modo indipendente si scambiano dati; sta per uscire una modifica API | `contract-tester` | `e2e-engineer` |
+| latenza del backend, throughput, capacità, un gate CI sui percentili | `performance-engineer` | `foundry-dev:frontend-performance-engineer` (Core Web Vitals) |
+| un incidente non diagnosticabile dalla telemetria; trace, log, cardinalità | `observability-engineer` | `sre-planner` (obiettivi, non strumentazione) |
+| SLI, SLO, error budget, alert di burn rate, postmortem, toil | `sre-planner` | `observability-engineer` |
 
 ## Agenti
 
@@ -97,24 +92,57 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
 <!-- gen:skills:end -->
 
-## Hook
+## Esempio 1: un SLO per il percorso di checkout
 
-<!-- gen:hooks:start -->
-Questo plugin non registra hook.
-<!-- gen:hooks:end -->
+```text
+/foundry-quality:define-slo checkout --window 28
+```
+
+La skill usa il modello `opus`. Richiede telemetria reale e lo dice quando manca. Passi:
+
+1. Enunciare il percorso come lo direbbe un utente ("posso fare un ordine e vederlo confermato").
+2. Specificare l'SLI come rapporto e scrivere tutte e quattro le decisioni; la query viene eseguita prima di pubblicare e il risultato registrato.
+3. Giustificare l'obiettivo con tre elementi, tutti obbligatori: una baseline misurata su almeno 28 giorni, il punto in cui gli utenti si lamentano o se ne vanno, e il costo del "nove successivo" in denaro o mesi di ingegneria.
+4. Scrivere la policy dell'error budget prima che il budget sia speso: sotto il 50% consumato, funzionamento normale; dal 50 al 75%, lavoro di affidabilità nel ciclo successivo; dal 75 al 100%, si fermano i rilasci non essenziali e una persona con nome guida il ripristino; esaurito, blocco salvo affidabilità e sicurezza finché la finestra mobile non rientra nel budget; esaurito due volte in un trimestre, rinegoziare l'obiettivo. Servono un percorso di esenzione e le firme di un responsabile tecnico e di un responsabile di prodotto con nome.
+5. Definire alert di burn rate con `burn_rate = observed_error_ratio / (1 - target)`. Ogni alert rimanda a `.foundry/runbooks/<slug>.md` e nomina un responsabile; non si aggiunge un alert a soglia fissa sullo stesso sintomo; le pagine sono limitate a 2 per turno di 12 ore. `node ${CLAUDE_SKILL_DIR}/scripts/slo-calc.mjs --target 99.9 --window 28` verifica l'aritmetica.
+6. Scrivere il documento.
+
+Output: `docs/slo/checkout.md` (data di revisione entro 90 giorni) e un `plan.v1` in `.foundry/blackboard/<wave>/define-slo.json` il cui `outOfScope` nomina ogni percorso lasciato senza SLO.
+
+## Esempio 2: rilevare e mettere in quarantena i test instabili
+
+```text
+/foundry-quality:quarantine-flaky --detect
+```
+
+Flag: `--detect`, `--quarantine <spec>`, `--audit`. L'unica regola: mai riparare un flake con uno sleep, un timeout globale più alto o un retry. Passi:
+
+1. Rilevare in modo meccanico: eseguire la suite ripetutamente e contare i fallimenti per test; i log vanno in `.foundry/scratch/flake/`.
+2. Quantificare il tasso di fallimento prima di agire (fallimenti solo con alto parallelismo indicano stato condiviso; fallimenti dopo un altro test indicano dipendenza dall'ordine).
+3. Classificare la causa.
+4. Mettere in quarantena con responsabile e scadenza: etichettare il test, escluderlo dall'esecuzione che blocca il merge, tenerlo in esecuzione pianificata e aggiungere una voce a `test/quarantine.json`.
+5. Far rispettare il budget in CI con uno script che esce con 1 quando il file contiene più di 3 test, una voce non ha responsabile o scadenza, è scaduta o manca `failureRatePercent`.
+6. Uscire in uno solo di tre modi: `fixed` (causa radice nel messaggio di commit, poi 20 esecuzioni pianificate consecutive senza retry), `deleted` (con l'id del test sostitutivo) o `escalated` (un id `finding.v1`, responsabile e scadenza; la scadenza si sposta una sola volta).
+
+Le voci restano 90 giorni come storico, poi vengono archiviate.
+
+## Hook e gate che toccano il lavoro di questo plugin
+
+Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `validate-contract` controlla gli artefatti `plan.v1` e `finding.v1` in `.foundry/blackboard/`; `subagent-firewall` nega una risposta oltre 3 volte `handoffSummaryTokenBudget` (900 token con il default 300); `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`. L'elenco predefinito comprende workflow CI e configurazioni delle soglie di coverage, quindi un gate CI aggiunto da queste skill è una modifica deliberata e confermata.
+
+## Configurazione
+
+Nessuna chiave è specifica di questo plugin. Segue `enforcement`, `protectedPaths` e `handoffSummaryTokenBudget` ([riferimento configurazione](/foundry/it/reference/configuration/)).
 
 ## Che cos'altro contiene
 
-`references/tdd-fallback.md` — la checklist ridotta usata **solo** quando `superpowers` non è
-installato. Dichiara esplicitamente a quale skill di superpowers ciascuna voce avrebbe delegato,
-così la degradazione è visibile e non silenziosa.
+`references/tdd-fallback.md` è la checklist ridotta usata solo quando superpowers non è installato. Nomina la skill di superpowers a cui ogni voce delegherebbe altrimenti, così il degrado è visibile.
 
 ## Limiti
 
-- Il rilevamento dei test instabili richiede uno storico di esecuzioni. Su un repository senza
-  storico di CI non c'è nulla da quantificare.
-- I budget di performance valgono quanto la baseline. `perf-budget --baseline` va eseguito su
-  hardware rappresentativo, altrimenti il gate scatterà sul rumore.
-- Il contract testing richiede che entrambe le parti partecipino. Un provider che non esegue la
-  verifica nella propria CI trasforma le aspettative del consumatore in documentazione, non in un
-  gate.
+- Non scrive codice di funzionalità; scrive test, budget, strumentazione e policy.
+- Il rilevamento dei flake richiede lo storico delle esecuzioni; senza, non c'è nulla da quantificare.
+- Un budget di prestazioni vale quanto la sua baseline. Esegui `perf-budget --baseline` su hardware rappresentativo o il gate scatta per rumore.
+- Il contract testing richiede entrambe le parti. Un provider che non esegue la verifica nella propria CI trasforma le attese del consumer in documentazione.
+- `define-slo` senza telemetria di produzione è un'ipotesi, e la skill lo dice.
+- I Core Web Vitals del frontend appartengono a `foundry-dev:frontend-performance-engineer`; il rilascio a `foundry-ops`.

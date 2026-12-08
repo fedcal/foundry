@@ -6,16 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-data` copre il lavoro che accade prima e dopo l'addestramento di un modello: profilare un
-dataset fino a poter dire se è in grado di rispondere alla domanda posta, rifiutare di addestrare
-un modello complesso prima che esista una baseline banale, valutare oltre la singola metrica di
-copertina, e trasformare un notebook in qualcosa che continua a funzionare quando nessuno lo
-guarda.
-
-Rileva lo stack invece di presupporlo. Il data mining in questo ecosistema è tanto spesso Java
-scritto a mano — alberi di decisione, alberi di regressione, pattern miner — quanto un notebook
-pandas, e ogni agente esegue un controllo dell'ecosistema prima di scegliere strumenti e
-terminologia. Anche le pipeline R e quelle solo-SQL vengono riconosciute.
+`foundry-data` serve a data scientist e ML engineer che devono dire se un dataset può rispondere a una domanda prima di addestrare un modello, e che cosa deve esistere prima che un notebook diventi un servizio. Rileva lo stack (pandas, codice Java di data mining con Weka o Smile, R, SQL o dbt) prima di scegliere strumenti o vocabolario. Contiene 4 agenti e 4 skill.
 
 ## Abilitarlo
 
@@ -31,23 +22,19 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 
 ## Quando installarlo
 
-- Arriva un dataset senza documentazione e qualcuno vuole un modello costruito sopra entro la
-  settimana.
-- Un notebook riporta un'accuratezza che nessuno riesce a riprodurre, o così alta da essere
-  sospetta.
-- È stata riportata solo l'accuratezza, su un problema sbilanciato, senza confronto con una
-  baseline e senza suddivisione per sottogruppo.
-- Un modello sta per passare dal portatile di qualcuno a un job schedulato o a un endpoint di
-  servizio, e niente versiona i dati su cui è stato addestrato.
+- Arriva un dataset senza documentazione e qualcuno vuole un modello questa settimana.
+- Un notebook riporta un'accuratezza che nessuno riesce a riprodurre, o così alta da essere sospetta.
+- È stata riportata solo l'accuratezza su un problema sbilanciato, senza baseline e senza scomposizione per sottogruppo.
+- Un modello sta per passare da un portatile a un job pianificato o a un endpoint e nulla versiona i dati di addestramento.
 
-## Quando non usarlo
+## Scegliere l'agente
 
-- Non costruisce sistemi LLM o di retrieval. Quelli sono `foundry-ai`: pipeline RAG, topologie di
-  agenti, hardening dei prompt e valutazione con giudice.
-- Non costruisce la piattaforma dati sottostante. Modellazione del warehouse, ingestion e
-  performance delle query appartengono a `foundry-dev`.
-- La domanda è una metrica di business che qualcuno può calcolare con una query SQL. Un modello
-  non è la risposta a ogni domanda, e questi agenti lo dicono.
+| Se la domanda è… | Usa | Non |
+|---|---|---|
+| che cosa mostrano i dati; sono sufficienti; leakage; dimensione dell'effetto e intervallo di confidenza | `data-analyst` | `ml-engineer` |
+| un modello sta per essere addestrato: baseline, strategia di split, pipeline senza leakage | `ml-engineer` | `data-analyst` |
+| il modello addestrato è adatto al rilascio: scelta della metrica, errore per sottogruppo, calibrazione, drift | `model-evaluator` | `ml-engineer` |
+| un notebook o uno script diventa un servizio o un job; versionamento, monitoraggio, rollback | `mlops-engineer` | `ml-engineer` |
 
 ## Agenti
 
@@ -94,11 +81,50 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
 <!-- gen:skills:end -->
 
-## Hook
+## Esempio 1: questo estratto basta per rispondere a una domanda
 
-<!-- gen:hooks:start -->
-Questo plugin non registra hook.
-<!-- gen:hooks:end -->
+```text
+/foundry-data:explore-dataset data/orders.csv --question "does the refund rate differ by channel?"
+```
+
+La skill si biforca in `data-analyst` (`context: fork`, modello `sonnet`). Passi:
+
+1. Rilevare l'ecosistema dai file marcatori (Python, file di build JVM ed estratti ARFF, R, SQL o dbt) prima di scegliere gli strumenti.
+2. Stabilire forma e provenienza: data dell'estratto, hash, numero di righe.
+3. Profilare ogni colonna.
+4. Quantificare i valori mancanti e giudicarne il meccanismo.
+5. Quantificare gli outlier con un metodo dichiarato.
+6. Controllare correlazioni e ridondanza.
+7. Rilevare il leakage contro un catalogo di dodici schemi. Gate: per ogni feature la cui correlazione con il target supera la soglia dichiarata nel profilo, scrivere una frase che spieghi perché quella feature è disponibile al momento della predizione. Una feature che non la supera viene scartata, oppure segnalata ed esclusa dal verdetto.
+8. Scrivere il verdetto, uno tra `SUFFICIENT`, `INSUFFICIENT` o `SUFFICIENT WITH CAVEATS`, rispetto alla domanda dichiarata. Senza `--question` scrive "cannot be judged without a stated question" e si ferma.
+
+Output: `docs/data/orders.profile.md` (ecosistema, provenienza, tabella per colonna, mancanti, outlier, verdetti sul leakage, verdetto finale, data di revisione entro 90 giorni) e un `plan.v1` in `.foundry/blackboard/<wave>/explore-dataset.json` il cui `outOfScope` nomina ogni colonna, segmento o intervallo di tempo escluso. Se il profilo esiste e hash e numero di righe dell'estratto non sono cambiati, si rieseguono solo i passi interessati.
+
+## Esempio 2: trasformare un notebook sul churn in un job batch
+
+```text
+/foundry-data:productionise-notebook notebooks/churn.ipynb --target batch
+```
+
+`--target` è uno tra `batch`, `service`, `scheduled` o `jar`; la skill gira in `mlops-engineer`. Passi:
+
+1. Rilevare l'ecosistema e confermare la destinazione di rilascio.
+2. Eseguire il notebook dall'inizio alla fine in un kernel pulito (oppure `jupyter nbconvert --to notebook --execute`) e confrontare con l'output salvato. Se non si riproduce, capire perché prima di estrarre qualsiasi cosa. Con superpowers installato si usa `superpowers:systematic-debugging`; quella dipendenza è in corso di rimozione.
+3. Estrarre in moduli, non in un unico script.
+4. Aggiungere test, seed fissi e versioni bloccate.
+5. Impacchettare per la destinazione scelta; un servizio valida l'input al confine.
+6. Collegare il monitoraggio minimo: drift degli input, drift delle predizioni, decadimento delle prestazioni quando arriva la verità di riferimento, salute operativa incluso il volume di richieste.
+7. Scrivere il runbook e il documento di produzione.
+
+Output: `.foundry/runbooks/churn-monitoring.md` (che cosa si monitora, soglie e metodo, chi viene avvisato, quale riaddestramento o rollback innesca ogni allarme), `docs/models/churn.production.md` (destinazione, packaging, posizione del lockfile, test di riproducibilità, link al runbook) e un `plan.v1` in `.foundry/blackboard/<wave>/productionise-notebook.json`. La model card in ingresso è `docs/models/<model>.card.md`.
+
+## Hook e gate che toccano il lavoro di questo plugin
+
+Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `validate-contract` controlla ogni `plan.v1` in `.foundry/blackboard/`; `subagent-firewall` nega una risposta oltre 3 volte `handoffSummaryTokenBudget` (900 token con il default 300); `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`, e `secretScan` nega un pattern di credenziale scritto in un file tracciato.
+
+## Configurazione
+
+Nessuna chiave è specifica di questo plugin. Segue le chiavi di core `enforcement`, `protectedPaths`, `secretScan` e `handoffSummaryTokenBudget` ([riferimento configurazione](/foundry/it/reference/configuration/)).
 
 ## Cos'altro contiene
 
@@ -113,14 +139,9 @@ ecosistema (pip, Maven, Gradle, renv), e i controlli minimi di monitoraggio.
 
 ## Limiti
 
-- Baseline e split sono verificabili; la conoscenza di dominio no. Questi agenti possono provare
-  statisticamente che una feature perde il target, ma non possono dirti che una colonna non è
-  disponibile al momento della predizione nel tuo processo di business. Quell'informazione è tua.
-- La misura di equità richiede le etichette di sottogruppo. Dove un attributo protetto non è
-  registrato — spesso per buone ragioni legali — la valutazione dichiara che la suddivisione è
-  impossibile invece di riportare un numero che non può calcolare.
-- Il rilevamento del drift confronta distribuzioni, non le spiega. Uno scostamento segnalato è un
-  invito a indagare, non una conclusione.
-- Nessuna versione di libreria, dataset o benchmark pubblico viene asserita in questo plugin. Ogni
-  ricetta prescrive il rilevamento a runtime da lockfile, `dependency:tree` o file marker, perché
-  una versione scritta dentro un asset è obsoleta la settimana dopo il rilascio.
+- Non costruisce sistemi LLM o di retrieval (`foundry-ai`) né la piattaforma dati sottostante: modellazione del warehouse, ingestione, prestazioni delle query (`foundry-dev`).
+- Se una metrica di business è una query SQL, un modello non è la risposta; gli agenti lo dicono.
+- Baseline e split si possono imporre; la conoscenza del dominio no. Gli agenti possono mostrare che una feature fa leakage del target in senso statistico; solo tu sai che una colonna non è disponibile al momento della predizione.
+- La misura di equità richiede etichette di sottogruppo. Senza un attributo protetto registrato, la valutazione dichiara la scomposizione impossibile.
+- Il rilevamento del drift confronta distribuzioni e non le spiega.
+- Nel plugin non è affermata alcuna versione di libreria, dataset o benchmark; le ricette rilevano le versioni a runtime da lockfile, `dependency:tree` o file marcatori.

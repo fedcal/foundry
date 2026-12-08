@@ -6,14 +6,9 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-quality` decides what to test and what to deliberately leave untested, keeps suites green
-for real reasons, sets performance budgets that fail the build, and turns user journeys into SLOs
-with an error-budget policy that has consequences.
+`foundry-quality` is for engineers who own a test suite, a pipeline or an on-call rota and need to decide what to test and what to leave untested, keep suites green for real reasons, fail the build on a performance regression, and turn user journeys into SLOs with an error-budget policy that has consequences. It ships 6 agents and 5 skills.
 
-It does **not** reimplement test-driven development. Foundry declares a soft dependency on
-[superpowers](https://github.com/obra/superpowers) and delegates TDD discipline, systematic
-debugging and verification-before-completion to it. When `superpowers` is absent, the reduced
-fallback in `references/tdd-fallback.md` applies.
+Today some skills delegate TDD, debugging and verification discipline to the superpowers plugin when it is installed, and use the reduced checklist in `references/tdd-fallback.md` when it is not. The maintainer decided on 2026-12-08 to remove that dependency; this page describes the code as it is now.
 
 ## Enable it
 
@@ -29,18 +24,21 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 
 ## When to install it
 
-- Nobody can say what the test suite is *for*, or coverage is being chased as a number.
-- CI is red for reasons unrelated to the change, and people re-run builds to get green.
+- Nobody can say what the suite is for, or coverage is chased as a number.
+- CI is red for reasons unrelated to the change and people re-run builds to get green.
 - A latency or bundle-size regression shipped because nothing measured it.
-- Reliability is discussed in adjectives rather than in a target, a window and an error budget.
+- Reliability is discussed in adjectives instead of a target, a window and an error budget.
 
-## When not to use it
+## Choose the agent
 
-- It does not write feature code. It writes tests, budgets, instrumentation and policy.
-- If `superpowers` is installed, use it for the red-green-refactor loop itself; this plugin
-  decides *what* to test, not *how* to drive an individual change.
-- SLOs without production telemetry are guesses. `define-slo` needs real measurements or it will
-  say so.
+| If the question is… | Use | Not |
+|---|---|---|
+| what to test, at which level, what to leave untested | `test-strategist` | `e2e-engineer` |
+| E2E suites that are slow, flaky or distrusted; a new critical journey | `e2e-engineer` | `test-strategist` (strategy, not suites) |
+| two independently deployed components exchange data; an API change is about to ship | `contract-tester` | `e2e-engineer` |
+| backend latency, throughput, capacity, a CI regression gate on percentiles | `performance-engineer` | `foundry-dev:frontend-performance-engineer` (Core Web Vitals) |
+| an incident that could not be diagnosed from telemetry; traces, logs, cardinality | `observability-engineer` | `sre-planner` (targets, not instrumentation) |
+| SLIs, SLOs, error budget, burn-rate alerts, postmortems, toil | `sre-planner` | `observability-engineer` |
 
 ## Agents
 
@@ -94,23 +92,57 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
 <!-- gen:skills:end -->
 
-## Hooks
+## Worked example 1: an SLO for the checkout journey
 
-<!-- gen:hooks:start -->
-This plugin registers no hooks.
-<!-- gen:hooks:end -->
+```text
+/foundry-quality:define-slo checkout --window 28
+```
+
+The skill runs on model `opus`. It needs real telemetry and says so when it has none. Steps:
+
+1. State the journey as a user would ("I can place an order and see it confirmed").
+2. Specify the SLI as a ratio and write down all four decisions; the query is run before publishing and its result recorded.
+3. Justify the target with three inputs, all required: a measured baseline over at least 28 days, the point where users complain or leave, and the cost of the next nine in money or engineering months.
+4. Write the error-budget policy before the budget is spent: under 50% consumed, normal operation; 50 to 75%, reliability work next cycle; 75 to 100%, non-essential deploys stop and a named person owns recovery; exhausted, freeze except reliability and security until the rolling window is back in budget; exhausted twice in a quarter, renegotiate the target. It needs an exemption path and signatures from a named engineering owner and a named product owner.
+5. Define burn-rate alerts with `burn_rate = observed_error_ratio / (1 - target)`. Every alert links `.foundry/runbooks/<slug>.md` and names an owner; no raw-threshold alert is added on the same symptom; pages are capped at 2 per 12-hour shift. `node ${CLAUDE_SKILL_DIR}/scripts/slo-calc.mjs --target 99.9 --window 28` checks the arithmetic.
+6. Write the document.
+
+Output: `docs/slo/checkout.md` (review date at most 90 days out) and a `plan.v1` at `.foundry/blackboard/<wave>/define-slo.json` whose `outOfScope` names every journey left without an SLO.
+
+## Worked example 2: detect and quarantine flaky tests
+
+```text
+/foundry-quality:quarantine-flaky --detect
+```
+
+Flags: `--detect`, `--quarantine <spec>`, `--audit`. The one rule: never fix a flake with a sleep, a raised global timeout or a retry. Steps:
+
+1. Detect mechanically: run the suite repeatedly and count failures per test; logs go to `.foundry/scratch/flake/`.
+2. Quantify the failure rate before acting (parallelism-only failures mean shared state; failures after another test mean order dependence).
+3. Classify the cause.
+4. Quarantine with an owner and a deadline: tag the test, exclude it from the merge-blocking run, keep it running on a schedule, and append an entry to `test/quarantine.json`.
+5. Enforce the budget in CI with a script that exits 1 when the file holds more than 3 tests, an entry has no owner or no deadline, is overdue or has no `failureRatePercent`.
+6. Exit in exactly one of three ways: `fixed` (root cause in the commit message, then 20 consecutive scheduled runs with zero retries), `deleted` (with the id of the replacing test) or `escalated` (a `finding.v1` id, owner and due date; the deadline moves once).
+
+Entries stay 90 days as history, then are archived.
+
+## Hooks and gates that touch this plugin's work
+
+This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `validate-contract` checks `plan.v1` and `finding.v1` artifacts under `.foundry/blackboard/`; `subagent-firewall` denies a reply over 3 times `handoffSummaryTokenBudget` (900 tokens at the default 300); `guard-write` asks before writing to a `protectedPaths` match. The default list includes CI workflows and coverage-threshold configs, so a CI gate these skills add is a deliberate, confirmed edit.
+
+## Configuration
+
+No key is specific to this plugin. It follows `enforcement`, `protectedPaths` and `handoffSummaryTokenBudget` ([configuration reference](/foundry/en/reference/configuration/)).
 
 ## What else it ships
 
-`references/tdd-fallback.md` — the reduced checklist used **only** when `superpowers` is not
-installed. It states explicitly which superpowers skill each item would otherwise delegate to, so
-the degradation is visible rather than silent.
+`references/tdd-fallback.md` is the reduced checklist used only when superpowers is not installed. It names the superpowers skill each item would otherwise delegate to, so the degradation is visible.
 
 ## Limits
 
-- Flake detection needs run history. On a repository with no CI history there is nothing to
-  quantify.
-- Performance budgets are only as good as the baseline. `perf-budget --baseline` must be run on
-  representative hardware or the gate will fire on noise.
-- Contract testing requires both sides to participate. A provider that will not run verification
-  in its own CI turns the consumer's expectations into documentation, not a gate.
+- It does not write feature code; it writes tests, budgets, instrumentation and policy.
+- Flake detection needs run history; with none there is nothing to quantify.
+- A performance budget is only as good as its baseline. Run `perf-budget --baseline` on representative hardware or the gate fires on noise.
+- Contract testing needs both sides. A provider that will not run verification in its own CI turns the consumer's expectations into documentation.
+- `define-slo` without production telemetry is a guess, and the skill says so.
+- Frontend Core Web Vitals belong to `foundry-dev:frontend-performance-engineer`; deployment to `foundry-ops`.

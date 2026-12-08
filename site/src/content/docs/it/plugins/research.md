@@ -6,10 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-research` copre il lavoro che precede e circonda il codice: capire un dominio di business
-che nessuno in squadra sa parlare, scegliere una tecnologia con cui bisognerà convivere, verificare
-un'affermazione prima che diventi portante, e trasformare la documentazione da cartella di markdown
-a sistema con responsabili e una build.
+`foundry-research` serve a tech lead, architetti e responsabili della documentazione che hanno bisogno di una risposta difendibile prima che inizi il design: chi sono gli utenti e come il dominio chiama le cose, quale tecnologia scegliere, se una singola affermazione portante è vera, e se un sito di documentazione ha responsabili e gate. Contiene 5 agenti e 5 skill. Quattro dei cinque agenti (`docs-architect`, `domain-researcher`, `evidence-verifier`, `tech-scout`) non hanno gli strumenti `Write` ed `Edit` e consegnano i risultati tramite la blackboard.
 
 ## Abilitarlo
 
@@ -25,25 +22,20 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 
 ## Quando installarlo
 
-- La squadra non sa ancora nominare gli utenti, il flusso di lavoro che si sta sostituendo o il
-  vocabolario del dominio.
-- Va scelto un framework, un database, una coda, un provider di autenticazione o un vendor di
-  osservabilità e sbagliare costerebbe caro.
-- Un numero, un obbligo normativo o una garanzia di compatibilità sta per finire in un ADR e
-  nessuno lo ha inseguito fino alla fonte.
-- Il progetto ha un README che nessuno riesce a seguire, o un sito di documentazione senza
-  architettura dell'informazione.
+- Il team non sa nominare gli utenti, il flusso di lavoro da sostituire o il vocabolario del dominio.
+- Va scelto un framework, un database, una coda, un provider di autenticazione o un vendor di osservabilità e tornare indietro costerebbe caro.
+- Un numero, un obbligo normativo o una garanzia di compatibilità sta per entrare in un ADR senza che nessuno l'abbia seguito fino alla fonte.
+- Un README che nessuno riesce a seguire, o un sito di documentazione senza architettura dell'informazione, responsabile o gate di build.
 
-## Quando non usarlo
+## Scegliere l'agente
 
-- Non serve a scrivere codice — quello è `foundry-dev`.
-- `technical-writer` lavora su una pagina il cui quadrante Diátaxis e il cui pubblico sono già
-  assegnati. Non decide la struttura del sito: lo fa `docs-architect`, che a sua volta non scrive
-  la prosa.
-- `evidence-verifier` verifica **un'affermazione alla volta**. Non è un revisore di documenti, un
-  auditor di codice o un controllore di stile.
-- La documentazione di riferimento generabile da OpenAPI, protobuf, Javadoc o TypeDoc va generata,
-  non scritta a mano. `api-reference` lo impone.
+| Se la domanda è… | Usa | Non |
+|---|---|---|
+| chi sono gli utenti, il flusso incumbent, i termini del dominio, come il software qui è già fallito | `domain-researcher` (`fact.v1` di tipo `domain` e `glossary`) | `tech-scout` (non analizza i prezzi dei concorrenti) |
+| quale tecnologia, con licenza, segnali di manutenzione, costo di uscita | `tech-scout` (`adr.v1`) | `domain-researcher`; non usarlo per un formatter o per qualsiasi scelta reversibile in un pomeriggio |
+| questa singola affermazione è vera | `evidence-verifier` (restituisce `refuted` quando l'affermazione non si può stabilire) | qualunque agente su un intero documento |
+| come organizzare, assegnare e proteggere con gate la documentazione | `docs-architect` (`review.v1` per un audit, `plan.v1` per un bootstrap) | `technical-writer` |
+| scrivere o rivedere una pagina con quadrante e pubblico assegnati | `technical-writer` | `docs-architect`; mai scrivere a mano un reference che un generatore può produrre |
 
 ## Agenti
 
@@ -95,16 +87,48 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
 <!-- gen:skills:end -->
 
-## Hook
+## Esempio 1: audit di un sito di documentazione
 
-<!-- gen:hooks:start -->
-Questo plugin non registra hook.
-<!-- gen:hooks:end -->
+```text
+/foundry-research:docs-site --audit --path docs/
+```
+
+`--audit` e `--bootstrap` sono alternative; `--path` indica la radice della documentazione. La skill usa il modello `sonnet`. Il passo 0 fa l'inventario dell'albero prima di formarsi un'opinione. Poi valuta dodici controlli, ciascuno con una gravità: copertura del pubblico (`high`), purezza dei quadranti (`medium`), profondità di navigazione (`medium`), reference generato (`critical`), rigore della build (`high`, superato significa exit 0 senza avvisi e senza rete), integrità dei link (`high`), esempi eseguibili (`high`), gate sulla prosa (`medium`), accessibilità (`high`), ricerca (`medium`), versionamento (`high`) e responsabili e freschezza (`critical`, incluse le pagine presenti nell'albero ma assenti da CODEOWNERS).
+
+Output: un `review.v1` con `dimension: documentation-system` in `.foundry/blackboard/<wave>/docs-architect.json`, un `finding.v1` per ogni controllo fallito, ciascuno con un `failureScenario` che descrive un lettore reale davanti alla lacuna. `verdict` è `block` se fallisce un controllo `critical`. La skill valida con `contract_validate` e risponde in al massimo 300 token. `--bootstrap` invece emette un `plan.v1` ordinato con responsabili e gate CI per primi, struttura per seconda, contenuto per ultimo, con ogni `gate` che è un comando con un exit code atteso.
+
+## Esempio 2: scegliere una coda di messaggi
+
+```text
+/foundry-research:evaluate-technology "message queue for order events" --candidates kafka,rabbitmq,sqs
+```
+
+`--budget-searches N` limita le ricerche web. La skill usa il modello `opus`. Passi:
+
+1. Fissare dimensioni e pesi prima di nominare i candidati, registrati con data e ora in `.foundry/scratch/<session>/weights.md`.
+2. Reperire i candidati, compreso quello noioso.
+3. Misurare i segnali di manutenzione invece di citare la popolarità.
+4. Risolvere la compatibilità di licenza dal LICENSE del repository.
+5. Valutare in giorni il carico operativo e il costo di uscita.
+6. Assegnare i punteggi, poi attaccare il risultato.
+7. Emettere un `adr.v1` con `blackboard_write` (agente `tech-scout`) in `.foundry/blackboard/<wave>/tech-scout.json`. Gate 7: l'artefatto valida, le opzioni perdenti sono presenti ed esiste una riga `Strongest argument against:`.
+
+Rifiuta di raccomandare quando l'unico argomento a favore del primo è la diffusione o la familiarità, quando la licenza del progetto è ignota, quando esistono meno di due candidati strutturalmente diversi, quando ogni punteggio sopra 3 è privo di prove, o quando il requisito non ha un criterio di accettazione misurabile. Riporta il blocco invece di raccomandare.
+
+## Hook e gate che toccano il lavoro di questo plugin
+
+Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `validate-contract` controlla ogni file `adr.v1`, `review.v1` e `fact.v1` in `.foundry/blackboard/`; `subagent-firewall` nega una risposta oltre 3 volte `handoffSummaryTokenBudget` (900 token con il default 300), ed è per questo che queste skill limitano da sole le risposte a 300 token; `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`, come un workflow CI.
+
+## Configurazione
+
+Nessuna chiave è specifica di questo plugin. Segue `enforcement`, `protectedPaths` e `handoffSummaryTokenBudget` ([riferimento configurazione](/foundry/it/reference/configuration/)); `memory_search` legge `memoryRetrieval`.
 
 ## Limiti
 
-- La ricerca sul web dipende dagli strumenti che la sessione ha davvero. Senza accesso alla rete
-  questi agenti si riducono a ciò che c'è nel repository e lo dichiarano, invece di inventare fonti.
-- `evidence-verifier` restituisce `refuted` quando un'affermazione non è dimostrabile. È
-  deliberato: un'affermazione non verificabile e una falsa ricevono lo stesso trattamento, il che
-  ogni tanto respingerà qualcosa che per caso era vero.
+- La ricerca web dipende dagli strumenti della sessione. Senza accesso al web gli agenti lavorano dal repository e lo dichiarano invece di inventare fonti.
+- `evidence-verifier` verifica una affermazione alla volta; non è un revisore di documenti, un auditor di codice o un controllo di stile. Restituisce `refuted` per un'affermazione non verificabile, quindi a volte respinge qualcosa di vero.
+- `docs-architect` non scrive prosa e `technical-writer` non decide struttura, navigazione o responsabili.
+- `tech-scout` non sceglie un formatter né una utility di un solo file.
+- `domain-researcher` non fa analisi dei prezzi dei concorrenti, selezione tecnologica o ricerca di usabilità su un prodotto esistente.
+- Il reference generabile da OpenAPI, protobuf, Javadoc o TypeDoc lo genera `api-reference`, non si scrive a mano.
+- Non scrive codice (`foundry-dev`).

@@ -111,7 +111,7 @@ La skill usa il modello `opus`. Passi:
 2. Costruire il dataset da quelle classi.
 3. Scrivere prima i controlli deterministici (il JSON si legge, gli enum sono membri, i numeri sono nell'intervallo).
 4. Scrivere rubriche per ciò che resta.
-5. Calibrare il giudice: due persone etichettano almeno 100 elementi; prima l'accordo tra le persone; poi il kappa di Cohen giudice-contro-persone. Un kappa di 0,8 o più può bloccare un rilascio, da 0,6 a 0,8 è indicativo e va dichiarato tale in ogni report, sotto 0,6 il giudice non può essere citato come misura. Id del modello giudice, hash del prompt, versione del set di calibrazione, kappa e data vanno nell'intestazione della suite; riconvalidare almeno ogni 90 giorni.
+5. Calibrare il giudice: due persone etichettano almeno 100 elementi; prima l'accordo tra le persone; poi il kappa di Cohen giudice-contro-persone. Un kappa di 0,8 o più blocca un rilascio, da 0,6 a 0,8 è indicativo e va dichiarato tale in ogni report, sotto 0,6 il giudice non può essere citato come misura. Id del modello giudice, hash del prompt, versione del set di calibrazione, kappa e data vanno nell'intestazione della suite; riconvalidare almeno ogni 90 giorni.
 6. Eseguire ogni caso k volte.
 7. Collegare la CI su tre livelli: veloce a ogni pull request che tocca prompt, strumenti, retrieval o configurazione del modello; completo ogni notte e sulle release candidate; red team prima del rilascio e dopo ogni modifica a strumenti o permessi. Una regressione per strato blocca anche quando l'aggregato migliora.
 8. Riportare con l'incertezza.

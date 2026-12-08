@@ -6,10 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-oss` copre la parte di un progetto open source che non è codice: chi decide, come una
-proposta diventa una decisione, come una casella di issue diventa un elenco di azioni ordinate per
-priorità, come un numero di versione si deriva dal diff reale, e come si gestisce una segnalazione
-di sicurezza senza improvvisare.
+`foundry-oss` serve a chi mantiene un progetto open source e vuole che la metà non di codice sia decisa e registrata: chi decide, come una proposta diventa una decisione, come una casella di issue diventa un elenco di azioni, come un numero di versione segue il diff reale e come si gestisce una segnalazione di sicurezza privata. Contiene 4 agenti e 5 skill.
 
 ## Abilitarlo
 
@@ -25,22 +22,20 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 
 ## Quando installarlo
 
-- Un progetto sta per diventare pubblico e non ha file CONTRIBUTING, CODE_OF_CONDUCT, SECURITY o
-  GOVERNANCE.
-- Nessuno sa dire chi decide, o quando un cambiamento richiede una RFC.
-- Le issue arrivano più in fretta di quanto vengano smistate e il backlog ha smesso di essere
-  informativo.
-- Le versioni si scelgono in base all'intenzione anziché a ciò che è cambiato davvero.
+- Un progetto sta per diventare pubblico e non ha CONTRIBUTING, CODE_OF_CONDUCT, SECURITY né GOVERNANCE.
+- Nessuno sa dire chi decide o quando una modifica richiede una RFC.
+- Le issue arrivano più in fretta di quanto vengano esaminate.
+- Le versioni si scelgono per intenzione invece che per ciò che è cambiato.
 - Arriva privatamente una segnalazione di sicurezza e non esiste un processo di disclosure.
 
-## Quando non usarlo
+## Scegliere l'agente
 
-- Su un progetto interno a codice chiuso gran parte di questo è inapplicabile. Il profilo
-  `oss-library` esiste per il caso opposto.
-- Non esegue i rilasci in CI — quello è `release-engineer` in `foundry-ops`. Questo plugin decide e
-  comunica la versione; ops la spedisce.
-- `triage-inbox`, `version-bump` e `security-advisory` operano su GitHub tramite `gh`. Senza un `gh`
-  autenticato descrivono le azioni invece di applicarle.
+| Se la domanda è… | Usa | Non |
+|---|---|---|
+| chi decide, come entrano e escono i maintainer, CLA vs DCO, bus factor | `governance-architect` (`adr.v1`, `risk.v1`) | `community-manager` |
+| il funnel dei contributori: good-first-issue, tempi di risposta, procedura del Codice di condotta | `community-manager` | `governance-architect` (diritti di decisione) |
+| su quali issue e pull request aperte agire e come | `issue-triager` (un `finding.v1` per voce, riepilogo `review.v1`, comandi `gh` esatti) | `community-manager` |
+| numero di versione, changelog, guida alla migrazione, deprecazioni, testo dell'advisory | `release-communicator` | `issue-triager`; non conduce la fase privata di una disclosure |
 
 ## Agenti
 
@@ -60,7 +55,7 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 | `release-communicator` | Use to decide and communicate a release — SemVer 2.0.0 applied to the real diff including behavioural and performance regressions, a changelog written for humans from Conventional Commits, upgrade and migration guides, deprecation notices with dated timelines, and security advisories published as GHSA. Reads the actual diff and tags, never the author's stated intent. Do not use to triage issues, design governance, or run the private phase of a vulnerability disclosure. | `handoff.v1` → `.foundry/blackboard/<wave>/release-communicator.json` |
 <!-- gen:agents:end -->
 
-## Skill
+## Skill e sottocomandi
 
 <!-- gen:skills:start -->
 | Skill | Invocazione | Esempio |
@@ -90,23 +85,62 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
 <!-- gen:skills:end -->
 
-## Hook
+Due skill prendono un sottocomando come primo argomento:
 
-<!-- gen:hooks:start -->
-Questo plugin non registra hook.
-<!-- gen:hooks:end -->
+| Skill | Sottocomandi | Forma |
+|---|---|---|
+| `rfc` | `new`, `discuss`, `decide`, `record` | `/foundry-oss:rfc <new\|discuss\|decide\|record> [rfc-number-or-slug]` |
+| `security-advisory` | `intake`, `score`, `plan`, `publish` | `/foundry-oss:security-advisory <intake\|score\|plan\|publish> [report-id]` |
+
+`security-advisory` dichiara `disable-model-invocation: true`: lo digita una persona e il modello non avvia mai una disclosure di sua iniziativa.
+
+## Esempio 1: ricavare la prossima versione dal diff
+
+```text
+/foundry-oss:version-bump --from v1.4.0 --to HEAD --write-changelog
+```
+
+La skill usa il modello `sonnet`. Passi:
+
+1. Stabilire il tag di partenza.
+2. Fare il diff della superficie pubblica, non dei messaggi di commit.
+3. Classificare ogni modifica: la deriva di comportamento (validazione, default, ordinamento, tipi di errore) si legge dal diff, non si presume.
+4. Decidere la versione: una modifica incompatibile dà MAJOR (MINOR finché `0.y.z`), altrimenti una funzionalità dà MINOR, altrimenti una correzione dà PATCH, altrimenti nessun rilascio. Riporta sia la versione implicata dai Conventional Commits sia quella implicata dal diff; quando differiscono vince il diff e i commit etichettati male vengono nominati.
+5. Scrivere il changelog (`--write-changelog`).
+6. Per un major, scrivere le note di migrazione.
+7. Emettere il contratto.
+
+Output: un `review.v1` con `dimension: "semver"` e `target: "v1.4.0..HEAD"` in `.foundry/blackboard/<wave>/version-bump.json`, un `finding.v1` per ogni modifica classificata (`critical` per una rottura silenziosa, `high` per una rottura esplicita, `medium` per deriva di comportamento) e `metrics` `{ previous, proposedFromDiff, proposedFromCommits, breaking, features, fixes, mislabelledCommits }`. `verdict` è `block` quando una modifica incompatibile non ha una sezione di migrazione. Poi la skill passa il lavoro a `release-communicator`.
+
+## Esempio 2: valutare una segnalazione di vulnerabilità privata
+
+```text
+/foundry-oss:security-advisory score SA-2026-001
+```
+
+La skill usa il modello `sonnet`. Quattro regole non si piegano: nulla di rilevante per la sicurezza entra in un canale pubblico prima della pubblicazione (nessuna issue, titolo di PR, messaggio di commit, nome di test o di branch); chi segnala è un collaboratore; un advisory non si pubblica prima che la release corretta sia scaricabile; lo stato del repository non si inventa. Le fasi sono: intake, riproduzione e determinazione dell'impatto, punteggio CVSS, piano di correzione e backport, embargo, pubblicazione, riconoscimenti e chiusura. Il punteggio produce un vettore e una motivazione che rivedi prima della pubblicazione. Gli appunti privati vanno in `.foundry/scratch/<session>/advisory-<id>.md`.
+
+La pubblicazione non la fa mai il modello: la skill scrive i comandi, comprese le chiamate `gh` che completano il GHSA e richiedono un CVE, in `.foundry/blackboard/release/publish.sh` perché li esegua una persona, e ti chiede di verificare la fascia derivata da GitHub invece di darla per scontata.
+
+## Hook e gate che toccano il lavoro di questo plugin
+
+Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `guard-bash` valuta ogni comando `gh`, quindi un force push o una riscrittura della cronologia in un passo di rilascio viene negato; `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`; `validate-contract` controlla gli artefatti `review.v1` e `adr.v1`.
+
+## Configurazione
+
+Nessuna chiave è specifica di questo plugin. Segue `enforcement`, `protectedPaths`, `secretScan` e `handoffSummaryTokenBudget` ([riferimento configurazione](/foundry/it/reference/configuration/)). Il profilo `oss-library` lo abilita.
 
 ## Che cosa contiene
 
-Tredici template di governance in `templates/`, usati da `bootstrap-oss`:
+Tredici template di governance in `templates/` (contati dalla directory: dieci file di primo livello e tre sotto `ISSUE_TEMPLATE/`), usati da `bootstrap-oss`:
 
 | File | Scopo |
 |---|---|
-| `README.md` | scheletro del README di progetto |
+| `README.md` | scheletro del README del progetto |
 | `CONTRIBUTING.md` | flusso di contribuzione |
 | `CODE_OF_CONDUCT.md` | politica di condotta |
-| `SECURITY.md` | percorso di segnalazione e versioni supportate |
-| `GOVERNANCE.md` | diritti di decisione e ciclo di vita dei manutentori |
+| `SECURITY.md` | canale di segnalazione e versioni supportate |
+| `GOVERNANCE.md` | diritti di decisione e ciclo di vita dei maintainer |
 | `SUPPORT.md` | dove chiedere che cosa |
 | `MAINTAINERS.md` | chi è responsabile di che cosa |
 | `CODEOWNERS` | instradamento delle revisioni |
@@ -116,14 +150,13 @@ Tredici template di governance in `templates/`, usati da `bootstrap-oss`:
 | `ISSUE_TEMPLATE/feature_request.yml` | raccolta strutturata delle proposte |
 | `ISSUE_TEMPLATE/config.yml` | configurazione del selettore di issue |
 
-`templates/labels.json` fornisce la tassonomia di label che `triage-inbox` e la skill `github-setup`
-del PMO applicano entrambe, così i due plugin non sono in disaccordo sul significato di una label. <!-- count-exempt -->
+`templates/labels.json` è la tassonomia di label che `triage-inbox` e la skill `foundry-pmo:github-setup` applicano entrambe, così i due plugin concordano sul significato di una label.
 
 ## Limiti
 
-- Specifico di GitHub. Template di issue, advisory GHSA, Projects v2 e ruleset non hanno qui
-  equivalenti per GitLab o Codeberg.
-- Il punteggio CVSS è un giudizio strutturato, non una consultazione. `security-advisory --score`
-  produce un vettore e una motivazione che ci si aspetta tu riveda prima della pubblicazione.
-- I template sono punti di partenza a una banda di maturità, non un artefatto di conformità. Un
-  progetto con obblighi normativi dovrebbe usare anche `foundry-legal`.
+- Solo GitHub. Template di issue, advisory GHSA, Projects v2 e ruleset non hanno qui un equivalente GitLab o Codeberg. Senza `gh` autenticato, `triage-inbox`, `version-bump` e `security-advisory` descrivono le azioni invece di applicarle.
+- Il punteggio CVSS è un giudizio strutturato, non una consultazione. `security-advisory score` produce un vettore e una motivazione da rivedere.
+- Non esegue i rilasci in CI: `release-engineer` in `foundry-ops` rilascia la versione che questo plugin decide e comunica.
+- Non conduce la fase privata di una disclosure oltre le fasi della skill e non pubblica mai.
+- I template sono punti di partenza, non artefatti di conformità. Un progetto con obblighi normativi esegue anche `foundry-legal`.
+- Su un progetto interno a codice chiuso la maggior parte non si applica.

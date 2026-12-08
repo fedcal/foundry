@@ -6,10 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-oss` covers the part of an open source project that is not code: who decides, how a
-proposal becomes a decision, how an inbox of issues becomes a prioritised action list, how a
-version number is derived from the real diff, and how a security report is handled without
-improvising.
+`foundry-oss` is for maintainers of an open source project who need the non-code half to be decided and recorded: who decides, how a proposal becomes a decision, how an issue inbox becomes an action list, how a version number follows the real diff, and how a private security report is handled. It ships 4 agents and 5 skills.
 
 ## Enable it
 
@@ -26,19 +23,19 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 ## When to install it
 
 - A project is going public and has no CONTRIBUTING, CODE_OF_CONDUCT, SECURITY or GOVERNANCE file.
-- Nobody can say who decides, or when a change needs an RFC.
-- Issues arrive faster than they are triaged and the backlog has stopped being informative.
-- Versions are chosen by intent rather than by what actually changed.
-- A security report arrives privately and there is no disclosure process.
+- Nobody can say who decides or when a change needs an RFC.
+- Issues arrive faster than they are triaged.
+- Versions are chosen by intent instead of by what changed.
+- A security report arrives privately and no disclosure process exists.
 
-## When not to use it
+## Choose the agent
 
-- On a closed-source internal project most of this is inapplicable. The `oss-library` profile
-  exists for the case where it is not.
-- It does not run releases in CI — that is `release-engineer` in `foundry-ops`. This plugin decides
-  and communicates the version; ops ships it.
-- `triage-inbox`, `version-bump` and `security-advisory` operate against GitHub through `gh`.
-  Without an authenticated `gh` they describe the actions instead of applying them.
+| If the question is… | Use | Not |
+|---|---|---|
+| who decides, how maintainers join and leave, CLA vs DCO, bus factor | `governance-architect` (`adr.v1`, `risk.v1`) | `community-manager` |
+| the contributor funnel: good-first-issues, response times, Code of Conduct procedure | `community-manager` | `governance-architect` (decision rights) |
+| which open issues and pull requests to act on, and how | `issue-triager` (`finding.v1` per item, `review.v1` roll-up, exact `gh` commands) | `community-manager` |
+| the version number, changelog, migration guide, deprecation, advisory text | `release-communicator` | `issue-triager`; it does not run the private phase of a disclosure |
 
 ## Agents
 
@@ -58,7 +55,7 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 | `release-communicator` | Use to decide and communicate a release — SemVer 2.0.0 applied to the real diff including behavioural and performance regressions, a changelog written for humans from Conventional Commits, upgrade and migration guides, deprecation notices with dated timelines, and security advisories published as GHSA. Reads the actual diff and tags, never the author's stated intent. Do not use to triage issues, design governance, or run the private phase of a vulnerability disclosure. | `handoff.v1` → `.foundry/blackboard/<wave>/release-communicator.json` |
 <!-- gen:agents:end -->
 
-## Skills
+## Skills and subcommands
 
 <!-- gen:skills:start -->
 | Skill | Invocation | Example |
@@ -88,15 +85,54 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
 <!-- gen:skills:end -->
 
-## Hooks
+Two skills take a subcommand as the first argument:
 
-<!-- gen:hooks:start -->
-This plugin registers no hooks.
-<!-- gen:hooks:end -->
+| Skill | Subcommands | Source |
+|---|---|---|
+| `rfc` | `new`, `discuss`, `decide`, `record` | `/foundry-oss:rfc <new\|discuss\|decide\|record> [rfc-number-or-slug]` |
+| `security-advisory` | `intake`, `score`, `plan`, `publish` | `/foundry-oss:security-advisory <intake\|score\|plan\|publish> [report-id]` |
+
+`security-advisory` declares `disable-model-invocation: true`: a person types it, and the model never starts a disclosure on its own judgement.
+
+## Worked example 1: derive the next version from the diff
+
+```text
+/foundry-oss:version-bump --from v1.4.0 --to HEAD --write-changelog
+```
+
+The skill runs on model `sonnet`. Steps:
+
+1. Establish the baseline tag.
+2. Diff the public surface, not the commit messages.
+3. Classify every change: behavioural drift (validation, defaults, ordering, error types) is read from the diff, not assumed.
+4. Decide the version: a breaking change gives MAJOR (MINOR while `0.y.z`), else a feature gives MINOR, else a fix gives PATCH, else no release. It reports both the version implied by Conventional Commits and the version implied by the diff; when they differ the diff wins and the mislabelled commits are named.
+5. Write the changelog (`--write-changelog`).
+6. For a major, write migration notes.
+7. Emit the contract.
+
+Output: a `review.v1` with `dimension: "semver"` and `target: "v1.4.0..HEAD"` at `.foundry/blackboard/<wave>/version-bump.json`, one `finding.v1` per classified change (`critical` for a silent break, `high` for a loud break, `medium` for behavioural drift) and `metrics` `{ previous, proposedFromDiff, proposedFromCommits, breaking, features, fixes, mislabelledCommits }`. `verdict` is `block` when a breaking change has no migration section. The skill then hands off to `release-communicator`.
+
+## Worked example 2: score a private vulnerability report
+
+```text
+/foundry-oss:security-advisory score SA-2026-001
+```
+
+The skill runs on model `sonnet`. Four rules never bend: nothing security-relevant enters a public channel before publication (no issue, PR title, commit message, test name or branch name); the reporter is a collaborator; an advisory is never published before the fixed release is downloadable; repository state is never invented. The phases are intake, reproduce and determine impact, CVSS scoring, fix and backport plan, embargo, publish, credit and close. Scoring produces a vector and a rationale you review before publication. Private tracking notes go to `.foundry/scratch/<session>/advisory-<id>.md`.
+
+Publication is never done by the model: the skill writes the commands, including the `gh` calls that complete the GHSA and request a CVE, to `.foundry/blackboard/release/publish.sh` for a human to run, and tells you to verify the band GitHub derived instead of assuming it.
+
+## Hooks and gates that touch this plugin's work
+
+This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `guard-bash` evaluates every `gh` command, so a force push or history rewrite in a release step is denied; `guard-write` asks before a write to a `protectedPaths` match; `validate-contract` checks the `review.v1` and `adr.v1` artifacts.
+
+## Configuration
+
+No key is specific to this plugin. It follows `enforcement`, `protectedPaths`, `secretScan` and `handoffSummaryTokenBudget` ([configuration reference](/foundry/en/reference/configuration/)). The `oss-library` profile enables it.
 
 ## What it ships
 
-Thirteen governance templates in `templates/`, used by `bootstrap-oss`:
+Thirteen governance templates in `templates/` (counted from the directory: ten top-level files and three under `ISSUE_TEMPLATE/`), used by `bootstrap-oss`:
 
 | File | Purpose |
 |---|---|
@@ -114,14 +150,13 @@ Thirteen governance templates in `templates/`, used by `bootstrap-oss`:
 | `ISSUE_TEMPLATE/feature_request.yml` | structured proposal intake |
 | `ISSUE_TEMPLATE/config.yml` | issue chooser configuration |
 
-`templates/labels.json` provides the label taxonomy that `triage-inbox` and the PMO `github-setup`
-skill both apply, so the two plugins do not disagree about what a label means. <!-- count-exempt -->
+`templates/labels.json` is the label taxonomy that `triage-inbox` and the `foundry-pmo:github-setup` skill both apply, so the two plugins agree on what a label means.
 
 ## Limits
 
-- GitHub-specific. Issue templates, GHSA advisories, Projects v2 and rulesets have no GitLab or
-  Codeberg equivalents here.
-- CVSS scoring is a structured judgement, not a lookup. `security-advisory --score` produces a
-  vector and a rationale you are expected to review before publication.
-- Templates are starting points at a maturity band, not a compliance artefact. A project with
-  regulatory obligations should also run `foundry-legal`.
+- GitHub only. Issue templates, GHSA advisories, Projects v2 and rulesets have no GitLab or Codeberg equivalent here. Without an authenticated `gh`, `triage-inbox`, `version-bump` and `security-advisory` describe the actions instead of applying them.
+- CVSS scoring is a structured judgement, not a lookup. `security-advisory score` produces a vector and a rationale you review.
+- It does not run releases in CI: `release-engineer` in `foundry-ops` ships the version this plugin decides and communicates.
+- It does not run the private phase of a vulnerability disclosure beyond the skill's phases and never publishes.
+- Templates are starting points, not compliance artefacts. A project with regulatory obligations also runs `foundry-legal`.
+- On a closed-source internal project most of it does not apply.
