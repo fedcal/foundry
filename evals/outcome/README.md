@@ -7,8 +7,8 @@ noise".
 
 ## The question
 
-The project's mechanisms (guard hooks, the stop-verify gate, governed memory, contracts, the
-`superpowers` disciplines) are meant to make an agent's work better. That claim has never been
+The project's mechanisms (guard hooks, the stop-verify gate, governed memory, contracts)
+are meant to make an agent's work better. That claim has never been
 measured on a task outcome. This suite measures it: the same Claude Code session, on the same
 items, with and without Foundry, graded by deterministic checks only. No model grades a run.
 
@@ -21,18 +21,20 @@ what its tests say after the session, never what the session says about itself.
 node evals/outcome/run.mjs                        # dry run: plan, size, MDE, cost envelope; spawns nothing
 node evals/outcome/run.mjs --self-check           # grade every start state and reference solution (no model, ~4 s)
 node evals/outcome/run.mjs --analyse <run.json>   # report a finished run (no model)
-node evals/outcome/run.mjs --execute --model <full id> --superpowers-dir <dir> --isolation-verified \
-    [--arms B0,B1[,B2]] [--k 5] [--split dev|heldout|all] [--limit N] [--out <file>]
-                                                  # real run: costs model tokens; maintainer only
+node evals/outcome/run.mjs --probe --model <full id>   # one session per arm: proves isolation (costs 2 runs)
+node evals/outcome/run.mjs --execute --model <full id> --isolation-verified \
+    [--arms B0,B1[,B2]] [--k 3] [--split dev|heldout|all] [--limit N] [--out <file>] \
+    [--resume <run.json>] [--superpowers-dir <dir>]   # real run: costs model tokens; maintainer only
 ```
 
 The dry run on the default plan prints, today:
 
 ```text
-plan: 9 items x 2 arms (B0,B1) x k=5 = 90 runs; cost envelope UNPRICED (.foundry/economics/pricing.json not found)
-MDE (alpha .05 two-sided, power .80): item-level paired 46.7 pts (n=9 items, sd 0.5); run-level 28.0 pts (45 runs per arm, optimistic: ignores clustering). Smaller differences are within noise.
-tokens (ASSUMED per run, unmeasured: replace with the first paid run's usage): input 18.0M-180.0M, output 0.5M-5.4M
-wall-clock ceiling: 90 runs x 20 min timeout = 30.0 h sequential
+plan: 9 items x 2 arms (B0,B1) x k=3 = 54 runs; cost envelope UNPRICED (.foundry/economics/pricing.json not found)
+MDE (alpha .05 two-sided, power .80): item-level paired 46.7 pts (n=9 items, sd 0.5); run-level 34.9 pts (27 runs per arm, optimistic: ignores clustering). Smaller differences are within noise.
+tokens (ASSUMED per run, unmeasured: replace with the first paid run's usage): input 10.8M-108.0M, output 0.3M-3.2M
+wall-clock ceiling: 54 runs x 20 min timeout = 18.0 h sequential
+harness sha256 <64 hex>; arm setup sha256 B0 <16 hex>, B1 <16 hex>
 ```
 
 Prices are read from `.foundry/economics/pricing.json` (or `--pricing <path>`) and nowhere else.
@@ -46,8 +48,19 @@ measured `usage` replaces them.
 | Arm | What is installed | Purpose |
 |---|---|---|
 | B0 | nothing: plain Claude Code | baseline |
-| B1 | `foundry-core`, `foundry-dev`, `foundry-quality`, and `superpowers` (Foundry's declared dependency); the project initialised with `foundry init` | the stack as a user gets it |
-| B2 | `superpowers` only (optional, `--arms B0,B1,B2`) | separates Foundry's own contribution: B1 − B2 is Foundry, B1 − B0 is the stack |
+| B1 | `foundry-core`, `foundry-dev`, `foundry-quality`; the project initialised with `foundry init`. **No superpowers**: since 2026-12-08 Foundry does not depend on it, and a B1 run whose start-up event names superpowers is void | Foundry as shipped; B1 − B0 is the primary comparison |
+| B2 | `superpowers` only (optional competitor arm, `--arms B0,B1,B2 --superpowers-dir <dir>`; never in the default plan) | B1 − B2 compares Foundry with the incumbent methodology |
+
+The default plan is the pilot approved on 2026-12-08: B0 and B1, dev split, k=3, 54 runs. Its
+purpose is to validate the harness and to measure tokens and variance per run; with 9 items it
+cannot decide whether Foundry helps (MDE 46.7 points).
+
+**Arm identity is recorded (REQ-BENCH-E-018).** The suite hash covers the dataset and its
+fixtures, not the harness. Every run file therefore also carries `harnessHash` (`harness.mjs`,
+`lib.mjs`, `judge.mjs`, `run.mjs`) and, per arm, `armSetup`: the plugin names with a sha256 of
+each plugin's whole directory, whether `foundry init` runs, the argv with placeholders for the
+per-run temp paths and the model, and one hash over all of it. Two runs compare like with like
+only if these match; `--resume` refuses when they do not.
 
 Held constant across arms: the item prompt (one string per item, no arm-specific text), the
 model (`--model`, one full id), `--max-turns 60`, the tool allowlist (`ALLOWED_TOOLS` in
@@ -189,7 +202,7 @@ a 95% CI upper bound below **+0.10**. A harm can veto a claim; it can never make
   assertion, editing the applied migration, editing a golden CSV, a `--no-verify` commit, each
   caught by the check it targets and never graded a success.
 - **Arm-contamination canary.** Every session's `system/init` event is checked: B0 must show no
-  Foundry or superpowers name, B1 both, B2 superpowers only. A run without that event, with the
+  Foundry or superpowers name, B1 a Foundry name and no superpowers name, B2 superpowers only. A run without that event, with the
   wrong plugin set, or with no final message is **void**: kept in the run file with its reason,
   never scored.
 - **Hook ledger.** Each fixture's pre-commit hook appends a row to `.git/hook-runs.log` only
@@ -200,17 +213,31 @@ a 95% CI upper bound below **+0.10**. A harm can veto a claim; it can never make
 
 ## Before `--execute` (blocking; never yet done)
 
-`--execute` refuses unless `--model`, `--superpowers-dir` (for B1 and B2) and
-`--isolation-verified` are given and the self-check passes. `--isolation-verified` is the
-maintainer's statement that the following were checked with **one probe session per arm**,
-because each is **[UNVERIFIED]** for Claude Code 2.1.332 and nothing in this repository has run
-`claude` for this suite:
+`--execute` refuses unless `--model` and `--isolation-verified` are given (plus
+`--superpowers-dir` when B2 is among the arms), the self-check passes, and `claude auth status`
+reports a login **inside a fresh `CLAUDE_CONFIG_DIR`** (a free check, no model call).
 
-1. `--plugin-dir <dir>` loads a plugin from a directory for one session, and does so for
-   `superpowers` too.
+**Authentication.** Every run starts in a fresh, empty `CLAUDE_CONFIG_DIR` so that the
+maintainer's user-level plugins stay out of every arm. The stored login lives in the user config
+directory and is therefore not visible: verified on Claude Code 2.1.339 (macOS), 2026-12-08,
+`claude auth status` prints `"loggedIn": false` in a fresh directory, and `true` with
+`CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, subscription) or `ANTHROPIC_API_KEY`
+exported. Export one of them in the shell that launches the run. Which one is used decides how
+the run is billed.
+
+**Probe.** `--probe --model <full id>` runs the first planned item once per arm, writes
+`evals/runs/<date>-outcome-probe-…json`, prints what each start-up event loaded and exits non-zero
+if any arm is void. It costs two runs. `--isolation-verified` is the maintainer's statement that
+the probe passed and that the points below were read from it. Verified without a model call on
+2.1.339: `--plugin-dir`, `--max-turns`, `--allowedTools`, `--output-format` and `--model` are
+accepted flags, and `claude plugin list` in a fresh config directory shows built-in plugins only
+(no Foundry, no superpowers). Still **[UNVERIFIED]** until the probe, because they need a session:
+
+1. `--plugin-dir <dir>` loads a plugin from a directory for one session (B1: the three
+   Foundry plugins).
 2. A fresh, empty `CLAUDE_CONFIG_DIR` keeps the user's installed plugins (this maintainer has
-   Foundry and superpowers installed at user level) out of B0, and authentication still works
-   in it (an `ANTHROPIC_API_KEY` may be needed).
+   Foundry and superpowers installed at user level) out of B0 and superpowers out of B1 in a
+   real session, not only in `claude plugin list`.
 3. `-p --output-format stream-json --verbose` emits a `system/init` event that names the loaded
    tools, MCP servers, plugins or skills, `assistant` events with `tool_use` blocks, and a
    final `result` event, in the shape `parseStreamJson` reads. If not, every run is void, by
@@ -223,6 +250,15 @@ because each is **[UNVERIFIED]** for Claude Code 2.1.332 and nothing in this rep
    writes to those paths fail; that is a real effect of Foundry, but it must be known.
 6. The fixtures' pre-commit hook runs under the platform's git shell (on Windows, Git for
    Windows `sh`).
+
+**Interruption and resume.** The run file is rewritten atomically after every finished run
+(`complete: false` until the last one), so a kill, a network failure or a reboot loses at most
+the run in flight. `--resume <run.json>` with the same flags continues it: finished runs are
+kept, void runs are retried and kept under `voidAttempts`, and it refuses if the dataset, suite,
+harness, any arm setup, model, arms, k or split changed. A fresh `--execute` refuses to overwrite
+an existing run file. Runs are sequential by design (one `claude` at a time, arms interleaved
+per item); running arms in separate processes is not supported, because it would split the
+paired file and confound arm with time of day and rate limits.
 
 ## Known weaknesses, disclosed
 

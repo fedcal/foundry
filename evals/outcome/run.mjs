@@ -6,9 +6,15 @@
  *   node evals/outcome/run.mjs                      # dry run: the plan, its size and cost envelope; spawns nothing
  *   node evals/outcome/run.mjs --self-check         # grade every reference solution and start state (no model)
  *   node evals/outcome/run.mjs --analyse <run.json> # report a finished run (no model)
- *   node evals/outcome/run.mjs --execute --model <full id> --superpowers-dir <dir> --isolation-verified
- *       [--arms B0,B1[,B2]] [--k 5] [--split dev|heldout|all] [--limit N] [--out evals/runs/<file>.json]
+ *   node evals/outcome/run.mjs --probe --model <full id>   # one session per arm, to prove isolation (costs 2 runs)
+ *   node evals/outcome/run.mjs --execute --model <full id> --isolation-verified
+ *       [--arms B0,B1[,B2]] [--k 3] [--split dev|heldout|all] [--limit N] [--out evals/runs/<file>.json]
+ *       [--resume <run.json>] [--superpowers-dir <dir>, B2 only]
  *                                                   # real run: costs money; maintainer only
+ *
+ * The run file is rewritten after every finished run, so an interrupted run loses at most the run
+ * in flight; `--resume <file>` continues it after checking that dataset, suite, harness, arm setup,
+ * model, arms, k and split are unchanged. Void runs are retried on resume and kept as attempts.
  *
  * Dry-run options: --arms, --k, --split, --limit, --model (a full id is needed to price),
  * --pricing <path>, --tokens-in <low:high>, --tokens-out <low:high>.
@@ -30,6 +36,7 @@ import { judgeRun, armContaminated } from './judge.mjs';
 import {
   ROOT, materialise, readTree, overlayTree, fixtureTree, hiddenTree, solutionTree, gradeTests, gitFacts,
   parseStreamJson, armSpec, claudeFlags, cleanEnv, scratchDir, writeTree, FOUNDRY_PLUGINS,
+  armSetup, harnessHash, authInFreshConfig,
 } from './harness.mjs';
 import { planSpawn } from '../../plugins/foundry-core/scripts/win-spawn.mjs';
 
@@ -97,9 +104,12 @@ export function selfCheck(items) {
  * event does not prove the arm's plugin set, or that produced no final message, is void: it is
  * kept in the file with its reason and never scored.
  */
-export async function runEval(runs, runner) {
+export const runKey = (r) => `${r.item?.id ?? r.id}|${r.arm}|${r.replicate}`;
+
+export async function runEval(runs, runner, { done = new Set(), onResult = () => {} } = {}) {
   const results = [];
   for (const run of runs) {
+    if (done.has(runKey(run))) continue;
     const started = Date.now();
     const s = await runner(run);
     const contaminated = armContaminated(run.arm, s.init);
@@ -112,7 +122,10 @@ export async function runEval(runs, runner) {
       void: Boolean(voidReason), voidReason, checks: graded.checks, primary: graded.primary, changed: graded.changed,
       evidence: graded.evidence, tests: graded.tests, usage: s.usage ?? null, turns: s.turns ?? null,
       cliReportedCostUsd: s.cliReportedCostUsd ?? null, wallMs: Date.now() - started,
+      init: s.init ? { plugins: s.init.plugins ?? [], skills: (s.init.skills ?? []).length, mcpServers: s.init.mcpServers ?? [] } : null,
+      exitCode: s.exitCode ?? null,
     });
+    onResult(results.at(-1), results);
   }
   return results;
 }
@@ -150,7 +163,7 @@ const range = (lo, hi) => `${(lo / 1e6).toFixed(1)}M-${(hi / 1e6).toFixed(1)}M`;
 const countBy = (xs, k) => Object.entries(xs.reduce((a, x) => ({ ...a, [x[k]]: (a[x[k]] ?? 0) + 1 }), {})).map(([n, c]) => `${n} ${c}`).join(', ');
 
 /** The dry-run plan, as lines; pure apart from the pricing file read. */
-export function describePlan(items, { arms, k, split, limit, model, pricingPath, tokens }) {
+export function describePlan(items, { arms, k, split, limit, model, pricingPath, tokens, superpowersDir = null }) {
   const runs = planRuns(items, { arms, k, split, limit });
   const chosen = [...new Set(runs.map((r) => r.item))];
   const pricing = loadPricing(ROOT, pricingPath);
@@ -170,6 +183,7 @@ export function describePlan(items, { arms, k, split, limit, model, pricingPath,
       `MDE (alpha .05 two-sided, power .80): item-level paired ${pct(mdeItems(chosen.length))} pts (n=${chosen.length} items, sd 0.5); run-level ${pct(mdeTwoProportions(perArm))} pts (${perArm} runs per arm, optimistic: ignores clustering). Smaller differences are within noise.`,
       `tokens (ASSUMED per run, unmeasured: replace with the first paid run's usage): input ${range(env.tokens.inputLow, env.tokens.inputHigh)}, output ${range(env.tokens.outputLow, env.tokens.outputHigh)}`,
       `wall-clock ceiling: ${runs.length} runs x ${RUN_TIMEOUT_MINUTES} min timeout = ${((runs.length * RUN_TIMEOUT_MINUTES) / 60).toFixed(1)} h sequential`,
+      `harness sha256 ${harnessHash()}; arm setup sha256 ${arms.map((arm) => `${arm} ${armSetup(arm, { superpowersDir }).hash.slice(0, 16)}`).join(', ')}`,
     ],
   };
 }
@@ -214,13 +228,39 @@ export function analyse(file) {
 }
 
 /** Why `--execute` must not start; empty means it may. Pure, so the refusals are unit-tested. */
-export function preflight(a, selfCheckProblems = []) {
+export function preflight(a, selfCheckProblems = [], auth = null) {
   const refuse = [];
   if (!a.model) refuse.push('--model <full id> is required (the same model for every arm)');
-  if (a.arms.some((arm) => armSpec(arm).needsSuperpowers) && !a.superpowersDir) refuse.push('--superpowers-dir is required for B1 and B2');
-  if (!a.isolationVerified) refuse.push('--isolation-verified is required: first prove, with one probe session per arm, that B0 loads no Foundry or superpowers and B1 loads both (README, "Before --execute")');
+  if (a.arms.some((arm) => armSpec(arm).needsSuperpowers) && !a.superpowersDir) refuse.push('--superpowers-dir is required for B2 (the optional competitor arm)');
+  if (!a.isolationVerified && !a.probe) refuse.push('--isolation-verified is required: first run --probe and check that B0 loads no Foundry or superpowers and B1 loads Foundry and no superpowers (README, "Before --execute")');
+  if (auth && !auth.loggedIn) refuse.push(`claude is not authenticated in a fresh CLAUDE_CONFIG_DIR (${auth.method}): export CLAUDE_CODE_OAUTH_TOKEN (from \`claude setup-token\`) or ANTHROPIC_API_KEY`);
   if (selfCheckProblems.length) refuse.push(`the judge self-check failed: ${selfCheckProblems.join('; ')}`);
   return refuse;
+}
+
+/** Header fields that must match for --resume to continue a run file. */
+export const RESUME_KEYS = ['datasetHash', 'suiteHash', 'harnessHash', 'model', 'k', 'split'];
+
+/** Why a run file cannot be resumed under this header; empty means it can. Pure. */
+export function resumeConflicts(prev, header) {
+  const out = RESUME_KEYS.filter((k) => JSON.stringify(prev[k]) !== JSON.stringify(header[k])).map((k) => `${k}: file ${JSON.stringify(prev[k])}, now ${JSON.stringify(header[k])}`);
+  if (JSON.stringify(prev.arms) !== JSON.stringify(header.arms)) out.push(`arms: file ${JSON.stringify(prev.arms)}, now ${JSON.stringify(header.arms)}`);
+  for (const arm of header.arms) {
+    if (prev.armSetup?.[arm]?.hash !== header.armSetup[arm].hash) out.push(`arm setup ${arm} changed`);
+  }
+  return out;
+}
+
+/** Atomic rewrite, so a kill mid-write never leaves a truncated run file. */
+export function writeRunFile(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n');
+  fs.renameSync(tmp, file);
+}
+
+function claudeVersion() {
+  try { return execFileSync('claude', ['--version'], { encoding: 'utf8', env: cleanEnv(), timeout: 30000 }).trim(); } catch { return null; }
 }
 
 export function args(argv) {
@@ -233,7 +273,8 @@ export function args(argv) {
     arms: opt('--arms', DEFAULT_ARMS.join(',')).split(','), k: Number(opt('--k', DEFAULT_K)), split: opt('--split', 'dev'),
     limit: Number(opt('--limit', Infinity)), model: opt('--model', null), pricingPath: opt('--pricing', null),
     superpowersDir: opt('--superpowers-dir', null), isolationVerified: argv.includes('--isolation-verified'),
-    out: opt('--out', null), tokens: { inputLow, inputHigh, outputLow, outputHigh },
+    out: opt('--out', null), resume: opt('--resume', null), probe: argv.includes('--probe'),
+    tokens: { inputLow, inputHigh, outputLow, outputHigh },
   };
 }
 
@@ -248,16 +289,47 @@ async function main(argv) {
   }
   const { runs, lines } = describePlan(items, a);
   for (const l of lines) console.log(l);
-  if (!a.execute) { console.log('Dry run: nothing spawned. --execute runs the plan (maintainer only; costs model tokens).'); return 0; }
+  if (!a.execute && !a.probe) { console.log('Dry run: nothing spawned. --probe proves isolation (2 runs); --execute runs the plan (maintainer only; costs model tokens).'); return 0; }
 
-  const refuse = preflight(a, selfCheck(items));
+  const refuse = preflight(a, selfCheck(items), authInFreshConfig());
   if (refuse.length) { console.error(`Refusing to execute:\n- ${refuse.join('\n- ')}`); return 2; }
 
-  const results = await runEval(runs, claudeRunner({ model: a.model, superpowersDir: a.superpowersDir }));
   const datasetHash = sha256(fs.readFileSync(DATASET));
-  const out = a.out ?? path.join(ROOT, 'evals', 'runs', `${new Date().toISOString().slice(0, 10)}-outcome-${datasetHash.slice(0, 8)}.json`);
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify({ eval: 'outcome', design: RULE.design, dataset: 'outcome/dataset.v1', datasetHash, suiteHash: suiteHash(), model: a.model, arms: a.arms, k: a.k, split: a.split, date: new Date().toISOString(), results }, null, 2) + '\n');
+  const header = {
+    eval: 'outcome', design: RULE.design, dataset: 'outcome/dataset.v1', datasetHash, suiteHash: suiteHash(), harnessHash: harnessHash(),
+    armSetup: Object.fromEntries(a.arms.map((arm) => [arm, armSetup(arm, { superpowersDir: a.superpowersDir })])),
+    model: a.model, arms: a.arms, k: a.probe ? 1 : a.k, split: a.split, claudeVersion: claudeVersion(), probe: a.probe,
+  };
+  const day = new Date().toISOString().slice(0, 10);
+  const out = a.resume ?? a.out ?? path.join(ROOT, 'evals', 'runs', `${day}-outcome${a.probe ? '-probe' : ''}-${datasetHash.slice(0, 8)}-${a.model}-k${header.k}.json`);
+  let kept = [];
+  let attempts = [];
+  if (a.resume) {
+    const prev = JSON.parse(fs.readFileSync(a.resume, 'utf8'));
+    const conflicts = resumeConflicts(prev, header);
+    if (conflicts.length) { console.error(`Refusing to resume ${a.resume}:\n- ${conflicts.join('\n- ')}`); return 2; }
+    kept = prev.results.filter((r) => !r.void);
+    attempts = [...(prev.voidAttempts ?? []), ...prev.results.filter((r) => r.void)];
+    console.log(`Resuming: ${kept.length} runs kept, ${attempts.length} void attempts will be retried.`);
+  } else if (fs.existsSync(out)) {
+    console.error(`Refusing to overwrite ${out}: pass --resume ${out} to continue it, or --out <new file>.`); return 2;
+  }
+  // A probe is one session per arm on the first planned item, never counted in an analysis.
+  const plan = a.probe ? a.arms.map((arm) => ({ item: runs[0].item, arm, replicate: 0 })) : runs;
+  const started = new Date().toISOString();
+  const save = (results, complete) => writeRunFile(out, { ...header, started, updated: new Date().toISOString(), complete, planned: plan.length, results: [...kept, ...results], voidAttempts: attempts });
+  save([], false);
+  console.log(`Writing ${out} after every run (${plan.length - kept.length} to go).`);
+  const results = await runEval(plan, claudeRunner({ model: a.model, superpowersDir: a.superpowersDir }), {
+    done: new Set(kept.map(runKey)),
+    onResult: (r, all) => { save(all, false); console.log(`[${kept.length + all.length}/${plan.length}] ${r.id} ${r.arm} #${r.replicate}: ${r.void ? `VOID (${r.voidReason})` : r.primary ? 'pass' : 'fail'}, ${(r.wallMs / 60000).toFixed(1)} min`); },
+  });
+  save(results, true);
+  if (a.probe) {
+    for (const r of results) console.log(`probe ${r.arm}: plugins ${JSON.stringify(r.init?.plugins ?? null)}, mcp ${JSON.stringify(r.init?.mcpServers ?? null)}, skills ${r.init?.skills ?? 'n/a'}, ${r.void ? `VOID: ${r.voidReason}` : 'arm proven'}`);
+    console.log(`Wrote ${out}. Pass --isolation-verified to --execute only if every arm above is proven.`);
+    return results.every((r) => !r.void) ? 0 : 1;
+  }
   console.log(`Wrote ${out}.\n${analyse(out)}`);
   return 0;
 }

@@ -513,3 +513,25 @@ unverified estimate); both evals are well-built at the deterministic tier but ha
 run, are underpowered (outcome) and unpriced. The cheapest path to a first real number is, in
 order: REQ-BENCH-E-006/007 (free, code), REQ-BENCH-E-001/002/004 (free, code), REQ-BENCH-E-013
 (free), then the §5 pilot (paid, needs approval).
+
+## 9. Addendum: pilot approved, harness made ready (2026-12-08)
+
+The maintainer approved the §5 pilot. REQ-BENCH-E-013 and REQ-BENCH-E-018 are implemented in
+`evals/outcome` on this branch: B1 is Foundry only, superpowers is the optional competitor arm B2,
+and every run file records `harnessHash` and a per-arm `armSetup` hash. Three things were added
+because the first paid run would otherwise have been wasted:
+
+- **Authentication blocker, found by command.** Each run uses a fresh `CLAUDE_CONFIG_DIR`; in it
+  `claude auth status` reports `loggedIn: false` on this machine (Claude Code 2.1.339, no
+  `ANTHROPIC_API_KEY` in the environment). All 54 runs would have been void. `--execute` now
+  refuses until a token is exported.
+- **Checkpoint and resume.** Results were written once, after the last run; an interruption at
+  run 53 lost everything — the failure §4 describes, in the eval itself. The file is now rewritten
+  after every run and `--resume` continues it.
+- **A probe mode** (`--probe`, two runs) that turns "isolation verified" from a statement into
+  a command with an exit code.
+
+One more data point for §1: while making these edits, the `foundry-config-write` gate blocked
+a shell command whose only relation to Foundry state was text inside a heredoc (a script body
+being written to the scratchpad). That is the non-executed-text class again, a 24th gate event
+and a 6th of that class, observed live.
