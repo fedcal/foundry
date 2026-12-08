@@ -1467,3 +1467,238 @@ that would have to be invented is a question in §11.
   3. Given a deletion date of yesterday, then it exits 1.
   4. Given no data sheet, then it exits 2.
 - **Depends on:** shipped `privacy-review`, `review-due.mjs`. **Priority:** should.
+
+---
+
+## 8. Boundaries
+
+Foundry's standing rule applies to each department of this slice: output never asserts
+compliance or a professional opinion from an absence of evidence, and never states a rate,
+threshold, deadline or legal citation as fact without a dated source. A check that cannot find
+the rule for a market exits 2 and says so; it does not pass.
+
+### 8.1 Regulated and professional work in this slice
+
+| Area | What Foundry may do | What Foundry must never claim or do | Hand-off |
+|---|---|---|---|
+| Advertising claims and substantiation | keep a claim ledger; require evidence of the right kind per claim class (REQ-CONS-MKT-005); raise `ask` on unsupported patterns | that copy "complies" with advertising law or a self-regulatory code; that a claim is true because no check fired (`guard-claims.mjs` says of itself that a silent run means "nothing obvious") | `foundry-legal`; pointer ICC-1 (Code text not read) |
+| Endorsements, influencers, reviews | keep the partnership register and the disclosure flag; hold disclosure wording as dated data per channel and market (REQ-CONS-MKT-014) | that a disclosure is sufficient in a given market; wording stated from memory. The one dated source read is FTC-1 (United States; Guides "revised in 2023"); the EU pointer is the roadmap's C-23 | `foundry-legal` |
+| Marketing consent and customer data | record a consent basis per segment and message; map customer fields to tools and deletion paths (REQ-CONS-MKT-019, -020) | that a lawful basis is valid; that a legitimate-interest balance holds | `foundry-legal:privacy-engineer` |
+| Environmental and sustainability claims | require a measurement artefact and raise a signal for each such claim | that a product is "green", "neutral" or similar; ICC-1 lists environmental claims as a covered topic and no rule was read | `foundry-legal` |
+| Pricing and promotions | keep the price book and promotion register; compute stacking against a floor the owner set; route each change (REQ-CONS-MKT-022) | advice on competition law, price-reduction announcements, contests or sweepstakes; any statement that a price practice is lawful. FTC-1 has a section on social media contests; nothing else was read | `foundry-legal` |
+| Loyalty schemes | hold rules as data tied to the published terms; count outstanding units (REQ-CONS-MKT-032) | the accounting value of outstanding points, a tax treatment, or the validity of a terms change | accounting (M18), `foundry-legal` |
+| Financial figures in marketing and sales | cite an `estimate.v1` or a price-book version | a forecast, a return or a saving presented without its source; financial advice to a customer | `foundry-economics` |
+| Health, medical and wellness communication | nothing specific to the sector in this slice | any health claim, clinical statement or patient-directed message as fit to publish. Three firms list health as its own service line (HAV-1, IPG-1, PG-1), which is why it is not inventoried here | the industry-verticals slice; a qualified professional |
+| Public affairs and lobbying | draft a position paper for a named human to use | contact with an official on the user's behalf; any statement about registration or reporting duties | a lawyer |
+| Crisis and litigation communication | draft a holding statement bound to the incident record, separating known from unknown (REQ-CONS-MKT-030) | a cause, a liability position or an apology with legal effect, without the named approver; anything during a dispute without counsel | `foundry-legal`; counsel |
+| Customer service statements | bind policy and price statements to a policy file and version (M27); bind an assistant's answers the same way (REQ-CONS-MKT-028) | a refund, a credit or a contractual promise issued without confirmation; the legal effect of an assistant's statement (the roadmap holds the one case it knows of as `[UNVERIFIED]`) | Tier 2 confirmation; `foundry-legal` |
+| Market research | check the brief and questionnaire; compute from raw responses with n and base; exclude synthetic rows (REQ-CONS-MKT-033 to -035) | that a non-probability sample represents a population; that a result is "significant" without the test and its inputs; that model-generated respondents are evidence | `foundry-data:data-analyst`; pointer ESO-1 |
+| Accessibility of the interface | audit against the success criteria and draft a statement from the evidence (shipped) | a conformance claim wider than what was tested | `foundry-legal:accessibility-compliance-analyst` |
+| Marketing to children and teenagers | flag a segment whose rule names minors and raise a signal | anything about what is permitted; ICC-1 lists it as a covered topic and no rule was read | `foundry-legal` |
+
+Three limits hold across the table:
+
+1. **Money.** A budget, bid or campaign-status change is an irreversible outward action. It is
+   denied without an approved ceiling and confirmed each time (REQ-CONS-MKT-016). An agent with
+   payment authority is declined by the roadmap (§9, "Not now").
+2. **Speech in the user's name.** Publishing, replying, mailing and inviting are outward actions
+   confirmed each time through the connector gate, with a ledger row (shipped).
+3. **Evidence.** Model-generated input is never evidence. `evidence-grader` already says so for
+   business claims; REQ-CONS-MKT-007, -023 and -034 carry the rule into segments, journey pain
+   points and survey figures. One firm presents "human and synthetic data" as a strength (KAN-2);
+   Foundry labels the synthetic part and keeps it out of each figure.
+
+### 8.2 Personal-project scale
+
+What of a global firm's offering makes sense for one person or a small team, and what does not.
+
+| Makes sense at this scale | Why | Where |
+|---|---|---|
+| Positioning, a period plan, a segment register | one person can hold them, and they stop effort being spread across audiences nobody verified | shipped growth skills; REQ-CONS-MKT-006, -007 |
+| A brief, copy with a claim ledger, an asset rights register | the cost of one unsupported claim or one unlicensed image falls on the person, not on a legal department | REQ-CONS-MKT-005, -009, -011 |
+| A content calendar, drafted replies, a listening digest in counts | a single maintainer answers the public alone; drafts and confirmation fit that | M26; REQ-CONS-MKT-012, -013 |
+| A small media plan with a ceiling and a pacing check | a personal card is the budget; an overspend is felt at once | REQ-CONS-MKT-015, -016 |
+| The lint of the built site and a search export | free, local and repeatable | shipped reference; M25 |
+| A tracking plan, a customer data map, a message register | three or four tools already hold customer data in a one-person business | REQ-K410B-016; REQ-CONS-MKT-018 to -020 |
+| Pipeline lint, price book, promotion register, catalogue check | a wrong price or a stacked discount costs real money at any size | M24; REQ-CONS-MKT-021, -022 |
+| A journey map and a service blueprint | with one person in each role, the map is the only place the hand-offs are written down | REQ-CONS-MKT-023, -024 |
+| Interface review, tokens, accessibility | shipped | `foundry-dev` |
+| Support macros bound to policy, an SLA clock, a guarded assistant | a small product often puts an assistant in front of customers before it has a support team | M27; REQ-CONS-MKT-027, -028 |
+| An announcement pack and a holding statement | a maintainer announces and apologises in person | REQ-CONS-MKT-029, -030 |
+| A small survey, checked and reported with its base | twenty honest answers with n printed beat a percentage with no base | REQ-CONS-MKT-033 to -035 |
+
+| Does not make sense at this scale | Why |
+|---|---|
+| Media buying at volume, programmatic trading desks, retail media networks (O-24, O-28) | the value is buying power and inventory access; the pages cite tens of billions in media investment (OMC-7) |
+| Identity graphs and audience data platforms (O-29) | billions of identifiers (OMC-2) are neither needed nor appropriate for one project to hold |
+| Production studios, experiential, sponsorship (O-12, O-16) | physical capacity and negotiated rights |
+| Contact-centre platforms, field service, managed customer operations (O-61, O-63, O-64) | a seated workforce; the firms describe running the function for the client (CAP-1, ACN-5) |
+| Standing panels, brand trackers, audience measurement, mystery shopping, opinion polling (O-72, O-76, O-78, O-81) | continuous human fieldwork on a recruited sample |
+| Brand valuation and proprietary trust scores (O-05, O-10) | a benchmark database and an expert's opinion |
+| Marketing operating-model transformation, design capability building (O-07, O-53) | change in an organisation of people; one person has no department to reorganise |
+| Public affairs and litigation communication (O-67, O-69) | relationships, registration duties and privilege |
+| Data monetisation (O-38) | no audience of a size worth selling, and it should not be sold on an agent's judgement |
+
+---
+
+## 9. Cross-department flows
+
+Three scenarios at personal-project scale. An arrow is a hand-off with the contract in brackets.
+`[T2]` marks an outward action confirmed by a person through the connector gate.
+
+### 9.1 A solo maintainer adds a paid tier to an open source tool
+
+```
+growth: position-project ──[adr.v1]──► A Strategy: define-segments, plan-marketing
+                                          │ [plan.v1 → estimate.v1]      ▲ [review.v1 + grades]
+                                          ▼                              │
+                           economics: business-plan            M Research: design-survey,
+                                          │ [estimate.v1]                  report-survey  [T2 invite]
+                                          ▼
+G Sales: price book v1, plan-promotion ──[change-impact.v1: touches A, B, J, L, accounting, legal]
+     │                                         │
+     │ [invoice-intent, M18]                   ├─► legal: privacy-review of the data map  [finding.v1]
+     ▼                                         │
+accounting                                     ▼
+                           A Strategy ──[brief.v1]──► B Content: draft-copy
+                                                        │  H-3 brief gate, H-2 claim gate,
+                                                        │  check-claims (price class → price book v1)
+                                                        ▼
+                           F Martech: tracking plan, register-lifecycle  (consent basis per message)
+                                                        │
+                           C Social: plan-social ──[T2 publish]──► public
+                           K Comms: prepare-announcement (embargo) ──[T2 publish]
+                                                        │
+                           J Support: macros cite policy/pricing.md@1; check-assistant → needs-eval
+                                                        │ [review.v1: ticket categories, CSAT with n]
+                                                        ▼
+                           H Experience: map-journey updated ──[requirement.v1]──► I Product: ux-review
+                                                        │
+                           business: decision-steward records the expected result and the review date
+```
+
+What the gates stop in this flow: copy stating a price not in the price book (exit 1); a
+lifecycle email with no stop mechanism (exit 1); the assistant going live after the pricing
+policy changed (exit 1); an announcement published before its embargo (deny).
+
+### 9.2 A two-person team surveys users before building a feature
+
+```
+pmo: write-requirements (open question) ──[handoff.v2]──► M Research: write-brief --for research
+                                                             │ [brief.v1]
+                                                             ▼
+                                         survey-methodologist: review-questionnaire [review.v1]
+                                                             │
+                                         legal: privacy-engineer on the study data sheet [finding.v1]
+                                                             │
+                                         send invitations  [T2, irreversible class]
+                                                             │ raw responses stay outside the repository
+                                                             ▼
+                                         report-survey (n and base; synthetic rows excluded)
+                                                             │ [review.v1]
+                                                             ▼
+                                         business: grade-evidence (A to E per claim)
+                                                             │
+                 ┌───────────────────────────────────────────┼─────────────────────────────┐
+                 ▼                                           ▼                             ▼
+   A Strategy: segments.json updated          H Experience: journey pain points     pmo: requirement.v1
+   (grade recorded per segment)               with graded evidence                  with acceptance criteria
+                                                             │ [requirement.v1]            │
+                                                             ▼                             ▼
+                                              I Product: ux-review, check-ui-states   dev: implementation
+```
+
+What the gates stop: a questionnaire with no consent text (exit 1); a percentage from a subgroup
+below the configured base (suppressed); a segment justified only by model-generated personas
+(exit 1); a response file committed to the repository (exit 1).
+
+### 9.3 A defect reaches users of a small product
+
+```
+quality: incident opened, sre-planner assigns roles
+     │ [handoff.v2, awaiting-reply: confirmed facts]
+     ▼
+K Comms: draft-holding-statement --incident <id>
+     │  check-statement: known / unknown / next update; no cause without a postmortem
+     │ [signal.v1] ──► legal (notification duties belong to M39)
+     ▼
+named human approves ──[T2 publish]──► status page, C Social
+     │
+     ├─► J Support: macro for the incident cites the statement file and version
+     │        │ [review.v1: ticket counts by category]
+     │        ▼
+     │   C Social: draft-replies cite the statement; support cases handed to J [handoff.v2]
+     │
+quality: postmortem published internally
+     │ [review.v1]
+     ▼
+K Comms: prepare-announcement (public summary; each factual sentence in the ledger)
+     │
+     ├─► L Loyalty: a goodwill credit proposed ──[change-impact.v1: accounting, legal]──[T2 issue]
+     ▼
+H Experience: journey stage "recover" gains the failure path (blueprint-service)
+business: decision-steward records what was promised publicly and when it is reviewed
+```
+
+What the gates stop: a statement that names a cause before the postmortem exists (exit 1); a
+reply that promises a refund with no policy source (exit 1); a credit issued without confirmation
+(ask, with a ledger row).
+
+---
+
+## 10. Risks
+
+| # | Risk | Evidence | Control in this design | Residual |
+|---|---|---|---|---|
+| R-1 | Roles that are never used. | An audit of a real agent fleet on 2026-10-29 found 47 of 121 role files never used (brief; `plugins/foundry-business/references/evidence.md`). | 11 new agents for 13 departments; two departments get none; each agent names the task only it fits and a counted signal (REQ-CONS-MKT-002); a catalogue task and a check must exist first (REQ-CONS-MKT-001). | The dormancy age is a judgement (Q-MKT-03). A role can be used and still be useless; the count measures use, not value. |
+| R-2 | Breadth before validation. | Decision D24 gates Phase 2 behind Track V; the brief says construction starts now. | This document designs and does not schedule. The conflict is Q-MKT-01. | If construction starts now, 3 incubating plugins and 35 requirements enter a tree whose showcase is three plugins (D23). |
+| R-3 | One plugin hosting seven departments. | `foundry-marketing` in §6.1; the roadmap's R13 for `foundry-dev`. | Department boundaries are data (REQ-CONS-MKT-001), so a split is a move. | The plugin's description must stay a usable retrieval key (Q-MKT-14). |
+| R-4 | A check that passes is read as "compliant". | `guard-claims.mjs` warns of exactly this; the same holds for consent, disclosure and promotion checks. | Each regulatory requirement checks that evidence exists and exits 2 when the rule for a market is not found. | Users may still read exit 0 as approval; the limits page (M89) must say so per department. |
+| R-5 | Evidence for this document is uneven. | 5 of 26 named firms are listing-only; roles, steps and controls are mostly unpublished (§4). | Listing sources are marked and never sole support for a design choice; the department design is derived from Foundry's own gates. | A practitioner review (Track E, E1) is still needed for each department. |
+| R-6 | Outward actions multiply. | This slice adds replies, mailings, invitations, spend changes, catalogue updates and credits. | Each is a class in data (REQ-CONS-MKT-004) behind the shipped connector gate; spend needs a ceiling (REQ-CONS-MKT-016). | Confirmation fatigue: many prompts per day train a person to approve without reading. Gate telemetry (M100) is where that is measured. |
+| R-7 | Synthetic research presented as research. | One firm markets synthetic data (KAN-2). | `origin` is mandatory and synthetic rows are excluded (REQ-CONS-MKT-034). | A user can mislabel rows; the check cannot detect it. |
+| R-8 | Names and structures go stale. | Interpublic's address now serves Omnicom's site (§3.4); several slice names differ from the pages. | Each structural statement carries a source id and today's date. | The inventory is a snapshot of 2026-12-08. |
+| R-9 | Customer data spreads into the repository. | Exports of tickets, contacts, responses and posts are the Tier 0 input of many checks here. | Counts only (REQ-CONS-MKT-013); row numbers instead of addresses in output (REQ-CONS-MKT-031); responses outside the repository (REQ-CONS-MKT-035). | A user can still commit an export; `secret-hygiene` does not look for personal data. |
+
+---
+
+## 11. Open questions for the maintainer
+
+1. **Q-MKT-01.** The brief says construction starts now for each service line; `ROADMAP.md`
+   decision D24 (kept by D26) holds Phase 2 behind the Track V gate. Does this slice's
+   construction start before the gate, and if so, is D24 superseded for M24 to M27?
+2. **Q-MKT-02.** PwC, McKinsey, Edelman, Infosys and TCS refused automated requests; this
+   document uses search listings for them and did not retry under a browser identity. Should
+   those pages be read through the maintainer's own browser session, or is listing-level
+   coverage accepted?
+3. **Q-MKT-03.** What are the defaults of `fleet.usageWindowDays` and `fleet.dormantAfterDays`,
+   and does a dormant report ever block anything or only inform?
+4. **Q-MKT-04.** Department H (customer experience and service design) is hosted in
+   `foundry-pmo` here. Is that accepted, or does it get its own plugin?
+5. **Q-MKT-05.** Does the storefront catalogue check belong to `foundry-sales`, or does commerce
+   have a different owner in the maintainer's model?
+6. **Q-MKT-06.** Department K (communications) is hosted in `foundry-marketing`. Is a separate
+   owner wanted at the `enterprise` scale profile?
+7. **Q-MKT-07.** `journey.json` is read by four plugins. Is it promoted to a kernel contract
+   `journey.v1`, or kept as a plugin-local file until usage is observed?
+8. **Q-MKT-08.** Spend ceilings: is there a default tolerance for `marketing.spend.tolerance`,
+   and under the `solo` profile may the preparer and the approver be the same person?
+9. **Q-MKT-09.** Is the promotion price floor a value per product, or a rule (for example, a
+   share of the price-book price), and who sets it?
+10. **Q-MKT-10.** What is the default of `support.assistant.maxTurnsBeforeHuman`?
+11. **Q-MKT-11.** What are the defaults of `support.experience.minResponses` and
+    `research.survey.minBase`? The roadmap's Q80 asks the same of experiments; one answer could
+    serve both.
+12. **Q-MKT-12.** `brief.v1` adds a file to the kernel's schema directory, which `1.0.0` freezes.
+    Is a new contract accepted, or is the brief kept plugin-local?
+13. **Q-MKT-13.** Should the sibling consulting slices treat Interpublic as part of Omnicom, as
+    §3.4 does on the evidence of the redirect?
+14. **Q-MKT-14.** `foundry-marketing` would host seven departments. Is that accepted, with a
+    re-test at the same gate as R13?
+15. **Q-MKT-15.** Should Foundry ever generate synthetic respondents (labelled and excluded from
+    figures), or refuse the task? This document specifies exclusion and does not specify
+    generation.
+16. **Q-MKT-16.** The AMEC page read today presents "Barcelona Principles 2.0" material; the
+    current edition was not established. Is communications measurement worth a research task?
+17. **Q-MKT-17.** Seven requirements are `must` (001, 002, 004, 005, 016, 028, 034). Is that set
+    accepted as the minimum without which no department of this slice is released?
