@@ -7,9 +7,16 @@ an existing milestone that is extended, a new milestone (M92–M106, §5.14 of t
 explicit decline in §9 with an allowed reason and a revisit condition. It is written by roadmap
 revision **2e** (`ROADMAP.md` §11) and is the traceability table behind it.
 
-**Status of every row: proposed, not decided.** The maintainer's 2026-12-08 decision (independence
-from superpowers, D26 in `ROADMAP.md` §7.2) is decided; the homes, the ordering against the Track V
-gate (D24) and every placeholder threshold in the source documents are not. Nothing here is a
+**What is decided and what is not.** The maintainer decided on 2026-12-08 (`ROADMAP.md` §7.2):
+**D26**, the P0 parity work (superpowers independence, verification receipts, the Claude Code version
+preflight, gate fixes including false-block fixes and telemetry) starts now alongside Track V, and
+catalogue breadth waits for the Track V gate; **D27**, the paid outcome-eval pilot is approved
+(B0 against B1, Foundry only); **D28**, superpowers is removed totally, every one of its capabilities
+is absorbed and improved, and there is no coexistence testing and no optional interop with it; and
+the configuration-layer requirement REQ-EXT-CFG-001 (P0). The home of each row and every
+placeholder threshold in the source documents remain proposals. The milestones that carry the D26
+and D28 work (M92, M93, M94, M95, M100, M101) are P0 as milestones, whatever the source priority of
+an individual row says; row priorities are kept verbatim from their sources. Nothing here is a
 commitment to a date.
 
 ## 0. Sources and method
@@ -25,7 +32,8 @@ commitment to a date.
 | REQ-K410B | `parity/claude-skills-business.md` §4 | 33 |
 | REQ-MKT | `parity/competitors-and-communication.md` §6 and §11 | 15 |
 | REQ-BENCH-E | `benchmarks/2026-12-08-measurement-quality.md` §7 | 18 |
-| REQ-EXT | the external LLM review supplied by the maintainer (a digest kept outside the repository, in the session scratchpad); its claims about third parties are the reviewer's and unverified unless `competitors-and-communication.md` §11.2 verified them | 13 |
+| REQ-BENCH-P | `benchmarks/2026-12-08-performance.md` §Requirements (merged as `867f7d3`) | 8 |
+| REQ-EXT | the external LLM review supplied by the maintainer (a digest kept outside the repository, in the session scratchpad); its claims about third parties are the reviewer's and unverified unless `competitors-and-communication.md` §11.2 verified them. REQ-EXT-CFG-001 is the maintainer's configuration-layer requirement of 2026-12-08 | 14 |
 | REQ-DOC | the 2026-12-08 docs audit; each defect was verified in code by this revision (file and line in the row) | 3 |
 | REQ-ORCH | the 2026-12-08 orchestration finding (turn limits, ignored worktrees, network errors); branch `chore/agent-turn-limits`, commit `f32385c`, not merged | 3 |
 
@@ -55,12 +63,12 @@ Home types:
 
 ## 1. Counts (computed by the generator; re-check with the commands in §6)
 
-- Requirement rows: **253** (234 from the eight parity and competitor documents and the measurement benchmark, plus 13 REQ-EXT, 3 REQ-DOC and 3 REQ-ORCH raised by this revision). The REQ-BENCH-P placeholder (§5) is **not** counted.
-- Clusters after deduplication: **52**.
-- By home type: new milestone **167**, existing milestone extended **70**, declined (§9) **16**.
-- By priority: P0 39, P1 122, P2 92 (source priorities kept verbatim; "planner-assigned" marks the ones this revision set).
-- By id family: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27, REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-EXT 13, REQ-DOC 3, REQ-ORCH 3.
-- By home: M93 25, M103 21, M96 19, M101 17, §9 16, M94 13, M95 11, M97 11, M84 10, M100 10, M66 9, M25 9, M105 8, M98 8, M92 6, M89 6, M104 6, M102 6, M88 6, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M26 1, M33 1, M39 1, M71 1, M29 1, M85 1, E1 1, E2 1.
+- Requirement rows: **262** (234 from the eight parity and competitor documents and the measurement benchmark, 8 from the performance benchmark, 14 REQ-EXT including REQ-EXT-CFG-001, 3 REQ-DOC and 3 REQ-ORCH).
+- Clusters after deduplication: **55**.
+- By home type: new milestone **172**, existing milestone extended **72**, declined (§9) **18**.
+- By priority: P0 40, P1 127, P2 95 (source priorities kept verbatim; "planner-assigned" marks the ones this revision set).
+- By id family: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27, REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-EXT 13, REQ-DOC 3, REQ-ORCH 3, REQ-BENCH-P 8, REQ-EXT-CFG 1.
+- By home: M93 25, M103 21, M96 19, §9 18, M101 17, M100 16, M94 12, M95 11, M97 11, M84 10, M66 9, M25 9, M105 8, M98 8, M102 7, M88 7, M89 6, M104 6, M92 5, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M85 2, M26 1, M33 1, M39 1, M71 1, M29 1, E1 1, E2 1.
 
 ## 2. Clusters
 
@@ -80,7 +88,7 @@ A cluster groups requirements that state the same need, or interlocking parts of
 | CL-10 | Verification receipts and the stack-aware completion gate (receipt.v1, verify profiles, stack detection, subagent coverage, evidence classes, optional external acceptance sources) | M94 | 9 | SP-015, ECCS-011, ECCA-005, BENCH-E-016, EXT-002, EXT-009, K410E-013, K410E-011, MKT-015 | SP-015 = ECCS-011 = BENCH-E-016 = EXT-002 + EXT-009 (one gate: a completion claim needs a verified receipt); ECCA-005 supplies the stack's verify commands; K410E-011 and K410E-013 are evidence classes of the same receipt; MKT-015 lets a receipt cite an optional external acceptance source |
 | CL-11 | Test-first and fail-first evidence, test-quality checks, defects linked to test ids | M94 | 4 | SP-014, K410E-010, SP-032, ECCS-026 | K410E-010 (fail-first for bug fixes) is the bug-fix case of SP-014 (test-first order); ECCS-026 links the failing test id to the defect |
 | CL-12 | Compatibility preflight: no gate silently inactive | M95 | 2 | ECCX-032, EXT-006 | ECCX-032 = EXT-006 |
-| CL-13 | Hook and configuration registry: effective state, failure policy, input bounds, latency, MCP health, doctor surface, install preview, docs drift | M95 | 9 | ECCP-001, ECCP-004, ECCP-005, ECCP-006, ECCP-016, ECCP-018, ECCP-019, DOC-002, DOC-003 | DOC-002 and DOC-003 are instances of ECCP-001's "one registry, docs generated from data" |
+| CL-13 | Hook and configuration registry: effective state, failure policy, input bounds, MCP health, doctor surface, install preview, docs drift | M95 | 8 | ECCP-001, ECCP-004, ECCP-006, ECCP-016, ECCP-018, ECCP-019, DOC-002, DOC-003 | DOC-002 and DOC-003 are instances of ECCP-001's "one registry, docs generated from data" |
 | CL-14 | Agent-surface scanner core: `foundry scan`, rule catalogue as data, source kind, severity, contracts, exit codes 0/1/2, baseline and suppressions, SARIF, false-positive corpus, CI and doctor | M96 | 11 | ECCX-001, ECCX-002, ECCX-003, ECCX-004, ECCX-005, ECCX-006, ECCX-007, ECCX-008, ECCX-009, ECCX-015, ECCX-016 | ECCX-001..009 are one scanner; ECCX-015 and -016 are its quality and CI halves |
 | CL-15 | Scanner extensions: plugin/MCP provenance offline, leak sweep, fix proposals, hook-script writability, hidden content, CI workflow rules, pre-install audit | M96 | 8 | ECCX-010, ECCX-011, ECCX-012, ECCX-013, ECCX-014, ECCX-024, ECCA-016, K410E-007 | ECCA-016 = ECCX-011 (pre-publication leak sweep); K410E-007 is ECCX-010 run before install instead of after |
 | CL-16 | Security levels per category (ADR-0005): four levels, presets, merge and floors, disclosure, enforced/partial/advisory labels | M97 | 5 | ECCX-022, ECCX-025, ECCX-027, ECCX-028, ECCX-029 | — |
@@ -89,7 +97,7 @@ A cluster groups requirements that state the same need, or interlocking parts of
 | CL-19 | Signed provenance and tamper-evident records: release anchor outside the plugin directory, hash-chained action ledger | M99 | 3 | ECCX-031, EXT-003, K410B-026 | ECCX-031 = EXT-003; K410B-026 applies the same anchor idea to the action ledger |
 | CL-20 | Gate telemetry that can answer "did the gate help": joinable events, match context, escalation outcomes, precision with intervals, false-block corpora, security decision log, tracked-over-time metrics | M100 | 8 | BENCH-E-001, BENCH-E-002, BENCH-E-003, BENCH-E-004, BENCH-E-005, ECCP-033, ECCX-021, EXT-012 | ECCP-033 (false-block corpus) and BENCH-E-001..005 produce the numbers EXT-012 asks to track; ECCX-021 is the security subset |
 | CL-21 | Run diagnosis with cited evidence and redaction | M100 | 2 | SP-026, ECCS-024 | SP-026 = ECCS-024 (diagnose a run from its record, cite, redact) |
-| CL-22 | Measured token overhead: structural format detection, per-subagent attribution, golden-fixture ingest, cost per wave, published context cost, recall threshold honoured | M88 | 6 | BENCH-E-006, BENCH-E-007, BENCH-E-008, BENCH-E-009, MKT-006, DOC-001 | BENCH-E-006..008 are the defects that keep M88's "measured" figure from being measured; DOC-001 sets the recall figure M88 budgets |
+| CL-22 | Measured token overhead: structural format detection, per-subagent attribution, golden-fixture ingest, cost per wave, published context cost, recall threshold honoured | M88 | 7 | BENCH-E-006, BENCH-E-007, BENCH-E-008, BENCH-E-009, MKT-006, DOC-001, BENCH-P-006 | BENCH-E-006..008 and BENCH-P-006 are the defects that keep M88's "measured" figure from being measured; DOC-001 sets the recall figure M88 budgets |
 | CL-23 | Orchestration resilience: turn budgets, stop reasons, checkpoint before the cap, salvage of partial work, delegation completion, context pressure, overlap and isolation proof, network-failure recovery | M101 | 11 | BENCH-E-010, BENCH-E-011, BENCH-E-012, ECCA-010, ECCP-027, ECCP-035, SP-021, SP-022, ORCH-001, ORCH-002, ORCH-003 | BENCH-E-010..012 = ORCH-001..003 measured; ECCA-010 is the completion half; ECCP-027 is the single-session checkpoint; SP-021 = ECCP-035 (overlap) and SP-022 = ORCH-002 (isolation proof) |
 | CL-24 | Bounded loops and measured improvement: loop contract, keep/revert, parallel attempts, verified checkpoints | M101 | 6 | ECCA-011, ECCA-012, ECCS-015, ECCS-016, K410E-016, K410E-017 | ECCA-011 = ECCS-015 (bounded loop contract); K410E-017 = ECCS-016 (keep/revert loop); K410E-016 and ECCA-012 are its variants |
 | CL-25 | Learning within the one memory model: event-derived candidates, fact usage, session recap, episodic recall over Foundry records, export/import as candidates, evolution proposals | M102 | 6 | ECCP-007, ECCP-008, ECCP-009, ECCP-010, ECCP-012, ECCP-014 | one memory model: every ECCP input enters as a candidate for memory-curator |
@@ -120,6 +128,9 @@ A cluster groups requirements that state the same need, or interlocking parts of
 | CL-50 | Catalogue rows for unlisted sector schemes | M71 | 1 | K410B-028 | — |
 | CL-51 | Unattended runs: governed scheduling, stop path and heartbeat | §9 | 2 | K410B-029, ECCX-020 | ECCX-020 is the supervision half of K410B-029 |
 | CL-52 | Engineering and research breadth deferred: epic coordination, regulated-domain reviewers, code-level impact ledger, post-deploy checks, cited research and literature review, visual UI review, feature flags, chaos, tech debt, data pipelines | §9 | 11 | ECCA-013, ECCA-014, ECCS-012, ECCS-017, ECCS-020, ECCS-029, K410E-020, K410E-021, K410E-023, K410E-024, K410B-031 | — |
+| CL-53 | Runtime cost, measured and gated: hook timing, a bench command, a latency budget on three OSes, regression history, MCP latency, cold start | M100 | 7 | ECCP-005, BENCH-P-001, BENCH-P-002, BENCH-P-003, BENCH-P-004, BENCH-P-007, BENCH-P-008 | ECCP-005 = BENCH-P-003 (one hook latency budget on three operating systems); the performance benchmark proposed these as "M92 · Runtime cost, measured and gated" — M92 is the independence milestone in revision 2e, so they land in M100 |
+| CL-54 | Memory that stays fast as it grows (recall and writes not linear in fact count) | M102 | 1 | BENCH-P-005 | BENCH-P-005 fixes defects D1-D3 of the performance benchmark |
+| CL-55 | Configuration layers: framework defaults, global, project tracked, local untracked, with a stated precedence and visible loosening | M95 | 1 | EXT-CFG-001 | changes fact-0026 ("strictest wins" across governing .foundry/ directories) for the local layer; needs an ADR |
 
 ## 3. Rows
 
@@ -131,7 +142,7 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 | REQ-SP-002 | No asset invokes a `superpowers:` skill | parity/superpowers.md | P0 | CL-01 | M92 |
 | REQ-SP-003 | Fallback files are retired once owned skills exist | parity/superpowers.md | P0 | CL-01 | M92 |
 | REQ-SP-004 | Outcome-eval arms measure Foundry without superpowers | parity/superpowers.md | P0 | CL-32 | M84 |
-| REQ-SP-005 | Coexistence with an installed superpowers is detected and configurable | parity/superpowers.md | P0 | CL-01 | M92 |
+| REQ-SP-005 | Coexistence with an installed superpowers is detected and configurable | parity/superpowers.md | P0 | CL-01 | §9: deliberately deferred trade, permanently (D28: total removal of superpowers, no coexistence testing); revisit never — third-party name collisions in general are reported by REQ-ECCS-001 |
 | REQ-SP-006 | Bilingual site, README and NOTICE describe Foundry as self-contained | parity/superpowers.md | P0 | CL-01 | M92 |
 | REQ-SP-010 | Discipline routing is injected, budgeted and measured | parity/superpowers.md | P0 | CL-02 | M93 |
 | REQ-SP-011 | A change needing design cannot reach code before an approved design record | parity/superpowers.md | P1 | CL-03 | M93 |
@@ -204,7 +215,7 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 | REQ-ECCP-002 | Users add their own mechanical rules as data, enforced by the kernel | parity/ecc-platform.md | P1 | CL-18 | M98 |
 | REQ-ECCP-003 | Commands that bypass the project's own checks are gated | parity/ecc-platform.md | P1 | CL-17 | M97 |
 | REQ-ECCP-004 | Each hook's failure policy and input bounds are declared, tested and stated consistently | parity/ecc-platform.md | P1 | CL-13 | M95 |
-| REQ-ECCP-005 | Hook latency has a budget, measured on three operating systems | parity/ecc-platform.md | P1 | CL-13 | M95 |
+| REQ-ECCP-005 | Hook latency has a budget, measured on three operating systems | parity/ecc-platform.md | P1 | CL-53 | M100 |
 | REQ-ECCP-006 | MCP servers that keep failing are visible, and calls to them can be held | parity/ecc-platform.md | P2 | CL-13 | M95 |
 | REQ-ECCP-007 | Repeated friction becomes a reviewable learning candidate, derived from Foundry's own events | parity/ecc-platform.md | P1 | CL-25 | M102 |
 | REQ-ECCP-008 | Fact usefulness is measured, and confidence changes only through the curator with that evidence | parity/ecc-platform.md | P1 | CL-25 | M102 |
@@ -342,7 +353,7 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 | REQ-MKT-012 | M66 agent office: prior-art table and a differentiated scope, with a stop condition | parity/competitors-and-communication.md | P2 | CL-38 | M66 |
 | REQ-MKT-013 | Affiliation, funding and commercial-layer disclosure rule | parity/competitors-and-communication.md | P2 | CL-34 | M89 |
 | REQ-MKT-014 | Quarterly competitor and communication watch as a repeatable script | parity/competitors-and-communication.md | P2 | CL-37 | M91 |
-| REQ-MKT-015 | Interoperate with other methods as an optional input, never a dependency | parity/competitors-and-communication.md | P1 | CL-10 | M94 |
+| REQ-MKT-015 | Interoperate with other methods as an optional input, never a dependency | parity/competitors-and-communication.md | P1 | CL-10 | §9: deliberately deferred trade, permanently (D28: superpowers is removed totally, not kept as an optional interop input); revisit never for superpowers — reading other methods' artefacts may be proposed again only as a new requirement after the Track V gate |
 | REQ-BENCH-E-001 | Gate events are joinable | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-20 | M100 |
 | REQ-BENCH-E-002 | Match context is recorded and text is not executed code | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-20 | M100 |
 | REQ-BENCH-E-003 | Escalation outcomes are recorded | benchmarks/2026-12-08-measurement-quality.md | P1 (planner-assigned) | CL-20 | M100 |
@@ -380,6 +391,15 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 | REQ-ORCH-001 | Specialist turn budgets too small: 6 of 8 stopped at 30-40 turns before writing; f32385c (doubles maxTurns, floor 60, unmerged) is a stopgap below the measured p90 of 55 and max of 327 calls | orchestration finding 2026-12-08; benchmark §4.1; branch chore/agent-turn-limits | P1 (planner-assigned) | CL-23 | M101 |
 | REQ-ORCH-002 | Agents dispatched with isolation: worktree ignored their assigned worktree | orchestration finding 2026-12-08 | P1 (planner-assigned) | CL-23 | M101 |
 | REQ-ORCH-003 | Network errors (ENOTFOUND) killed whole batches with nothing durable | orchestration finding 2026-12-08; benchmark §4.1 | P1 (planner-assigned) | CL-23 | M101 |
+| REQ-BENCH-P-001 | Hooks time themselves (hook_timing event, in-process time, allowlisted) | benchmarks/2026-12-08-performance.md (G1) | P1 (planner-assigned) | CL-53 | M100 |
+| REQ-BENCH-P-002 | A benchmark command: foundry bench hooks [--n N] [--json] | benchmarks/2026-12-08-performance.md (G2) | P1 (planner-assigned) | CL-53 | M100 |
+| REQ-BENCH-P-003 | A hook latency budget (spawn to exit), gated in CI on all three operating systems | benchmarks/2026-12-08-performance.md (G3, G6, G7) | P1 (planner-assigned) | CL-53 | M100 |
+| REQ-BENCH-P-004 | Regression gate with history by commit SHA and a stated noise floor | benchmarks/2026-12-08-performance.md (G3) | P2 (planner-assigned) | CL-53 | M100 |
+| REQ-BENCH-P-005 | Memory recall and memory_write do not scale with fact count (defects D1-D3: 56.6 ms p50 per write at 2,000 facts) | benchmarks/2026-12-08-performance.md (D1, D2, D3) | P1 (planner-assigned) | CL-54 | M102 |
+| REQ-BENCH-P-006 | Measured, not estimated, plugin surface; folded descriptions counted (defect D4) | benchmarks/2026-12-08-performance.md (G4, D4) | P1 (planner-assigned) | CL-22 | M88 |
+| REQ-BENCH-P-007 | MCP tool latency is visible (p50/p95 per tool, measured) | benchmarks/2026-12-08-performance.md (G5) | P2 (planner-assigned) | CL-53 | M100 |
+| REQ-BENCH-P-008 | Cold start measured on Windows, apart from warm figures | benchmarks/2026-12-08-performance.md (G7) | P2 (planner-assigned) | CL-53 | M85 |
+| REQ-EXT-CFG-001 | Configuration layers: global (user-level) and local (per-project, untracked) layers over the tracked project config, with an explicit precedence model | maintainer decision 2026-12-08 (relayed by the coordinator) | P0 (planner-assigned) | CL-55 | M95 |
 
 ## 4. Id gaps (not missing rows)
 
@@ -387,23 +407,20 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 - REQ-ECCS-009, -013, -027 and -028 were never issued by `ecc-skills.md`.
 - REQ-BENCH-E-017 is listed after -018 in the benchmark; both exist.
 
-## 5. Placeholder: REQ-BENCH-P (performance benchmark, still running)
+## 5. The performance benchmark (formerly a placeholder)
 
-A performance benchmark was still running when this revision was written. Its requirements will be
-issued as **REQ-BENCH-P-NNN**. They are **not** counted above and have no home yet. When the
-benchmark is merged, each id is added to this register by the same method, and its home is chosen
-first among M95 (hook latency budget, REQ-ECCP-005), M88 (token overhead) and M100 (measurement);
-`ROADMAP.md` §5.14 carries the same placeholder.
-
-| Id | Title | Source | Priority | Cluster | Home |
-|---|---|---|---|---|---|
-| REQ-BENCH-P-000 (placeholder) | performance benchmark findings, pending | `docs/research/benchmarks/` (not yet merged) | — | — | pending |
+The performance benchmark (`docs/research/benchmarks/2026-12-08-performance.md`) was merged into this
+branch as `867f7d3` while the revision was being written. Its eight requirements REQ-BENCH-P-001…008
+are rows above. It proposed a new milestone **"M92 · Runtime cost, measured and gated"**; in revision
+2e the id M92 is the independence milestone, so its content lands in **M100** (cluster CL-53), with
+REQ-BENCH-P-005 in M102, REQ-BENCH-P-006 in M88 and REQ-BENCH-P-008 in M85. No requirement of that
+benchmark was dropped.
 
 ## 6. Re-checking the counts
 
 ```bash
-grep -c '^| REQ-[A-Z0-9-]*[0-9] |' docs/requirements/parity-register.md          # 253 rows (the placeholder row does not match)
+grep -c '^| REQ-[A-Z0-9-]*[0-9] |' docs/requirements/parity-register.md          # 262 rows
 grep '^| REQ-' docs/requirements/parity-register.md | awk -F'|' '{print $6}' | sort | uniq -c   # rows per cluster
 grep '^| REQ-' docs/requirements/parity-register.md | awk -F'|' '{print $7}' | sed 's/:.*//' | sort | uniq -c   # rows per home
-grep '^| CL-' docs/requirements/parity-register.md | wc -l                                         # 52 clusters
+grep '^| CL-' docs/requirements/parity-register.md | wc -l                                         # 55 clusters
 ```
