@@ -9856,6 +9856,17 @@ without a value; Q139 to Q148.
   full (Input ledger, R48, W-88).
 - No hours and no dates. No `gh` write; the roadmap sync was run as a dry run only.
 
+**The roadmap sync, as a dry run on this revision** (`node scripts/github-roadmap-sync.mjs
+ROADMAP.md`, exit 0, no drift, no foreign issue): `ISSUES: 95 unchanged, 34 update, 26 create`;
+one GitHub milestone and one label to create; **`WRITES: 62 (ceiling 25)`**. That is **above the
+workflow's ceiling of 60 writes per run**, by two. The 34 updates are those of revision 2f, which
+GitHub does not hold yet; the 26 creations are M109 to M134. The ceiling was not changed: how the
+plan is applied is Q148.
+
+**Checks on the commit that carries this entry:** `node scripts/validate-assets.mjs` exit 0;
+`node --test 'plugins/*/test/*.test.mjs'` 2657 of 2657; in `site/`, `npm run gen` and
+`npm run gen:check` clean, `npm run build` exit 0, `npm run check:links` none broken.
+
 **Base.** Written on `integ/consulting`. Not pushed.
 
 ### Revision 1, 2026-09-03
