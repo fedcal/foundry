@@ -219,8 +219,8 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   on the integration branch looks new after `main` is merged in, so the cut script files it under
   `[X]`. Symptom: the new section repeats a line that an earlier `[A.B.C]` section already
   carries. Fix: before tagging, compare the new `[X]` section with every earlier released section
-  and delete each bullet already released, in **all three** files (`CHANGELOG.md`,
-  `site/src/content/docs/en/project/changelog.md`, `site/src/content/docs/it/project/changelog.md`).
+  and delete each bullet already released from `CHANGELOG.md`, then run `npm run gen` in `site/`
+  (the two site changelog pages are generated from it, never edited by hand).
   The release notes are cut from this section, so a missed duplicate is published as news.
 - **A macOS Node 22 leg failed only because Node could not write the coverage report; every test
   had passed.** Symptom: red leg with `# fail 0` in the log. Fix: `gh run rerun <id> --failed`, not
@@ -247,7 +247,8 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   commit of `vX.Y.Z`.
 - The release exists with notes, and `CHANGELOG.md` matches the tag.
 - For a subsequent release: the new `[X]` section holds no bullet that an earlier released section
-  already carries, in `CHANGELOG.md` and both site changelogs; the GitHub release notes contain
+  already carries in `CHANGELOG.md`; `npm run gen:check` in `site/` is clean (the two site
+  changelog pages are generated from `CHANGELOG.md`); the GitHub release notes contain
   only that section.
 - `$PAGES_URL/`, `/en/` and `/it/` return 200, and the raw `marketplace.json` on `main` shows
   version `X`.
@@ -285,10 +286,11 @@ Performed for every release in the 2026-12-05 session:
 
 1. `git worktree add .claude/worktrees/rel-X -b release/X <integration-ref>`, then merge `main`
    into it.
-2. Run the changelog cut script: it moves the "Unreleased" section of `CHANGELOG.md` and of both
-   site changelogs (`site/src/content/docs/en/project/changelog.md`,
-   `site/src/content/docs/it/project/changelog.md`) into `## [X] — DATE`. The script's path is not
-   in the record this section was written from; check `scripts/` and record it here.
+2. Cut the changelog: move the "Unreleased" section of `CHANGELOG.md` into `## [X] — DATE`. The
+   two site changelog pages (`site/src/content/docs/{en,it}/project/changelog.md`) are generated
+   from `CHANGELOG.md` by `site/scripts/gen-changelog.mjs`; run `npm run gen` in `site/` and commit
+   the result, or `npm run gen:check` (and the `Documentation` workflow) fails. The path of the
+   script that did the cut in 0.2.4-0.2.9 is not in the record; there is none under `scripts/`.
 3. Remove duplicates already released (see the Known trap on reappearing bullets).
 4. Bump the version in all 13 `plugins/*/.claude-plugin/plugin.json` and
    `.claude-plugin/marketplace.json`; update the "Foundry is at" line in both `security.md` pages

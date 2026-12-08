@@ -27,7 +27,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  # Pull-request runs get their own group so they never queue ahead of, or cancel, a deploy from main.
+  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
