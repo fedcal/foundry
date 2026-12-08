@@ -3,7 +3,7 @@ title: subagent-firewall
 description: "Rimanda indietro un subagente il cui messaggio finale supera tre volte handoffSummaryTokenBudget."
 sidebar:
   order: 19
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Rimanda indietro un subagente il cui messaggio finale supera tre volte `handoffSummaryTokenBudget`.
