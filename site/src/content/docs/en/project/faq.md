@@ -25,6 +25,8 @@ there, Foundry invokes it rather than reimplementing it:
 Foundry adds what is not there: governed memory, contracts between agents, guard hooks, model and
 effort routing, and the verticals.
 
+For a requirement-by-requirement comparison, see [Foundry and superpowers](/foundry/en/project/foundry-and-superpowers/).
+
 ## Does it work without superpowers?
 
 Yes, degraded.
