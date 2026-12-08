@@ -88,7 +88,7 @@ follows; recount with the same rule at each release). No tick state changed in r
 | Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | |
 | Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | `0.2.4`–`0.2.10` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
 | **Track V · Market validation** (§5.13) | 8 of 89 | 9% | current work. Since D39 it gates the launch (M91) and every claim about outcomes, not the phases. Two ticked boxes are M87's; the other six are M82's, ticked when M82 merged. 54 boxes at revision 2d; 27 added by 2e; 8 more in 2f: seven pilot-readiness boxes on M84 (D35), and M90 has 7 boxes where it had 6 (three superseded by D30 and kept as text, four written for D30) |
-| **Revision 2e milestones** (§5.14, M92–M110) | 1 of 168 | 1% | M92–M104, M106, M107 and M110 are current work (D26, D31, D39; the start-now table, §5.14.1); M108 follows M107's token measurement; M105 (pilot harness) stays behind the Track V gate until Q131 is answered; M109's order is Q121; M110 has no boxes until its research merges. 140 boxes at revision 2e; 2 added to M95 (D34) and 18 on M109 (D32) in 2f Revision 2g filled M110 with 8 boxes. |
+| **Revision 2e milestones** (§5.14, M92–M110) | 1 of 168 | 1% | M92–M104, M106, M107 and M110 are current work (D26, D31, D39; the start-now table, §5.14.1); M108 follows M107's token measurement; M105 (pilot harness) stays behind the Track V gate until Q131 is answered; M109's order is Q121; 140 boxes at revision 2e; 2 added to M95 (D34) and 18 on M109 (D32) in 2f Revision 2g filled M110 with 8 boxes. |
 | **Revision 2g milestones** (§5.15, M111–M134) | 0 of 136 | 0% | the firm layer (M111–M114) and the departments (M115–M134), all current work (D38, D39); every department depends on the firm layer, and the firm layer on M82, M93, M94, M95, M101 and M103 |
 | Phase 2 · Business departments → `0.4.0` | 0 of 76 | 0% | current work since D39 (revision 2f); until then it waited on the Track V gate (D24) |
 | Phase 3 · Security and infrastructure → `0.5.0` | 0 of 38 | 0% | current work since D39 (revision 2f) |
@@ -670,9 +670,8 @@ until Q122 says otherwise.
 **Departments of a consulting firm (D38, D40).** The plugin map above was drawn by owner: one
 plugin per person who would own it. D38 and D40 keep that test and fill each plugin out: a
 service line is a complete department, with role agents, skills, hooks and contracts of its own.
-Which service line maps to which plugin, and whether a service line needs a new plugin, is
-decided when the research of §2.7 merges; nothing is added to the table before then. No firm is
-named in this map or on any public page (D42).
+Which department is hosted by which plugin is the directory below; whether a department needs a
+plugin of its own is Q136. No firm is named in this map or on any public page (D42).
 
 **The directory of departments (revision 2g).** The operating-model analysis maps the departments
 a consulting firm has onto plugins (`docs/research/consulting/operating-model.md` §7): **34 rows,
@@ -1856,7 +1855,7 @@ It shipped:
 |---|---|---|---|
 | **1. Foundation** | `0.3.0` | M01–M17, M68–M70, M73 | A truthful surface; a cross-platform kernel with the prerequisites every department needs; a model registry, measured token accounting and a connector catalogue (revision 2b) |
 | **Track V. Market validation** (revision 2d) | since D39 (revision 2f) it gates the launch (M91) and every claim about outcomes; until then it gated Phases 2–5; no minor of its own | M82–M91, V1–V12 | Shell writes judged like Write/Edit; a measured rule-enforcement proof; the outcome eval run; a five-minute first gate on 3 OSes; a demo; the interview and tester kits; a token budget; published limits; the home page (the mission, the proof and every department, D30; until revision 2f, the three-plugin showcase); the launch; and the maintainer's verdict from 10 interviews and 5 followed installs (D22–D25) |
-| **Revision 2e milestones** (§5.14) | no gate and no minor of their own; patches | M92–M110 | Independence from superpowers and a Foundry-owned discipline pipeline; verification receipts and a stack-aware completion gate; a version preflight, configuration for teams and a hook registry; an agent-surface scanner in code; security levels per category; the user's own rules enforced; signed provenance; gate telemetry and runtime cost; orchestration that stops safely; learning inside the one memory model; catalogue quality gates; then, after the Track V gate, stack packs, a pilot harness and the business shared context (D26–D29); and a project-graph plugin, `foundry-graph`: its first slice now (M107), the rest after its token measurement (M108), and the capabilities the analysis had declined, with consented sending (M109) (D31, D32); and the operating model of the departments, reserved until its research merges (M110, D38) |
+| **Revision 2e milestones** (§5.14) | no gate and no minor of their own; patches | M92–M110 | Independence from superpowers and a Foundry-owned discipline pipeline; verification receipts and a stack-aware completion gate; a version preflight, configuration for teams and a hook registry; an agent-surface scanner in code; security levels per category; the user's own rules enforced; signed provenance; gate telemetry and runtime cost; orchestration that stops safely; learning inside the one memory model; catalogue quality gates; then, after the Track V gate, stack packs, a pilot harness and the business shared context (D26–D29); and a project-graph plugin, `foundry-graph`: its first slice now (M107), the rest after its token measurement (M108), and the capabilities the analysis had declined, with consented sending (M109) (D31, D32); and the operating model of the departments, filled by revision 2g (M110, D38) |
 | **Revision 2g milestones** (§5.15) | no gate and no minor of their own; patches | M111–M134 (with M110, in §5.14) | The firm layer every department needs: the mandate record, the directory of departments with a usage signal per role, cross-department protocol and review chains, the human-decision queue, the professional boundary, evidence-bound work, one obligations calendar, closure. Then the departments: technology, security operations, service management, enterprise platforms, strategy, people, operations and sustainability, finance and accounting, tax, assurance, risk, deals, legal, marketing, sales, customer service, research. Then the industries: the pack mechanism, healthcare, robotics (D38 to D42) |
 | **2. Business departments** | `0.4.0` | M66, M18–M33 | Every department as incubating checks: accounting (IT, EU, UK, US), finance, sales, marketing, social, support, HR, procurement, legal, product, strategy, operations |
 | **3. Security and infrastructure** | `0.5.0` | M34–M43 | Red team behind `engagement.v1`; blue team, DFIR, Linux, Windows Server, VPS, backup and recovery |
@@ -2863,7 +2862,7 @@ intake each leave the record the controls ask for. This is measured in two ways:
 
 ### 5.4 Phase 2: Business departments (`0.3.1` → `0.4.0`)
 
-**Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* When the consulting-department research merges, its requirements extend this phase's milestones by a revision entry (D38, §2.7); none is written here yet. The printed targets below
+**Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* The consulting-department requirements that extend this phase's milestones are in the department milestones of §5.15 (revision 2g, D38), each of which names the milestone here that it extends. The printed targets below
 are offset by the number of Track V patches released before them; they were not rewritten (§11,
 revision 2d).
 
@@ -3557,7 +3556,7 @@ research status of research-03 §3.10 moving from **"not yet researched"** to a 
 
 ### 5.5 Phase 3: Security and infrastructure (`0.4.1` → `0.5.0`)
 
-**Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* When the consulting-department research merges, its requirements extend this phase's milestones by a revision entry (D38, §2.7); none is written here yet.
+**Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* The consulting-department requirements that extend this phase's milestones are in the department milestones of §5.15 (revision 2g, D38), each of which names the milestone here that it extends.
 
 **Phase outcome.** By `0.5.0`, an authorized tester can run a full red-team engagement from a Claude
 Code session, and **nothing offensive runs outside the signed scope**. A defender can harden and
@@ -3891,7 +3890,7 @@ It links to NIS2 Art. 21(2)(c) and DORA Art. 12 controls.
 
 ### 5.6 Phase 4: Stacks and mobile (`0.5.1` → `0.6.0`)
 
-**Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* When the consulting-department research merges, its requirements extend this phase's milestones by a revision entry (D38, §2.7); none is written here yet.
+**Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* The consulting-department requirements that extend this phase's milestones are in the department milestones of §5.15 (revision 2g, D38), each of which names the milestone here that it extends.
 
 **Phase outcome.** By `0.6.0`, a team on any of the eleven named stacks gets the following from
 Foundry:
@@ -4209,7 +4208,7 @@ other than the preparer. A release plan never relies on a connector being presen
 
 ### 5.7 Phase 5: Standards (`0.6.1` → `0.7.0`)
 
-**Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* When the consulting-department research merges, its requirements extend this phase's milestones by a revision entry (D38, §2.7); none is written here yet. This covers M55–M62, M71,
+**Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* The consulting-department requirements that extend this phase's milestones are in the department milestones of §5.15 (revision 2g, D38), each of which names the milestone here that it extends. This covers M55–M62, M71,
 M72 and M74–M81. M73 stays in Phase 1 (D17).
 
 **Phase outcome.** By `0.7.0`, an organisation that **adopts** a standard (declared as `adopts.*`)
@@ -7629,6 +7628,9 @@ agent's write to it is asked, as for the configuration layers of M95.
       `node scripts/validate-assets.mjs` fails on a department listed with no host
       (REQ-CONS-TECH-092).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `plugins/foundry-core/lib/mandate.mjs` **(new)**, `foundry mandate` **(new)**, `foundry doctor` **(new)**, `plugins/foundry-core/hooks/guard-bash.mjs`, `foundry mandate open` **(new)**, `foundry mandate audit` **(new)**, `foundry mandate accept` **(new)**, `foundry mandate check` **(new)**, `plugins/foundry-core/lib/mandate-state.mjs` **(new)**, `scripts/mandate-check.mjs` **(new)**, `mandate-check.mjs` **(new)**, `/foundry-business:open-case` **(new)**, and 34 more in the register's requirements.
+
 **Owner.** Agents build; the maintainer answers Q137 before the schema is frozen.
 **If not met:** departments ship as plugins that do not know of each other, and the limits page
 says that Foundry has no record of who asked for a piece of work.
@@ -7646,7 +7648,8 @@ contract with legal effect, and no agent's status change ever stands for the per
 
 #### Clusters that extend an existing milestone, or are declined
 
-The clusters of M92–M109 are named in each milestone's "Carries" line; M110 carries none yet. The other clusters of
+The clusters of M92–M109 are named in each milestone's "Carries" line; M110 carries clusters of
+`docs/requirements/consulting-register.md`, as M111 to M134 do. The other clusters of
 the register land on milestones that already existed, as boxes marked "Added by revision 2e", or
 in §9. A row of a cluster may have its own home (the register's "Home" column is authoritative):
 REQ-K410B-020 is in M26, REQ-K410B-033 in M29, REQ-EXT-010 in E2 and REQ-BENCH-P-008 in M85.
@@ -7734,10 +7737,13 @@ and the thresholds the analyses left without a value (Q138) first among them.
 - [ ] The operating model adds **no required field** to any published message contract: a test pins the hashes of `handoff.v2` and the other contracts it uses (REQ-CONS-ORG-008).
 - [ ] A check **(new)** reports addressees that resolve to nothing, parked handoffs overdue per mandate at session start, replies recognised from their producer, and signals raised inside a mandate that were not dispositioned before it closes (REQ-CONS-ORG-009 to -012; REQ-CONS-FIN-011; REQ-CONS-STRAT-007; REQ-CONS-TECH-091).
 - [ ] Protocol conformance is printed with its sample size, never as a bare percentage (REQ-CONS-ORG-034).
-- [ ] `foundry signoff status <mandate>` **(new)** prints the state of each required sign-off from the matrix; a reviewer that took part in the work does not count, and a sign-off counts only when a hook observed its producer (REQ-CONS-ORG-013, -014, -015, -046; REQ-CONS-FIN-007).
+- [ ] `foundry mandate check <id>` **(new)**, the command the analysis names for it, prints the state of each required sign-off from the matrix; a reviewer that took part in the work does not count, and a sign-off counts only when a hook observed its producer (REQ-CONS-ORG-013, -014, -015, -046; REQ-CONS-FIN-007).
 - [ ] A mandate that triggers the quality-review rule closes only after `engagement-quality-reviewer` has reviewed it, and each playbook gate key has a registered evaluation kind (REQ-CONS-ORG-016, -017, -040; REQ-CONS-STRAT-006).
-- [ ] `foundry decisions queue` **(new)** lists what waits for the person; only a decision row counts as the person's decision; a waiver expires; a budget overrun becomes a decision; a decision that belongs to a human is recorded with a human name and nothing else (REQ-CONS-ORG-018 to -021, -025; REQ-CONS-IND-010).
+- [ ] `foundry mandate needed` **(new)**, the command the analysis names for it, lists what waits for the person; only a decision row counts as the person's decision; a waiver expires; a budget overrun becomes a decision; a decision that belongs to a human is recorded with a human name and nothing else (REQ-CONS-ORG-018 to -021, -025; REQ-CONS-IND-010).
 - [ ] A spike records, as `constraint` facts, what a hook's `ask` does under each permission mode and whether hook input carries the calling agent's type on the pinned Claude Code version; a box above that depends on an unobserved behaviour is replaced by a published limit (Q143).
+
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `foundry mandate status` **(new)**, `foundry mandate check` **(new)**, `foundry mandate sweep` **(new)**, `foundry decisions` **(new)**, `review-due.mjs`, `session-start.mjs`, `foundry doctor` **(new)**, `foundry mandate close` **(new)**, `plugins/foundry-business/scripts/review-due.mjs`, `foundry mandate audit` **(new)**, `plugins/foundry-core/lib/scales.mjs`, `plugins/foundry-core/lib/gates.mjs` **(new)**, and 12 more in the register's requirements.
 
 **Owner.** Agents build and review; the maintainer answers the questions named above before the
 defaults are set.
@@ -7769,6 +7775,9 @@ described as working with another through it.
 - [ ] No regulated department leaves `incubating` before a named practitioner has reviewed it, and the review is recorded (REQ-CONS-FIN-013); who that is, per profession, is Q142.
 - [ ] The gate has a benign corpus and a printed false-block rate (M100) before its default is anything but `ask`.
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `hooks/guard-professional-claims.mjs` **(new)**, `scripts/claims-lint.mjs` **(new)**, `plugins/foundry-growth/hooks/guard-claims.mjs`, `guard-claims.mjs`, `foundry doctor` **(new)**, `foundry mandate close` **(new)**, `foundry mandate stamp` **(new)**, `plugins/foundry-core/hooks/guard-deliverable.mjs` **(new)**, `plugins/foundry-core/scripts/boundary-lint.mjs` **(new)**, `scripts/dated-values-check.mjs` **(new)**, `foundry config` **(new)**, `/foundry-assurance:plan-internal-audit` **(new)**, and 6 more in the register's requirements.
+
 **Owner.** Agents build and review; the maintainer answers the questions named above before the
 defaults are set.
 **If not met:** the limits page names the firm function that is missing, and no department is
@@ -7796,6 +7805,9 @@ described as working with another through it.
 - [ ] `evidence-index.v1.schema.json` **(new)** validates an index whose every row points at an existing file and carries a state from the closed vocabulary of M112 (REQ-CONS-IND-026).
 - [ ] M94's `receipt.v1` and these contracts do not duplicate a field: a test compares their field lists, and the difference is documented.
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `scripts/evidence-pack.mjs` **(new)**, `plugins/foundry-business/scripts/claims-bind.mjs` **(new)**, `plugins/foundry-growth/hooks/guard-claims.mjs`.
+
 **Owner.** Agents build and review; the maintainer answers the questions named above before the
 defaults are set.
 **If not met:** the limits page names the firm function that is missing, and no department is
@@ -7822,6 +7834,9 @@ described as working with another through it.
 - [ ] The managed-compliance role agent and its skills ship with their reason and signal in the register, and its gates ask before anything outward (REQ-CONS-FIN-045, -046).
 - [ ] Spend is attributed to a mandate by the machine from measured usage (M88), and delivery indicators are printed per mandate with their sample sizes (REQ-CONS-ORG-024, -026).
 - [ ] `foundry mandate close` runs a closure check and leaves a snapshot; closure records the knowledge disposition (facts, runbooks, candidates for `memory-curator`); a closed mandate with an expected result comes back at its review date; recurring causes are listed (REQ-CONS-ORG-027 to -030).
+
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `scripts/review-due.mjs`, `/foundry-business:sweep-obligations` **(new)**, `/foundry-business:period-compliance-pack` **(new)**, `claims-lint.mjs` **(new)**, `foundry mandate accept` **(new)**, `plugins/foundry-core/lib/foundry.mjs`, `foundry usage ingest` **(new)**, `foundry tokens` **(new)**, `subagent-firewall.mjs`, `foundry orchestration report` **(new)**, `foundry mandate close` **(new)**, `foundry mandate audit` **(new)**, and 2 more in the register's requirements.
 
 **Owner.** Agents build and review; the maintainer answers the questions named above before the
 defaults are set.
@@ -7859,6 +7874,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `/foundry-research:technology-roadmap` **(new)**, `debt-register-check.mjs` **(new)**, `landscape-check.mjs` **(new)**, `residency-check.mjs` **(new)**, `/foundry-dev:assess-legacy` **(new)**, `/foundry-dev:plan-modernisation` **(new)**, `disposition-check.mjs` **(new)**, `baseline-check.mjs` **(new)**, `paved-path-check.mjs` **(new)**, `/foundry-ops:plan-cloud-migration` **(new)**, `/foundry-ops:rehearse-cutover` **(new)**, `/foundry-ops:paved-path` **(new)**, and 19 more in the register's requirements.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -7894,6 +7912,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `/foundry-security:security-programme` **(new)**, `programme-check.mjs` **(new)**, `cloud-posture-check.mjs` **(new)**, `/foundry-security:triage-alerts` **(new)**, `alert-queue-check.mjs` **(new)**, `/foundry-security:hunt` **(new)**, `hunt-record-check.mjs` **(new)**, `/foundry-security:run-tabletop` **(new)**, `tabletop-check.mjs` **(new)**, `/foundry-security:purple-loop` **(new)**, `purple-join-check.mjs` **(new)**, `crypto-inventory.mjs` **(new)**, and 8 more in the register's requirements.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -7927,6 +7948,9 @@ and its usage signal.
 - [ ] A problem record links recurring incidents to one permanent fix (REQ-CONS-TECH-045).
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
+
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `service-catalogue-check.mjs` **(new)**, `/foundry-service:transition-to-run` **(new)**, `transition-check.mjs` **(new)**, `service-level-report.mjs` **(new)**, `live-verify.mjs` **(new)**, `/foundry-service:manage-problem` **(new)**, `problem-check.mjs` **(new)**, `/foundry-security:security-programme` **(new)**, `/foundry-security:cloud-posture` **(new)**, `/foundry-security:triage-alerts` **(new)**, `/foundry-security:hunt` **(new)**, `/foundry-security:run-tabletop` **(new)**, and 10 more in the register's requirements.
 
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
@@ -7962,6 +7986,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `platform-profile-check.mjs` **(new)**, `customisation-check.mjs` **(new)**, `platform-access-check.mjs` **(new)**, `/foundry-platforms:plan-platform-release` **(new)**, `platform-regression-check.mjs` **(new)**, `/foundry-embedded:review-firmware-update` **(new)**, `update-manifest-check.mjs` **(new)**, `device-secret-check.mjs` **(new)**.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -7996,6 +8023,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `strategy-lint.mjs` **(new)**, `issue-tree-lint.mjs` **(new)**, `review-due.mjs`, `/foundry-business:open-case` **(new)**, `/foundry-business:frame-strategy` **(new)**, `/foundry-business:build-issue-tree` **(new)**, `/foundry-business:assess-market-entry` **(new)**, `/foundry-business:plan-scenarios` **(new)**, `/foundry-business:run-idea-funnel` **(new)**, `/foundry-business:review-portfolio` **(new)**, `scenario-lint.mjs` **(new)**, `market-entry-lint.mjs` **(new)**, and 24 more in the register's requirements.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8028,6 +8058,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `skills-lint.mjs` **(new)**, `/foundry-people:plan-capacity` **(new)**, `/foundry-people:plan-learning` **(new)**, `check-departments.mjs` **(new)**.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8059,6 +8092,9 @@ and its usage signal.
 - [ ] An environmental claim in outbound copy is asked by the gate of M112 unless bound to the inventory.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
+
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `process-lint.mjs` **(new)**, `/foundry-business:map-process` **(new)**, `review-due.mjs`, `sourcing-lint.mjs` **(new)**, `/foundry-procurement:run-sourcing-event` **(new)**, `emissions-inventory.mjs` **(new)**, `materiality-lint.mjs` **(new)**, `/foundry-business:assess-materiality` **(new)**, `/foundry-business:inventory-emissions` **(new)**, `guard-claims.mjs`.
 
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
@@ -8093,6 +8129,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `statements-tie-check.mjs` **(new)**, `policy-pointer-check.mjs` **(new)**, `/foundry-accounting:reconcile-account` **(new)**, `/foundry-accounting:close-period` **(new)**, `/foundry-accounting:draft-statements` **(new)**, `workpaper-verify.mjs` **(new)**, `/foundry-economics:cash-forecast` **(new)**, `/foundry-economics:variance-report` **(new)**, `scripts/cash-forecast-check.mjs` **(new)**, `scripts/creditor-register-check.mjs` **(new)**, `creditor-register-check.mjs` **(new)**, `cash-forecast-check.mjs` **(new)**, and 17 more in the register's requirements.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8125,6 +8164,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `position-register-check.mjs` **(new)**, `tax-workpaper-check.mjs` **(new)**, `/foundry-accounting:prepare-tax-workpapers` **(new)**, `/foundry-accounting:personal-tax-pack` **(new)**, `crossborder-facts-check.mjs` **(new)**, `dated-values-check.mjs` **(new)**, `/foundry-legal:contract-register` **(new)**, `/foundry-legal:review-contract` **(new)**, `/foundry-legal:entity-register` **(new)**, `scripts/entity-register-check.mjs` **(new)**, `scripts/playbook-check.mjs` **(new)**.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8155,6 +8197,9 @@ and its usage signal.
 - [ ] The assurance role agents and skills ship with their reason and signal, and their gates keep preparer and reviewer separate (REQ-CONS-FIN-015, -016).
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
+
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `control-test-check.mjs` **(new)**, `audit-plan-check.mjs` **(new)**, `/foundry-assurance:prepare-audit-file` **(new)**, `/foundry-assurance:plan-internal-audit` **(new)**, `/foundry-assurance:test-controls` **(new)**, `claims-lint.mjs` **(new)**, `/foundry-accounting:reconcile-account` **(new)**, `/foundry-accounting:close-period` **(new)**, `/foundry-accounting:draft-statements` **(new)**, `/foundry-accounting:record-accounting-policy` **(new)**, `scripts/close-checklist-check.mjs` **(new)**, `scripts/statements-tie-check.mjs` **(new)**, and 1 more in the register's requirements.
 
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
@@ -8188,6 +8233,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `obligations-map-check.mjs` **(new)**, `risk-register-check.mjs` **(new)**, `continuity-check.mjs` **(new)**, `/foundry-risk:financial-crime-file` **(new)**, `fincrime-file-check.mjs` **(new)**, `/foundry-risk:enterprise-risk-register` **(new)**, `/foundry-risk:plan-continuity` **(new)**, `claims-lint.mjs` **(new)**, `/foundry-deals:build-data-room` **(new)**, `/foundry-deals:run-diligence` **(new)**, `/foundry-deals:indicative-valuation` **(new)**, `/foundry-deals:check-completion-statement` **(new)**, and 17 more in the register's requirements.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8220,6 +8268,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `completion-statement-check.mjs` **(new)**, `/foundry-deals:run-diligence` **(new)**, `/foundry-deals:build-data-room` **(new)**, `valuation-workbook-check.mjs` **(new)**, `claims-lint.mjs` **(new)**, `/foundry-risk:open-investigation-file` **(new)**, `/foundry-risk:assess-fraud-risk` **(new)**, `scripts/evidence-log-check.mjs` **(new)**, `scripts/investigation-file-check.mjs` **(new)**.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8251,6 +8302,9 @@ and its usage signal.
 - [ ] The wording of the boundary notices of M112 is reviewed here, per class (Q142).
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
+
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `playbook-check.mjs` **(new)**, `/foundry-legal:review-contract` **(new)**, `claims-lint.mjs` **(new)**, `/foundry-risk:enterprise-risk-register` **(new)**, `/foundry-risk:map-obligations` **(new)**, `/foundry-risk:financial-crime-file` **(new)**, `/foundry-risk:plan-continuity` **(new)**, `scripts/risk-register-check.mjs` **(new)**, `scripts/obligations-map-check.mjs` **(new)**, `scripts/fincrime-file-check.mjs` **(new)**, `scripts/continuity-check.mjs` **(new)**.
 
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
@@ -8287,6 +8341,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `guard-claims.mjs`.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8318,6 +8375,9 @@ and its usage signal.
 - [ ] A promotion that falls under the configured floor is reported before it is published.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
+
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `monetisation-lint.mjs` **(new)**, `check-change-impact.mjs` **(new)**, `/foundry-sales:design-monetisation` **(new)**.
 
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
@@ -8385,6 +8445,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `claims-bind.mjs` **(new)**, `review-due.mjs`, `guard-claims.mjs`.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8423,6 +8486,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `/foundry-industry:profile-sector` **(new)**, `/foundry-industry:index-evidence` **(new)**, `/foundry-industry:author-industry-pack` **(new)**, `foundry init` **(new)**, `foundry config` **(new)**, `plugins/foundry-core/hooks/guard-write.mjs`, `guard-bash.mjs`, `plugins/foundry-core/hooks/guard-bash.mjs`, `test/*.test.mjs` **(new)**, `foundry models audit` **(new)**, `/foundry-industry:trace-lifecycle` **(new)**, `/foundry-industry:trace-hazards` **(new)**, and 1 more in the register's requirements.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8459,6 +8525,9 @@ and its usage signal.
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
 
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `/foundry-industry:index-evidence` **(new)**, `/foundry-industry:trace-hazards` **(new)**, `/foundry-industry:trace-lifecycle` **(new)**.
+
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
 **If not met:** the department stays `incubating`, and what it lacks is listed by name.
@@ -8494,6 +8563,9 @@ and its usage signal.
 - [ ] The application date of the machinery regulation is taken from a dated source that `evidence-verifier` read; the analysis found two dates on two official pages, and this file asserts neither (Q147).
 - [ ] Each role agent this department adds is in `departments.json` with its stated reason and its
       usage signal, and the department's "never" line is on its page and on the limits page (M89).
+
+**Commands and scripts its requirements name** (taken by script from the requirement texts; a name
+is fixed when the asset ships): `/foundry-robotics:review-robot-package` **(new)**, `/foundry-robotics:review-firmware` **(new)**, `/foundry-robotics:assess-robot-use-case` **(new)**, `/foundry-robotics:gate-simulation` **(new)**, `/foundry-industry:trace-hazards` **(new)**, `foundry packs lint` **(new)**.
 
 **Owner.** Agents build; a named practitioner reviews it before it leaves `incubating` where the
 work is regulated (M112).
