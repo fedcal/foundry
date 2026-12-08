@@ -31,16 +31,16 @@ Generata dalle pagine sotto [Gate](/foundry/it/reference/gates/). Una regola con
 | [`connector`](/foundry/it/reference/gates/connector/) | `connector-gate.mjs` | ask at `gate` and at `warn`; deny under `scale: enterprise` without an approver | nessuno | `connectors.gate: false` |
 | [`curl-pipe-shell`](/foundry/it/reference/gates/curl-pipe-shell/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
 | [`db-drop`](/foundry/it/reference/gates/db-drop/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
-| [`foundry-config-write`](/foundry/it/reference/gates/foundry-config-write/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
+| [`foundry-config-write`](/foundry/it/reference/gates/foundry-config-write/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | none | `enforcement: "off"` |
 | [`foundry-config`](/foundry/it/reference/gates/foundry-config/) | `guard-write.mjs` | ask at `gate` and at `warn` | nessuno | `enforcement: "off"` |
 | [`git-clean-force`](/foundry/it/reference/gates/git-clean-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
 | [`git-push-force`](/foundry/it/reference/gates/git-push-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
 | [`git-reset-hard-remote`](/foundry/it/reference/gates/git-reset-hard-remote/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
 | [`history-rewrite`](/foundry/it/reference/gates/history-rewrite/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
-| [`protected-path`](/foundry/it/reference/gates/protected-path/) | `guard-write.mjs` | ask at `gate` and at `warn` | `overrides.json` | `protectedPaths: []` |
+| [`protected-path`](/foundry/it/reference/gates/protected-path/) | `guard-write.mjs`, `guard-bash.mjs` | ask at `gate` and at `warn` | `overrides.json` | `protectedPaths: []` |
 | [`read-before-write`](/foundry/it/reference/gates/read-before-write/) | `guard-write.mjs` | ask at `gate` and at `warn` | `overrides.json` | `readBeforeWrite: false` |
 | [`rm-recursive-force`](/foundry/it/reference/gates/rm-recursive-force/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) | `overrides.json` | `enforcement: "off"` |
-| [`secrets`](/foundry/it/reference/gates/secrets/) | `guard-write.mjs` | deny at `gate` and at `warn` | nessuno | `secretScan: false` |
+| [`secrets`](/foundry/it/reference/gates/secrets/) | `guard-write.mjs`, `guard-bash.mjs` | deny at `gate` and at `warn` | nessuno | `secretScan: false` |
 | [`skill-shell-command`](/foundry/it/reference/gates/skill-shell-command/) | `guard-bash.mjs` | deny at `gate` and at `warn` | `overrides.json` | `enforcement: "off"` |
 | [`strike-check`](/foundry/it/reference/gates/strike-check/) | `strike-check.mjs` | block (strike-check: add context at `warn`) | nessuno | `lateralStrike: "off"` (default) |
 | [`subagent-firewall`](/foundry/it/reference/gates/subagent-firewall/) | `subagent-firewall.mjs` | block (strike-check: add context at `warn`) | nessuno | `enforcement: "off"` |
@@ -64,26 +64,51 @@ Legge le ultime 400 righe della trascrizione, si astiene se la trascrizione non 
 
 Quattro registrazioni `PreToolUse` e le due `PreSkillShellCommand` in `hooks.json` portano `"onFailure": "block"`: matcher `Bash`, `PowerShell`, `Write|Edit|NotebookEdit` e `mcp__.*` su `PreToolUse`, e `Bash` e `PowerShell` su `PreSkillShellCommand`. Se uno di questi hook va in crash o in timeout, Claude Code blocca la chiamata. Gli altri hook (`Stop`, `SubagentStop`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`) non hanno `onFailure`, quindi un crash lì lascia passare l'azione.
 
-## Le scritture di file tramite Bash non sono ancora giudicate
+## Scritture di file tramite la shell: che cosa è giudicato e che cosa no
 
-Finché non esce la milestone M82 della [roadmap](https://github.com/fedcal/foundry/blob/main/ROADMAP.md),
-i controlli sui segreti e sui percorsi protetti coprono solo gli strumenti Write, Edit e
-NotebookEdit. Un file scritto tramite Bash (`sed -i`, un heredoc, `tee`, una redirezione) non è
-giudicato da quei controlli. Le modalità auto e bypassPermissions di Claude Code instradano molte
-modifiche tramite Bash
+Le modalità auto e bypassPermissions di Claude Code instradano molte modifiche tramite Bash
 ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), aperta),
-quindi in quelle modalità un segreto o un percorso protetto può passare. Le regole Bash sui comandi
-distruttivi continuano a leggere il testo del comando.
+dove un hook sugli strumenti Write ed Edit non scatta mai. Dalla milestone M82 della
+[roadmap](https://github.com/fedcal/foundry/blob/main/ROADMAP.md), i controlli sui segreti e sui
+percorsi protetti giudicano anche una scrittura da shell **quando la destinazione e il contenuto si
+leggono dalla stringa del comando**: una redirezione, `tee`, `sed -i`, `perl -i`, `cp`, `mv`,
+`install`, `dd of=`, un heredoc, `echo` o `printf`, con `cd`, virgolette e glob risolti, e i cmdlet
+di scrittura di PowerShell.
+
+È stato misurato su un corpus di 126 forme, etichettate prima di qualsiasi esecuzione, il
+2026-12-07 su una sola macchina macOS: 55 su 55 forme giudicabili su percorso protetto risalgono e
+22 su 22 forme giudicabili con segreto sono negate (0 e 0 prima della modifica). Le esecuzioni su
+Linux e Windows della matrice di test non erano ancora avvenute quando questa pagina è stata
+scritta.
+
+Non è giudicata quando la stringa del comando non dice che cosa viene scritto:
+
+- **Un processo figlio.** `npm install`, `make`, uno script, un interprete che esegue un file
+  (`node scripts/gen-workflows.js`), un container. Nessun hook vede che cosa scrivono.
+- **Il codice in linea di un altro programma**, come `python3 -c`, `node -e`, `awk`,
+  `find -exec`, `xargs` o `eval`.
+- **Una destinazione o un contenuto tenuti in una variabile o prodotti da un comando**, come
+  `> "$OUT"` o `echo "$CONTENT" > file`.
+- **File non nominati**: una copia ricorsiva, un archivio, una patch, la rinomina di una directory.
+- **Forme PowerShell** diverse dai cmdlet di scrittura e dalle redirezioni, come
+  `[IO.File]::WriteAllText(…)` o `Invoke-WebRequest -OutFile`.
+
+I [Gate](/foundry/it/concepts/gates/) elencano tutte le 36 forme residue del corpus. La regola
+read-before-write non si applica alle scritture da shell.
 
 ## Classi di aggiramento note
 
 Ogni limite indica dove il comportamento è documentato.
 
 - **Pattern sul testo grezzo.** Le regole Bash cercano pattern nella stringa del comando, non in una
-  shell analizzata. Una variabile, un alias, un heredoc o un'altra indirezione possono eluderle, e
-  una prosa che somiglia a un comando può attivarle. È successo quando un heredoc di shell con
-  dentro un esempio di comando distruttivo è stato bloccato da `rm-recursive-force`. Vedi i
-  [Gate](/foundry/it/concepts/gates/).
+  shell analizzata. Una variabile, un alias o un'altra indirezione possono eluderle, e
+  una prosa che somiglia a un comando può attivarle: `python3 -c "print('chmod 777 x')"` viene
+  negato da `chmod-777`. Il corpo di un heredoc che viene solo scritto in un file
+  (`cat > notes.md <<'EOF'`) non è letto come comandi, purché ogni altro comando della stessa
+  chiamata sia uno che non può eseguire testo o un file; un heredoc passato a una shell o a
+  qualunque altro programma, mandato in pipe o scritto in uno script che la stessa chiamata
+  esegue, è giudicato per intero. [rm-recursive-force](/foundry/it/reference/gates/rm-recursive-force/)
+  indica le condizioni esatte. Vedi i [Gate](/foundry/it/concepts/gates/).
 - **Comandi iniettati dalle skill.** I comandi che una skill inietta al caricamento girano senza gate su Claude Code precedente alla 2.1.332. Dalla 2.1.332, `hooks.json` registra `PreSkillShellCommand` con un matcher `Bash` e uno `PowerShell`, e `PreToolUse` con gli stessi due matcher, tutti con `guard-bash.mjs`. Un comando eseguito dallo strumento PowerShell è giudicato dalle stesse nove regole Bash. Vedi [Hook](/foundry/it/reference/hooks/).
 - **Un Claude Code più vecchio viene segnalato, non corretto.** Foundry non può far eseguire una protezione a una versione vecchia. Te lo dice: `foundry doctor` stampa `protection INACTIVE on Claude Code <versione>` ed esce con 1, e l'hook session-start nomina la lacuna una volta per sessione. Per impostazione predefinita si limita a dirlo (`runtime.unsupported: "warn"`); nega le chiamate solo con `"block"`. La versione è letta da `AI_AGENT`, una variabile che Claude Code imposta ma non documenta, misurata solo sulla 2.1.339, e altrimenti da `claude --version`, che è il `claude` nel PATH e può non essere la sessione in esecuzione. Quando nessuna delle due risponde il risultato è could-not-measure, non una lacuna con un nome. Tra la 2.1.332 e la 2.1.336 `foundry doctor` esce con 2, perché il comportamento di `ask` in headless è stato misurato solo sulla 2.1.337. Vedi [Compatibilità](/foundry/it/reference/compatibility/#il-preflight).
 - **Il gate sulle dichiarazioni di completamento è stretto.** Scatta solo su un elenco fisso di

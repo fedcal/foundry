@@ -21,9 +21,9 @@ Each page below is generated from `hooks.json`, `guard-bash.mjs`, `lib/secrets.m
 | [`history-rewrite`](/foundry/en/reference/gates/history-rewrite/) | `guard-bash.mjs` | deny; at `warn` ask (a skill-injected command: deny) |
 | [`command-too-long`](/foundry/en/reference/gates/command-too-long/) | `guard-bash.mjs` | deny |
 | [`skill-shell-command`](/foundry/en/reference/gates/skill-shell-command/) | `guard-bash.mjs` | deny at `gate` and at `warn` |
-| [`unreadable-input`](/foundry/en/reference/gates/unreadable-input/) | `guard-bash.mjs` | deny at `gate` and at `warn` |
-| [`secrets`](/foundry/en/reference/gates/secrets/) | `guard-write.mjs` | deny at `gate` and at `warn` |
-| [`protected-path`](/foundry/en/reference/gates/protected-path/) | `guard-write.mjs` | ask at `gate` and at `warn` |
+| [`unreadable-input`](/foundry/en/reference/gates/unreadable-input/) | `guard-bash.mjs`, `guard-write.mjs`, `connector-gate.mjs` | deny at `gate` and at `warn` |
+| [`secrets`](/foundry/en/reference/gates/secrets/) | `guard-write.mjs`, `guard-bash.mjs` | deny at `gate` and at `warn` |
+| [`protected-path`](/foundry/en/reference/gates/protected-path/) | `guard-write.mjs`, `guard-bash.mjs` | ask at `gate` and at `warn` |
 | [`read-before-write`](/foundry/en/reference/gates/read-before-write/) | `guard-write.mjs` | ask at `gate` and at `warn` |
 | [`foundry-config`](/foundry/en/reference/gates/foundry-config/) | `guard-write.mjs` | ask at `gate` and at `warn` |
 | [`verify-before-claiming`](/foundry/en/reference/gates/verify-before-claiming/) | `stop-verify.mjs` | block (strike-check: add context at `warn`) |

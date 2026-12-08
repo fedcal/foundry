@@ -17,13 +17,37 @@
  * `tool_name`, never from which entry fired. For PowerShell, each rule's Bash test runs on the
  * normalised text AND its PowerShell twin from `lib/shell-pwsh.mjs` runs beside it, under the
  * same gate id, so one override covers an action whichever shell runs it.
+ *
+ * Shell writes (ROADMAP M82). Claude Code's auto and bypassPermissions modes route many edits
+ * through the shell, where the Write|Edit matcher of guard-write never fires. So every file a
+ * command writes is found by lib/shell-writes.mjs and judged by the rules guard-write applies
+ * (lib/write-rules.mjs, one list for both gates):
+ *  - inline content (echo, printf, a heredoc, a here-string, a sed -i script) that trips a secret
+ *    detector is DENIED, with no override, at every enforcement level, as guard-write denies it;
+ *  - a target matching a protected path ESCALATES under the gate id `protected-path`, with the
+ *    same override, as a Write to that path does. A skill-injected command cannot prompt, so
+ *    there it is a deny that says so.
+ * Both verdicts are computed before the mention-only exemption and before any rule's override
+ * can end the run: `echo x > .github/workflows/ci.yml` is an echo stage, and an override for
+ * `rm-recursive-force` must not wave a protected write through.
+ *
+ * Heredoc bodies (issue #166). A body that is data (`cat > notes.md <<'EOF'`) is text written to a
+ * file, not commands, so the rules below do not read it: lib/heredoc-data.mjs takes it out of
+ * the text they see, and only when the whole call is the heredoc's `cat`, `tee` or redirection
+ * plus commands that cannot run text or a file. A heredoc fed to a shell or any other program,
+ * piped onward, or written to a file the same call can run, is judged in full, as is anything
+ * that module cannot classify. The shell-write rules above still read the FULL command: where
+ * a data heredoc writes, and what secret its body holds, are judged as before.
  */
 import {
-  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, policyOverride, decide, noOpinion, recordMetric,
+  readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, projectRoot, policyOverride, decide, noOpinion, recordMetric,
 } from '../lib/foundry.mjs';
 import { gateRuntimeBlock } from '../lib/preflight.mjs';
 import { PWSH_TWINS, normalisePwsh, isPwshMentionOnly } from '../lib/shell-pwsh.mjs';
 import { writesSwitchboard } from '../lib/switchboard-write.mjs';
+import { judgeShellWrites } from '../lib/shell-writes.mjs';
+import { secretReason, protectedReason } from '../lib/write-rules.mjs';
+import { commandRulesText } from '../lib/heredoc-data.mjs';
 
 // bash executes `r\m -rf x` as `rm -rf x`, so the escapes come out before anything matches.
 const unescape = (cmd) => cmd.replace(/\\(?=[A-Za-z])/g, '');
@@ -101,16 +125,22 @@ const forEachGitSubcommand = (cmd, name, fn) =>
 // grepping your own codebase for `rm -rf` was denied by the delete rule.
 // It applies only when *every* stage of the pipeline is one of these commands: one
 // destructive stage (`grep -l x . | xargs rm -rf`) keeps every rule armed.
-const QUOTED = /(['"])(?:\\.|(?!\1)[\s\S])*?\1/g;
-const SINGLE_QUOTED = /'(?:\\.|[^'])*'/g;
+// Quoted text, as bash reads it: nothing is an escape inside '…', a backslash escapes inside "…",
+// and a backslash outside quotes makes the next character literal, so `\'` opens nothing. The
+// earlier pair of regexes took a backslash as an escape inside single quotes too, and matched a
+// single-quoted span across a double-quoted one: `echo '\' ; rm -rf x #'`, `echo \' && rm -rf x
+// && echo \'` and `echo "it's $(rm -rf x) it's"` were each read as one harmless echo.
+const QUOTE_OR_ESCAPE = /\\[\s\S]|'[^']*'|"(?:\\[\s\S]|[^"\\])*"/g;
+const maskQuoted = (cmd) => cmd.replace(QUOTE_OR_ESCAPE, (m) => (m[0] === '\\' ? m : '""'));
+const maskSingleQuoted = (cmd) => cmd.replace(QUOTE_OR_ESCAPE, (m) => (m[0] === "'" ? "''" : m));
 const MENTIONS_ONLY = /^\s*(?:sudo\s+)?(?:grep|rg|ag|cat|less|more|head|tail|echo|printf|git\s+(?:grep|log|show|commit|tag)|gh\s+(?:issue|pr))\b/;
 const isMentionOnly = (cmd) => {
   // Quoted text is masked first: the `|` in `grep "a|b" .` is data, not a pipe.
-  const stages = segments(cmd.replace(QUOTED, '""')).filter((s) => s.trim());
+  const stages = segments(maskQuoted(cmd)).filter((s) => s.trim());
   // Substitution is looked for with only SINGLE-quoted text masked out. `$(…)` and backticks
   // are literal inside `'…'` but bash still expands them inside `"…"`, so masking both quote
   // kinds here made `echo "$(rm -rf /)"` read as a bare echo and exempted it from every rule.
-  const substitutable = cmd.replace(SINGLE_QUOTED, "''");
+  const substitutable = maskSingleQuoted(cmd);
   return stages.length > 0 && stages.every((s) => MENTIONS_ONLY.test(s)) && !/\$\(|`/.test(substitutable);
 };
 
@@ -182,6 +212,16 @@ const RULES = [
   { id: 'history-rewrite', re: /\bgit\s+(filter-branch|filter-repo)\b|\bbfg\b/, why: 'Rewrites the whole repository history. Coordinate with every collaborator first.' },
 ];
 
+/**
+ * Rules no override reaches (issue #169). `foundry-config-write` guards the three files that
+ * decide whether every gate is on and which rules are overridden. An override for it turned
+ * every shell write to them into a silent allow, so one approved exception let a shell command
+ * rewrite overrides.json and switch the rest off. guard-write never consults an override for the
+ * same files (its switchboard rule: always asked); this is the same decision for the shell.
+ */
+const NEVER_OVERRIDABLE = new Set(['foundry-config-write']);
+const NO_OVERRIDE = 'This rule has no override: the files it guards decide which rules can be overridden.';
+
 /** The longest command the rules are run on; see the cap in the main flow below. */
 const MAX_COMMAND_CHARS = 100_000;
 
@@ -190,6 +230,15 @@ const SKILL_NAME_MAX = 80;
 const WARN_CANNOT_PROMPT =
   'enforcement "warn" would ask you instead, but a command a skill injects while loading cannot prompt: ' +
   'Claude Code treats ask as deny on PreSkillShellCommand, so this is a deny.';
+
+const CANNOT_PROMPT =
+  'A command a skill injects while loading cannot prompt: Claude Code treats ask as deny on PreSkillShellCommand, so this is a deny.';
+const UNCHECKED_WRITE =
+  'This shell command names more write targets, a wider glob or more deeply nested shell commands than the gate can check, ' +
+  'so it cannot tell whether a protected path is written. Confirm this is intended, or write the files one at a time.';
+const PROTECTED_OVERRIDE =
+  'If it is genuinely required, add an override to `.foundry/overrides.json`:\n' +
+  '{"overrides":[{"gate":"protected-path","reason":"<why>","expires":"<YYYY-MM-DD>"}]}';
 
 // command_name is third-party text that lands in a reason Claude reads: keep it to a skill
 // identifier's alphabet and length, so a skill cannot smuggle instructions in through its name.
@@ -200,6 +249,7 @@ const blockReason = (rule, fromSkill, skill, warn) => {
     ? `Foundry gate \`${rule.id}\` blocked a shell command that skill \`${skill}\` injected while loading.`
     : `Foundry gate \`${rule.id}\` blocked this command.`;
   const warnNote = fromSkill && warn ? `\n${WARN_CANNOT_PROMPT}` : '';
+  if (NEVER_OVERRIDABLE.has(rule.id)) return `${head}\n${rule.why}${warnNote}\n${NO_OVERRIDE}`;
   return `${head}\n${rule.why}${warnNote}\n\n` +
     `If it is genuinely required, add an override to \`.foundry/overrides.json\`:\n` +
     `{"overrides":[{"gate":"${rule.id}","reason":"<why>","expires":"<YYYY-MM-DD>"}]}`;
@@ -239,17 +289,59 @@ const command = commandField;
 if (!command) noOpinion();
 // Every rule below is linear in the command's length, and the cap bounds that length: a gate
 // that outlasts its 15 s timeout lets the call through. A longer command is not judged at all,
-// so it is denied (fail closed), with a way out that does not switch the gate off.
+// so it is denied (fail closed), with a way out that does not switch the gate off. The metric id
+// is `command-too-long`; no override is consulted for it, on purpose (issue #158): an override
+// would pass a command no rule has read.
 if (command.length > MAX_COMMAND_CHARS) {
   recordMetric(root, { kind: 'gate_blocked', gate: 'command-too-long', tool });
   decide('PreToolUse', 'deny',
     `Foundry gate \`guard-bash\` denied this command without checking it: it is ${command.length} characters long, ` +
     `above the ${MAX_COMMAND_CHARS}-character limit a gate can check inside its timeout.\n` +
-    'Write the commands to a script file, read it, and run the script instead.');
+    'Write the commands to a script file, read it, and run the script instead.\n' +
+    'This limit has no override: an override would let through a command no rule has read.');
 }
 
-const text = tool === POWERSHELL ? normalisePwsh(command) : command;
+// `full` is the command as the shell receives it; `text` is what the RULES below read: for bash,
+// the command without the heredoc bodies that are data (lib/heredoc-data.mjs).
+const full = tool === POWERSHELL ? normalisePwsh(command) : command;
+const text = tool === POWERSHELL ? full : commandRulesText(command);
 const normalised = unescape(text);
+const skill = fromSkill ? skillName(input.command_name) : null;
+const skillFields = fromSkill ? { event: SKILL_EVENT, skill } : {};
+
+// Shell writes, judged as guard-write judges a Write (lib/shell-writes.mjs). PowerShell is read
+// twice, normalised and as typed: normalising can change the text of a string literal.
+const dialect = tool === POWERSHELL ? 'powershell' : 'bash';
+const stateRoot = projectRoot(payloadCwd(input));
+const writeVerdicts = [...new Set([full, command])].map((reading) => judgeShellWrites(reading, { policy, stateRoot, cwd: sessionCwd, dialect }));
+const secretWrite = writeVerdicts.map((v) => v.secret).find(Boolean) ?? null;
+const protectedWrite = writeVerdicts.map((v) => v.protected).find(Boolean) ?? null;
+const uncheckedWrite = writeVerdicts.some((v) => v.unchecked);
+
+// A secret is denied first and never softened: `warn` turns the RULES below into ask, and a
+// leaked credential is not recoverable by moving fast. No override is consulted, as in guard-write.
+if (secretWrite) {
+  const { detector, rel } = secretWrite;
+  recordMetric(root, { kind: 'gate_blocked', gate: `secret:${detector.id}`, tool, ...(rel && { file: rel }), ...skillFields });
+  const subject = fromSkill ? `a shell command that skill \`${skill}\` injected while loading` : 'this shell command';
+  decide('PreToolUse', 'deny',
+    `${secretReason(detector, subject)}\n` +
+    `The content a shell command writes${rel ? ` to \`${rel}\`` : ' to a file'} is scanned as a Write to that file is. This rule has no override.`);
+}
+
+/** Escalate a write to a protected path as guard-write does; returns when there is nothing to ask. */
+function escalateProtectedWrite() {
+  if (!protectedWrite && !uncheckedWrite) return;
+  if (policyOverride(policy, 'protected-path')) return;
+  recordMetric(root, { kind: 'gate_escalated', gate: 'protected-path', tool, ...(protectedWrite && { file: protectedWrite.rel }), ...skillFields });
+  const why = protectedWrite
+    ? `This shell command writes to a protected path, so it is judged as a Write to that file is.\n${protectedReason(protectedWrite)}`
+    : UNCHECKED_WRITE;
+  if (!fromSkill) decide('PreToolUse', 'ask', `Foundry gate \`protected-path\`: ${why}`);
+  decide('PreToolUse', 'deny',
+    `Foundry gate \`protected-path\` blocked a shell command that skill \`${skill}\` injected while loading.\n${why}\n${CANNOT_PROMPT}\n\n${PROTECTED_OVERRIDE}`);
+}
+const finish = () => { escalateProtectedWrite(); noOpinion(); };
 // A rule with no entry in the twin table still runs its Bash test on the normalised text;
 // test/powershell-gate.test.mjs fails until the twin is written.
 const pwshTwin = (rule) => Boolean(PWSH_TWINS[rule.id]?.(text));
@@ -257,21 +349,21 @@ const hits = (rule) => (rule.test ? rule.test(text) : rule.re.test(normalised)) 
 // Writing Foundry's own config is judged before the mention-only exemption: `echo … > file`
 // is an echo stage, and the exemption would otherwise let it through unread.
 const CONFIG_RULE = RULES.find((r) => r.id === 'foundry-config-write');
-const mentionOnly = tool === POWERSHELL ? isPwshMentionOnly(command) : isMentionOnly(command);
-if (mentionOnly && !hits(CONFIG_RULE)) noOpinion();
+const mentionOnly = tool === POWERSHELL ? isPwshMentionOnly(command) : isMentionOnly(text);
+if (mentionOnly && !hits(CONFIG_RULE)) finish();
 for (const rule of mentionOnly ? [CONFIG_RULE] : RULES) {
   const hit = hits(rule);
   if (!hit) continue;
-  const override = policyOverride(policy, rule.id);
+  const override = NEVER_OVERRIDABLE.has(rule.id) ? null : policyOverride(policy, rule.id);
   if (override) {
     recordMetric(root, { kind: 'gate_override_used', gate: rule.id, reason: override.reason });
-    noOpinion();
+    // The override covers this rule only: a protected write in the same command is still asked.
+    finish();
   }
-  const skill = fromSkill ? skillName(input.command_name) : null;
-  recordMetric(root, { kind: 'gate_blocked', gate: rule.id, tool, ...(fromSkill && { event: SKILL_EVENT, skill }) });
+  recordMetric(root, { kind: 'gate_blocked', gate: rule.id, tool, ...skillFields });
   const warn = cfg.enforcement === 'warn';
   const reason = blockReason(rule, fromSkill, skill, warn);
   if (warn && !fromSkill) decide('PreToolUse', 'ask', reason);
   decide('PreToolUse', 'deny', reason);
 }
-noOpinion();
+finish();

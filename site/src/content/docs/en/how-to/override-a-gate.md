@@ -30,9 +30,11 @@ escalates an Edit of them to you as a prompt.
 
 ## Add an expiring override
 
-Overridable ids are the nine Bash rules (`foundry-config-write`, `rm-recursive-force`,
+Overridable ids are eight of the nine Bash rules (`rm-recursive-force`,
 `git-push-force`, `git-reset-hard-remote`, `git-clean-force`, `db-drop`, `chmod-777`,
-`curl-pipe-shell`, `history-rewrite`) plus `protected-path` and `read-before-write`. Secret
+`curl-pipe-shell`, `history-rewrite`) plus `protected-path` and `read-before-write`. The ninth,
+`foundry-config-write`, has no override: it guards `overrides.json` itself, so an entry naming it
+has no effect. Secret
 detection, the completion-claim check, the subagent firewall and the connector gate have no override id.
 
 1. Open `.foundry/overrides.json` in your editor. Create it if it does not exist.
