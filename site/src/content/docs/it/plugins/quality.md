@@ -126,6 +126,12 @@ Flag: `--detect`, `--quarantine <spec>`, `--audit`. L'unica regola: mai riparare
 
 Le voci restano 90 giorni come storico, poi vengono archiviate.
 
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
+
 ## Hook e gate che toccano il lavoro di questo plugin
 
 Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `validate-contract` controlla gli artefatti `plan.v1` e `finding.v1` in `.foundry/blackboard/`; `subagent-firewall` nega una risposta oltre 3 volte `handoffSummaryTokenBudget` (900 token con il default 300); `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`. L'elenco predefinito comprende workflow CI e configurazioni delle soglie di coverage, quindi un gate CI aggiunto da queste skill è una modifica deliberata e confermata.

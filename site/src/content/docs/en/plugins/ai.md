@@ -118,6 +118,12 @@ The skill runs on model `opus`. Steps:
 
 Output: `evals/support-bot/README.md` (what the suite measures and what it does not, taxonomy with counts and dates, judge calibration record, owner, review date) and a `plan.v1` at `.foundry/blackboard/<wave>/build-eval-suite.json`.
 
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
+
 ## Hooks and gates that touch this plugin's work
 
 This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `validate-contract` checks each `plan.v1` written under `.foundry/blackboard/`; `subagent-firewall` denies a reply over 3 times `handoffSummaryTokenBudget` (900 tokens at the default 300); `guard-write` asks before a write to a `protectedPaths` match such as a CI workflow.

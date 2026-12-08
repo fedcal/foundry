@@ -118,6 +118,12 @@ La skill usa il modello `opus`. Passi:
 
 Output: `evals/support-bot/README.md` (che cosa la suite misura e che cosa no, tassonomia con conteggi e date, registro di calibrazione del giudice, responsabile, data di revisione) e un `plan.v1` in `.foundry/blackboard/<wave>/build-eval-suite.json`.
 
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
+
 ## Hook e gate che toccano il lavoro di questo plugin
 
 Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `validate-contract` controlla ogni `plan.v1` scritto in `.foundry/blackboard/`; `subagent-firewall` nega una risposta oltre 3 volte `handoffSummaryTokenBudget` (900 token con il default 300); `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`, per esempio un workflow CI.

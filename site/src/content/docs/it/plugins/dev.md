@@ -193,6 +193,12 @@ La skill si biforca in `appsec-reviewer` (`context: fork`) con gli strumenti `Re
 
 Output: `.foundry/blackboard/w4/appsec-reviewer.json`, validato contro `review.v1`, con `verdict: block` quando un finding confermato lo giustifica. La risposta contiene solo percorso, verdetto, conteggi per gravità e tasso di confutazione. Senza `--base` il diff è `HEAD~1`, dichiarato in `summary`. Il livello ASVS predefinito è 2 (`--asvs 1|2|3`).
 
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
+
 ## Hook e gate che toccano il lavoro di questo plugin
 
 Questo plugin non registra hook propri. Questi gate di `foundry-core` agiscono sul suo lavoro ([riferimento hook](/foundry/it/reference/hooks/)):

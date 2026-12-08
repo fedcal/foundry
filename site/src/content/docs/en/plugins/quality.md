@@ -126,6 +126,12 @@ Flags: `--detect`, `--quarantine <spec>`, `--audit`. The one rule: never fix a f
 
 Entries stay 90 days as history, then are archived.
 
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
+
 ## Hooks and gates that touch this plugin's work
 
 This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `validate-contract` checks `plan.v1` and `finding.v1` artifacts under `.foundry/blackboard/`; `subagent-firewall` denies a reply over 3 times `handoffSummaryTokenBudget` (900 tokens at the default 300); `guard-write` asks before writing to a `protectedPaths` match. The default list includes CI workflows and coverage-threshold configs, so a CI gate these skills add is a deliberate, confirmed edit.

@@ -159,6 +159,12 @@ The skill runs in `requirements-analyst` (model `opus`). `--check-only` audits e
 
 Each output object is a `requirement.v1` with `id`, `kind`, `title`, `userStory`, `acceptanceCriteria[]`, `priority`, `tracesTo[]` and `owner`.
 
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
+
 ## Hooks and gates that touch this plugin's work
 
 This plugin registers no hooks. `foundry-core` acts on it as follows ([hook reference](/foundry/en/reference/hooks/)):

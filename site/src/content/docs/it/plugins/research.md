@@ -115,6 +115,12 @@ Output: un `review.v1` con `dimension: documentation-system` in `.foundry/blackb
 
 Rifiuta di raccomandare quando l'unico argomento a favore del primo è la diffusione o la familiarità, quando la licenza del progetto è ignota, quando esistono meno di due candidati strutturalmente diversi, quando ogni punteggio sopra 3 è privo di prove, o quando il requisito non ha un criterio di accettazione misurabile. Riporta il blocco invece di raccomandare.
 
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
+
 ## Hook e gate che toccano il lavoro di questo plugin
 
 Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `validate-contract` controlla ogni file `adr.v1`, `review.v1` e `fact.v1` in `.foundry/blackboard/`; `subagent-firewall` nega una risposta oltre 3 volte `handoffSummaryTokenBudget` (900 token con il default 300), ed è per questo che queste skill limitano da sole le risposte a 300 token; `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`, come un workflow CI.

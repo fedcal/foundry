@@ -85,7 +85,7 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
 <!-- gen:skills:end -->
 
-Two skills take a subcommand as the first argument:
+Two skills take a subcommand as the first argument: <!-- count-exempt -->
 
 | Skill | Subcommands | Source |
 |---|---|---|
@@ -122,6 +122,12 @@ The skill runs on model `sonnet`. Four rules never bend: nothing security-releva
 
 Publication is never done by the model: the skill writes the commands, including the `gh` calls that complete the GHSA and request a CVE, to `.foundry/blackboard/release/publish.sh` for a human to run, and tells you to verify the band GitHub derived instead of assuming it.
 
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
+
 ## Hooks and gates that touch this plugin's work
 
 This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `guard-bash` evaluates every `gh` command, so a force push or history rewrite in a release step is denied; `guard-write` asks before a write to a `protectedPaths` match; `validate-contract` checks the `review.v1` and `adr.v1` artifacts.
@@ -150,7 +156,7 @@ Thirteen governance templates in `templates/` (counted from the directory: ten t
 | `ISSUE_TEMPLATE/feature_request.yml` | structured proposal intake |
 | `ISSUE_TEMPLATE/config.yml` | issue chooser configuration |
 
-`templates/labels.json` is the label taxonomy that `triage-inbox` and the `foundry-pmo:github-setup` skill both apply, so the two plugins agree on what a label means.
+`templates/labels.json` is the label taxonomy that `triage-inbox` and the `foundry-pmo:github-setup` skill both apply, so the two plugins agree on what a label means. <!-- count-exempt -->
 
 ## Limits
 

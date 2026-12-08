@@ -85,7 +85,7 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
 <!-- gen:skills:end -->
 
-Due skill prendono un sottocomando come primo argomento:
+Due skill prendono un sottocomando come primo argomento: <!-- count-exempt -->
 
 | Skill | Sottocomandi | Forma |
 |---|---|---|
@@ -122,6 +122,12 @@ La skill usa il modello `sonnet`. Quattro regole non si piegano: nulla di rileva
 
 La pubblicazione non la fa mai il modello: la skill scrive i comandi, comprese le chiamate `gh` che completano il GHSA e richiedono un CVE, in `.foundry/blackboard/release/publish.sh` perché li esegua una persona, e ti chiede di verificare la fascia derivata da GitHub invece di darla per scontata.
 
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
+
 ## Hook e gate che toccano il lavoro di questo plugin
 
 Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `guard-bash` valuta ogni comando `gh`, quindi un force push o una riscrittura della cronologia in un passo di rilascio viene negato; `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`; `validate-contract` controlla gli artefatti `review.v1` e `adr.v1`.
@@ -150,7 +156,7 @@ Tredici template di governance in `templates/` (contati dalla directory: dieci f
 | `ISSUE_TEMPLATE/feature_request.yml` | raccolta strutturata delle proposte |
 | `ISSUE_TEMPLATE/config.yml` | configurazione del selettore di issue |
 
-`templates/labels.json` è la tassonomia di label che `triage-inbox` e la skill `foundry-pmo:github-setup` applicano entrambe, così i due plugin concordano sul significato di una label.
+`templates/labels.json` è la tassonomia di label che `triage-inbox` e la skill `foundry-pmo:github-setup` applicano entrambe, così i due plugin concordano sul significato di una label. <!-- count-exempt -->
 
 ## Limiti
 

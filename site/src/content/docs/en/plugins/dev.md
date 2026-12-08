@@ -193,6 +193,12 @@ The skill forks into `appsec-reviewer` (`context: fork`) with the tools `Read Gr
 
 Output: `.foundry/blackboard/w4/appsec-reviewer.json`, validated against `review.v1`, `verdict: block` when a confirmed finding warrants it. The reply carries only the path, verdict, counts by severity and the refutation rate. Without `--base` the diff is `HEAD~1`, stated in `summary`. The default ASVS level is 2 (`--asvs 1|2|3`).
 
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
+
 ## Hooks and gates that touch this plugin's work
 
 This plugin registers no hooks of its own. These `foundry-core` gates act on it ([hook reference](/foundry/en/reference/hooks/)):

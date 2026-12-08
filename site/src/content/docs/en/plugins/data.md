@@ -118,6 +118,12 @@ Output: `docs/data/orders.profile.md` (ecosystem, provenance, per-column table, 
 
 Output: `.foundry/runbooks/churn-monitoring.md` (what is monitored, thresholds and method, who is alerted, which retrain or rollback each alert triggers), `docs/models/churn.production.md` (target, packaging, lockfile location, reproducibility test, runbook link) and a `plan.v1` at `.foundry/blackboard/<wave>/productionise-notebook.json`. The input model card is `docs/models/<model>.card.md`.
 
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
+
 ## Hooks and gates that touch this plugin's work
 
 This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `validate-contract` checks each `plan.v1` under `.foundry/blackboard/`; `subagent-firewall` denies a reply over 3 times `handoffSummaryTokenBudget` (900 tokens at the default 300); `guard-write` asks before a write to a `protectedPaths` match, and `secretScan` denies a credential pattern written to a tracked file.

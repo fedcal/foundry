@@ -115,6 +115,12 @@ Output: a `review.v1` with `dimension: documentation-system` at `.foundry/blackb
 
 It refuses to recommend when the only argument for the leader is adoption or familiarity, when the project's own licence is unknown, when fewer than two structurally different candidates exist, when every score above 3 is unevidenced, or when the requirement has no measurable acceptance criterion. It reports the blocker instead.
 
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
+
 ## Hooks and gates that touch this plugin's work
 
 This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `validate-contract` checks each `adr.v1`, `review.v1` and `fact.v1` file under `.foundry/blackboard/`; `subagent-firewall` denies a reply over 3 times `handoffSummaryTokenBudget` (900 tokens at the default 300), which is why these skills cap their own replies at 300 tokens; `guard-write` asks before writing a `protectedPaths` match such as a CI workflow.

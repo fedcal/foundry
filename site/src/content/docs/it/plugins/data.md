@@ -95,7 +95,7 @@ La skill si biforca in `data-analyst` (`context: fork`, modello `sonnet`). Passi
 4. Quantificare i valori mancanti e giudicarne il meccanismo.
 5. Quantificare gli outlier con un metodo dichiarato.
 6. Controllare correlazioni e ridondanza.
-7. Rilevare il leakage contro un catalogo di dodici schemi. Gate: per ogni feature la cui correlazione con il target supera la soglia dichiarata nel profilo, scrivere una frase che spieghi perché quella feature è disponibile al momento della predizione. Una feature che non la supera viene scartata, oppure segnalata ed esclusa dal verdetto.
+7. Rilevare il leakage contro un catalogo di dodici schemi. Gate: per ogni feature la cui correlazione con il target supera la soglia dichiarata nel profilo, scrivere una frase che spieghi perché quella feature è disponibile al momento della predizione. Una feature che non la supera viene scartata, oppure segnalata ed esclusa dal verdetto. <!-- count-exempt -->
 8. Scrivere il verdetto, uno tra `SUFFICIENT`, `INSUFFICIENT` o `SUFFICIENT WITH CAVEATS`, rispetto alla domanda dichiarata. Senza `--question` scrive "cannot be judged without a stated question" e si ferma.
 
 Output: `docs/data/orders.profile.md` (ecosistema, provenienza, tabella per colonna, mancanti, outlier, verdetti sul leakage, verdetto finale, data di revisione entro 90 giorni) e un `plan.v1` in `.foundry/blackboard/<wave>/explore-dataset.json` il cui `outOfScope` nomina ogni colonna, segmento o intervallo di tempo escluso. Se il profilo esiste e hash e numero di righe dell'estratto non sono cambiati, si rieseguono solo i passi interessati.
@@ -117,6 +117,12 @@ Output: `docs/data/orders.profile.md` (ecosistema, provenienza, tabella per colo
 7. Scrivere il runbook e il documento di produzione.
 
 Output: `.foundry/runbooks/churn-monitoring.md` (che cosa si monitora, soglie e metodo, chi viene avvisato, quale riaddestramento o rollback innesca ogni allarme), `docs/models/churn.production.md` (destinazione, packaging, posizione del lockfile, test di riproducibilità, link al runbook) e un `plan.v1` in `.foundry/blackboard/<wave>/productionise-notebook.json`. La model card in ingresso è `docs/models/<model>.card.md`.
+
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
 
 ## Hook e gate che toccano il lavoro di questo plugin
 
