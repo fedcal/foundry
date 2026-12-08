@@ -10608,6 +10608,121 @@ interleaved with the main line (§5.13). The printed numbers state an order, not
 **Left to the maintainer.** The Track V ordinals (above) can be overridden. The GitHub milestones are
 renamed by the next sync run with `--apply`, which this revision did not run.
 
+### Revision 2i, 2026-12-08: the open questions, answered
+
+**What caused it.** On 2026-12-08 the maintainer answered the open questions of §7.2 one by one,
+in an interactive session, after eight answers given earlier the same day that this file did not
+yet hold. No re-planning trigger of §8 fired. This entry is also the §11 entry that T17 asks for
+before the parity register grows.
+
+**Counts, taken by the scripts that wrote the tables.**
+
+| What | Count |
+|---|---|
+| Decisions added | **53** (D47 to D99): 8 from the earlier answers (D47 to D54), 45 from the session |
+| Questions closed in full | **83**: 45 by a decision, 38 answered exactly as this file proposed (no decision row) |
+| Questions closed in part | **2** (Q35: the threshold value stays open; Q147: the rest is answered when each milestone starts) |
+| Questions left open, unchanged | **31**: the 30 that were not asked, and Q132, which was in neither list |
+| Questions added | **6**: Q149 to Q151 (three names) and Q152 to Q154 (three points the answers did not settle) |
+| Open rows in §7.2 now | **39** |
+| Milestones added | **2** (M135, M136, in a new §5.16), both `target: unassigned` |
+| Boxes | **24** added to 18 milestones that have not started or stay under T2, each marked "Added by revision 2i"; **10** in §5.16; **2** removed (M112, M132); §5 goes from 730 to 762, with 81 ticked as before |
+| Plugins | **3** added to the plan (`foundry-workflow`, and two with no name yet): 33 becomes 36 |
+| Risks and triggers | R49 to R52; T25 and T26 |
+
+**What changed, by subject.**
+
+- **Disciplines.** The owned discipline skills move to a new plugin, `foundry-workflow` (D60), and
+  `tdd`, `design` and `debug` stay at `warn` permanently (D63). At `solo` a small change may skip
+  the plan and both approvals (D64). The TDD replay corpus is 100 sessions (D65). The five
+  supporting files and the sister plugins of superpowers are in scope (D59): M93, M94, M102.
+- **No professional-review gate.** A jurisdiction pack or a regulated department becomes stable
+  without a professional's review (D55). The box in M112, the box in M132 and the Owner line of
+  M115 to M134 say so. The "not professional advice" notice, the claims gate and `fact-0006` stay.
+- **The project graph.** `foundry-graph` is the name (D91); it gets a parser-library exception
+  through an `AUTHORING.md` change and an ADR, and the kernel stays zero-dependency (D87); the
+  artefact is tracked by default (D89); the kernel CLI dispatches to it and it keeps its own entry
+  point (D88); the live overlay of agents is accepted (D90); M109 starts with M107 and M108 (D92).
+  No hosted service: §9 stands.
+- **What the analyses declined** enters as requirements (D84), in M135. **Unattended runs** enter
+  as a requirement (D81), in M136, with a pre-authorisation per run.
+- **Memory.** Recall over raw transcripts (D74); a rule after 3 identical corrections (D72); no
+  automatic recap injection (D71); no fact retired on usage (D73); `fact-0004` deleted (D62).
+- **No usage measurement** of agents or skills (D52): removed from §2.7, M103, M110 and the last
+  box of every department.
+- **Rules and configuration.** Repository rules apply on first open, messages unfiltered (D77,
+  R49); rule packs at user scope (D78); Conventional Commits on by default (D75); a managed layer
+  now (D76); a tracked local file is ignored and `doctor` fails (D47); hook deadline and payload
+  cap freely configurable (D66).
+- **Measurement.** The eval pilot and the full run on the most capable model (D61); every plugin
+  enabled in V12, M83, M84 and M88 (D58); V12's ceiling 5,000 tokens, configurable (D57); no
+  hook-latency gate in CI (D67).
+- **Defaults.** Overlap policy `refuse` (D68); checkpoint required under context pressure (D69);
+  no default loop limit (D70).
+- **Trust.** Hash chain and external-key signing of the ledger for 1.0 (D79); keyless release
+  attestation through GitHub (D50); `foundry scan` and `doctor --security` (D80); one security
+  response commitment (D49); an agent always stops for outward, paid, irreversible and regulated
+  actions (D51).
+- **Catalogue.** All seven connectors (D56); review packs for all languages (D83); statusline and
+  notifications in the kernel and in the office (D82); a "planning" work class (D48).
+- **Departments.** The build order (D53); data engineering and tax as plugins of their own (D86,
+  D99); role agents added to stable plugins enter as stable (D95); "engagement" names the firm's
+  work record (D94); planned departments shown as planned (D93); the industry list open (D98);
+  synthetic respondents allowed and labelled (D97); HIPAA research started (D85).
+- **Unchanged by decision.** M105 stays in the roadmap and does not start (D54). The roadmap-sync
+  ceiling becomes 300 (D96), in the workflow's own commit.
+
+**The start-now table.** M109 goes from `open` to `now` (D92). M105 goes from
+`after-track-v-gate` to `later` (D54). M135 and M136 enter as `open` (Q152). Counts: `now` 128,
+`later` 5, `after-m107-measurement` 1, `open` 2.
+
+**Contradictions, each stated with the side that now holds.** None is resolved by deleting the
+older text; the "Superseded, not deleted" table of §7.2 has a row for each.
+
+1. **D51 against D55.** D51 keeps every regulated output "awaiting a professional"; D55 removes
+   the professional review before a pack or a department becomes stable. Both hold: the stop is
+   per output, the removed gate was per promotion.
+2. **D63 against the proof sentence of D22 and D30.** Disciplines at `warn` are advice, not rules
+   applied. The sentence holds for the gates that block, and for nothing else.
+3. **D72 against §9** ("never automatically, only through `memory-curator`"). D72 holds for a
+   correction repeated 3 times; §9 holds for everything else, and no prompt is read.
+4. **D74, D81, D84 and D86 against four rows of §9.** The decisions hold; each row says so and is
+   kept.
+5. **D87 against `fact-0002`.** The fact is restated: the kernel is zero-dependency, and
+   `foundry-graph` is the one named exception.
+6. **D62 against "a fact is never deleted by hand".** The rule holds; `fact-0004` is one named
+   exception.
+7. **D76 and D47 against ADR-0006.** The decisions hold; the ADR is not edited and needs a
+   successor.
+8. **D57 and D58 against the frozen V12 threshold** (§5.13.1 freezes thresholds before any data).
+   The change is made before V12 has a published datum and is the revision entry T15 asks for;
+   the kill figure is Q154.
+9. **D61 against D27 and D35** (the pilot's model). D61 holds for the model; the rest of both
+   stands.
+10. **D95 against §2.5.** No conflict of rule, a cost: a role agent that enters as stable cannot
+    be removed in a patch.
+11. **D52 against the mitigation D40 kept from `fact-0019`.** The usage signal is gone; the stated
+    reason per role agent stays.
+12. **D94 against M110's "mandate".** "Engagement" holds as the name of the record. The names in
+    M110 to M134 still print "mandate" until M34's contract has its new name (Q151).
+13. **The maintainer's own two answers** to Q11 (first "every control", then "none") and to Q124
+    (first "yes", then "no hosted service"). The later answer holds in both, and the closed table
+    says so.
+
+**What this revision did not do, and who does it.**
+
+- It edits no other file. `AUTHORING.md` (the planning row, the graph exception), the ADRs (a
+  successor to ADR-0006; the parser-library ADR), `SECURITY.md` and the site security pages, and
+  the sync workflow's ceiling are changed by their milestones or their own commits.
+- It writes no memory fact. `fact-0002` restated, `fact-0004` deleted, a `risk` fact for R49 and
+  the `decision` facts of this revision go through the memory tooling.
+- It does not rename "mandate" to "engagement" in M110 to M134: that waits for Q151.
+- It does not set the names of two plugins (Q149, Q150).
+- Q138 was not asked and is left as it was; its usage-window part has no object since D52.
+
+**Version targets.** They follow ADR-0007: after patch `.10` the minor rolls over. No existing
+target is renumbered. M135 and M136 are `target: unassigned`. This file states no date for either.
+
 ### Revision 1, 2026-09-03
 
 "Roadmap to 1.0.0": four phases (`0.2.0`, `0.3.0`, `0.4.0` and `1.0.0`) defined by evidence, not by
