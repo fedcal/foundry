@@ -13,13 +13,14 @@ lockstep: one release number, one tag `vX.Y.Z`.
   file** (#166). `cat > notes.md <<'EOF'` with a line that says `rm -rf build`, `chmod 777` or
   `DROP TABLE` writes that line; it runs nothing, and it was denied. The body is now left out of
   what the nine rules read when the heredoc is attached to `cat`, `tee` or a bare redirection and
-  every other command of the same call is one that cannot run text or a file (the list is on each
-  rule's page), and for a message built with `git commit -m "$(cat <<'EOF' … )"` or
-  `gh pr create --body`. Everything else is judged in full, as before: a heredoc fed to `bash`,
+  the whole call either only writes files, with commands that cannot run text or a file and no
+  `$( … )`, or only builds a message for `git commit -m "$(cat <<'EOF' … )"` or
+  `gh pr create --body` (both lists are on each rule's page). Everything else is judged in full, as before: a heredoc fed to `bash`,
   `sh`, `ssh`, `python`, `node`, `psql` or any other program, piped onward, inside
   `bash -c "$( … )"` or `eval`, or written to a script the same call runs; and any call the gate
-  cannot classify (a comment, a backtick, an assignment, a function, a delimiter that is not one
-  plain word, an unquoted delimiter whose body holds a `$`, a backtick or a backslash). Where a
+  cannot classify (a comment, a backtick, an assignment, a function, an expansion other than
+  `$NAME` or `${NAME}`, a delimiter that is not one plain word, an unquoted delimiter whose body
+  holds a `$`, a backtick or a backslash). Where a
   data heredoc writes is still judged: the protected-path rule, `foundry-config-write` and the
   secret scan read the full command. A property named `foundry` in `node -e` or `python3 -c` code
   (`(cfg || {}).foundry`) is no longer read as Foundry's directory; code that names the

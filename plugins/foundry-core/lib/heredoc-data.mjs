@@ -11,24 +11,32 @@
  * A body is data only when ALL of this holds, for the whole Bash call:
  *  1. the call parses under the small grammar below, with nothing left over;
  *  2. every heredoc is attached to `cat`, `tee` or a bare redirection;
- *  3. every other command of the call, pipes and `$( … )` included, is on a short list of
- *     commands that cannot run text or a file (FILE_SAFE), or, when the call redirects nothing
- *     to a file, on the list a commit or pull-request message is built with (MESSAGE_SAFE and
- *     MESSAGE_TOOLS);
+ *  3. the call has one of two shapes. A call that WRITES FILES: every command, pipes included, is
+ *     on a short list of commands that cannot run text or a file (FILE_SAFE), and the call holds
+ *     no `$( … )` at all, so a body cannot come back as the arguments of `rm` or `chmod`, straight
+ *     from a substitution or through the file it was written to. A call that BUILDS A MESSAGE
+ *     (`git commit -m "$(cat <<'EOF' … )"`): nothing is redirected to a file, and every command is
+ *     on MESSAGE_SAFE or is one of the git and gh subcommands of MESSAGE_TOOLS;
  *  4. for a heredoc with an UNQUOTED delimiter, the body holds no `$`, backtick or backslash:
  *     the shell expands such a body, so `$(rm -rf x)` in it runs, and a backslash-newline can
  *     end it earlier than this file would think.
  * When any of them fails, the command is returned unchanged and judged in full, exactly as it
- * was before. A wrong guess here can therefore only keep an old false positive, never open a
- * door: the lines removed are lines bash never runs.
+ * was before. The whole safety of this file is one property: a line it removes is a line the
+ * shell does not run, and whose text reaches no command that acts on it. That holds only as far
+ * as this reader and the shell agree on where a body starts and ends. Three disagreements were
+ * found and closed after the first version (a delimiter word ended by a carriage return, a `<<`
+ * inside `${ … }` or `$[ … ]`, a body returned through `$( … )`), each with a test, and the
+ * grammar is kept small so that what it does not model is refused, not guessed.
  *
- * The grammar refuses, on purpose, what would let bash and this file disagree about where a
- * body starts or ends: a comment (`cat > f # <<EOF` opens no heredoc in bash), a backtick, a
- * process substitution, arithmetic (`$((1<<2))`), ANSI-C quoting, a `case` terminator, a function
- * definition, a delimiter that is not one plain word (`<<E"O"F`), a heredoc that is never
- * terminated, a line that ends inside a quote or a substitution while a body is pending, a
- * control character or a space bash does not split on (a carriage return, a no-break space), and
- * `${ command; }`.
+ * The grammar refuses, on purpose, what would let the shell and this file disagree: a comment
+ * (`cat > f # <<EOF` opens no heredoc in bash), a backtick, a process substitution, arithmetic
+ * (`$((1<<2))`, `(( … ))`, `$[ … ]`), every `$` expansion but `$NAME`, `${NAME}` and the
+ * one-character parameters (bash reads `${x:-…}` as one word whatever it holds, quotes and `<<`
+ * included), a subscript (`$x[…]`) or a bracket inside a word, ANSI-C quoting, a `case`
+ * terminator, a function definition, a delimiter that is not one plain word (`<<E"O"F`), a
+ * heredoc that is never terminated, a line that ends inside a quote or a substitution while a
+ * body is pending, and a control character or a space bash does not split on (a carriage
+ * return, a no-break space). Measured against bash 5.3 and zsh 5.9 on 2026-12-08.
  *
  * Bash only. PowerShell has no heredoc; its here-strings are read by lib/shell-pwsh.mjs.
  * What a data heredoc WRITES is still judged: lib/shell-writes.mjs reads the full command, so
@@ -51,8 +59,11 @@ const OPERATOR_LOOKAHEAD = 128;
 const FD_DUPLICATE = new RegExp(`^(?:\\d+-?|-)${WORD_END}`);
 /** Bash splits words on space, tab and newline. Any other space or control character is refused. */
 const ODD_SPACE = /[\s\u0000-\u001f\u007f\u0085\u200b-\u200f\u2028\u2029\ufeff]/;
-/** `${ command; }` and `${| command; }`: command substitution in braces (bash 5.3). */
-const BRACE_SUBSTITUTION = /^\$\{[\s|]/;
+/**
+ * The expansions that are one plain token: `$NAME`, `${NAME}`, a one-character parameter, and
+ * zsh's `$#NAME`, `$+NAME`, `$^NAME`, `$=NAME`, `$~NAME`. Sticky: matched at an index.
+ */
+const SIMPLE_EXPANSION = /\$(?:[#+^=~]{0,2}[A-Za-z_]\w*|\{[A-Za-z_]\w*\}|[?!#$@*0-9-])/y;
 
 /** What a heredoc may be attached to. '' is a bare redirection (`> file <<EOF`). */
 const CONSUMERS = new Set(['cat', 'tee', '']);
@@ -69,8 +80,9 @@ const MESSAGE_TOOLS = Object.freeze({
   git: new Set(['add', 'commit', 'tag', 'status', 'diff', 'log', 'show', 'rev-parse', 'branch']),
   gh: new Set(['issue', 'pr']),
 });
-/** The two lists, for the generated gate pages (site/scripts/gen-gates.mjs): documentation cannot drift from them. */
+/** The lists, for the generated gate pages (site/scripts/gen-gates.mjs): documentation cannot drift from them. */
 export const HEREDOC_SAFE_COMMANDS = Object.freeze([...FILE_SAFE]);
+export const HEREDOC_MESSAGE_COMMANDS = Object.freeze([...MESSAGE_SAFE]);
 export const HEREDOC_MESSAGE_TOOLS = Object.freeze(Object.fromEntries(Object.entries(MESSAGE_TOOLS).map(([tool, subs]) => [tool, Object.freeze([...subs])])));
 const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 /** What the shell still expands in the body of a heredoc with an unquoted delimiter. */
@@ -91,6 +103,7 @@ function scan(cmd) {
   let word = null; // { text, plain }
   let awaiting = null; // 'in' | 'out': the next word is a redirection operand
   let pending = []; // heredocs opened on this line: { heredoc, depth }
+  let substitutions = 0; // how many `$( … )` the call holds
   let why = null;
   const fail = (reason) => { why = why ?? reason; };
 
@@ -119,6 +132,29 @@ function scan(cmd) {
     const frame = stack.pop();
     ({ command, word, awaiting } = frame);
     if (frame.kind === '$(') { startWord(false); word.text += '$()'; }
+  };
+  /**
+   * A `$` outside single quotes, at `at`. Returns how many characters it consumed (0 after a
+   * failure). `$(` opens a substitution. Every expansion bash reads as one word whatever it holds
+   * is refused: a `<<` or a quote inside `${x:-…}`, `$[…]` or `$x[…]` is not what it looks like.
+   */
+  const expansion = (at, quoted) => {
+    if (cmd[at + 1] === '(') {
+      if (cmd[at + 2] === '(') { fail('arithmetic'); return 0; }
+      startWord(false); open('$('); substitutions += 1;
+      return 2;
+    }
+    SIMPLE_EXPANSION.lastIndex = at;
+    const m = SIMPLE_EXPANSION.exec(cmd);
+    if (m) {
+      if (cmd[at + m[0].length] === '[') { fail('a subscript'); return 0; }
+      startWord(false); word.text += m[0];
+      return m[0].length;
+    }
+    const next = cmd[at + 1];
+    if (next === '{' || next === '[' || (!quoted && (next === "'" || next === '"'))) { fail('an expansion other than $NAME or ${NAME}'); return 0; }
+    startWord(false); word.text += '$';
+    return 1;
   };
   const readBodies = (from) => {
     let at = from;
@@ -157,10 +193,8 @@ function scan(cmd) {
       if (ch === '\\' && i + 1 < cmd.length) { word.text += cmd[i + 1]; i += 2; }
       else if (ch === '"') { stack.pop(); i += 1; }
       else if (ch === '`') fail('a backtick substitution');
-      else if (ch === '$' && BRACE_SUBSTITUTION.test(cmd.slice(i, i + 3))) fail('a command substitution in braces');
-      else if (ch === '$' && cmd[i + 1] === '(') {
-        if (cmd[i + 2] === '(') fail('arithmetic'); else { open('$('); i += 2; }
-      } else { if (ch === '\n' && pending.length) fail('a line that ends inside a quote while a heredoc body is pending'); word.text += ch; i += 1; }
+      else if (ch === '$') i += expansion(i, true);
+      else { if (ch === '\n' && pending.length) fail('a line that ends inside a quote while a heredoc body is pending'); word.text += ch; i += 1; }
     } else if (ch === '\\') {
       if (cmd[i + 1] === '\n') { if (pending.length) fail('a line continuation while a heredoc body is pending'); i += 2; }
       else { startWord(false); word.text += cmd[i + 1] ?? ''; i += 2; }
@@ -169,11 +203,9 @@ function scan(cmd) {
     } else if (ch === '`') {
       fail('a backtick substitution');
     } else if (ch === '$') {
-      if (cmd[i + 1] === '(') {
-        if (cmd[i + 2] === '(') fail('arithmetic'); else { startWord(false); open('$('); i += 2; }
-      } else if (cmd[i + 1] === "'" || cmd[i + 1] === '"') fail('ANSI-C or locale quoting');
-      else if (BRACE_SUBSTITUTION.test(cmd.slice(i, i + 3))) fail('a command substitution in braces');
-      else { startWord(false); word.text += ch; i += 1; }
+      i += expansion(i, false);
+    } else if (ch === '[' && word) {
+      fail('a bracket inside a word');
     } else if (ch === '#' && !word) {
       fail('a comment');
     } else if (ch === '<') {
@@ -214,7 +246,8 @@ function scan(cmd) {
     } else if (ch === '&') {
       endCommand(); i += cmd[i + 1] === '&' ? 2 : 1;
     } else if (ch === '(') {
-      if (word || command.words.length || awaiting) fail('a function definition or a parenthesis the gate does not parse');
+      if (cmd[i + 1] === '(') fail('arithmetic');
+      else if (word || command.words.length || awaiting) fail('a function definition or a parenthesis the gate does not parse');
       else { open('('); i += 1; }
     } else if (ch === ')') {
       if (top && typeof top === 'object') { close(); i += 1; } else fail('an unbalanced parenthesis');
@@ -231,7 +264,7 @@ function scan(cmd) {
     if (stack.length) fail('an unbalanced quote or parenthesis');
     else if (pending.length) fail('a heredoc that is never terminated');
   }
-  return { ok: !why, why, commands, heredocs };
+  return { ok: !why, why, commands, heredocs, substitutions };
 }
 
 /** The command's name as typed, '' for a bare redirection, null when it cannot be trusted. */
@@ -264,14 +297,18 @@ export function readHeredocs(command) {
   const cmd = String(command);
   const unchanged = (why) => ({ data: false, why, heredocs: [], text: cmd });
   if (!cmd.includes('<<')) return unchanged('no heredoc');
-  const { ok, why, commands, heredocs } = scan(cmd);
+  const { ok, why, commands, heredocs, substitutions } = scan(cmd);
   if (!ok) return unchanged(`judged in full: ${why}`);
   if (!heredocs.length) return unchanged('no heredoc');
   const wrongConsumer = heredocs.find((h) => !CONSUMERS.has(nameOf(h.owner)));
   if (wrongConsumer) return unchanged(`judged in full: a heredoc is fed to \`${shown(wrongConsumer.owner)}\`, not to cat, tee or a redirection`);
-  if (!commands.every(fileSafe) && !commands.every(messageSafe)) {
-    const other = commands.find((c) => !fileSafe(c)) ?? commands.find((c) => !messageSafe(c));
-    return unchanged(`judged in full: \`${shown(other)}\` is not on the list of commands that cannot run text or a file`);
+  const writesFiles = substitutions === 0 && commands.every(fileSafe);
+  const buildsMessage = commands.every(messageSafe);
+  if (!writesFiles && !buildsMessage) {
+    const other = commands.find((c) => !fileSafe(c) && !messageSafe(c)) ?? (substitutions ? null : commands.find((c) => !fileSafe(c)));
+    return unchanged(other
+      ? `judged in full: \`${shown(other)}\` is not on the list of commands that cannot run text or a file`
+      : 'judged in full: a `$( … )` beside a heredoc, in a call that is not only a message for git or gh');
   }
   const read = heredocs.map((h) => ({ ...h, exempt: h.quoted || !EXPANDS.test(h.body) }));
   let text = '';

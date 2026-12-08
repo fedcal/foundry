@@ -115,6 +115,27 @@ describe('#166 fail closed: what the gate cannot classify is judged in full', ()
   ]);
 });
 
+describe('#166 a << that bash does not read as a heredoc opens no body here either', () => {
+  // Measured on 2026-12-08 with bash 5.3 and zsh 5.9: in each of these the shell runs line 2.
+  table([
+    ['inside ${ … } as a shift', `cat > docs/notes.md \${x:1<<2 }\n${RM}\n2`, 'deny/rm-recursive-force'],
+    ['inside ${ … } with a quoted delimiter', `cat \${x:- <<'EOF' }\n${RM}\nEOF`, 'deny/rm-recursive-force'],
+    ['inside "${ … }", where bash nests the quotes', `cat "\${x:-" <<'EOF' "}"\n${RM}\nEOF`, 'deny/rm-recursive-force'],
+    ['inside $[ … ]', `cat $[1 <<2 ]\n${RM}\n2`, 'deny/rm-recursive-force'],
+    ['inside a subscript', `cat $x[1<<2 ]\n${RM}\n2`, 'deny/rm-recursive-force'],
+    ['inside a subscript after a length flag', `cat $#x[1<<2 ]\n${RM}\n2`, 'deny/rm-recursive-force'],
+    ['inside (( … ))', `(( 1<<2 ))\n${RM}\n2`, 'deny/rm-recursive-force'],
+  ]);
+});
+
+describe('#166 a body that reaches the arguments of another command is still judged', () => {
+  table([
+    ['a heredoc inside the substitution of a command that acts on its arguments', `rm $(cat <<'EOF'\n${RM}\nEOF\n)`, 'deny/rm-recursive-force'],
+    ['a body written to a file and read back as arguments', `cat > args.txt <<'EOF'\n${RM}\nEOF\nrm $(cat args.txt)`, 'deny/rm-recursive-force'],
+    ['plain variables beside a data heredoc are fine', `cat > docs/notes.md <<'EOF'\n${RM}\nEOF\necho "$HOME" "\${USER}" $?`, 'none'],
+  ]);
+});
+
 describe('#166 an unquoted delimiter: the shell still expands the body', () => {
   table([
     ['$( … ) in the body is executed', `cat > docs/notes.md <<EOF\nbuilt on $(${RM})\nEOF`, 'deny/rm-recursive-force'],

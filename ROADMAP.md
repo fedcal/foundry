@@ -5088,11 +5088,13 @@ judgeable protected-path forms escalated and **0 of 22** judgeable secret forms 
 - [x] `grep -rn THRIFTY_SONIC README.md site/src` prints nothing, or only lines that carry the
       official documentation URL and a retrieved date. **Prints nothing, exit 1 (2026-12-08).**
 - [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix. **Open: run
-      on one macOS machine only (2367 tests, 0 fail, 1 todo); no CI leg has run.**
+      on one macOS machine only (2474 tests, 0 fail, 0 todo, on the tree with issue #166 fixed); no
+      CI leg has run.**
 
 **Measured 2026-12-07 on the branch, and again 2026-12-08 on the tree merged after release 0.2.10
 (commit `7cd6346` plus the corpus additions), one macOS machine, by
-`node --test 'plugins/*/test/*.test.mjs'`** (2367 tests, 2366 pass, 0 fail, 1 todo; boxes ticked
+`node --test 'plugins/*/test/*.test.mjs'`** (2474 tests, 2474 pass, 0 fail, 0 todo on the final
+tree of the branch; boxes ticked
 above are the ones that run proves, with `plugins/foundry-core/test/shell-writes.test.mjs` and
 `shell-writes-gate.test.mjs` printing the figures):
 corpus **126 forms**, 90 judgeable and 36 residual (box 1); judgeable protected-path forms
@@ -5116,7 +5118,7 @@ reproduce** the recorded block, before or after M82, so they prove nothing about
 commands are needed. M82 itself fixed none of the reproduced cases and broke none: its rules judge write targets and
 inline content. Issue #166 fixed all 8 on the same branch: a heredoc body that is only written to
 a file is no longer read by the nine Bash rules (`lib/heredoc-data.mjs`; a heredoc fed to a shell
-or any other program is still judged in full: 62 cases that must still be decided and 21 that
+or any other program is still judged in full: 71 cases that must still be decided and 22 that
 must get no decision, in `plugins/foundry-core/test/heredoc-data.test.mjs`), and a property named `foundry` in `node -e`
 code is no longer read as the directory. The match-context telemetry of REQ-BENCH-E-002 stays
 with M100. **The M04-matrix box stays open:** no CI leg has run on the

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GATES, BASH_HEREDOC } from './gates-prose.mjs';
-import { HEREDOC_SAFE_COMMANDS, HEREDOC_MESSAGE_TOOLS } from '../../plugins/foundry-core/lib/heredoc-data.mjs';
+import { HEREDOC_SAFE_COMMANDS, HEREDOC_MESSAGE_COMMANDS, HEREDOC_MESSAGE_TOOLS } from '../../plugins/foundry-core/lib/heredoc-data.mjs';
 import { reviewDate } from './lib/gen-util.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +84,7 @@ const L = {
   it: { summary: 'In breve', script: 'Script dell\'hook', reg: 'Registrato su', decision: 'Decisione', override: 'Id di override', sw: 'Chiave di configurazione', fires: 'Quando scatta', example: 'Esempio', input: 'Input', output: 'Risultato', miss: 'Cosa non intercetta', none: 'nessuno', det: 'Rilevatori', id: 'Id', pat: 'Pattern', what: 'Riconosce', exit: 'exit', stderr: 'stderr', stdout: 'stdout', lead: 'Gate', all: 'Tutti i gate', desc: (s) => s, ovNote: (o) => `\`${o}\` in \`.foundry/overrides.json\`, con motivo e data di scadenza`, evt: 'Evento', matcher: 'matcher', timeout: 'Timeout', idx: 'Gate', idxDesc: 'Una pagina per ogni gate di Foundry: quando scatta, cosa decide, come configurarlo o aggirarlo e cosa non intercetta.', idxIntro: 'Ogni pagina qui sotto è generata da `hooks.json`, `guard-bash.mjs`, `lib/secrets.mjs` e `gates-prose.mjs` con `site/scripts/gen-gates.mjs`; l\'output dell\'esempio è catturato dall\'hook reale. La pagina concettuale [Gate](/foundry/it/concepts/gates/) spiega come si compongono.', gate: 'Gate', kind: 'Hook' },
 };
 const HEREDOC_SAFE = HEREDOC_SAFE_COMMANDS.map((c) => `\`${c}\``).join(', ');
+const HEREDOC_MESSAGE = HEREDOC_MESSAGE_COMMANDS.map((c) => `\`${c}\``).join(', ');
 const HEREDOC_TOOLS = Object.entries(HEREDOC_MESSAGE_TOOLS).map(([tool, subs]) => `\`${tool} ${subs.join('|')}\``);
 const scriptsOf = (g) => g.script.split(',').map((x) => x.trim().replace(/ \(.*/, ''));
 const q = (s) => `"${s.replace(/"/g, '\\"')}"`;
@@ -113,7 +114,7 @@ function page(id, g, loc) {
   body += `## ${t.example}\n\n${t.input}:\n\n\`\`\`text\n${g.input}\n\`\`\`\n\n${t.output} (${t.exit} ${o.exit}, ${o.ch}):\n\n\`\`\`text\n${o.text}\n\`\`\`\n\n`;
   body += `## ${t.miss}\n\n${p.miss}\n`;
   // Every rule that reads Bash command text shares one account of heredoc bodies (issue #166).
-  if (g.kind === 'bash' || g.kind === 'skill') body += `\n${BASH_HEREDOC[loc](HEREDOC_SAFE, HEREDOC_TOOLS)}\n`;
+  if (g.kind === 'bash' || g.kind === 'skill') body += `\n${BASH_HEREDOC[loc](HEREDOC_SAFE, HEREDOC_MESSAGE, HEREDOC_TOOLS)}\n`;
   return body;
 }
 
