@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fills the region between `<!-- gen:task-coverage:start -->` and `<!-- gen:task-coverage:end -->`
-// in explanation/task-coverage.md (EN, IT) with the real output of scripts/task-coverage.mjs.
+// in concepts/task-coverage.md (EN, IT) with the real output of scripts/task-coverage.mjs.
 // `--check` exits 1 when a page differs. Node standard library only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +18,7 @@ const START = '<!-- gen:task-coverage:start -->';
 const END = '<!-- gen:task-coverage:end -->';
 let stale = 0;
 for (const loc of ['en', 'it']) {
-  const file = path.join(ROOT, 'site', 'src', 'content', 'docs', loc, 'explanation', 'task-coverage.md');
+  const file = path.join(ROOT, 'site', 'src', 'content', 'docs', loc, 'concepts', 'task-coverage.md');
   const cur = fs.readFileSync(file, 'utf8');
   const a = cur.indexOf(START); const b = cur.indexOf(END);
   if (a === -1 || b === -1) { console.error(`${file}: markers missing`); process.exit(2); }

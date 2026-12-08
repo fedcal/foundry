@@ -1,5 +1,5 @@
 ---
-title: Contracts
+title: Contracts between agents
 description: The fifteen versioned schemas agents hand each other, how a validation failure reaches the agent that caused it, how to read a JSON-pointer error, and why a published version is never edited.
 sidebar:
   order: 4

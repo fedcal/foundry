@@ -1,5 +1,5 @@
 ---
-title: Contratti
+title: Schemi dei contratti
 description: I quindici schemi JSON versionati con cui gli agenti si passano il lavoro, con i campi obbligatori e un esempio valido per ciascuno.
 sidebar:
   order: 4

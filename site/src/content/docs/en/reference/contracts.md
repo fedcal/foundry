@@ -1,5 +1,5 @@
 ---
-title: Contracts
+title: Contract schemas
 description: The fifteen versioned JSON Schemas agents use to hand work to each other, with required fields and a valid example for each.
 sidebar:
   order: 4
