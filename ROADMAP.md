@@ -6623,6 +6623,38 @@ had: a parity analysis under `docs/research/parity/`, requirement ids in the reg
 against the zero-runtime-dependency rule of the kernel (Q72). It has no boxes and is counted in no
 total.
 
+#### Clusters that extend an existing milestone, or are declined
+
+The clusters of M92–M106 are named in each milestone's "Carries" line. The other clusters of
+the register land on milestones that already existed, as boxes marked "Added by revision 2e", or
+in §9. A row of a cluster may have its own home (the register's "Home" column is authoritative):
+REQ-K410B-020 is in M26, REQ-K410B-033 in M29, REQ-EXT-010 in E2 and REQ-BENCH-P-008 in M85.
+
+| Cluster | Need | Home | Rows |
+|---|---|---|---|
+| CL-22 | Measured token overhead: structural format detection, per-subagent attribution, golden-fixture ingest, cost per wave, published context cost, recall threshold honoured | M88 | 7 |
+| CL-26 | Raw-transcript recall and a user-scope fact root | §9 (declined) | 3 |
+| CL-32 | Outcome evaluation redesign: Foundry-only B1, arm hashes, measured envelope, pilot, two-level scoring, eval receipts, platform eval reproduction | M84 | 10 |
+| CL-33 | Rule-enforcement proof: first-party comparator arm and the enforceability dataset page | M83 | 2 |
+| CL-34 | Published limits: disciplines, declined domains, security cells, network and telemetry inventory, affiliation, schema-valid is not correct | M89 | 6 |
+| CL-35 | Category-honest first screen and positioning | M90 | 3 |
+| CL-36 | Install friction against the competitor set | M85 | 1 |
+| CL-37 | Launch artefact, directory presence and competitor watch | M91 | 3 |
+| CL-38 | Agent office extensions: gate stops, cost and context, memory and handoffs, integrity, replay, notifications, statusline, prior art, visual companion | M66 | 9 |
+| CL-39 | Real-world validation evidence: external installs, contracts stressed by real runs | E1 | 2 |
+| CL-41 | Decision quality: isolated deliberation, pre-mortem, cooling-off lock, objective cascade | M32 | 4 |
+| CL-42 | Commercial: revenue metrics, deal check, price book, evidence-backed questionnaire answers | M24 | 4 |
+| CL-43 | Support: customer health and queue staffing | M27 | 2 |
+| CL-44 | Product research and experiments | M31 | 2 |
+| CL-45 | Marketing measurement and built-site checks | M25 | 3 |
+| CL-46 | Outbound copy gate, approval ledger, voice profile, manipulative-design tripwire, channel limits, competitor evidence | M25 | 7 |
+| CL-47 | People and procurement registers: access reviews, pay bands, spend and vendor scorecards | M28 | 3 |
+| CL-48 | Change-communication consistency | M33 | 1 |
+| CL-49 | Regulatory clocks beyond M39 | M39 | 1 |
+| CL-50 | Catalogue rows for unlisted sector schemes | M71 | 1 |
+| CL-51 | Unattended runs: governed scheduling, stop path and heartbeat | §9 (declined) | 2 |
+| CL-52 | Engineering and research breadth deferred: epic coordination, regulated-domain reviewers, code-level impact ledger, post-deploy checks, cited research and literature review, visual UI review, feature flags, chaos, tech debt, data pipelines | §9 (declined) | 11 |
+
 #### No gate of its own
 
 The milestones of this section ship as patches, like every other milestone. They have no gate and
