@@ -65,7 +65,9 @@ Breadth never buys exemption from Foundry's pillars:
 - **mechanisms over prompts**;
 - **versioned contracts**;
 - **zero runtime dependencies in the kernel**;
-- **depend on `superpowers`, never reimplement it**.
+- **own the engineering disciplines, and enforce them with mechanisms** (revision 2e, decision
+  D28, 2026-12-08). *Superseded text, kept:* "depend on `superpowers`, never reimplement it"
+  (revisions 1 to 2d). `AUTHORING.md` rule 3 and §7 still state the old pillar until M92 ships.
 
 A new domain enters Foundry as a deterministic check, then as a contract or a gate if it needs one,
 and only last as an agent. Memory facts `fact-0011` and `fact-0019` record the reason: in the
@@ -2679,6 +2681,24 @@ and mod), `agent-architect` (hook design), `tech-scout` (owner of the ADR).
 `foundry uninstall`), M07 (`doctor` reporting) and the Phase 1 gate. It is not a dependency of
 anything.
 
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). M66 stays record-only, local-only (127.0.0.1 and an
+in-process pane) and outside every gate; the extensions below are reducer and panel additions over
+allowlisted events, and none adds a hook that decides anything.
+
+- [ ] Added by revision 2e: before any build, a prior-art table covers the visualiser projects
+      of the competitors analysis §3.5 and the console of the swarm-orchestration project the
+      external review named, with a differentiated scope and a **stop condition** under which M66
+      is not built (REQ-MKT-012).
+- [ ] Added by revision 2e: panels, each with a fixture test: which gates stopped whom and why;
+      tokens, cost and context pressure per session and per agent, labelled `estimated` or
+      `measured`; memory and handoff state; what is installed and whether it is intact; replay of
+      a past session and export of a redacted snapshot (REQ-ECCP-020 to -024).
+- [ ] Added by revision 2e: the user is told when an agent needs them, and an optional statusline
+      exists; whether these live in `foundry-office` or in the kernel CLI is open (Q78)
+      (REQ-ECCP-025, REQ-ECCP-026).
+- [ ] Added by revision 2e: a visual companion for design decisions reuses the office's local
+      server, binds to loopback only and fetches nothing from outside (REQ-SP-029, Q32).
+
 #### M18 · Accounting core · target `0.3.2`
 
 **Outcome.** By M18, a small company can check its bookkeeping exports before close, with no
@@ -2897,6 +2917,13 @@ Also in scope:
 
 **Depends on:** M18 and M17.
 
+**Added by revision 2e** (starts after the Track V gate, D24 and D26; computes through the M106 metric registry):
+
+- [ ] Added by revision 2e: revenue metrics with a forecast backtest; a commercial policy with a
+      deal check and a proposal trace; pricing analysis with a versioned price book; and
+      questionnaire and tender answers each bound to the evidence that backs them, each as a check
+      with fixtures for exit 0, 1 and 2 (REQ-K410B-008, -009, -010, -011).
+
 #### M25 · Marketing · target `0.3.9`
 
 **Outcome.** By M25, a marketing team can lint its campaign links and built pages, and prove a
@@ -2936,6 +2963,18 @@ Also in scope:
 
 **Depends on:** M11 and M15.
 
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: campaign and channel performance from exports; a tracking plan as
+      data; built-site structure checks (REQ-K410B-015, -016, -017).
+- [ ] Added by revision 2e: an outbound copy gate for company marketing in the shape of
+      `guard-claims`, a voice profile as data, and an approval ledger for agent-drafted outbound
+      messages that blocks a Tier 2 publish without an approval (REQ-K410B-018, REQ-ECCS-022,
+      REQ-ECCS-023).
+- [ ] Added by revision 2e: a manipulative-design tripwire, and a competitor evidence register
+      with bias controls, each row dated and sourced. Which plugin owns the register is open
+      (Q79) (REQ-K410B-019, REQ-K410B-021, REQ-ECCS-021).
+
 #### M26 · Social media · target `0.3.10`
 
 **Outcome.** By M26, a social media manager can lint the content calendar, and nothing is ever
@@ -2963,6 +3002,11 @@ from **0 to 5**, with publishing routed through Tier 2 only.
 **Agents:** `domain-researcher`, `audience-builder`, `launch-strategist`.
 
 **Depends on:** M25 and M17.
+
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: channel copy limits are dated, sourced data, never literals; an
+      observed, unpublished platform limit is not accepted (REQ-K410B-020).
 
 #### M27 · Customer support · target `0.3.11`
 
@@ -2992,6 +3036,11 @@ version it came from. This is measured by support statements that cite a source 
 
 **Depends on:** M10, M15 and M17.
 
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: customer health and retention signals with declared weights, and a
+      queue staffing model, as checks with fixtures (REQ-K410B-012, -013).
+
 #### M28 · People and HR · target `0.3.12`
 
 **Outcome.** By M28, an HR team can check job ads, onboarding and offboarding, and any AI-assisted
@@ -3019,6 +3068,11 @@ Payroll is out of scope (§9). `it-worker-monitoring` stays in the IT legal pack
 
 **Depends on:** M15.
 
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: access review campaigns, with every period a required user input and
+      never a built-in value, and a pay band register (REQ-K410B-027, -032).
+
 #### M29 · Procurement and vendors · target `0.3.13`
 
 **Outcome.** By M29, a buyer can see every vendor's owner, data category, DPA, renewal date and
@@ -3045,6 +3099,11 @@ ISO 20400 is linked as guidance (C-27, `low`).
 `privacy-engineer`.
 
 **Depends on:** M11.
+
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: spend aggregation and vendor scorecards from exports
+      (REQ-K410B-033).
 
 #### M30 · Legal and contracts · target `0.3.14`
 
@@ -3098,6 +3157,12 @@ that touches pricing without one.
 
 **Depends on:** M15.
 
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: experiment pre-registration and readout, and a user research plan
+      and synthesis; the defaults for significance, power and evidence per insight are open
+      (Q80) (REQ-K410B-014, -022).
+
 #### M32 · Strategy and OKRs · target `0.3.16`
 
 **Outcome.** By M32, leadership can lint OKRs and a board pack, and every key result has a number, a
@@ -3126,6 +3191,12 @@ yet researched".
 
 **Depends on:** M11.
 
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: isolated multi-role deliberation with dissent preserved in its own
+      record; a pre-mortem and an assumption register as `risk.v1`; a decision cooling-off lock;
+      an objective cascade and cadence swept by `review-due` (REQ-K410B-003, -004, -005, -007).
+
 #### M33 · Business operations · target `0.3.17`
 
 **Outcome.** By M33, Foundry has evidence-backed scope for business operations, and either ships a
@@ -3151,6 +3222,10 @@ research status of research-03 §3.10 moving from **"not yet researched"** to a 
 **Agents:** `domain-researcher`, `fleet-architect`, `runbook-author`.
 
 **Depends on:** M11.
+
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: a change-communication consistency check (REQ-K410B-024).
 
 #### Phase 2 gate → `0.4.0`
 
@@ -3370,6 +3445,13 @@ steps detected in runbooks moving from **0** to all fixture cases.
 **Agents:** `security-architect`, `sre-planner`, `privacy-engineer` (read-only), `compliance-engine`.
 
 **Depends on:** M10 and M01.
+
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: regulatory clocks beyond the three regimes above are pack data with
+      `source` and `checkedOn`, each value read at S1 by `evidence-verifier` before it ships; no
+      duration or date is a literal in code (REQ-K410B-025). The legal values the business
+      analysis lists in its §6.3 are **items to verify, not facts** (Q76).
 
 #### M40 · Linux host hardening · target `0.4.7`
 
@@ -3992,6 +4074,12 @@ moving from **0 ISO** (AI RMF only) **to 4**.
   - Art. 50(2) from 2 December 2026, for generative systems placed on the market before 2 August
     2026 (new Art. 111(4)).
 
+  **To verify (revision 2e).** The business-skills analysis (`claude-skills-business.md` §6.3)
+  records that its source states Art. 50 applies "from August 2026", while the line above gives
+  Art. 50(2) from 2 December 2026 for a narrower case. The two differ in scope. **Revision 2e
+  asserts neither date**: `evidence-verifier` reads the consolidated text at S1 before either
+  becomes pack data (Q76).
+
   They are carried as `changes[]` data, not prose.
 
 **Exit criteria:**
@@ -4127,6 +4215,12 @@ certified.
 `compliance-engine` (consumer review).
 
 **Depends on:** M55 (the `foundry-standards` scaffold and `adopts.*` facts) and M12.
+
+**Added by revision 2e** (starts after the Track V gate, D24 and D26):
+
+- [ ] Added by revision 2e: catalogue rows for the sector schemes the business analysis found
+      unlisted, as rows only, `[UNVERIFIED]` until read. Whether M71 may gain domains, which
+      would change its "25 of 25" measure, is open (Q81) (REQ-K410B-028).
 
 #### M72 · Integrated management system core · target `0.6.10`
 
@@ -4522,6 +4616,12 @@ days, and a public launch from the maintainer's own accounts. Colleagues and fri
 interviewed, but V1–V4 count only distinct people who are weekly Claude Code users on a repository
 with tests (§5.13.1). The tester-feedback template promised above is delivered by M87. A Track V
 installer whose run meets E4's terms also fills an E4 row.
+
+**Note (revision 2e).** The external review of 2026-12-08 asked for the same two things this
+track already holds: three external installs (REQ-EXT-005, which is E1 and issue #11) and every
+contract checked against artefacts from real runs (REQ-EXT-010, which is E2 and issue #12). No
+box is added and none is weakened; the review scored empirical validation 3 out of 10, in its own
+opinion, and these two rows are where that changes.
 
 - [ ] **E1. Real projects.** Foundry is installed and used on **at least three** projects that are
       not this repository, across at least two different stacks. Each run is recorded as a row:
@@ -4920,6 +5020,18 @@ R1 or R1-auto fails, the claim is withheld for the failing strata and the gates 
 
 **Depends on:** M82 (the R1-auto arm measures a known bypass until M82 ships).
 
+**Added by revision 2e** (M83 had not started; boxes, not a change to V7, V8 or V9):
+
+- [ ] Added by revision 2e: the corpus has a comparator arm in which the first-party user-rule
+      plugin's completion example rule is enabled and Foundry is not, and the run file reports
+      the cases each one denies (REQ-MKT-002). What follows if both deny the same cases is the
+      maintainer's decision (Q73).
+- [ ] Added by revision 2e: a dataset page on rule enforceability is generated from the corpus
+      strata and published with the V9 verdict (REQ-MKT-009).
+- [ ] Added by revision 2e: every V7 rate is recorded with the identifier of the gate it measured
+      (the phrase-matching `stop-verify`, or the M94 receipt gate), so that two V7 figures are
+      never compared as one (§5.14.2, Q30).
+
 #### M84 · Outcome eval at about 50 items, run · target `0.3.2`
 
 This milestone adopts `evals/outcome/MILESTONE-PROPOSAL.md` (status there: "proposal, not
@@ -4939,6 +5051,12 @@ stated here and must be printed by the dry run before approval.
   difference becomes detectable), adding rule-ignored and false-completion items, and a private
   held-out slice.
 - Arms B0, B1 and B2 as `evals/outcome/README.md` defines them, on one pinned model.
+  **Superseded by revision 2e (D27, D28), before any datum of V6:** that README defines B1 as
+  Foundry **plus** superpowers, "its declared dependency". **B1 is now Foundry only**:
+  `foundry-core`, `foundry-dev` and `foundry-quality` installed and `foundry init` run. The primary
+  comparison is B1 against B0. No arm installs Foundry together with superpowers (D28: no
+  coexistence testing). Whether a superpowers-only **competitor** arm may exist under `evals/`
+  is open (Q74); it is not in the pilot.
 - Token usage per passing item per arm is reported beside quality (it feeds M88).
 
 **Exit criteria** (the first group is carried from the proposal; the box ticked there is the v1
@@ -4970,6 +5088,43 @@ human.
 **Agents:** `llm-evaluator`, `test-strategist`, `ai-cost-controller` (pricing only).
 
 **Depends on:** M82 (B1 would otherwise measure a gate with a known bypass).
+
+**Added by revision 2e: the approved pilot (D27) and the harness changes it needs.** The
+maintainer approved on 2026-12-08 a paid pilot: **B0 (plain Claude Code) against B1 (Foundry
+only), the 9 dev items of `dataset.v1`, k = 3, 54 runs, on `claude-sonnet-5-5`**, the held-out
+items untouched. It is a scheduled step of this milestone, **after the arm redesign and before
+`dataset.v2` is written**. Its purpose is not to decide whether Foundry helps: 9 items give an
+item-level MDE of 46.7 points. It buys a validated harness, measured tokens per run, measured
+between-run variance and an early read on harms (measurement benchmark §5). The printed cost
+envelope is still recorded before `--execute`, as the box above requires; no price is stated here.
+
+- [ ] Added by revision 2e: **arm redesign first.** `node evals/outcome/run.mjs --arms B0,B1`
+      prints a plan without the `--superpowers-dir` flag, and a harness test asserts that
+      `armSpec('B1')` names `foundry-core`, `foundry-dev` and `foundry-quality` and no other plugin
+      (REQ-SP-004, REQ-BENCH-E-013).
+- [ ] Added by revision 2e: every run record carries an `armSpecHash` and a `harnessHash`, and
+      changing `armSpec('B1')` changes the hash in the dry-run output, so a run under the old B1
+      and one under the new are distinguishable (REQ-BENCH-E-018, REQ-ECCP-034).
+- [ ] Added by revision 2e: **the pilot.** `evals/runs/<date>-<hash>.json` holds 54 per-run records
+      with tokens, turns, stop reason and every harm metric, preceded by one probe run per arm,
+      and its summary evaluates the four decision rules of the measurement benchmark §5 (harness
+      valid, price M84, size M84, early harm stop) as pass or fail. **No outcome claim is made from
+      the pilot under any result** (REQ-BENCH-E-015).
+- [ ] Added by revision 2e: the dry run of the full M84 run prints token figures labelled
+      `measured` (p50 and p90 per run, from the pilot), not `ASSUMED`, and a cost in currency, not
+      `UNPRICED` (REQ-BENCH-E-014, REQ-EXT-004).
+- [ ] Added by revision 2e: the item count of `dataset.v2` is the number the pilot's measured
+      variance gives for a 20-point MDE, printed by the pilot summary. If it differs from the
+      45-item floor of the box above, the difference is recorded in §11 before `dataset.v2` is
+      frozen.
+- [ ] Added by revision 2e: reports show Level 1 hard gates as a per-run pass or fail with no
+      compensation, and Level 2 criteria as a per-stratum vector with confidence intervals. A
+      composite, if printed, is labelled non-gating. Any criterion judged by a model shows its
+      kappa against two human raters, the judge model id and the prompt hash, or the words
+      "uncalibrated: not a measurement" (REQ-BENCH-E-017, REQ-EXT-011).
+- [ ] Added by revision 2e: the suite is reproducible with the platform's own `claude plugin eval`
+      where that command can express it, or the results page states what it cannot express
+      (REQ-MKT-003).
 
 #### M85 · First gate in five minutes, on three operating systems · target `0.3.3`
 
@@ -5004,6 +5159,15 @@ measured figure until the threshold holds, and an issue records the gap.
 **Agents:** `technical-writer`, `e2e-engineer`.
 
 **Depends on:** M04.
+
+**Added by revision 2e** (M85 had not started):
+
+- [ ] Added by revision 2e: install friction is measured against the competitor set of the
+      competitors analysis (commands and extra requirements from a clean machine to a first gate),
+      published as a dated table, and reduced to the measured minimum (REQ-MKT-004).
+- [ ] Added by revision 2e: `foundry bench hooks --cold` (M100) runs on the Windows leg of the M04
+      matrix and records a `cold` figure per hook apart from the warm figures; the release notes
+      quote it (REQ-BENCH-P-008).
 
 #### M86 · Thirty-second demo · target `0.3.4`
 
@@ -5106,6 +5270,34 @@ raised after the figures are read without a revision entry in §11.
 
 **Depends on:** M69 (usage ingest); M84 for the ratio box only.
 
+**Added by revision 2e** (M88 had not started). The two benchmarks of 2026-12-08 found that the
+"measured" side of this milestone is not yet measurable for subagents, which spent 91% of the
+output tokens in the transcripts read, and that the estimated always-loaded surface of the
+configuration actually in use (twelve Foundry plugins) was about 20.6k tokens per API call, an
+order of magnitude above the figure for `foundry-core` alone (`[estimated]`, four characters per
+token). The budget above covers the showcase set only; the README must say which set a figure is
+for.
+
+- [ ] Added by revision 2e: `foundry usage ingest` detects a file's format by its top-level JSON
+      shape, not by a substring, and a file detected as OTLP that yields 0 metric points exits
+      non-zero naming the file (REQ-BENCH-E-006).
+- [ ] Added by revision 2e: usage is attributed per subagent: `foundry tokens` prints a `byAgent`
+      block whose sum equals the session total on this project's transcripts (REQ-BENCH-E-007).
+- [ ] Added by revision 2e: ingesting a committed golden transcript twice gives the hand-computed
+      totals exactly, and the second ingest adds 0 events (REQ-BENCH-E-008).
+- [ ] Added by revision 2e: `foundry tokens --wave <id>` reports measured tokens for a wave from
+      its subagents' transcripts (REQ-BENCH-E-009).
+- [ ] Added by revision 2e: the surface estimator counts a folded (`description: >`) description
+      in full, and the eager figure compared with the budget is the one labelled `[measured]`
+      (REQ-BENCH-P-006, performance defect D4).
+- [ ] Added by revision 2e: the context cost is published in the same terms the platform shows for
+      marketplace plugins, and the README figure equals it (REQ-MKT-006).
+- [ ] Added by revision 2e: `prompt-context.mjs` reads `memoryRetrieval.minScore` instead of the
+      literal `3` it hard-codes today (`hooks/prompt-context.mjs:23`; the configuration default is
+      `1`, `lib/foundry.mjs:185`). Honouring the setting as it stands would **lower** the threshold
+      and inject more, so the default is decided and recorded first (Q75), and the recall figure of
+      this milestone is measured with the decided default (REQ-DOC-001).
+
 #### M89 · Published limits · target `0.3.7`
 
 **Outcome.** By M89, a reader learns what Foundry cannot do before installing it. This is measured
@@ -5125,7 +5317,15 @@ in scattered places (`gates.md`: "a seatbelt, not a sandbox"; `project/security.
 4. **The completion-claim gate checks that a test, build or lint command succeeded in the turn**,
    not that it tested the change (command-name matching over the last 400 transcript lines; it
    abstains when the transcript is unreadable).
-5. **Hooks fail open on unreadable input**, by design (`project/security.md`).
+5. **Blocking gates fail closed; a gate that does not run protects nothing.** The `PreToolUse`
+   gates deny a call whose hook input is unreadable, and deny on a crash, once `foundry init` has
+   run and the gate is on (`failClosed` and `failClosedOnCrash` in `lib/foundry.mjs`;
+   `project/security.md`). Other hooks give no opinion on unreadable input, so a malformed payload
+   does not stop a session. The limit is the converse: a gate that is switched off, not
+   initialised, or not run by the harness (an older Claude Code version, M95) decides nothing.
+   **Corrected by revision 2e.** The 2d draft read "Hooks fail open on unreadable input, by
+   design"; that contradicted the code and the published security page, both of which say the
+   gates deny (platform analysis F1, scanner analysis F16).
 6. **Rules that are not mechanisable** (style, verbosity, judgement) are not enforced (M83).
 7. **No outcome claim** until M84 has a run file.
 8. **Claude Code only.**
@@ -5147,6 +5347,43 @@ in scattered places (`gates.md`: "a seatbelt, not a sandbox"; `project/security.
 **Agents:** `technical-writer`, `positioning-strategist`, `evidence-verifier`.
 
 **Depends on:** M82 (the residual list).
+
+**Added by revision 2e** (M89 had not started). The ten limits above are unchanged in number and
+in measure. Revision 2e adds the limits that the 2026-12-08 analyses found, each of which stays
+published until the milestone named removes it (§7.4):
+
+11. **What the disciplines cannot enforce**: test quality and review depth are judgement; routing
+    by keywords misses paraphrases; its measured precision and recall are published (M93).
+12. **Domains and stacks Foundry does not cover**, generated from the declined rows of the parity
+    register and from the stacks with no pack (M104). Foundry does not role-play executives, give
+    legal advice, or ship personal-productivity assets.
+13. **Security cells that are partial or advisory**: the network category matches command text
+    and is **not an egress firewall**; the scanner reads configuration and never runs a hook or a
+    server; permission bits cannot be checked on Windows; `ask` means deny for headless and
+    skill-injected calls (M96, M97).
+14. **A schema-valid artifact is not a correct artifact**; a contract check proves shape, not
+    truth.
+15. **Activation is not measured**: nobody has measured whether a plain-words request loads a
+    given Foundry skill or agent (until M103).
+16. **The telemetry cannot yet show that a gate helped**, and in nine days of dogfooding 5 of 11
+    blocks fired on text that was never executed (single labeller; until M100).
+17. **The integrity manifest detects drift, not tampering** by someone who can write the plugin
+    directory (until M99).
+18. **On Claude Code versions older than the one the README names as verified, some checks do
+    not run, with no warning** (until M95).
+19. **Work in a subagent that stops early may be lost** (until M101).
+20. **Recall and memory writes slow linearly with the number of facts** (measured at 2,000 facts,
+    one machine; until M102).
+21. **Affiliation, funding and any commercial layer** are stated on the page.
+
+- [ ] Added by revision 2e: the limits page carries limits 11 to 21, each linked to a test, a
+      file, an issue or a register row, and the link-count test covers them (REQ-SP-034,
+      REQ-ECCS-025, REQ-ECCX-030, REQ-EXT-001, REQ-MKT-013).
+- [ ] Added by revision 2e: a published inventory lists every network call and every local record
+      Foundry makes, and a test runs the kernel suite with the network disabled and asserts no
+      socket is opened (REQ-MKT-010).
+- [ ] Added by revision 2e: every row of `docs/requirements/parity-register.md` whose home is §9
+      appears on the limits page or on a "not covered" page generated from the register.
 
 #### M90 · Showcase: three plugins on the first screen (D23) · target `0.3.8`
 
@@ -5173,6 +5410,19 @@ plugins in the marketplace staying at **13**.
 
 **Depends on:** nothing technical. Its wording depends on M82 and M83.
 
+**Added by revision 2e** (M90 had not started):
+
+- [ ] Added by revision 2e: the first screen names the nearest three alternatives and says what
+      each does better, and a "Compared with" page includes the swarm-orchestration alternative
+      the external review named, with the line that a reader who wants swarm scale should use it
+      (REQ-MKT-001, REQ-EXT-013).
+- [ ] Added by revision 2e: the category words "governance and verification" appear only paired
+      with one measured mechanism and a named audience ("for Claude Code"), and a recorded
+      substitution test shows that fewer than two of the projects read in the competitors analysis
+      could sign the sentence unchanged. As a bare sentence the phrase failed that test on
+      2026-12-08 (competitors analysis §11.3). Foundry never competes on asset counts
+      (REQ-EXT-008).
+
 #### M91 · Launch · target `0.3.9`
 
 **Outcome.** By M91, Claude Code users outside the maintainer's network can find Foundry from the
@@ -5197,6 +5447,16 @@ channel or the message changes, not yet the product.
 
 **Depends on:** M83, M84 (a run file), M85, M86, M87 (the kits V1–V3 use), M88, M89, M90; and, by
 D24, V1, V2, V3 and V5.
+
+**Added by revision 2e** (M91 had not started). **Proposed dependency:** M99, so that a launched
+release ships with provenance a user can verify (Q50).
+
+- [ ] Added by revision 2e: a directory and list presence plan states, per directory, its
+      preconditions and its terms as read at launch time (REQ-MKT-007).
+- [ ] Added by revision 2e: the launch artefact is built around **one** falsifiable, numbered
+      claim taken from Foundry's own run file, linked to that file (REQ-MKT-008).
+- [ ] Added by revision 2e: the competitor and communication watch is a repeatable script whose
+      output is dated, re-run each quarter (REQ-MKT-014). Who owns it is open (Q77).
 
 #### Track V gate → breadth opens
 
@@ -5234,7 +5494,7 @@ every weakness found, with the milestone that removes it or the limit that is pu
   integrated; every reference is removed; there is no optional interop and no coexistence testing.
 - **D29, Foundry must work for teams**: three user-facing configuration layers (M95).
 - **Not decided:** where the middle set (M96–M99, M102, M103) sits relative to the Track V gate;
-  every placeholder threshold the sources left open (§7.2, Q22–Q64); and the three places where
+  every placeholder threshold the sources left open (§7.2, Q30–Q72); and the three places where
   this work touches a pre-registered Track V test (§5.14.2).
 
 #### 5.14.1 The three sets, and the recommended sequence
@@ -5283,8 +5543,8 @@ therefore recorded in the §11 entry of this revision. None changes a threshold.
 | Test | What it was frozen against | What revision 2e changes | Recorded as |
 |---|---|---|---|
 | **V6** (outcome) | arms "B0, B1 and B2 as `evals/outcome/README.md` defines them"; there B1 is Foundry **plus** superpowers | **B1 is Foundry only** (D27, D28): `foundry-core`, `foundry-dev`, `foundry-quality`, `foundry init` run. The confirm and kill rules are unchanged | decided; §11, revision 2e; M84 |
-| **V7** (gate recall) | 30 completion-claim phrasings against `stop-verify`, which matches a fixed English phrase list | M94 replaces phrase matching with "a completion claim without a `verified` receipt". The 30 phrasings and the 80% and 70% bounds are unchanged; the gate under test changes | **open (Q22):** run V7 on today's gate first and again after M94, or only after M94. Recommended: both, each labelled with the gate it measured |
-| **V12** (token overhead) | ≤ 1,000 eager tokens for `foundry-core`, `foundry-dev` and `foundry-quality` | M93 adds owned discipline skills and a routing injection to exactly that set. The estimate for `foundry-core` alone is already about 969 + 49 tokens (measurement benchmark §2.3, `[estimated]`) | **open (Q23):** keep the budget and make every milestone that adds an asset to the showcase set pass `foundry tokens --budget`, or revise the budget by a §11 entry before the first V12 datum. This revision keeps the budget and adds the box |
+| **V7** (gate recall) | 30 completion-claim phrasings against `stop-verify`, which matches a fixed English phrase list | M94 replaces phrase matching with "a completion claim without a `verified` receipt". The 30 phrasings and the 80% and 70% bounds are unchanged; the gate under test changes | **open (Q30):** run V7 on today's gate first and again after M94, or only after M94. Recommended: both, each labelled with the gate it measured |
+| **V12** (token overhead) | ≤ 1,000 eager tokens for `foundry-core`, `foundry-dev` and `foundry-quality` | M93 adds owned discipline skills and a routing injection to exactly that set. The estimate for `foundry-core` alone is already about 969 + 49 tokens (measurement benchmark §2.3, `[estimated]`) | **open (Q31):** keep the budget and make every milestone that adds an asset to the showcase set pass `foundry tokens --budget`, or revise the budget by a §11 entry before the first V12 datum. This revision keeps the budget and adds the box |
 
 #### 5.14.3 Every superpowers capability, and what replaces it (D28)
 
@@ -5319,14 +5579,14 @@ row numbers, not roadmap milestones):
 | Absorbed with a skill above | session-start bootstrap (M1), ledger and task scripts (M5–M9), review package and prompt templates (M10–M12), per-dispatch model tier and escalation (M13, on top of M68), builder check (M14), root-cause references and the polluter bisector (M16, M18), test-writing reference (M19), skill-testing references and size and layout tests (M20, M25, M26), explicit-request tests (M27), contribution policy for agent-written PRs (M30), diagnosis templates (M39) | M93, M94, M100; M30 in M92 |
 | Already exists in Foundry | condition-based waiting (M17: `quarantine-flaky`, `e2e-engineer`), evals (M28: `evals/outcome`, `evals/lateral-strike`), one version across manifests (M31: `version-bump`, M02) | no work |
 | Tested before adopted | trigger-only descriptions (M23): Foundry's rule is the opposite (`AUTHORING.md` asks for what and when); the rule changes only on Foundry's own measurement | M103 (REQ-K410E-001) |
-| Visual companion (M15) | REQ-SP-029 | M66, **after the gate** — the one capability of the 15 skills' supporting files that does not start now; flagged for confirmation (Q24) |
+| Visual companion (M15) | REQ-SP-029 | M66, **after the gate** — the one capability of the 15 skills' supporting files that does not start now; flagged for confirmation (Q32) |
 | Harness packaging, not capability | polyglot launcher (M2), single-shape emission (M3), Cursor hooks (M4), porting guide (M29), Codex packaging (M33), OpenCode, pi and Hermes injectors (M35–M37), tool-mapping references (M38) | M105 keeps the lessons (REQ-SP-031); Foundry hooks are Node commands on three operating systems (M04, M05) |
-| Not absorbed, with the reason | persuasion principles (M21: "mechanisms over prompts" is a pillar; counters come from observed data, REQ-SP-025); vendored vendor guidance (M22: `AUTHORING.md` forbids vendored third-party content); graphviz flowcharts (M24: an external dependency); shell lint (M32: Foundry ships no shell scripts); logo rendering (M34) | none. **D28 says every capability**: these five rows are listed so the maintainer can confirm that they are not capabilities (Q24) |
+| Not absorbed, with the reason | persuasion principles (M21: "mechanisms over prompts" is a pillar; counters come from observed data, REQ-SP-025); vendored vendor guidance (M22: `AUTHORING.md` forbids vendored third-party content); graphviz flowcharts (M24: an external dependency); shell lint (M32: Foundry ships no shell scripts); logo rendering (M34) | none. **D28 says every capability**: these five rows are listed so the maintainer can confirm that they are not capabilities (Q32) |
 
 Sister plugins of the same marketplace were read from the marketplace description only, except
 `episodic-memory`. Raw-transcript recall (REQ-SP-030) is declined in §9 on privacy grounds, and
 recall over Foundry's own records is in M102 (REQ-ECCP-010). Whether D28 extends to the sister
-plugins is open (Q24).
+plugins is open (Q32).
 
 #### M92 · Independence from superpowers · target: unassigned (D26: starts now) · P0
 
@@ -5378,7 +5638,7 @@ not edit `AUTHORING.md`, `NOTICE` or `fact-0004`: changing them is this mileston
 - [ ] `grep -rn 'superpowers:' plugins/` prints nothing, the allowed-sites list is empty, and both
       fallback files are deleted. **This box waits on M93.**
 - [ ] `grep -rn -i 'superpowers' site/src/content/docs README.md README.it.md CONTRIBUTING.md NOTICE`
-      prints only lines on the changelog pages and, if the maintainer keeps one (Q25), one
+      prints only lines on the changelog pages and, if the maintainer keeps one (Q33), one
       attribution line in `NOTICE`.
 - [ ] Every Foundry asset that names a discipline skill id resolves to an existing
       `plugins/*/skills/*/SKILL.md` (no dangling handoff), checked by `validate-assets`.
@@ -5411,10 +5671,10 @@ profile can set them together):
 
 - each discipline `off`, `warn` or `gate`: `design`, `tdd`, `debug`, `review`, `finish`. Every new
   gate ships at **`warn`** until its false-block rate is measured on a replay corpus (M100); the
-  move to `gate` in the `team` profile is a maintainer decision (Q26);
-- the small-change threshold below which a design record is short or not required (Q27);
+  move to `gate` in the `team` profile is a maintainer decision (Q34);
+- the small-change threshold below which a design record is short or not required (Q35);
 - the failed-fix stop count, the fix-loop round cap and the round at which the model tier
-  escalates (carried from the source unless changed: 3, 5 and 3; Q28);
+  escalates (carried from the source unless changed: 3, 5 and 3; Q36);
 - routing: on or off, and its context cap;
 - scale profiles (M16) supply defaults per `solo`, `sme` and `enterprise`.
 
@@ -5474,7 +5734,7 @@ profile can set them together):
       been revised by a §11 entry before the first V12 datum (§5.14.2).
 - [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix.
 
-**Owner.** Agents build and review; the maintainer decides the default levels (Q26).
+**Owner.** Agents build and review; the maintainer decides the default levels (Q34).
 **If not met:** a discipline whose gate is not shipped is listed on the limits page (M89) as
 "advised, not enforced", and its M92 references stay on the shrinking list.
 
@@ -5537,7 +5797,7 @@ list (the hook's own comments name bazel, tox, rspec and `swift test`).
 - [ ] A subagent that returns a completion claim without a `verified` receipt is stopped at
       `SubagentStop`, and the parent sees the reason.
 - [ ] With `tdd` at `gate`, a replayed session that writes source before a failing test run is
-      denied; the replay corpus **(new)** has at least the size the maintainer sets (Q29) and its
+      denied; the replay corpus **(new)** has at least the size the maintainer sets (Q37) and its
       false-block count is printed.
 - [ ] A bug-fix fixture whose test never failed before the fix is reported as "no fail-first
       proof", and the defect record carries the test id when it did.
@@ -5614,11 +5874,11 @@ number; ADR-0005 is reserved for security levels), because it changes the scope 
   It differs in two ways, to be confirmed against the official settings documentation when the ADR
   is written (never from memory): Foundry's lock lives **in the team file**, not in a separate
   managed layer installed by an administrator; and a Foundry layer can never switch off the
-  switchboard protection itself. Whether a managed layer is also needed is open (Q30).
+  switchboard protection itself. Whether a managed layer is also needed is open (Q38).
 
 **What the user configures:** the three layers above; team locks; the preflight's behaviour on an
-unsupported version (`warn` or `block`, by security level: Q31); per-hook stdin deadline and
-payload cap (may be lowered, never raised: Q32).
+unsupported version (`warn` or `block`, by security level: Q39); per-hook stdin deadline and
+payload cap (may be lowered, never raised: Q40).
 
 **Scope beyond configuration:**
 
@@ -5690,7 +5950,7 @@ scanner's output.
 **What the user configures:** `--scope user|project|all`; `--rules <preset>` and a `scan.json`
 file that enables, disables or re-levels rules, each with a reason and an expiry;
 `--format text|json|sarif`; `--fail-on <severity>`; a baseline and a suppression file, each entry
-owned, reasoned and expiring; whether third-party plugin content is scanned by default (Q33).
+owned, reasoned and expiring; whether third-party plugin content is scanned by default (Q41).
 
 **Scope:**
 
@@ -5701,7 +5961,7 @@ owned, reasoned and expiring; whether third-party plugin content is scanned by d
 - Rules as data with stable ids; "running now" separated from "shipped as an example"; severity
   by what a finding enables, no grade: REQ-ECCX-003, -004, -005.
 - Contracts: `finding` with rule id, fingerprint and layer (`finding.v2` when M63 decides, or a
-  report wrapper first: Q34), a `check-result.v1` per run, a `review.v1` roll-up: REQ-ECCX-006.
+  report wrapper first: Q42), a `check-result.v1` per run, a `review.v1` roll-up: REQ-ECCX-006.
 - **Exit codes 0, 1 and 2** with the precedence violation > could-not-measure > clean:
   REQ-ECCX-007. Baseline and suppressions: REQ-ECCX-008. **SARIF 2.1.0**: REQ-ECCX-009.
 - A detection corpus with measured false-positive and false-negative rates; CI template and a
@@ -5752,9 +6012,9 @@ backed by gates. This is measured by security categories with an independent lev
 level table carrying a label and a limit.
 
 **What the user configures:** one decision per category at one of four named levels (proposed:
-`relaxed`, `standard`, `strict`, `locked`; the names are open, Q35); presets; an at-a-glance view
+`relaxed`, `standard`, `strict`, `locked`; the names are open, Q43); presets; an at-a-glance view
 (`foundry security`, proposed); team locks from M95 as floors; whether credential-write denial and
-switchboard protection are absolute floors that no level turns off (Q36). **The default equals
+switchboard protection are absolute floors that no level turns off (Q44). **The default equals
 today's behaviour**: nobody's protection changes by upgrading.
 
 **Scope:** ADR-0005; levels, presets, merge and floor rules, disclosure at install and an audit
@@ -5805,13 +6065,13 @@ with a fixture that passes and one that fails.
 **Why this answers the nearest competitors.** A first-party plugin already lets users write
 block rules, and two projects enforce CLAUDE.md text (competitors analysis §4.2). Foundry's gate
 set is "fixed" by its own README. Whether a fixed set is a principle or a stage is the
-maintainer's call (Q37); this milestone is written for "a stage".
+maintainer's call (Q45); this milestone is written for "a stage".
 
 **What the user configures:** a rules file (`rules.v1`, proposed) in the team layer, overridable
 in the local layer only where the team has not locked it (M95); each rule `warn` or `block`, with
-a message, a reason and an optional expiry; a per-regex time limit (Q38); whether rules committed
-to a repository are trusted on first open (Q39); rule packs to install, project scope by default
-and user scope only on request (Q40); work modes (for example a review-only mode that denies
+a message, a reason and an optional expiry; a per-regex time limit (Q46); whether rules committed
+to a repository are trusted on first open (Q47); rule packs to install, project scope by default
+and user scope only on request (Q48); work modes (for example a review-only mode that denies
 writes).
 
 **Scope:** rules as data evaluated by the **existing** guards, with no second hook path, failing
@@ -5840,7 +6100,7 @@ enforced, or not mechanisable, using M83's strata, with no model call: REQ-MKT-0
 - [ ] The limits page states that a user rule is a pattern match with the same evasions as the
       built-in gates (M89 limit 1).
 
-**Owner.** Agents; the maintainer decides Q37 before work starts.
+**Owner.** Agents; the maintainer decides Q45 before work starts.
 **If not met:** the README keeps "Foundry does not turn your CLAUDE.md into rules", and the audit
 alone may ship as a report.
 
@@ -5861,11 +6121,11 @@ item 3) to **2** (release provenance; the ledger's hash chain).
 
 **What the user configures:** whether `doctor --verify-release` runs at session start or on
 demand; ledger chaining on or off; ledger signing with a key outside the repository, if the
-maintainer puts it in scope (Q41).
+maintainer puts it in scope (Q49).
 
 **Scope:** release provenance for Foundry's own hooks, with the mechanism to be chosen (a
 build-provenance attestation in CI, a detached signature with an offline key, or both; key
-custody for a one-maintainer project is the deciding constraint, Q42); a provenance step in the
+custody for a one-maintainer project is the deciding constraint, Q50); a provenance step in the
 `publish-release` runbook; a hash-chained action ledger: REQ-ECCX-031, REQ-EXT-003,
 REQ-K410B-026.
 
@@ -5909,7 +6169,7 @@ text of a script (one more instance of the same class). Low precision is not pro
 useless: recall is unmeasurable from this data.
 
 **What the user configures:** nothing leaves the machine and no setting changes that. Local
-options: the hook latency budget per operating system (Q43); `foundry bench` sample size; whether
+options: the hook latency budget per operating system (Q51); `foundry bench` sample size; whether
 `hook_timing` events are written (on after `foundry init`, as the other metrics are).
 
 **Scope:**
@@ -5947,7 +6207,7 @@ options: the hook latency budget per operating system (Q43); `foundry bench` sam
       `duration_ms`, and it carries no command text and no path (the M87 allowlist test extended).
 - [ ] `foundry bench hooks --n 50 --budget` **(new)** runs on every leg of the M04 matrix and
       exits 1 over budget; the budget values are recorded as a `decision` fact before the first
-      gated run (Q43).
+      gated run (Q51).
 - [ ] `foundry bench compare` **(new)** exits 1 on a p95 regression above the threshold, and
       `foundry bench noise` rejects a threshold tighter than the measured spread.
 - [ ] Each blocking gate has a benign corpus and a printed false-block rate with its denominator,
@@ -5955,7 +6215,7 @@ options: the hook latency budget per operating system (Q43); `foundry bench` sam
 - [ ] `diagnose-session` on a fixture transcript cites the line of every claim and its output
       contains no secret from the fixture.
 
-**Owner.** Agents; the maintainer labels (a second labeller is needed for a kappa: Q44).
+**Owner.** Agents; the maintainer labels (a second labeller is needed for a kappa: Q52).
 **If not met:** no page states a gate's precision or that a gate "prevents" anything beyond what
 M83 measures; the limits page says the telemetry cannot show benefit.
 
@@ -5984,9 +6244,9 @@ calls are a proxy for turns. A floor of 60 moves the cliff; it does not record t
 the work.
 
 **What the user configures:** a turn budget per agent class; the checkpoint threshold (the
-benchmark proposes 70% of the budget, Q45); the overlap policy for parallel fan-out
-(`warn` or `refuse`, Q46); context-pressure tiers and whether a checkpoint is ever required by
-default (Q47); loop defaults per scale profile (`maxIterations`, token budget, Q48).
+benchmark proposes 70% of the budget, Q53); the overlap policy for parallel fan-out
+(`warn` or `refuse`, Q54); context-pressure tiers and whether a checkpoint is ever required by
+default (Q55); loop defaults per scale profile (`maxIterations`, token budget, Q56).
 
 **Scope:** stop reason, turns, cap and `artifactWritten` on `subagent_return`;
 `foundry orchestration report`; a checkpoint warning before the cap; re-dispatch from a `partial`
@@ -6045,11 +6305,11 @@ beside the M09 correction candidates, and only `memory-curator` promotes it. Con
 `fact.v1` enum; usage statistics live in events, not in the fact. §9 rejects "automatic skills
 learned from logged prompts": this milestone derives candidates from Foundry's own counted events,
 never from prompts, and installs nothing automatically. Whether that is outside the §9 rejection
-is the maintainer's call (Q49).
+is the maintainer's call (Q57).
 
 **What the user configures:** session recap on or off, its token cap, maximum age and retention
-(Q50); how many sessions make a pattern a candidate (Q51); the usage window and the retirement
-proposal threshold (Q52); import bundle size cap (Q53); episodic recall on or off.
+(Q58); how many sessions make a pattern a candidate (Q59); the usage window and the retirement
+proposal threshold (Q60); import bundle size cap (Q61); episodic recall on or off.
 
 **Scope:** event-derived learning candidates; fact usage measured per fact id; a mechanical,
 allowlisted session recap with no model call; episodic recall over Foundry's own records with
@@ -6072,7 +6332,7 @@ that does not scan twice: REQ-BENCH-P-005.
       `writeFact` p95 ≤ 5 ms, and a no-match `memory_search` p50 within 10% of a matching one.
 - [ ] `INDEX.md` stays within its token budget after 2,000 fixture facts are written.
 
-**Owner.** Agents; the maintainer answers Q49 before the candidate work starts.
+**Owner.** Agents; the maintainer answers Q57 before the candidate work starts.
 **If not met:** the scaling defects are published as a limit ("recall and writes slow linearly
 with fact count; measured at 2,000 facts").
 
@@ -6098,10 +6358,10 @@ what lets breadth be added later without repeating the measured debts of the cat
 256 of 328 skills in one source never say when not to use them, 42 exceed its own size cap, and
 its "verified" label rests on two prompts.
 
-**What the user configures:** collision thresholds and scope (`foundry` or `installed`, Q54);
-the maximum age of `lastVerified` and whether expiry fails or warns (Q55); activation gate
-thresholds on interval bounds or point estimates (Q56); the listing budget per plugin; routing
-hints on or off, and how many per prompt (Q57); per-pair suppressions with reason and expiry.
+**What the user configures:** collision thresholds and scope (`foundry` or `installed`, Q62);
+the maximum age of `lastVerified` and whether expiry fails or warns (Q63); activation gate
+thresholds on interval bounds or point estimates (Q64); the listing budget per plugin; routing
+hints on or off, and how many per prompt (Q65); per-pair suppressions with reason and expiry.
 
 **Scope:** an activation eval runner for skills and agents (dry run, priced, approval-gated, as
 `evals/outcome/run.mjs` is); a description-change gate on pull requests; a published activation
@@ -6153,9 +6413,9 @@ gets only the assets its repository shows it needs. This is measured by stacks w
 from **0** to **the eleven mission stacks** as M45–M53 ship them, with every other stack named on
 the limits page as "no pack".
 
-**What the user configures:** which packs are enabled; community packs on or off (Q58); the
+**What the user configures:** which packs are enabled; community packs on or off (Q66); the
 selection `foundry init` proposes from repository evidence, shown before anything is enabled; the
-Unicode normalisation form for locale checks (Q59).
+Unicode normalisation form for locale checks (Q67).
 
 **Scope:** a pack kind for stacks and engineering practice (a new pack version, because `pack.v2`
 is published and never edited); per-project selection and a plugin and profile recommendation;
@@ -6187,7 +6447,7 @@ REQ-ECCS-018, -004, REQ-ECCP-017, REQ-ECCA-001, REQ-ECCS-019, REQ-K410E-022.
 only, and if not, Foundry's kernel runs on one or two pilot harnesses with every lost capability
 stated. This is measured by harnesses with a published capability-loss matrix moving from **0**
 to **1 or 2**. Revision 2d recorded that "no pilot-harness milestone exists"; this is it. It
-invents no harness choice: that is Q60.
+invents no harness choice: that is Q68.
 
 **What the user configures:** which export target to generate; nothing is exported by default.
 
@@ -6225,9 +6485,9 @@ differently, and a stakeholder can read an artefact without a Markdown viewer. T
 planned Phase 2 checks that would each define their own metrics moving from **all of them** to
 **0**: the business analysis names these two as the keystones of its 33 requirements.
 
-**What the user configures:** profile fields and their validity period (Q61); which fields are
-sensitive (raising a question before any outbound use); the metric registry's owner plugin (Q62);
-the rendering subset (Q63).
+**What the user configures:** profile fields and their validity period (Q69); which fields are
+sensitive (raising a question before any outbound use); the metric registry's owner plugin (Q70);
+the rendering subset (Q71).
 
 **Scope:** an organisation profile as facts in the project, never in a home-directory file, with
 `expires` and outbound redaction; a metric registry (definition, source, unit, owner); offline
@@ -6258,7 +6518,7 @@ No analysis, no requirement id and no decision about it exists in the repository
 promised here: the slot keeps the id so that a later revision can fill it without renumbering.
 Before it gets an outcome or exit criteria it needs what every other milestone of this section
 had: a parity analysis under `docs/research/parity/`, requirement ids in the register, and a check
-against the zero-runtime-dependency rule of the kernel (Q64). It has no boxes and is counted in no
+against the zero-runtime-dependency rule of the kernel (Q72). It has no boxes and is counted in no
 total.
 
 #### No gate of its own
