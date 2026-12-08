@@ -3,7 +3,7 @@ title: Checks and task coverage
 description: The kernel check runner, the check-result.v1 contract it writes, real-task coverage per plugin, and the stable or incubating status every plugin declares.
 sidebar:
   order: 8
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 A Foundry check is a Node standard-library script that exits with one of three codes. The kernel
@@ -116,48 +116,21 @@ that tie fields together:
 - `finishedAt` is never before `startedAt`.
 
 `review` was added before `check-result.v1` was first published, so the published contract has
-four statuses. The maintainer can still revise that before the first release ships it.
+four statuses. `check-result.v1` has shipped, so a change to its statuses needs `check-result.v2`.
 
-## Real-task coverage
+## Pack checks from the CLI
 
-Progress is measured as the share of a department's real, recurring tasks that are covered, not as
-a count of assets (ROADMAP §2.2). Each plugin keeps a catalogue at
-`plugins/<plugin>/references/tasks.json`:
-
-```json
-{
-  "id": "find-overdue-parked-work",
-  "title": "Find parked work whose promised review date has passed",
-  "driver": "R",
-  "source": "references/evidence.md",
-  "covered": true,
-  "assets": [{ "type": "check", "path": "scripts/review-due.mjs" }],
-  "tests": ["test/review-due.test.mjs"]
-}
-```
-
-- `driver` is `R` (rule-driven) or `H` (habit-driven). `source` says where the task came from.
-- A task is **covered** when it has an asset of type `check` or `skill`, and a listed test
-  that exists and mentions that asset by file name (a skill by its directory name). The mention is
-  an approximation of "a test exercises it on a fixture". This is the strict reading of §2.2: a
-  `hook` or an `agent` may be listed, but on its own it never covers a task.
-- An uncovered task stays in the catalogue with `"covered": false` and a `reason`.
-- Every `assets[]` and `tests[]` path must exist, covered or not. A dangling pointer is an error.
+`checks[]` of a pack control run through the same runner:
 
 ```bash
-node scripts/task-coverage.mjs foundry-business
+node plugins/foundry-core/bin/foundry.mjs packs check <ref> [--control <id>] [--plugins-dir <dir>]
 ```
 
-prints `covered/total`, the percentage and the R/H split. With no plugin named it lists every plugin,
-and a plugin without a catalogue is shown as `no catalogue`, not as `0/0`. Exit codes: `0` when every
-catalogue is sound, `1` when an entry points at something that does not exist or breaks a rule, `2`
-when a named plugin or its catalogue is missing or unreadable, or no catalogue exists at all. CI runs
-the command in the `assets` job of `validate.yml`.
+It prints a JSON array of `check-result.v1`. Exit `0` clean, `1` when a check failed, `2` when one could not measure or the pack is unknown (`no loaded pack "jurisdiction/nope"`). No shipped pack declares `checks[]` yet, so `packs check jurisdiction/it` prints `[]` and exits `0`.
 
-`foundry-business` is the reference catalogue. On 2026-11-30 it covers 2 of 7 tasks: the fleet lint
-check and the overdue-review check. The action ledger is a hook with fixture tests, so under the
-strict reading it stays uncovered, with that reason. The skill-only tasks stay uncovered too, because
-no fixture test exercises them.
+## Task coverage
+
+Coverage is measured per real task, not per asset. See [How task coverage is measured](/foundry/en/explanation/task-coverage/).
 
 ## Stable and incubating
 

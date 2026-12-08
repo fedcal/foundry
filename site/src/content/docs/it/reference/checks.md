@@ -3,7 +3,7 @@ title: Controlli e copertura dei task
 description: Il runner dei controlli del kernel, il contratto check-result.v1 che scrive, la copertura dei task reali per plugin e lo stato stable o incubating che ogni plugin dichiara.
 sidebar:
   order: 8
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 Un controllo Foundry è uno script che usa solo la libreria standard di Node ed esce con uno di tre
@@ -118,51 +118,21 @@ applica le regole che legano i campi fra loro:
 - `finishedAt` non precede mai `startedAt`.
 
 `review` è stato aggiunto prima della prima pubblicazione di `check-result.v1`, quindi il contratto
-pubblicato ha quattro stati. Il maintainer può ancora rivedere questa scelta prima che il primo
-rilascio la renda definitiva.
+pubblicato ha quattro stati. `check-result.v1` è stato pubblicato, quindi cambiare i suoi stati richiede `check-result.v2`.
 
-## Copertura dei task reali
+## Controlli dei pack dalla CLI
 
-I progressi si misurano come quota dei task reali e ricorrenti di un reparto che sono coperti, non
-come numero di asset (ROADMAP §2.2). Ogni plugin mantiene un catalogo in
-`plugins/<plugin>/references/tasks.json`:
-
-```json
-{
-  "id": "find-overdue-parked-work",
-  "title": "Find parked work whose promised review date has passed",
-  "driver": "R",
-  "source": "references/evidence.md",
-  "covered": true,
-  "assets": [{ "type": "check", "path": "scripts/review-due.mjs" }],
-  "tests": ["test/review-due.test.mjs"]
-}
-```
-
-- `driver` vale `R` (guidato da regole) o `H` (guidato da abitudini). `source` dice da dove viene il
-  task.
-- Un task è **coperto** quando ha un asset di tipo `check` o `skill` e un test elencato che
-  esiste e nomina quell'asset per nome di file (una skill per nome di directory). La menzione
-  approssima «un test lo esercita su una fixture». È la lettura rigorosa del §2.2: un `hook` o un
-  `agent` possono comparire nell'elenco, ma da soli non coprono mai un task.
-- Un task non coperto resta nel catalogo con `"covered": false` e un `reason`.
-- Ogni percorso in `assets[]` e `tests[]` deve esistere, coperto o no. Un riferimento pendente è un
-  errore.
+I `checks[]` di un controllo di pack passano dallo stesso runner:
 
 ```bash
-node scripts/task-coverage.mjs foundry-business
+node plugins/foundry-core/bin/foundry.mjs packs check <ref> [--control <id>] [--plugins-dir <dir>]
 ```
 
-stampa `coperti/totale`, la percentuale e la ripartizione R/H. Senza plugin indicati elenca tutti i
-plugin, e uno senza catalogo appare come `no catalogue`, non come `0/0`. Codici di uscita: `0` quando
-ogni catalogo è coerente, `1` quando una voce punta a qualcosa che non esiste o viola una regola, `2`
-quando un plugin indicato o il suo catalogo manca o non è leggibile, oppure non esiste alcun catalogo.
-La CI esegue il comando nel job `assets` di `validate.yml`.
+Stampa un array JSON di `check-result.v1`. Exit `0` pulito, `1` se un controllo è fallito, `2` se uno non ha potuto misurare o il pack è ignoto (`no loaded pack "jurisdiction/nope"`). Nessun pack distribuito dichiara ancora `checks[]`, quindi `packs check jurisdiction/it` stampa `[]` ed esce con `0`.
 
-`foundry-business` è il catalogo di riferimento. Al 2026-11-30 copre 2 task su 7: il controllo di
-lint della flotta e quello delle revisioni scadute. Il registro delle azioni è un hook con test su
-fixture, quindi con la lettura rigorosa resta non coperto, con questo motivo. Anche i task affidati
-solo a una skill restano non coperti, perché nessun test su fixture li esercita.
+## Copertura dei task
+
+La copertura si misura per task reale, non per asset. Vedi [Come si misura la copertura dei task](/foundry/it/explanation/task-coverage/).
 
 ## Stable e incubating
 
