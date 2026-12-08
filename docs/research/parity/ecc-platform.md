@@ -286,7 +286,7 @@ hooks are not configured there.
 
 | Concern | ECC | Foundry today (`plugins/foundry-core/hooks/hooks.json`, `site/.../concepts/gates.md`) |
 |---|---|---|
-| Events | 8 events, 28 entries, 50 hook units | 12 events in `foundry-core` (17 entries) plus `foundry-business` (action ledger, 5 entries) and `foundry-growth` (claims guard, 1 entry); uses `SubagentStart`, `SubagentStop`, `PreSkillShellCommand`, `PostModelSwitch`, which ECC does not |
+| Events | 8 events, 28 entries, 50 hook units | 11 events in `foundry-core` (17 entries) plus `foundry-business` (action ledger, 5 entries) and `foundry-growth` (claims guard, 1 entry); uses `SubagentStart`, `SubagentStop`, `PreSkillShellCommand`, `PostModelSwitch`, which ECC does not |
 | Switch model | global on/off, three named profiles, per-id disable by env var | `enforcement` = `gate` / `warn` / `off` in `.foundry/config.json`, per-feature keys (`verifyOnStop`, `secretScan`, `readBeforeWrite`, `handoffSummaryTokenBudget`, `lateral.*`), and per-gate overrides in `.foundry/overrides.json` that require a reason and an expiry and are recorded as `gate_override_used` |
 | Silence before opt-in | hooks run as soon as the plugin is enabled; the installer asks for hook consent | every gate is silent before `foundry init` (no `.foundry/`), so initialising is the consent |
 | Failure on bad input | fail-open except named safety hooks (truncation blocks) | gates fail **closed** on crash (`failClosedOnCrash`) and on unreadable input (`failClosed`, recorded as `unreadable-input`); record-only hooks fail open; no stdin idle deadline |
@@ -327,6 +327,481 @@ shared library 9. Sum: 416.
 "52 GAP rows" does not mean 52 requirements: rows that share a user problem share a requirement
 (the brief's rule), which is why 52 GAP rows map to 36 requirements.
 
+## 4. Requirements
+
+**Conventions for this section.**
+
+- Every requirement is **proposed, not decided**. Its owner — the person who decides whether it is
+  satisfied — is **the maintainer** until delegated.
+- Priority: **P0** must (the next release is wrong without it), **P1** should, **P2** could. One
+  requirement is P0 (3% of 36), so the "must ≤ 60%" cap holds with room to spare.
+- Numbers marked *(proposed default, Q-n)* are **not** stakeholder decisions. They are starting
+  values copied from an existing Foundry figure where one exists, and each is listed as an open
+  question in §7. Nothing here quantifies the maintainer's intent on his behalf.
+- Acceptance criteria are Given/When/Then and name the command that checks them. Commands that do
+  not exist yet are marked **(new)**.
+- "Better than the source" is stated explicitly for each requirement as **Improvement**.
+
+### 4.A Hook governance
+
+#### REQ-ECCP-001 · Every hook and gate is listed from one registry with its effective state
+
+- **Sources:** `scripts/lib/hook-flags.js` (profiles, `ECC_DISABLED_HOOKS`, master switch),
+  `hooks/hooks.metadata.json` (stable ids), `scripts/hooks/check-hook-enabled.js`; hook rows H01–H50.
+- **User problem:** a user cannot tell, without reading source, which Foundry hooks run in this
+  project, which ones can block, and which setting turns each one off.
+- **Requirement:** Foundry keeps a data file (`plugins/foundry-core/data/hook-registry.json`
+  **(new)**) with one row per `hooks.json` entry in every Foundry plugin: stable id, event,
+  matcher, class (`gate` deny, `escalate` ask, `report`, `record`, `inject`), the config key or
+  override id that changes it, its failure policy (REQ-ECCP-004) and its documentation anchor.
+  `foundry hooks` **(new)** prints every row with the **effective** state computed from
+  `.foundry/config.json`, `.foundry/overrides.json` and whether `foundry init` ran. `gates.md` and
+  the hooks reference page are generated from the same file.
+- **Improvement over ECC:** ECC's switches are environment variables invisible to anyone reading
+  the project, and its sidecar holds descriptions only. Foundry's switches stay in versioned config
+  with reasons and expiries, and the registry is checked by the validator, so the documentation
+  cannot drift from the code (ECC weakness E15).
+- **Configuration surface:** none new — the report reads existing keys. `--json` for tooling.
+- **Acceptance criteria:**
+  - Given a plugin whose `hooks.json` has an entry with no registry row, When
+    `node scripts/validate-assets.mjs` runs, Then it fails and names the plugin and the entry.
+  - Given `enforcement: "warn"` in `.foundry/config.json`, When `foundry hooks --json` runs, Then
+    every Bash rule reports effective class `escalate` on `PreToolUse` and `gate` on
+    `PreSkillShellCommand`, and every secret detector reports `gate` (matching the table in
+    `gates.md`).
+  - Given a project with no `.foundry/` directory, When `foundry hooks` runs, Then every gate row
+    reports `silent (not initialised)` and the exit code is 0.
+  - Given an override for `git-push-force` that expired yesterday, When `foundry hooks` runs, Then
+    that row reports `gate` and prints the expired override as ignored.
+- **Proposed home:** `foundry-core` kernel (CLI + data + validator rule).
+- **Depends on:** REQ-ECCP-004 (failure policy column).
+- **Priority:** P1 — it is the cheapest way to make Foundry's enforcement legible, which Track V
+  testers need.
+
+#### REQ-ECCP-002 · Users add their own mechanical rules as data, enforced by the kernel
+
+- **Sources:** `scripts/hooks/hookify-runtime.js`, `hookify-frontmatter.js`; rows H09, H16, H17,
+  H24, H42.
+- **User problem:** a team that wants "never edit `generated/`", "never run `npm publish` from an
+  agent" or "warn when a new top-level `.md` file appears" today has to write a hook script.
+- **Requirement:** the kernel reads rule files from `.foundry/rules/*.json` **(new)** (one rule per
+  file or a list) with: `id`, `event` (`bash`, `write`, `prompt`, `stop`), `match` (a regex or an
+  AND-list of field conditions on the command, the target path, or the prompt), `action` (`warn`,
+  `escalate`, `deny`), `message`, `reason`. Rules can only **restrict** — there is no `allow`
+  action, so a rule can never weaken a built-in gate. Rules run inside the existing gate scripts
+  (one process per event, no new hook entry), reuse the existing override file (an override names
+  `rule:<id>`), and record `gate_blocked` / `gate_escalated` with `gate: "rule:<id>"` so
+  `foundry gates report` counts them. Each regex runs under a hard time limit; a rule file that is
+  oversized, symlinked, malformed or uses a pattern that exceeds the limit is skipped with a
+  diagnostic in `foundry doctor`, and a `deny` rule whose pattern times out denies (fail closed).
+  Rule messages are prefixed as project-authored text, never presented as Foundry's own words.
+- **Improvement over ECC:** ECC's Hookify rules are untracked local files by default and invisible
+  to the team; Foundry's rules are versioned project policy, counted in the gate report, overridable
+  only with a reason and an expiry, cannot loosen a gate, and inherit the published "hooks are not a
+  sandbox" limit (M89 limit 1) explicitly. It is also the delivery vehicle for M83's "mechanisable"
+  stratum: a CLAUDE.md line becomes an enforced rule.
+- **Configuration surface:** `rules.enabled` (default `true` once initialised), `rules.dir`,
+  per-rule `action`, the time limit *(proposed default 25 ms, ECC's figure — Q-1)*.
+- **Acceptance criteria:**
+  - Given `.foundry/rules/no-generated.json` denying writes to `generated/**`, When an agent's
+    `Write` targets `generated/a.ts`, Then the call is denied with the rule id and message, and one
+    `gate_blocked` event with `gate: "rule:no-generated"` is appended (checked by
+    `node --test plugins/foundry-core/test/rules.test.mjs` **(new)**).
+  - Given the same rule and an unexpired override naming `rule:no-generated`, When the write is
+    retried, Then it proceeds and `gate_override_used` is recorded with the reason.
+  - Given a rule file whose regex is catastrophic on a 10 KB input, When it is evaluated, Then the
+    evaluation stops within the time limit, the call is denied if the rule's action is `deny`, and
+    `foundry doctor` lists the rule as unsafe.
+  - Given a rule with `action: "allow"`, When `foundry doctor` runs, Then it fails the rule file
+    with "rules can only restrict".
+  - Given 20 rules on `bash`, When `foundry gates eval --latency` **(new, REQ-ECCP-005)** runs, Then
+    the p95 added latency is reported and stays within the REQ-ECCP-005 budget.
+- **Proposed home:** `foundry-core` kernel (`lib/rules.mjs` **(new)**), documented in `gates.md`.
+- **Depends on:** 001, 004, 005; M82 (so `write` rules also see shell writes).
+- **Priority:** P1 — directly serves decision D22's pain ("rules ignored") with a mechanism instead
+  of prose.
+
+#### REQ-ECCP-003 · Commands that bypass the project's own checks are gated
+
+- **Sources:** `pre:bash:block-no-verify` (row H02).
+- **User problem:** an agent blocked by the project's pre-commit or pre-push hook can add
+  `--no-verify` or point `core.hooksPath` elsewhere, and the project's own checks are skipped
+  silently.
+- **Requirement:** `guard-bash.mjs` gains rule ids `git-no-verify` (`git commit`, `git push`,
+  `git merge`, `git am` and `git rebase` with `--no-verify` or `-n` where it means no-verify) and
+  `git-hooks-path` (`-c core.hooksPath=…`, `git config core.hooksPath …`, `HUSKY=0` prefixed to a
+  git command). Both follow the existing rule shape: deny at `gate`, ask at `warn`, deny on
+  `PreSkillShellCommand`, an override id, the documented way out in the message.
+- **Improvement over ECC:** override with reason and expiry instead of an environment-variable
+  bypass; counted in `foundry gates report`; covered by the M83 V8 bypass corpus.
+- **Configuration surface:** the two new override ids; `enforcement`.
+- **Acceptance criteria:**
+  - Given an initialised project, When an agent runs `git commit --no-verify -m x`, Then the call is
+    denied with `git-no-verify`, and `foundry gates report` counts one block for it.
+  - Given `git commit -m "fix --no-verify typo"`, When it runs, Then it is **not** denied (the flag
+    inside a quoted message is not a flag) — asserted by a fixture in
+    `plugins/foundry-core/test/guard-bash.test.mjs`.
+  - Given `git -c core.hooksPath=/dev/null commit -m x`, When it runs, Then it is denied with
+    `git-hooks-path`.
+  - Given `git push -n` (dry run, not no-verify), When it runs, Then it is not denied.
+- **Proposed home:** `foundry-core` (`guard-bash.mjs`, `gates.md`).
+- **Depends on:** none.
+- **Priority:** P1 — a one-table change that closes a silent bypass of the very checks Foundry
+  tells users to trust.
+
+#### REQ-ECCP-004 · Each hook's failure policy and input bounds are declared, tested and published truthfully
+
+- **Sources:** `scripts/hooks/hook-input.js`, `hook-input-limits.js`, `run-with-flags.js`,
+  `hook-watchdog.js`; Foundry `lib/foundry.mjs` `failClosed` and `failClosedOnCrash`.
+- **User problem:** a user reading Foundry's published limits is told that hooks fail open on
+  unreadable input (M89 limit 5), while the gates actually deny — the user cannot predict what
+  happens when something goes wrong, and a hung stdin can stall a call until the harness timeout.
+- **Requirement:** every hook declares `failurePolicy: "closed" | "open"` in the registry
+  (REQ-ECCP-001): gates are `closed`, record-only and inject hooks are `open`. Every hook enforces a
+  maximum payload size and a stdin idle deadline; on either limit a `closed` hook denies with a
+  reason naming the limit and records `unreadable-input`, an `open` hook exits 0 silently. The M89
+  limits page states the per-class truth, generated from the registry.
+- **Improvement over ECC:** ECC fails open by default and closed only for four named hooks, and its
+  docs and code disagree in places. Foundry already fails closed on crash; this requirement makes
+  it uniform, measured and documented from data, and fixes a published statement that is false.
+- **Configuration surface:** `hookInput.maxBytes`, `hookInput.idleMs` *(proposed defaults 1 MiB and
+  3000 ms, ECC's figures — Q-2)*; values above the defaults are rejected by config validation.
+- **Acceptance criteria:**
+  - Given each gate script, When it is spawned with a stdin that never closes, Then it exits within
+    `idleMs` + 1 s with a deny decision (test spawns each gate listed as `closed` in the registry).
+  - Given each record-only hook, When it is spawned the same way, Then it exits 0 with empty stdout
+    within the same bound.
+  - Given a payload of `maxBytes` + 1, When any `closed` hook reads it, Then it denies and one
+    `gate_blocked` event with `gate: "unreadable-input"` is recorded.
+  - Given the generated limits page, When `grep -n "fail open" site/src/content/docs/en/start/limits.md`
+    runs, Then every match is qualified by the hook class it applies to.
+- **Proposed home:** `foundry-core` kernel (`lib/foundry.mjs` input reader); M89 page.
+- **Depends on:** 001 (registry column).
+- **Priority:** **P0** — M89 is a launch gate and would otherwise publish a limit the code
+  contradicts; Foundry's whole claim rests on stating limits truthfully.
+
+#### REQ-ECCP-005 · Hook latency has a budget, measured on three operating systems
+
+- **Sources:** the two dispatchers (rows H01, H22, H23), `scripts/dev/gateguard-latency.js`,
+  `hook-watchdog.js`.
+- **User problem:** every tool call pays for Foundry's hooks, and a user on Windows (where process
+  start is slowest) has no figure for what that costs.
+- **Requirement:** `foundry gates eval --latency` **(new)** spawns every registered hook with
+  recorded fixture payloads in fresh processes and reports p50 and p95 wall time per hook and per
+  event with bootstrap confidence intervals. The M04 CI matrix runs it on Windows, macOS and Linux;
+  a hook over budget fails CI. When an event carries several Foundry hooks over budget, they are
+  consolidated into one process the way the office hooks will be.
+- **Improvement over ECC:** ECC measures latency for one gate on a branch; Foundry measures every
+  hook on every supported OS in CI and fails the build.
+- **Configuration surface:** budget per event in `plugins/foundry-core/data/hook-budgets.json`
+  **(new)** *(proposed default p95 ≤ 100 ms on Windows, the M66 ADR threshold — Q-3)*.
+- **Acceptance criteria:**
+  - Given the CI matrix, When the `hook-latency` job **(new)** runs, Then it prints p50/p95 per hook
+    with the OS, Node version and Claude Code version, and exits 1 if any p95 is over budget.
+  - Given a hook with an artificial 500 ms delay added in a test fixture, When the job runs, Then it
+    fails and names that hook.
+  - Given `foundry doctor`, When the last latency run is older than the current hook integrity
+    digest, Then doctor reports latency as `could-not-measure`, never as passing.
+- **Proposed home:** `foundry-core` + CI (M04 matrix); figures in the release notes.
+- **Depends on:** 001; M04.
+- **Priority:** P1 — a known cost dimension that ECC's consolidation shows matters.
+
+#### REQ-ECCP-006 · MCP servers that keep failing are visible, and calls to them can be held
+
+- **Sources:** `pre:mcp-health-check`, `post:mcp-health-check` (rows H14, H40).
+- **User problem:** when an MCP server is down, an agent keeps calling it, each call failing
+  slowly, and the user only sees scattered errors.
+- **Requirement:** a `PostToolUseFailure` record-only hook on `mcp__.*` records `mcp_failure` with
+  the server name (never arguments or output). `foundry doctor` lists servers with failures in the
+  last N sessions. Optionally (`mcpHealth.hold: true`), after K consecutive failures within a
+  window, `connector-gate.mjs` escalates (asks) on further calls to that server until a success or
+  the window expires.
+- **Improvement over ECC:** ECC probes servers by spawning them and blocks; Foundry never probes
+  third-party servers from a hook, escalates rather than denies, and keeps the record to a server
+  name.
+- **Configuration surface:** `mcpHealth.hold` (default `false`), `K`, window *(proposed defaults 3
+  failures in 10 minutes — Q-4)*.
+- **Acceptance criteria:**
+  - Given three fixture failure payloads for `mcp__acme__search`, When `foundry doctor` runs, Then it
+    lists `acme` with 3 failures and no argument text.
+  - Given `mcpHealth.hold: true` and K failures, When the next `mcp__acme__*` call arrives, Then
+    `connector-gate` returns `ask` with the failure count; after one recorded success it returns no
+    opinion again.
+  - Given `mcpHealth.hold: false`, When the same sequence runs, Then no decision is returned.
+- **Proposed home:** `foundry-core` (`connector-gate.mjs`, new record-only hook).
+- **Depends on:** 001; M17 connector tiers.
+- **Priority:** P2 — useful, not central to D22.
+
+### 4.B Memory and continuous learning (fitted to the fact/index model)
+
+**Design rule for this domain.** Foundry keeps **one** memory model: `fact.v1` facts in T1, an
+index capped at `indexTokenBudget`, retrieval through `memory_search`, writes only through
+`memory_write`, and **`memory-curator` as the only path from session material to a fact** (M09,
+§9 "never automatically"). ECC's four mechanisms (§2.6) are not copied. What is taken is the
+*function* each serves, re-expressed as **candidates** (gitignored scratch, reviewed), **usage
+statistics** (allowlisted metric events), **session records** (mechanical, allowlisted) and
+**recall** (search over what Foundry already records). Nothing in this domain records prompts,
+tool input, tool output or assistant messages beyond what M09 already does.
+
+#### REQ-ECCP-007 · Repeated friction becomes a reviewable learning candidate, derived from Foundry's own events
+
+- **Sources:** continuous-learning v2 observation hooks and observer loop, instincts,
+  `stop:evaluate-session`, `/learn`, `/learn-eval` (rows H11, H38, H47; S10d).
+- **User problem:** the same gate fires on the same kind of action session after session, the same
+  contract is violated, the same override is renewed — and nobody turns that pattern into a
+  convention, a rule or a runbook.
+- **Requirement:** `foundry memory candidates --derive` **(new)**, also run at `SessionStart` (cheap,
+  offline), scans `.foundry/metrics/events.jsonl` for patterns over allowlisted fields only — the
+  same `gate` id blocked or escalated in ≥ N distinct sessions, the same override id renewed, the
+  same `contract_violation` schema repeated, `verify-before-claiming` firing repeatedly, repeated
+  `rule:<id>` hits (REQ-ECCP-002) — and appends **pattern candidates** to
+  `.foundry/scratch/corrections/candidates.jsonl` beside M09 correction candidates, each with a
+  kind, an evidence count, the number of sessions, first and last seen dates, and a suggested
+  target (`fact` of type `convention`/`constraint`, a project rule, or a runbook). `session-start`
+  and `precompact` report "N candidates pending" as today. `memory-curator` judges them; nothing
+  becomes a fact without it. No background model process, no LLM call.
+- **Improvement over ECC:** ECC records every tool call's input and output and lets a background
+  model write confidence values that nothing later checks (E2, E5). Foundry learns from **counted,
+  allowlisted events it already records**, so the evidence count is real, the privacy surface does
+  not grow, and a human-reviewed curator decides. This respects §9's row on ECC instincts.
+- **Configuration surface:** `learning.derive` (default `true`), `learning.minSessions` *(proposed
+  default 3, ECC's "seen 3 or more times" — Q-5)*, `learning.maxPending` (shares M09's cap of 50).
+- **Acceptance criteria:**
+  - Given a fixture events file where `read-before-write` escalated on files under `src/legacy/` in
+    4 distinct sessions, When `foundry memory candidates --derive` runs, Then exactly one pattern
+    candidate is appended with `evidence: 4`, `sessions: 4`, and no file path other than the
+    directory class it reports.
+  - Given the same input run twice, When the command runs the second time, Then no duplicate
+    candidate is appended (idempotent by kind + key).
+  - Given any derived candidate, When a test scans it, Then every key is in the candidate allowlist
+    and no prompt, command text or file content appears (marker strings in the fixture are absent).
+  - Given the curator, When `node --test plugins/foundry-core/test/*.test.mjs` runs, Then a test
+    still proves no code path calls `memory_write` from derivation (M09's criterion extended).
+- **Proposed home:** `foundry-core` (`lib/corrections.mjs`, `memory` skill, `memory-curator`).
+- **Depends on:** M09; 002 (rule hits as a signal, optional).
+- **Priority:** P1 — it is the governed version of the most-advertised ECC capability.
+
+#### REQ-ECCP-008 · Fact usefulness is measured, and confidence changes only through the curator with that evidence
+
+- **Sources:** instinct confidence scoring, decay and prune (documented in ECC, not implemented);
+  `lib/instinct-relevance.js`; `instinct-cli.py prune`.
+- **User problem:** facts accumulate; nobody knows which ones are ever recalled, which ones were
+  injected and then contradicted, so pruning is guesswork and `confidence` never changes.
+- **Requirement:** `memory_search` and `prompt-context.mjs` record the **ids** of returned and
+  injected facts (`memory_recall` events with ids and the call site; never the query text beyond
+  M87's existing brief form). `foundry memory prune` gains a usage section: per fact, recalls and
+  injections in the last N sessions, sessions since last recall, and supersession history. It
+  **proposes** (does not apply) retirement for facts not recalled in M sessions, and confidence
+  downgrades for facts superseded or contradicted; proposals enter the candidate file for
+  `memory-curator`. `fact.v1` is unchanged; statistics live in events.
+- **Improvement over ECC:** ECC's decay is prose only (E2). Foundry's is computed from recorded
+  recalls, labelled by its window, and applied by a reviewer.
+- **Configuration surface:** `memory.usageWindowSessions`, `memory.retireAfterSessions` *(proposed
+  defaults 30 and 60 — Q-6)*.
+- **Acceptance criteria:**
+  - Given a fixture with facts `fact-0001` recalled 5 times and `fact-0002` never, When
+    `foundry memory prune --usage` **(new flag)** runs, Then it prints both with their counts and
+    proposes `fact-0002` for retirement with the window stated.
+  - Given `prune --usage` runs, When the test compares fact files before and after, Then no fact file
+    changed.
+  - Given no `memory_recall` events at all, When it runs, Then usage is reported as
+    `could-not-measure`, never as "never recalled".
+- **Proposed home:** `foundry-core` (`mcp/server.mjs`, `prompt-context.mjs`, `bin/foundry.mjs memory prune`).
+- **Depends on:** 007 (candidate file).
+- **Priority:** P1 — makes the existing "never retrieved" prune signal exact.
+
+#### REQ-ECCP-009 · The next session knows what the last one did, from a mechanical recap
+
+- **Sources:** `stop:session-end`, `pre:compact`, `session:start`, `hooks/memory-persistence/`,
+  `/save-session`, `/resume-session`, `lib/session-manager.js` (rows H19, H20, H46; S10b; C22).
+- **User problem:** after `/clear`, a crash or the next morning, the agent rediscovers what was being
+  done, which files were touched and whether the last verification passed.
+- **Requirement:** at `Stop` (throttled to once per N turns), `PreCompact` and `SessionEnd`,
+  Foundry writes `.foundry/scratch/sessions/<session>.json` **(new)** with allowlisted fields only:
+  start and last-update time, branch and worktree name, repo-relative paths of files **written**
+  (capped), names and exit status of verification commands detected by `stop-verify`'s matcher,
+  gate ids fired, candidates pending, and paths of `handoff.v2` artifacts written. No prompts, no
+  messages, no command text beyond the runner name, no model call. On `SessionStart` with source
+  `startup` or `resume`, the most recent record for the same worktree (within D days) is injected as
+  one bounded block labelled historical, inside `indexTokenBudget`'s share. When the work is meant
+  to continue elsewhere, `/foundry-core:handoff` writes the same content as a `handoff.v2`.
+- **Improvement over ECC:** ECC stores the last 10 user messages and LLM summaries without
+  redaction (E6). Foundry's recap is deterministic, allowlisted, token-bounded and uses an existing
+  contract for handoffs.
+- **Configuration surface:** `sessionRecap: "off" | "brief" | "full"` (default `brief`),
+  `sessionRecap.maxTokens` *(proposed default 200 — Q-7)*, `sessionRecap.maxAgeDays` *(proposed 7,
+  ECC's figure — Q-7)*, retention of records *(proposed 30 days — Q-7)*.
+- **Acceptance criteria:**
+  - Given a fixture session that wrote two files, ran `npm test` successfully and triggered
+    `read-before-write`, When its `Stop` and `SessionEnd` payloads are replayed, Then the record lists
+    exactly those two paths, `npm test: pass` and `read-before-write`, and nothing else.
+  - Given fixture payloads containing marker strings in prompts, tool input and
+    `last_assistant_message`, When replayed, Then no marker appears in the record.
+  - Given a record for the same worktree from yesterday, When a `startup` SessionStart fires, Then
+    the injected block is ≤ `maxTokens` by the estimator and is labelled historical; with
+    `sessionRecap: "off"`, nothing is injected and no record is written.
+  - Given a record from another worktree, When SessionStart fires, Then it is not injected.
+- **Proposed home:** `foundry-core` (`session-start.mjs`, `precompact-persist.mjs`,
+  `session-end.mjs`, `stop-verify.mjs` reuse).
+- **Depends on:** none (M69 optional for token figures).
+- **Priority:** P1 — one of the few ECC memory features with clear daily value, done without the
+  privacy cost.
+
+#### REQ-ECCP-010 · Episodic recall: search what earlier sessions did, with citations
+
+- **Sources:** `lib/session-adapters/claude-history.js`, `session-inspect.js`, `sessions-cli.js`
+  (which find session files by id or alias only); the third-party transcript-search MCP servers ECC
+  lists but does not enable.
+- **User problem:** "when did we last touch the billing migration, and did its tests pass?" has no
+  answer short of scrolling git log or old chats.
+- **Requirement:** `memory_search` accepts `source: "episodes"` **(new parameter value)** that
+  searches session records (REQ-ECCP-009), `handoff.v2` artifacts and blackboard artifacts by
+  keyword over their allowlisted fields, and returns at most `limit` hits, each with session id,
+  date, worktree and the record or artifact path. Episodic hits are **never injected
+  automatically**; the agent asks for them. Default `memory_search` behaviour (facts) is unchanged.
+- **Improvement over ECC:** ECC has no content search over past sessions at all. Foundry's recall is
+  offline, cites its evidence and searches only records that are already allowlisted.
+- **Configuration surface:** `episodes.enabled` (default `true` when `sessionRecap` is not `off`),
+  result limit.
+- **Acceptance criteria:**
+  - Given three fixture session records, one listing `db/migrations/0042_billing.sql`, When
+    `memory_search({query: "billing migration", source: "episodes"})` is called, Then exactly that
+    session is returned with its date and record path.
+  - Given the same query without `source`, When called, Then only facts are returned (no
+    regression, existing tests pass).
+  - Given `sessionRecap: "off"`, When episodes are searched, Then the tool answers
+    `could-not-measure: no session records` rather than an empty success.
+- **Proposed home:** `foundry-core` (`mcp/server.mjs`, `lib/foundry.mjs` search).
+- **Depends on:** 009.
+- **Priority:** P1 — the episodic angle the maintainer asked for, built on data Foundry owns.
+
+#### REQ-ECCP-011 · Opt-in recall over raw local transcripts
+
+- **Sources:** `loop-status.js` (scans `~/.claude/projects/**/*.jsonl` for loop health only); the
+  listed transcript-search MCP servers.
+- **User problem:** some answers exist only in the conversation itself (a rationale said aloud, an
+  error message pasted once).
+- **Requirement:** `foundry recall --transcripts` **(new, opt-in)** searches the user's local
+  transcripts for the current project, redacts with the `guard-write` secret detectors before
+  printing, returns cited snippets (session id, timestamp) under a token cap, and is never wired into
+  any hook. Because transcript files are not a documented interface, the command states its
+  Claude Code version assumption, and returns `could-not-measure` when the format is unrecognised.
+- **Improvement over ECC:** ECC has none; third-party servers do it unbounded. Foundry's is opt-in,
+  local, redacted, cited and honest about the undocumented format.
+- **Configuration surface:** `recall.transcripts` (default `false`), snippet cap, max age.
+- **Acceptance criteria:**
+  - Given `recall.transcripts: false`, When the command runs, Then it exits 2 with the switch named.
+  - Given a fixture transcript containing an `AKIA…` key and the phrase "billing rollback", When
+    searched for "billing rollback", Then the snippet is returned with the key replaced by
+    `[REDACTED]`.
+  - Given a fixture in an unknown format, When searched, Then the output is `could-not-measure`.
+- **Proposed home:** `foundry-core` CLI.
+- **Depends on:** 010.
+- **Priority:** P2 — real value, wider privacy surface; after a privacy review (`privacy-engineer`).
+
+#### REQ-ECCP-012 · Memory can be exported and imported between projects, landing as candidates
+
+- **Sources:** `instinct-cli.py export` / `import`, `schemas/provenance.schema.json` (row C08).
+- **User problem:** conventions learned in one project ("we pin GitHub Actions by SHA") must be
+  re-learned in the next.
+- **Requirement:** `foundry memory export --type convention,constraint --min-confidence high`
+  **(new)** writes a bundle (JSON lines of facts plus a manifest with source project name, Foundry
+  version, date and the sha256 of each entry). `foundry memory import <file>` accepts **local files
+  only**, rejects bundles over a size cap or with a hash mismatch, and appends each entry as a
+  **candidate** with `source: imported:<bundle sha256>`; bodies are labelled as imported text and
+  are never injected before `memory-curator` accepts them.
+- **Improvement over ECC:** ECC imports from URLs without author or integrity checks and the
+  imported text is live immediately (E3). Foundry's bundle is hash-checked, provenance-stamped and
+  reviewed.
+- **Configuration surface:** filters on export; size cap on import *(proposed 2 MB, ECC's figure —
+  Q-8)*.
+- **Acceptance criteria:**
+  - Given an export of 3 facts, When one byte of an entry is changed and the bundle is imported, Then
+    import fails naming the entry.
+  - Given a valid bundle, When imported, Then 3 candidates appear, `INDEX.md` is unchanged and no
+    fact file is created.
+  - Given `import https://…`, When run, Then it exits 1 with "local files only".
+- **Proposed home:** `foundry-core` CLI and `memory` skill.
+- **Depends on:** 007.
+- **Priority:** P2.
+
+#### REQ-ECCP-013 · A user-scope fact root, read into projects only by opt-in
+
+- **Sources:** instinct promotion to the global store (same id in ≥ 2 projects); the vault's user
+  scope behind a flag.
+- **User problem:** a person's standing preferences ("answer in Italian", "never mock the database")
+  are repeated per project.
+- **Requirement:** an optional second root for the **same T1 tier**, `~/.foundry/memory/`
+  **(new)**, written only by `memory-curator` (`memory_write` with `scope: "user"`), read by
+  `memory_search` and recall injection only when the project sets `memory.userScope: true`. The index
+  budget is shared (user facts count against `indexTokenBudget`). The curator may **propose**
+  promotion when the same convention appears in ≥ 2 projects' facts; promotion is a decision.
+- **Improvement over ECC:** no fifth tier, no automatic promotion, one budget.
+- **Configuration surface:** `memory.userScope` (default `false`).
+- **Acceptance criteria:**
+  - Given a user fact and `memory.userScope: false`, When `memory_search` runs in a project, Then the
+    user fact is not returned.
+  - Given `memory.userScope: true`, When `foundry memory index` runs, Then the reported token total
+    includes user facts and drops entries if the shared budget is exceeded.
+  - Given a project with `.foundry/` committed to git, When user facts exist, Then no user fact is
+    ever written inside the project tree (test asserts paths).
+- **Proposed home:** `foundry-core`.
+- **Depends on:** 012.
+- **Priority:** P2 — after 1.0 or on demand; widens what Foundry stores in the home directory.
+
+#### REQ-ECCP-014 · Recurring memory can be turned into an asset proposal, never installed automatically
+
+- **Sources:** `/evolve` clustering, `skill-create-output.js`, `lib/skill-improvement/amendify.js`
+  (row S10d).
+- **User problem:** a cluster of related facts and corrections ("always run migrations with a lock
+  timeout", "never ALTER without CONCURRENTLY") really wants to be a runbook or a project rule, and
+  nobody writes it.
+- **Requirement:** `foundry memory evolve --propose` **(new)** groups active facts and pending
+  candidates by shared tags and title terms, and for each group of ≥ N drafts **one** proposal under
+  `.foundry/scratch/proposals/` — a project rule (REQ-ECCP-002) when the facts are mechanisable, a
+  runbook draft when they describe a procedure, or a skill draft otherwise — each citing the fact
+  ids it came from. Drafts must pass `validate-assets` rules for their type before they are offered.
+  Accepting a proposal is a human action (move the file); nothing is written into `.claude/`,
+  `.foundry/rules/` or `.foundry/runbooks/` by the command.
+- **Improvement over ECC:** ECC's `--generate` writes skills and agents with no approval (E4) and
+  hard-codes their model and tools. Foundry's proposals are validated, cited and inert until a person
+  accepts them; the preferred output is an enforced rule, not more prose.
+- **Configuration surface:** group threshold *(proposed 3, ECC's agent-cluster figure — Q-9)*.
+- **Acceptance criteria:**
+  - Given four fixture facts tagged `migrations` that each state a prohibition on a command form,
+    When `foundry memory evolve --propose` runs, Then one rule proposal is written that cites all four
+    ids and validates.
+  - Given the command runs, When the test lists `.claude/`, `.foundry/rules/` and `.foundry/runbooks/`,
+    Then nothing changed.
+- **Proposed home:** `foundry-core` CLI; `runbook-author` and `memory-curator` consume proposals.
+- **Depends on:** 002, 007, 008.
+- **Priority:** P2.
+
+#### REQ-ECCP-015 · Skill and agent health is measured from their outcomes
+
+- **Sources:** `post:skill:track`, `skills-health.js`, `lib/skill-evolution/health.js` (rows H39,
+  H41, S05c).
+- **User problem:** after absorbing hundreds of skills (decision 2026-12-08), nobody will know which
+  ones are used, which ones fail, and which ones are dead weight in every session's eager context.
+- **Requirement:** a record-only hook on `PostToolUse` and `PostToolUseFailure` for `Skill` records
+  `skill_run` with the skill id and outcome (success or failure) only; `SubagentStop` already records
+  `subagent_return` per agent. `foundry assets health` **(new)** reports per skill and per agent:
+  runs and failures over 7 and 30 days, `declining` when the short-window failure rate exceeds the
+  long-window one by a threshold, and `unmeasured` when there are no runs — never "healthy" without
+  data. The report is built from an allowlist (M87 pattern) so it can be pasted into an issue.
+- **Improvement over ECC:** the same honest `unmeasured` label, plus agents, plus an allowlisted
+  output; and the figures feed REQ-ECCP-028's choice of which skills stay eager.
+- **Configuration surface:** windows and threshold *(proposed 7/30 days and 0.1, ECC's figures —
+  Q-10)*.
+- **Acceptance criteria:**
+  - Given a fixture with 10 runs of `foundry-pmo:roadmap` (2 failures) and none of
+    `foundry-pmo:status-report`, When `foundry assets health` runs, Then the first shows 10/2 and the
+    second shows `unmeasured`.
+  - Given fixture events carrying extra keys (arguments, output), When the report is built, Then no
+    extra key appears in the output (asserted against a grammar, as `gates-report.mjs` does).
+- **Proposed home:** `foundry-core`.
+- **Depends on:** none.
+- **Priority:** P2 (P1 once the absorbed catalogue ships).
 ## Appendix A — Inventory with one verdict per row
 
 Verdict vocabulary (shared brief): **EXISTS** (cite path) · **PLANNED** (cite milestone) · **GAP**
