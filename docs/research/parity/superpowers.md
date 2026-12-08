@@ -19,6 +19,8 @@ in Foundry's own words, short identifiers (skill, script and hook names) are kep
 | Marketplace manifest | `superpowers-marketplace` metadata version `1.0.13`, 10 plugins listed (core + 9 sisters, §3.4) |
 | Date of analysis | 2026-12-08 |
 | Foundry baseline | worktree `research/parity-superpowers`, branched at `8faf139` (phase1/integration line); main = v0.2.9 |
+| Read in full | all 15 `SKILL.md`; every SDD and executing-plans script and prompt; writing-skills references except `anthropic-best-practices.md`; `hooks/*`; `AGENTS.md`; `index.js`; `gemini-extension.json`; `GEMINI.md`; `docs/testing.md`; RELEASE-NOTES v7.0.0–v7.0.2 |
+| Skimmed only | `anthropic-best-practices.md` and `persuasion-principles.md` (headings/first 60 lines); RELEASE-NOTES before v7.0.0; `docs/porting-to-a-new-harness.md` (Parts 1–4 and Step 5 read); `docs/superpowers/specs/*`, `docs/plans/*` (not opened); `server.cjs` (grep); in-process injectors (grep); non-Claude tool maps, diagnosing prompts and templates (first lines); `tests/*` (selected files) |
 | Analyst | `requirements-analyst` (foundry-pmo), on behalf of the maintainer |
 
 **Counts (taken by command, see §3):**
@@ -26,7 +28,7 @@ in Foundry's own words, short identifiers (skill, script and hook names) are kep
 | Inventory | Items | EXISTS | PLANNED | GAP | DECLINE |
 |---|---|---|---|---|---|
 | Skills (`sp-skills.tsv`, the brief's denominator) | 15 | 3 | 0 | 12 | 0 |
-| Mechanisms and supporting files (hooks, scripts, tests, harness shapes, policy docs) | 30 | 3 | 3 | 19 | 5 |
+| Mechanisms and supporting files (hooks, scripts, tests, harness shapes, policy docs) | 39 | 3 | 0 | 22 | 14 |
 | Sister plugins in the marketplace | 9 | 0 | 0 | 2 | 7 |
 | Foundry → superpowers reference sites (dependency removal) | 180 files / 421 lines | — | — | all GAP (REQ-SP-001…006) | — |
 
@@ -337,8 +339,8 @@ Totals: **EXISTS 3 · PLANNED 0 · GAP 12 · DECLINE 0** (15).
 |---|---|---|---|
 | M1 | `hooks/session-start` bootstrap injection | GAP | REQ-SP-010 (Foundry injects routing, measured, budgeted) |
 | M2 | `hooks/run-hook.cmd` polyglot launcher | DECLINE | Foundry hooks are `node` commands with `args` (`foundry-core/hooks/hooks.json`); cross-OS already covered by M04/M05 |
-| M3 | Single-shape JSON emission per harness | PLANNED-in-part | Multi-harness deferred by D24; recorded in REQ-SP-031 |
-| M4 | `hooks-cursor.json` | DECLINE (now) | Multi-harness deferred (D24); REQ-SP-031 |
+| M3 | Single-shape JSON emission per harness | DECLINE | Multi-harness is a deliberately deferred trade (D24, roadmap §9); the lesson (emit exactly one output shape) is kept for REQ-SP-031 |
+| M4 | `hooks-cursor.json` | DECLINE | Multi-harness deferred (D24); revisit through REQ-SP-031 |
 | M5 | `executing-plans/scripts/task-start` | GAP | REQ-SP-013 |
 | M6 | `executing-plans/scripts/task-done` (ledger only on green) | GAP | REQ-SP-013 |
 | M7 | `sdd-repo` (repo from cwd, `-C DIR`) | GAP | REQ-SP-013 (Node, stdlib) |
@@ -347,26 +349,35 @@ Totals: **EXISTS 3 · PLANNED 0 · GAP 12 · DECLINE 0** (15).
 | M10 | `review-package` (range-guarded diff file) | GAP | REQ-SP-017 |
 | M11 | implementer / task-reviewer / re-review / code-reviewer prompt templates | GAP | REQ-SP-017, REQ-SP-019, REQ-SP-020 (Foundry agents, not templates) |
 | M12 | SDD references (fix-loop, preflight, batching, resuming, cannot-verify, handling-reports, final-review) | GAP | REQ-SP-019, REQ-SP-020 |
-| M13 | Model selection by role | PLANNED | M68 "Model registry and routing policy" (`ROADMAP` line 2239); REQ-SP-020 consumes it |
+| M13 | Model selection by role, per dispatch, with escalation | GAP | M68 (read: a sourced registry checking each agent's *declared* model against its work class) covers the registry, not per-dispatch tier choice or escalation; REQ-SP-020/019 add those on top of M68 |
 | M14 | brainstorming `builder-check-prompt.md` | GAP | REQ-SP-011 |
-| M15 | Visual companion server (`server.cjs`, `start/stop-server.sh`, `helper.js`, frame template) | GAP (P2) | REQ-SP-029; reuse M66 office server pattern |
+| M15 | Visual companion server (`server.cjs`, `start/stop-server.sh`, `helper.js`, frame template) | GAP | REQ-SP-029; reuse M66 office server pattern |
 | M16 | `root-cause-tracing.md`, `defense-in-depth.md` | GAP | REQ-SP-016 |
-| M17 | `condition-based-waiting.md` + example | EXISTS | `foundry-quality/skills/quarantine-flaky/SKILL.md` and `e2e-engineer` (state-based waits replace sleeps) |
+| M17 | `condition-based-waiting.md` + example | EXISTS | `plugins/foundry-quality/skills/quarantine-flaky/SKILL.md:35` (never fix a flake with a sleep, a global timeout or a retry) and the `e2e-engineer` agent (state-based waits) |
 | M18 | `find-polluter.sh` | GAP | REQ-SP-016 (stdlib Node bisector) |
 | M19 | `writing-good-tests.md` | GAP | REQ-SP-014 |
 | M20 | `writing-skills/references/testing-skills-with-subagents.md`, `bulletproofing.md`, `CLAUDE_MD_TESTING.md` | GAP | REQ-SP-024, REQ-SP-025 |
 | M21 | `persuasion-principles.md` | DECLINE | Foundry's pillar is "mechanisms over prompts"; persuasion stays a secondary layer inside REQ-SP-025, not a design principle |
 | M22 | `anthropic-best-practices.md` (vendored guidance) | DECLINE | Foundry rule: no vendored third-party content (`AUTHORING.md` §0.2); Foundry cites, does not copy |
-| M23 | `discovery.md` (trigger-only descriptions, token targets) | EXISTS | `AUTHORING.md` description rules + `validate-assets.mjs`; strengthened by REQ-SP-024 |
+| M23 | `discovery.md` (trigger-only descriptions, token targets) | GAP | Foundry's rule is the opposite: `AUTHORING.md:160` asks a skill description for "what it does AND when to use it"; superpowers reports a model followed a workflow summary instead of the body. Foundry must test this on its own assets before changing the rule — REQ-SP-024 |
 | M24 | `flowcharts.md`, `graphviz-conventions.dot`, `render-graphs.js` | DECLINE | Requires graphviz (external dependency); Foundry docs use the site build |
 | M25 | `tests/skill-size/test-skill-size.sh` (20,000-char compaction cut) | GAP | REQ-SP-024 (bytes budget in validator) |
 | M26 | `tests/skill-layout/test-no-dev-files-in-skills.sh` | GAP | REQ-SP-024 |
 | M27 | `tests/explicit-skill-requests/*` (does naming a skill invoke it) | GAP | REQ-SP-010 acceptance eval |
-| M28 | Quorum evals (`superpowers-evals`, external) | EXISTS (shape) | `evals/outcome/`, `evals/lateral-strike/`, M83/M84 harness; REQ-SP-024 adds per-asset scenarios |
-| M29 | `docs/porting-to-a-new-harness.md` (3 shapes, acceptance test) | PLANNED-deferred | D24: 1–2 pilot harnesses allowed, no milestone yet (`ROADMAP` lines 5340, 5770); REQ-SP-031 |
-| M30 | `AGENTS.md` contribution policy for agent-written PRs | GAP (P2) | REQ-SP-033 |
+| M28 | Quorum evals (`superpowers-evals`, external) | EXISTS | `evals/outcome/`, `evals/lateral-strike/`, M83/M84 harness; REQ-SP-024 adds per-asset scenarios |
+| M29 | `docs/porting-to-a-new-harness.md` (3 shapes, acceptance test) | DECLINE | Deliberately deferred trade (D24); the roadmap says no harness milestone exists (integration roadmap lines 5340, 5770); REQ-SP-031 keeps assets port-ready |
+| M30 | `AGENTS.md` contribution policy for agent-written PRs | GAP | REQ-SP-033 |
+| M31 | `scripts/bump-version.sh` + `.version-bump.json` (one version across 10+ manifests, drift check, repo audit) | EXISTS | `plugins/foundry-oss/skills/version-bump/SKILL.md` and the M02 drift gates |
+| M32 | `scripts/lint-shell.sh` (ShellCheck/shfmt on changed scripts) | DECLINE | Foundry ships no shell scripts (Node stdlib rule, `AUTHORING.md` §0.5) |
+| M33 | `scripts/package-codex-plugin.sh`, `scripts/sync-to-codex-plugin.sh` | DECLINE | Codex packaging; multi-harness deferred (D24) |
+| M34 | `scripts/render-antigravity-logo.sh` | DECLINE | Marketplace branding; needs `rsvg-convert` |
+| M35 | OpenCode in-process injector (`.opencode/plugins/superpowers.js`, 19,346 bytes; message transform plus context/compaction hooks) | DECLINE | Deferred (D24); lesson kept in REQ-SP-010: the routing text must also reach compaction requests |
+| M36 | pi extension (`.pi/extensions/superpowers.ts`; injects into every provider request because injected text is not kept in history) | DECLINE | Deferred (D24); lesson kept in REQ-SP-010: injected text must be byte-stable so prompt caching is not rewritten (7.0.2 notes report 83% of first-to-second-prompt transitions rewriting the cache) |
+| M37 | Hermes plugin (`.hermes-plugin/__init__.py`; fails loudly when no injection point matches; children must not receive the bootstrap) | DECLINE | Deferred (D24); lesson kept in REQ-SP-010: subagents receive no routing text |
+| M38 | Tool-mapping references for pi, Antigravity, Hermes, Muse, Codex, Gemini | DECLINE | Deferred (D24); REQ-SP-031 keeps bodies in action vocabulary |
+| M39 | diagnosing `templates/` (case, report, issue, bundle-README) and `references/github-issues.md` | GAP | REQ-SP-026 (case and report shapes; issue filing is opt-in, never automatic) |
 
-Totals (script count, §8): **EXISTS 3 (M17, M23, M28) · PLANNED 3 (M3 in part, M13, M29 deferred) · GAP 19 · DECLINE 5** (30).
+Totals (script count, §8): **EXISTS 3 · PLANNED 0 · GAP 22 · DECLINE 14** (39).
 
 ### 3.3 Foundry → superpowers reference sites (the dependency to remove)
 
@@ -431,7 +442,8 @@ See §8: every table above was counted by a script over this file; the figures i
 Owner for every requirement: **the Foundry maintainer** (single maintainer, decides satisfaction).
 Phase/track placement is a proposal; D24 gates breadth behind Track V, so P0 items are proposed as a
 Track V–compatible patch line (they *reduce* surface and fix a pillar that the maintainer reversed on
-2026-12-08), while P1/P2 items are proposed for Phase 2 unless stated.
+2026-12-08), while P1/P2 items are proposed as **a new kernel milestone after the Track V gate** (Phase 2 in the
+roadmap is business departments, §5.4, not the right home).
 
 | REQ | Title | Priority | Proposed home |
 |---|---|---|---|
@@ -522,6 +534,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   "detect superpowers, announce which path" instructions disappear. The useful fallback ideas
   (prove the test fails by deleting the implementation line; falsifiable belief statement; partial
   `handoff.v1` instead of a wrong "complete") are kept inside the owned skills.
+- **Configuration surface:** none — the fallback path disappears, so there is nothing to configure.
 - **Acceptance criteria:**
   - Given the change, When `grep -rniE 'superpowers.{0,40}(absent|not installed|fallback)' plugins/` runs, Then it prints nothing.
   - Given `ls plugins/foundry-quality/references/tdd-fallback.md`, When run, Then the file does not exist.
@@ -537,6 +550,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   Foundry's own discipline at least as good as superpowers?" is the parity proof); optional **B3**
   Foundry + superpowers (coexistence, REQ-SP-005). Contamination rules in `judge.mjs` follow. The
   frozen `dataset.v1` is not edited; arm definitions are versioned in the run file.
+- **Configuration surface:** `run.mjs --arms` (exists) gains `B3`; `--superpowers-dir` becomes required only for B2/B3.
 - **Acceptance criteria:**
   - Given `claudeFlags('B1', {...})`, When called without `superpowersDir`, Then it returns flags (no throw) and the plugin list contains no superpowers path.
   - Given a probe session in B1 that loads a skill whose name matches `/superpowers/i`, When `armContaminated('B1', ...)` runs, Then it returns true.
@@ -557,6 +571,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   `disciplines.coexistence: "foundry" | "defer" | "both"` (default `"foundry"`): with `"defer"`,
   Foundry's discipline *routing* (REQ-SP-010) is silent but its gates still fire (a gate must never
   depend on which advice layer is present); with `"both"`, nothing is suppressed and doctor warns.
+- **Configuration surface:** `disciplines.coexistence: "foundry" | "defer" | "both"` (default `"foundry"`, proposed — §7 Q5).
 - **Acceptance criteria:**
   - Given a fixture plugin dir named `superpowers` with a SessionStart hook, When `foundry doctor` runs, Then it prints the overlap and the bootstrap byte count, exit 0 with a `warn` line.
   - Given `disciplines.coexistence: "defer"`, When a prompt matches a discipline trigger, Then no routing context is added and `stop-verify` still denies an unevidenced claim.
@@ -570,6 +585,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 - **Requirement:** EN and IT pages updated together; the comparison table states what Foundry
   enforces by hook versus what superpowers advises by prose (§2.5), each row linked to a file or test;
   future design docs go to `docs/specs/`, not `docs/superpowers/specs/`.
+- **Configuration surface:** none (documentation).
 - **Acceptance criteria:**
   - Given `(cd site && npm run build)`, When it runs, Then it exits 0.
   - Given `grep -rn -i 'soft dependency\|optional dependency' site/src/content/docs README*.md`, When run, Then nothing about superpowers is printed.
@@ -588,20 +604,22 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   (`foundry-core/data/discipline-triggers.json`). `session-start.mjs` adds at most one line saying
   disciplines exist. Better than source: per-prompt, smaller, counted in M88's token budget, and
   every routing decision is recorded to `.foundry/metrics/events.jsonl` so trigger precision and
-  recall are measurable.
+  recall are measurable. Lessons from the source's ports (M35–M37): the routing text is
+  deterministic and byte-stable per prompt class (prompt caching), it is present after compaction,
+  and subagents never receive it.
 - **Configuration surface:** `disciplines.routing: "inject" | "suggest" | "off"` (default
   `inject`); per-discipline `disciplines.<name>.triggers.extra[]` for project vocabulary.
 - **Acceptance criteria:**
-  - Given an initialised fixture project, When the prompt "Let's make a react todo list" is submitted, Then the hook's `additionalContext` names `foundry-dev:shape-change` and is ≤ 300 characters.
+  - Given an initialised fixture project, When the prompt "Let's make a react todo list" is submitted, Then the hook's `additionalContext` names `foundry-dev:shape-change` and is ≤ 300 characters (proposed threshold).
   - Given the prompt "the login test fails with a 500", When submitted, Then the context names `foundry-quality:debug-root-cause`.
-  - Given a frozen corpus of ≥ 60 labelled prompts (`evals/routing/dataset.v1.jsonl`, hash-pinned), When the classifier runs, Then precision ≥ 0.9 and recall ≥ 0.8 are printed and asserted by `node --test`.
+  - Given a frozen corpus of ≥ 60 labelled prompts (proposed) (`evals/routing/dataset.v1.jsonl`, hash-pinned), When the classifier runs, Then precision and recall are printed and asserted by `node --test` against thresholds the maintainer sets (proposed 0.9 / 0.8 — §7 Q11).
   - Given `disciplines.routing: "off"`, When any prompt is submitted, Then no discipline line is added.
 - **Home:** foundry-core hooks. **Depends on:** REQ-SP-027. **Priority:** P0 — without routing the
   owned skills do not fire, which is the failure superpowers names "dead weight".
 
 ### REQ-SP-011 · A change needing design cannot reach code before an approved design record
 
-- **Derives from:** `brainstorming` (hard gate, sizing, approaches, builder check, spike exception), M14.
+- **Derives from:** `brainstorming` (hard gate, sizing, approaches, builder check, spike exception).
 - **User problem:** "it built the wrong thing" — e.g. the RELEASE-NOTES case of an iOS request that
   became a web app because platform was never asked.
 - **Requirement:** skill `foundry-dev:shape-change` elicits why, approaches (≥ 2, one recommended),
@@ -693,7 +711,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   - Given a test write and a test run with exit 1 earlier, When `src/sum.js` is written, Then the gate is silent.
   - Given a test write and a test run with exit 0 only (test passed before code), When `src/sum.js` is written, Then the gate warns "test passed before implementation".
   - Given a write to a path in `exemptGlobs`, When it happens, Then the gate is silent.
-  - Given a replay corpus of ≥ 50 recorded sessions, When the gate replays them, Then the false-block rate is printed and recorded before any default change to `gate`.
+  - Given a replay corpus of ≥ 50 recorded sessions (proposed size), When the gate replays them, Then the false-block rate is printed and recorded before any default change to `gate`.
 - **Home:** foundry-core (hook, lib), foundry-quality (skill). **Depends on:** REQ-SP-027, REQ-SP-013
   (optional). **Priority:** P0 — this is the headline pain.
 
@@ -723,7 +741,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 - **Requirement:** skill `foundry-quality:debug-root-cause` with the four phases; a `debug.v1`
   contract (reproduction command, hypotheses[] {statement, experiment, result: falsified|confirmed},
   rootCause, regressionTest, layersValidated[]). A hook counts **failed-fix cycles**: the same test
-  command failing again after a source edit; at `disciplines.debug.maxFailedFixes` (default 3, as the
+  command failing again after a source edit; at `disciplines.debug.maxFailedFixes` (default 3, carried from the
   source) it adds context requiring a written hypothesis and an architecture question to the human,
   and in `gate` mode denies further source writes until a `debug.v1` with ≥ 1 falsified or confirmed
   hypothesis exists. A stdlib `foundry test-bisect --creates <path> -- <runner> <files…>` finds the
@@ -742,8 +760,10 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   "does this diff do what the task asked, nothing more, and is it well built?".
 - **Requirement:** agent `foundry-dev:code-reviewer` (tools: Read, Grep, Glob, Bash read-only
   commands — no Write/Edit/Agent, so "do not mutate" and "do not spawn reviewers" are enforced by
-  the tool allowlist rather than asked) emitting `review.v1` with two dimensions (spec, quality),
-  `finding.v1` items with file:line, a `declinedToJudge[]` list and a merge verdict. Kernel helper
+  the tool allowlist rather than asked) emitting a new **`review.v2`** (never an edit of `review.v1`, whose `verdict` enum is
+  `pass | pass-with-comments | block` and whose `additionalProperties` is false): one review per
+  dimension (`spec`, `quality`) in the existing free-text `dimension`, `finding.v1` items with
+  file:line, plus v2 fields `declinedToJudge[]` and `mergeVerdict`. Kernel helper
   `foundry review-package <base> <head>` writes the package with ancestry and non-empty-range
   guards. Skill `foundry-dev:request-review` composes the dispatch (brief, constraints, package,
   report) and selects the model through M68's registry. Better than source: read-only and no-spawn
@@ -752,7 +772,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 - **Acceptance criteria:**
   - Given BASE not an ancestor of HEAD, When `foundry review-package` runs, Then it exits 3.
   - Given the agent file, When `validate-assets` runs, Then it asserts the tools list contains no Write, Edit or Agent.
-  - Given a reviewer output missing the spec verdict, When `contract_validate` runs on it, Then it fails.
+  - Given a `review.v2` missing `mergeVerdict`, When `contract_validate` runs on it, Then it fails; and `review.v1.schema.json` is byte-identical before and after.
 - **Home:** foundry-dev, foundry-core. **Depends on:** REQ-SP-012 (brief), M68. **Priority:** P1.
 
 ### REQ-SP-018 · Every review finding gets a recorded disposition
@@ -761,10 +781,13 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 - **User problem:** findings that vanish between a review and the merge.
 - **Requirement:** skill `foundry-dev:receive-review` (clarify all unclear items before implementing
   any; verify against code; YAGNI check by usage search; one fix at a time with a RED→GREEN test;
-  no performative agreement) and a contract rule: a `review.v1` attached to a run is "closed" only
-  when every finding has `verdict` ∈ {fixed (with test name), rejected (with evidence), parked (with
-  ruling), deferred-minor}. A kernel check counts open findings and blocks the finish step
+  no performative agreement) and a contract rule: a `review.v2` attached to a run is "closed" only
+  when every finding has a **disposition** ∈ {fixed (with test name), rejected (with evidence), parked
+  (with ruling), deferred-minor}. `finding.v1.verdict` (`confirmed | plausible | refuted`) says whether
+  a finding is real and is not reused; dispositions live in `review.v2.dispositions[]` keyed by
+  finding id (or a `finding.v2` — §7 Q12). A kernel check counts open findings and blocks the finish step
   (REQ-SP-023) while any Critical/Important is open.
+- **Configuration surface:** `review.blockOn: ["critical","important"]` (default carried from the source's gate).
 - **Acceptance criteria:**
   - Given a review with 4 findings and 3 dispositions, When `foundry review status` runs, Then it exits 1 naming the open finding.
   - Given a `fixed` disposition without a test name, When validated, Then it fails.
@@ -779,6 +802,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   rounds escalate one tier via M68, each round ends with a scoped re-review returning per-finding
   ADDRESSED/NOT ADDRESSED; at the cap the controller must write `parked` or `ruling` ledger events
   for every open finding before the task can complete.
+- **Configuration surface:** `review.maxFixRounds` (default 5, carried from the source), `review.escalateAfterRound` (default 3, carried from the source).
 - **Acceptance criteria:**
   - Given a stub reviewer that always returns one Important finding, When the workflow runs a task, Then exactly 5 fix rounds are logged and the task completes only after a `parked` event exists.
   - Given `review.maxFixRounds: 2`, When the same stub runs, Then 2 rounds are logged.
@@ -808,18 +832,22 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 ### REQ-SP-021 · Parallel fan-out is refused when declared file sets overlap
 
 - **Derives from:** `dispatching-parallel-agents` ("independent domains", "check for conflicts").
+- **User problem:** two parallel agents editing the same file produce a merge conflict or a silent overwrite discovered only at integration.
 - **Requirement:** `orchestrate` and `execute-plan.js` compute overlap of declared `fileSet`s; overlap
   → serialise or require `isolation: worktree`; after a parallel wave, a conflict check
   (`git diff --name-only` per branch intersection) runs before the integration test.
+- **Configuration surface:** `orchestrate.overlapPolicy: "serialise" | "worktree"` (default `"serialise"`, proposed).
 - **Acceptance criteria:** Given two parallel units both declaring `src/a.ts`, When the wave is planned, Then the plan shows them sequential.
 - **Home:** foundry-core. **Depends on:** REQ-SP-012. **Priority:** P2 (orchestrate already isolates by worktree).
 
 ### REQ-SP-022 · Worktree creation records isolation proof and a baseline test run
 
 - **Derives from:** `using-git-worktrees` (detect, ignored dir, baseline).
+- **User problem:** a failure that existed before the work started is blamed on the work, and the agent spends a session "fixing" it.
 - **Requirement:** `foundry worktree check` prints git-dir vs common-dir, submodule status, whether
   `.claude/worktrees/` is ignored, and runs the configured test command once, recording the baseline
   result in the ledger, so later failures are attributable.
+- **Configuration surface:** `worktree.baselineCommand` (defaults to the first `verify.commands` entry).
 - **Acceptance criteria:** Given a worktree whose baseline suite fails, When `execute-plan.js` starts, Then the ledger records `baseline_failed` and the run asks before Task 1.
 - **Home:** foundry-core. **Depends on:** REQ-SP-013. **Priority:** P2.
 
@@ -833,6 +861,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   Critical/Important findings, and lists the run's rulings (REQ-SP-028). `guard-bash` already
   denies forced pushes (rule `git-push-force`, `plugins/foundry-core/hooks/guard-bash.mjs:151`);
   it gains a rule for `git worktree remove --force` and `git branch -D` outside an override.
+- **Configuration surface:** `finish.requireMergedResultTest: true`, `finish.confirmWord` (default `discard`, carried from the source).
 - **Acceptance criteria:**
   - Given an open Important finding, When `finish-branch` is invoked, Then it reports the finding and offers no merge option.
   - Given `git worktree remove --force x`, When attempted under `enforcement: gate`, Then guard-bash denies with a rule id; and `git push --force` stays denied by `git-push-force`.
@@ -844,9 +873,9 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 - **User problem:** an owned discipline skill that reads well but does not change behaviour under
   pressure is worse than none, because users trust it.
 - **Requirement:** every asset declaring `discipline: true` in frontmatter must have
-  `evals/assets/<asset>/scenarios.v1.jsonl` (≥ 3 scenarios, each combining ≥ 3 pressure types, with a
+  `evals/assets/<asset>/scenarios.v1.jsonl` (≥ 3 scenarios — proposed — each combining ≥ 3 pressure types, carried from the source, with a
   forced choice and a deterministic grader) and a recorded baseline (without the asset) and
-  treatment run (k ≥ 5, Wilson interval) under `evals/runs/`. Scenarios never live inside
+  treatment run (k ≥ 5, carried from the source's micro-test rule; Wilson interval) under `evals/runs/`. Scenarios never live inside
   `plugins/` (validator rule). `validate-assets` enforces a byte ceiling per SKILL.md below the
   harness compaction cut (value to be verified against the current Claude Code release before
   pinning; the source uses 20,000 bytes). Runner is dry-run by default and prints a cost envelope
@@ -872,6 +901,7 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   observed baseline runs (REQ-SP-024), never invented. The authoring guide adopts the
   form-to-failure table (prohibition for discipline failures; recipe/contract for shape failures;
   required slot for omissions; conditional on an observable predicate).
+- **Configuration surface:** `disciplines.rationalisations: "off" | "warn" | "gate"` (default `warn`, proposed); projects may add entries in `.foundry/rationalisations.json`, which must also carry a `source`.
 - **Acceptance criteria:**
   - Given the final message "Tests should pass now, the change was trivial" and no test run, When Stop fires, Then the denial includes the counter for the `should-pass` pattern.
   - Given an entry without `source`, When `validate-assets` runs, Then it fails.
@@ -885,12 +915,13 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 - **Requirement:** skill `foundry-core:diagnose-session` + stdlib CLI `foundry transcript stats|slice`
   that measures before reading (line lengths, record types), extracts fields with bounds, and never
   prints a record over a configurable size. Dimensions: gates fired and overridden (from
-  `events.jsonl` and `gates-report`, M87), plan adherence against the ledger, repeated work, cost
+  `events.jsonl` and `lib/gates-report.mjs`), plan adherence against the ledger, repeated work, cost
   (M69 accounting), verification behind claims. Every finding cites `path:line`; export requires a
   redaction pass and a second independent audit pass; nothing leaves the machine (no issue filing by
   default).
-- **Acceptance criteria:** Given a 5 MB fixture transcript, When `foundry transcript stats` runs, Then output ≤ 2,000 characters and no line > 500 characters.
-- **Home:** foundry-core. **Depends on:** M69, M87. **Priority:** P2.
+- **Configuration surface:** `diagnose.maxFieldChars` (default 500, carried from the source), `diagnose.export: false`.
+- **Acceptance criteria:** Given a 5 MB fixture transcript, When `foundry transcript stats` runs, Then output ≤ 2,000 characters (proposed) and no line > 500 characters (carried from the source).
+- **Home:** foundry-core. **Depends on:** M69 (measured token accounting), `lib/gates-report.mjs`. **Priority:** P2.
 
 ### REQ-SP-027 · Discipline settings live in `.foundry/config.json` with profiles
 
@@ -899,12 +930,13 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 - **User problem:** a team wants TDD gated on `src/` but not on `scripts/`, design warnings off on a
   prototype repo, and the same rules for every member.
 - **Requirement:** a `disciplines` block validated by `CONFIG_RULES` in `lib/foundry.mjs`
-  (unknown keys and wrong types refused, defaults substituted, as for existing keys); scale profiles
-  (M16) ship presets (`solo`: warn everywhere; `team`: gate tdd and verify; `regulated`: gate all);
+  (unknown keys and wrong types refused, defaults substituted, as for existing keys); the per-scale defaults table of M16 (`profiles/scales.json`, driven by the `scale` key) gains a
+  `disciplines` column — which scale gates which discipline is the maintainer's call (§7 Q2);
   `foundry doctor` prints the effective discipline matrix. `enforcement: "off"` still disables all.
+- **Configuration surface:** this requirement *is* the surface: the `disciplines` block, the `scale` key of M16, and `enforcement` (exists).
 - **Acceptance criteria:**
   - Given `disciplines.tdd: "strict"`, When config loads, Then the value is refused, the default used and doctor reports it.
-  - Given profile `team`, When `foundry init --profile team` runs, Then `disciplines.tdd` is `gate`.
+  - Given a `scale` whose row in `profiles/scales.json` sets `tdd: gate`, When `foundry doctor` runs, Then the effective matrix shows `tdd  gate  (from scale)`.
 - **Home:** foundry-core. **Depends on:** M16. **Priority:** P0 — every gate depends on it.
 
 ### REQ-SP-028 · Rulings made on the human's behalf reach the human and memory
@@ -914,17 +946,22 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
 - **Requirement:** every `ruling` ledger event (what, why, cost-if-wrong) is listed verbatim in the
   run's final `handoff.v2` (`assumptions[]`), and each ruling becomes a **correction candidate**
   (M09 path) for `memory-curator` — never an automatic fact.
+- **Configuration surface:** none — rulings are always surfaced; only promotion to memory is a human choice (M09).
 - **Acceptance criteria:** Given a run with 2 rulings, When it finishes, Then the handoff lists 2 assumptions with cost-if-wrong and `session-start` reports 2 candidates pending.
 - **Home:** foundry-core. **Depends on:** REQ-SP-013, M09. **Priority:** P1.
 
 ### REQ-SP-029 · Visual companion for design decisions
 
 - **Derives from:** brainstorming visual companion (`server.cjs`: loopback bind, session key, Origin check, idle shutdown).
+- **User problem:** a layout or flow choice described in words is approved and then rejected when the user first sees it.
 - **Requirement:** opt-in, local-only page that shows mockup fragments and records choices into the
   `design.v1` record; reuse the M66 office server pattern (`node:http`, 127.0.0.1); per-session key on
   every request and WebSocket/SSE; idle shutdown; never auto-opened without consent.
+- **Configuration surface:** `design.visual: false` (opt-in), idle timeout minutes.
 - **Acceptance criteria:** Given the server running, When a request without the key arrives, Then it gets 403.
-- **Home:** foundry-office or foundry-dev (open question §7 Q6). **Priority:** P2.
+- **Home:** foundry-office or foundry-dev (open question §7 Q6).
+- **Depends on:** REQ-SP-011 (`design.v1`), M66 (local server pattern, opt-in, outside every gate).
+- **Priority:** P2.
 
 ### REQ-SP-030 · Optional transcript recall without runtime dependencies
 
@@ -935,47 +972,64 @@ Note on `must` share: 10 of 31 requirements (32%) are P0, under the 60% cap.
   calls) and `transcript_read` (bounded slice). Results are pointers with `path:line`; promotion into
   facts only through `memory-curator`. Better than source: no native modules, no model-generated
   summaries stored, curated memory stays authoritative.
+- **Configuration surface:** `memory.transcriptRecall: false` (opt-in), `memory.transcriptRoots[]`, `memory.transcriptExcludeProjects[]`.
 - **Acceptance criteria:** Given recall disabled, When the MCP tool list is read, Then neither tool is present; Given enabled and a fixture transcript containing "provider catalog", When searched, Then the path and line are returned.
-- **Home:** foundry-core (opt-in). **Priority:** P2.
+- **Home:** foundry-core (opt-in).
+- **Depends on:** none in the kernel; promotion path is M09 + `memory-curator`.
+- **Priority:** P2.
 
 ### REQ-SP-031 · Discipline assets are harness-neutral in wording
 
 - **Derives from:** "skills name actions, not tools"; tool-mapping references; porting shapes; D24.
+- **User problem:** a future port to another harness would require rewriting every discipline asset if their bodies name Claude Code tools.
 - **Requirement:** discipline SKILL.md bodies use action verbs ("dispatch a subagent", "record a
   todo") and keep harness-specific tool names in `references/<harness>.md`; validator warns on
   Claude-Code tool names in discipline bodies. Actual ports remain deferred by D24 and need a
   milestone; Foundry's **gates** are Claude Code hooks and are published as Claude-Code-only (M89
   limit 8).
+- **Configuration surface:** none (authoring rule).
 - **Acceptance criteria:** Given a discipline SKILL.md containing `TaskCreate`, When validated, Then a warning names the line.
-- **Home:** AUTHORING + validator. **Priority:** P2.
+- **Home:** AUTHORING + validator.
+- **Depends on:** D24 (no harness milestone yet; ports wait for the Track V gate).
+- **Priority:** P2.
 
 ### REQ-SP-032 · Test-quality checks (mirror assertions, mock assertions)
 
 - **Derives from:** `writing-good-tests.md` (mirror assertions, change detectors, mock-existence asserts, test-only production methods).
+- **User problem:** tests that assert on mocks or on values computed by the code under test pass forever and protect nothing.
 - **Requirement:** `test-strategist`/`test-first` include a deterministic lint for the mechanisable
   subset (assertion on a `*-mock` test id; expected value computed by the function under test in the
   same statement; production method referenced only from test files), reported as findings, never as
   a gate.
+- **Configuration surface:** `quality.testLint: "off" | "report"` (default `report`).
 - **Acceptance criteria:** Given a fixture test asserting `getByTestId('sidebar-mock')`, When the lint runs, Then one finding is reported.
-- **Home:** foundry-quality. **Priority:** P2.
+- **Home:** foundry-quality.
+- **Depends on:** REQ-SP-014.
+- **Priority:** P2.
 
 ### REQ-SP-033 · Contribution policy for agent-authored PRs to Foundry
 
 - **Derives from:** superpowers `AGENTS.md`.
+- **User problem:** a maintainer reviewing an agent-written PR cannot weigh it without knowing what produced it.
 - **Requirement:** `CONTRIBUTING.md` asks agent-authored PRs to disclose model, harness, version and
   installed plugins, to link the real problem observed, to include a human-written summary, and for
   discipline-asset changes to include before/after REQ-SP-024 runs.
+- **Configuration surface:** none (repository policy).
 - **Acceptance criteria:** Given the PR template, When read, Then it has the four disclosure fields.
-- **Home:** repository docs. **Priority:** P2.
+- **Home:** repository docs.
+- **Depends on:** REQ-SP-024 (before/after runs).
+- **Priority:** P2.
 
 ### REQ-SP-034 · Published limits name what the disciplines cannot enforce
 
 - **Derives from:** §6 register; M89.
+- **User problem:** a user who reads "Foundry enforces TDD" trusts a gate that only checks the order of evidence.
 - **Requirement:** the limits page (M89) adds: the TDD gate checks the order of evidence, not that the
   test tests the change; the design gate checks that an approved record exists, not that it is good;
   routing is keyword-based and its measured precision/recall is printed; disciplines are advice
   outside Claude Code; non-mechanisable judgement (test quality, review depth) is measured by evals,
   not enforced.
+- **Configuration surface:** none (published page).
 - **Acceptance criteria:** Given `site/src/content/docs/{en,it}/start/limits.md`, When the M89 link-count test runs, Then each new limit links to a test or file.
 - **Home:** site (M89 extension). **Depends on:** REQ-SP-010, 011, 014. **Priority:** P0 — "no weak
   points" becomes published limits, never a claim.
@@ -995,7 +1049,7 @@ prompt ──► prompt-context.mjs ── routing (010) ──► owned skill f
                                                            │  ledger.jsonl (013) ◄── precompact/session-start resume
          per task: test-first (014) ◄── TDD evidence gate (hooks: test write → failing run → source write → passing run)
                    debug-root-cause (016) ◄── failed-fix counter → debug.v1
-                   code-reviewer (017) ──► review.v1 ──► fix loop cap (019) ──► dispositions (018)
+                   code-reviewer (017) ──► review.v2 ──► fix loop cap (019) ──► dispositions (018)
          completion: stop-verify (015) + SubagentStop + rationalisation counters (025)
   finish-branch (023) ◄── open findings = 0, green merged result, rulings listed (028) ──► publish-release runbook
   config.json `disciplines` (027) + scale profiles (M16) govern every gate; doctor (005) shows the matrix
@@ -1004,11 +1058,11 @@ prompt ──► prompt-context.mjs ── routing (010) ──► owned skill f
 
 - **Gates.** Four new gate classes (design, TDD order, failed-fix, review-open) reuse the existing
   machinery: `foundryInitialised` opt-in, `enforcement` off/warn/gate, expiring overrides,
-  `stop_hook_active` short-circuit, `events.jsonl` metrics, `gates-report` (M87). No gate depends on
+  `stop_hook_active` short-circuit, `events.jsonl` metrics, `lib/gates-report.mjs`. No gate depends on
   an advice layer being present (REQ-SP-005 rule), matching the plugin-map rule that a gate must not
   disappear when a vertical is disabled — so gates live in `foundry-core`, skills in verticals.
-- **Contracts.** New: `design.v1`, `plan.v2`, `debug.v1`, ledger event schema. Reused: `review.v1`,
-  `finding.v1` (dispositions in `verdict`), `handoff.v2` (status, assumptions), `check-result.v1`
+- **Contracts.** New: `design.v1`, `plan.v2`, `debug.v1`, ledger event schema. New also: `review.v2` (two dimensions, declined-to-judge,
+  dispositions). Reused unchanged: `finding.v1`, `handoff.v2` (status, assumptions), `check-result.v1`
   (verification evidence), `requirement.v1` (spec coverage in plan lint). `plan.v1` untouched.
 - **Memory.** Rulings → correction candidates (M09) → `memory-curator`; fact-0004 superseded;
   transcript recall (030) yields pointers, never facts.
@@ -1085,6 +1139,13 @@ prompt ──► prompt-context.mjs ── routing (010) ──► owned skill f
 9. **fact-0004.** Supersede (keeps history) rather than delete — confirm.
 10. **Attribution wording** in `NOTICE` for "informed by analysis of superpowers (MIT)": wanted, or
     no mention at all since no text or code is copied?
+11. **Proposed thresholds needing your number** (none is presented as decided): routing corpus size
+    (≥ 60) and precision/recall (0.9/0.8, REQ-SP-010); routing context cap (300 chars, 010); TDD
+    replay corpus (≥ 50 sessions, 014); scenarios per discipline asset (≥ 3, 024); diagnosis output
+    cap (2,000 chars, 026); `orchestrate.overlapPolicy` default (021). Carried from the source and
+    kept unless you object: 3 failed fixes, 5 fix rounds, escalation after round 3, k ≥ 5 reps,
+    3 combined pressures, 500-char field cap.
+12. **Dispositions**: inside `review.v2` (one new contract) or a `finding.v2` (two new contracts)?
 
 ---
 
@@ -1105,7 +1166,195 @@ grep -rn tests_written_before_implementation plugins --include='*.mjs' --include
 
 Counts produced by script over this file (2026-12-08):
 - skills: 15 rows, {'GAP': 12, 'EXISTS': 3}
-- mechanisms: 30 rows, {'GAP': 19, 'DECLINE': 5, 'PLANNED': 3, 'EXISTS': 3} (PLANNED counts PLANNED, PLANNED-in-part and PLANNED-deferred)
+- mechanisms: 39 rows, {'GAP': 22, 'DECLINE': 14, 'EXISTS': 3}
 - sister plugins (excluding core): 9 rows, {'GAP': 2, 'DECLINE': 7}
 - requirements: 31 (REQ-SP-001 … REQ-SP-034)
-- dependency sites: 421 lines in 180 files (plugins 144, site 20, evals 6, docs 1)
+- dependency sites: 421 lines in 180 files
+
+
+### 8.1 Every Foundry reference site and its replacement
+
+Generated from the grep above, taken **before** this file existed (`docs/research/` excluded): 421 lines in 180 files. Files per category: asset interop 137, fallback file 2, front matter 2, historical 2, hook comment 2, legal 1, memory 2, normative 2, outcome eval 8, roadmap 1, site 20, workflow code 1. Category is assigned by path rule; the Foundry id replacing each `superpowers:` id is in §3.3.
+
+| File | Lines | Line numbers | `superpowers:` ids invoked | Category | Replaced by |
+|---|---|---|---|---|---|
+| `.foundry/memory/INDEX.md` | 1 | 6 | — | memory | REQ-SP-001 |
+| `.foundry/memory/facts/fact-0004.md` | 3 | 7, 8, 17 | — | memory | REQ-SP-001 |
+| `AUTHORING.md` | 10 | 28, 629, 646, 652, 653, 654, 655, 656 … | brainstorming×1, requesting-code-review×1, systematic-debugging×1, test-driven-development×2, verification-before-completion×1, writing-plans×1 | normative | REQ-SP-001 |
+| `CHANGELOG.md` | 2 | 398, 736 | — | historical | REQ-SP-006 |
+| `CONTRIBUTING.md` | 1 | 57 | — | normative | REQ-SP-001 |
+| `NOTICE` | 2 | 17, 18 | — | legal | REQ-SP-001 |
+| `README.it.md` | 2 | 62, 184 | — | front matter | REQ-SP-006 |
+| `README.md` | 2 | 59, 180 | — | front matter | REQ-SP-006 |
+| `ROADMAP.md` | 3 | 68, 1740, 5079 | — | roadmap | REQ-SP-001 |
+| `docs/superpowers/specs/2026-08-27-foundry-design.md` | 2 | 26, 102 | — | historical | REQ-SP-006 |
+| `evals/outcome/MILESTONE-PROPOSAL.md` | 3 | 16, 26, 27 | — | outcome eval | REQ-SP-004 |
+| `evals/outcome/README.md` | 10 | 11, 24, 49, 50, 174, 192, 203, 210 … | — | outcome eval | REQ-SP-004 |
+| `evals/outcome/harness.mjs` | 6 | 186, 189, 190, 194, 196, 197 | — | outcome eval | REQ-SP-004 |
+| `evals/outcome/judge.mjs` | 4 | 255, 256, 257, 258 | — | outcome eval | REQ-SP-004 |
+| `evals/outcome/lib.mjs` | 3 | 25, 26, 27 | — | outcome eval | REQ-SP-004 |
+| `evals/outcome/run.mjs` | 8 | 9, 121, 123, 134, 220, 221, 235, 256 | — | outcome eval | REQ-SP-004 |
+| `plugins/foundry-ai/agents/agent-architect.md` | 2 | 232, 233 | brainstorming×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ai/agents/llm-evaluator.md` | 2 | 249, 250 | test-driven-development×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ai/agents/prompt-engineer.md` | 1 | 236 | requesting-code-review×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ai/agents/rag-engineer.md` | 1 | 279 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ai/skills/build-eval-suite/SKILL.md` | 2 | 202, 204 | test-driven-development×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ai/skills/build-rag-pipeline/SKILL.md` | 1 | 214 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ai/skills/design-agent-tools/SKILL.md` | 2 | 198, 199 | systematic-debugging×1, test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ai/skills/harden-prompt/SKILL.md` | 1 | 189 | requesting-code-review×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-business/agents/decision-steward.md` | 1 | 205 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-business/agents/evidence-grader.md` | 1 | 232 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-business/agents/fleet-architect.md` | 1 | 246 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-business/hooks/action-ledger.mjs` | 1 | 120 | — | hook comment | REQ-SP-002 |
+| `plugins/foundry-business/skills/design-role-fleet/SKILL.md` | 3 | 59, 166, 190 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-business/skills/design-role-fleet/references/brainstorm-fallback.md` | 3 | 1, 3, 41 | brainstorming×1 | fallback file | REQ-SP-003 |
+| `plugins/foundry-core/test/outcome-eval.test.mjs` | 6 | 69, 240, 252, 257, 261, 262 | — | outcome eval | REQ-SP-004 |
+| `plugins/foundry-core/test/outcome-judge.test.mjs` | 3 | 162, 163, 165 | brainstorming×1 | outcome eval | REQ-SP-004 |
+| `plugins/foundry-core/workflows/feature-delivery.js` | 1 | 123 | test-driven-development×1 | workflow code | REQ-SP-002 |
+| `plugins/foundry-data/agents/data-analyst.md` | 1 | 255 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-data/agents/ml-engineer.md` | 1 | 225 | test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-data/agents/mlops-engineer.md` | 1 | 238 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-data/agents/model-evaluator.md` | 1 | 220 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-data/skills/evaluate-model/SKILL.md` | 1 | 177 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-data/skills/explore-dataset/SKILL.md` | 1 | 184 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-data/skills/productionise-notebook/SKILL.md` | 6 | 58, 59, 95, 180, 181, 182 | systematic-debugging×2, test-driven-development×2, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-data/skills/train-model/SKILL.md` | 2 | 169, 171 | test-driven-development×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/accessibility-engineer.md` | 2 | 283, 284 | test-driven-development×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/angular-engineer.md` | 5 | 142, 143, 149, 150, 229 | test-driven-development×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/appsec-reviewer.md` | 2 | 293, 294 | requesting-code-review×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/database-architect.md` | 1 | 370 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/domain-modeler.md` | 1 | 238 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/fastapi-engineer.md` | 2 | 200, 246 | test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/frontend-performance-engineer.md` | 2 | 278, 280 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/identity-engineer.md` | 1 | 261 | writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/integration-architect.md` | 2 | 281, 283 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/migration-engineer.md` | 1 | 322 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/persistence-engineer.md` | 1 | 284 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/protocol-engineer.md` | 1 | 228 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/python-engineer.md` | 2 | 202, 254 | test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/security-architect.md` | 2 | 292, 293 | brainstorming×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/service-versioning-engineer.md` | 1 | 322 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/solution-architect.md` | 3 | 208, 210, 232 | brainstorming×1, verification-before-completion×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/spring-engineer.md` | 2 | 181, 298 | test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/supply-chain-guardian.md` | 1 | 291 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/agents/ux-architect.md` | 4 | 137, 242, 243, 244 | brainstorming×2, verification-before-completion×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/angular-component/SKILL.md` | 4 | 166, 190, 191, 212 | test-driven-development×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/angular-component/references/testing-recipes.md` | 2 | 3, 5 | test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/api-deprecation/SKILL.md` | 1 | 240 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/audit-accessibility/SKILL.md` | 2 | 283, 284 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/decompose-service/SKILL.md` | 1 | 128 | writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/design-tokens/SKILL.md` | 2 | 360, 361 | verification-before-completion×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/harden-headers/SKILL.md` | 1 | 256 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/optimise-query/SKILL.md` | 2 | 61, 273 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/python-service/SKILL.md` | 3 | 89, 152, 190 | test-driven-development×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/secret-hygiene/SKILL.md` | 2 | 243, 245 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/security-review/SKILL.md` | 2 | 216, 217 | requesting-code-review×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/spring-endpoint/SKILL.md` | 3 | 67, 198, 240 | test-driven-development×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/threat-model/SKILL.md` | 2 | 245, 246 | brainstorming×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/threat-model/references/mitigation-tests.md` | 2 | 6, 7 | test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/ux-review/SKILL.md` | 2 | 273, 274 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/write-adr/SKILL.md` | 2 | 171, 204 | verification-before-completion×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/write-migration/SKILL.md` | 2 | 250, 292 | requesting-code-review×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-dev/skills/write-migration/references/review-checklist.md` | 1 | 3 | requesting-code-review×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/agents/ai-cost-controller.md` | 1 | 315 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/agents/business-case-analyst.md` | 2 | 270, 271 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/agents/cost-engineer.md` | 2 | 277, 278 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/agents/finops-analyst.md` | 1 | 252 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/agents/funding-analyst.md` | 1 | 311 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/skills/ai-spend-report/SKILL.md` | 1 | 217 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/skills/budget-tracking/SKILL.md` | 1 | 225 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/skills/business-plan/SKILL.md` | 2 | 231, 232 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-economics/skills/estimate-project/SKILL.md` | 2 | 233, 234 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/agents/audience-builder.md` | 2 | 428, 429 | brainstorming×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/agents/collaborator-scout.md` | 3 | 173, 470, 471 | brainstorming×2, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/agents/fundraising-strategist.md` | 2 | 491, 492 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/agents/launch-strategist.md` | 3 | 343, 383, 471 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/agents/personal-brand-strategist.md` | 2 | 431, 433 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/agents/positioning-strategist.md` | 2 | 458, 459 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/hooks/guard-claims.mjs` | 1 | 83 | — | hook comment | REQ-SP-002 |
+| `plugins/foundry-growth/skills/audit-personal-brand/SKILL.md` | 2 | 376, 379 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/skills/build-audience/SKILL.md` | 2 | 395, 396 | brainstorming×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/skills/find-collaborators/SKILL.md` | 2 | 417, 418 | brainstorming×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/skills/plan-launch/SKILL.md` | 1 | 267 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/skills/plan-launch/references/post-launch-retrospective.md` | 1 | 141 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/skills/position-project/SKILL.md` | 3 | 34, 320, 321 | brainstorming×2, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-growth/skills/prepare-fundraise/SKILL.md` | 2 | 347, 348 | brainstorming×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-legal/agents/compliance-engine.md` | 1 | 225 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-legal/agents/privacy-engineer.md` | 1 | 204 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-legal/skills/compliance-scan/SKILL.md` | 1 | 151 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-legal/skills/privacy-review/SKILL.md` | 1 | 157 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/agents/cloud-architect.md` | 1 | 223 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/agents/container-engineer.md` | 2 | 252, 253 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/agents/iac-engineer.md` | 2 | 262, 263 | requesting-code-review×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/agents/kubernetes-engineer.md` | 1 | 316 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/agents/pipeline-engineer.md` | 1 | 278 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/agents/release-engineer.md` | 1 | 262 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/skills/containerise/SKILL.md` | 2 | 155, 156 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/skills/deploy-strategy/SKILL.md` | 1 | 148 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/skills/deploy-strategy/references/rollback-runbook-template.md` | 1 | 139 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/skills/provision-environment/SKILL.md` | 2 | 229, 230 | verification-before-completion×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/skills/release/SKILL.md` | 1 | 184 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-ops/skills/scaffold-pipeline/SKILL.md` | 1 | 157 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/agents/community-manager.md` | 1 | 243 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/agents/governance-architect.md` | 2 | 273, 274 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/agents/issue-triager.md` | 3 | 117, 118, 293 | requesting-code-review×1, systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/agents/release-communicator.md` | 1 | 268 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/skills/bootstrap-oss/SKILL.md` | 1 | 174 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/skills/rfc/SKILL.md` | 3 | 76, 77, 181 | brainstorming×1, requesting-code-review×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/skills/security-advisory/SKILL.md` | 1 | 82 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/skills/triage-inbox/SKILL.md` | 1 | 178 | requesting-code-review×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-oss/skills/version-bump/SKILL.md` | 1 | 174 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/agents/backlog-manager.md` | 2 | 200, 201 | writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/agents/delivery-reporter.md` | 3 | 226, 227, 259 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/agents/requirements-analyst.md` | 4 | 227, 228, 234, 260 | brainstorming×1, test-driven-development×2 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/agents/risk-manager.md` | 1 | 263 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/agents/roadmap-planner.md` | 4 | 88, 210, 211, 213 | brainstorming×1, writing-plans×2 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/agents/scrum-facilitator.md` | 1 | 154 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/skills/risk-review/references/risk-taxonomy.md` | 1 | 126 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/skills/roadmap/SKILL.md` | 1 | 61 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/skills/run-retrospective/SKILL.md` | 1 | 127 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/skills/run-sprint/SKILL.md` | 1 | 154 | — | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/skills/status-report/SKILL.md` | 3 | 199, 200, 231 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-pmo/skills/write-requirements/SKILL.md` | 2 | 42, 208 | brainstorming×1, test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/agents/contract-tester.md` | 1 | 240 | test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/agents/e2e-engineer.md` | 5 | 37, 273, 274, 276, 305 | systematic-debugging×2, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/agents/observability-engineer.md` | 4 | 38, 255, 257, 258 | systematic-debugging×2, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/agents/performance-engineer.md` | 3 | 284, 285, 287 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/agents/sre-planner.md` | 4 | 325, 326, 327, 328 | brainstorming×1, systematic-debugging×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/agents/test-strategist.md` | 6 | 35, 36, 41, 272, 273, 306 | systematic-debugging×1, test-driven-development×2, verification-before-completion×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/references/tdd-fallback.md` | 12 | 1, 3, 8, 9, 10, 11, 12, 13 … | brainstorming×1, receiving-code-review×1, requesting-code-review×1, systematic-debugging×1, test-driven-development×1, verification-before-completion×1, writing-plans×1 | fallback file | REQ-SP-003 |
+| `plugins/foundry-quality/skills/define-slo/SKILL.md` | 3 | 220, 221, 222 | brainstorming×1, writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/skills/perf-budget/SKILL.md` | 2 | 253, 254 | systematic-debugging×1, verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/skills/postmortem/SKILL.md` | 3 | 42, 164, 167 | systematic-debugging×2 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/skills/quarantine-flaky/SKILL.md` | 4 | 27, 243, 244, 245 | systematic-debugging×2 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-quality/skills/test-plan/SKILL.md` | 3 | 25, 47, 201 | brainstorming×1, test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/agents/docs-architect.md` | 1 | 259 | writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/agents/domain-researcher.md` | 2 | 256, 257 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/agents/evidence-verifier.md` | 2 | 247, 248 | systematic-debugging×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/agents/tech-scout.md` | 1 | 244 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/agents/technical-writer.md` | 1 | 215 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/skills/api-reference/SKILL.md` | 1 | 193 | test-driven-development×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/skills/docs-site/SKILL.md` | 1 | 200 | writing-plans×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/skills/evaluate-technology/SKILL.md` | 1 | 220 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/skills/research-domain/SKILL.md` | 1 | 211 | brainstorming×1 | asset interop | REQ-SP-002/003 |
+| `plugins/foundry-research/skills/write-readme/SKILL.md` | 1 | 198 | verification-before-completion×1 | asset interop | REQ-SP-002/003 |
+| `site/src/content/docs/en/plugins/quality.md` | 5 | 14, 15, 36, 81, 82 | — | site | REQ-SP-006 |
+| `site/src/content/docs/en/project/changelog.md` | 2 | 404, 699 | — | site | REQ-SP-006 |
+| `site/src/content/docs/en/project/contributing.md` | 2 | 45, 60 | — | site | REQ-SP-006 |
+| `site/src/content/docs/en/project/faq.md` | 12 | 3, 9, 13, 18, 19, 20, 21, 22 … | brainstorming×1, receiving-code-review×1, requesting-code-review×1, systematic-debugging×1, test-driven-development×1, verification-before-completion×1, writing-plans×1 | site | REQ-SP-006 |
+| `site/src/content/docs/en/project/security.md` | 1 | 53 | — | site | REQ-SP-006 |
+| `site/src/content/docs/en/reference/authoring.md` | 10 | 25, 292, 298, 299, 300, 301, 302, 303 … | brainstorming×1, receiving-code-review×1, requesting-code-review×1, systematic-debugging×1, test-driven-development×2, verification-before-completion×1, writing-plans×1 | site | REQ-SP-006 |
+| `site/src/content/docs/en/reference/compatibility.md` | 1 | 15 | — | site | REQ-SP-006 |
+| `site/src/content/docs/en/start/installation.mdx` | 1 | 21 | — | site | REQ-SP-006 |
+| `site/src/content/docs/en/start/limits.md` | 2 | 65, 67 | — | site | REQ-SP-006 |
+| `site/src/content/docs/en/start/why-foundry.md` | 4 | 3, 29, 33, 35 | — | site | REQ-SP-006 |
+| `site/src/content/docs/it/plugins/quality.md` | 5 | 14, 15, 39, 84, 85 | — | site | REQ-SP-006 |
+| `site/src/content/docs/it/project/changelog.md` | 2 | 450, 758 | — | site | REQ-SP-006 |
+| `site/src/content/docs/it/project/contributing.md` | 2 | 47, 63 | — | site | REQ-SP-006 |
+| `site/src/content/docs/it/project/faq.md` | 12 | 3, 9, 13, 18, 19, 20, 21, 22 … | brainstorming×1, receiving-code-review×1, requesting-code-review×1, systematic-debugging×1, test-driven-development×1, verification-before-completion×1, writing-plans×1 | site | REQ-SP-006 |
+| `site/src/content/docs/it/project/security.md` | 1 | 54 | — | site | REQ-SP-006 |
+| `site/src/content/docs/it/reference/authoring.md` | 10 | 26, 298, 304, 305, 306, 307, 308, 309 … | brainstorming×1, receiving-code-review×1, requesting-code-review×1, systematic-debugging×1, test-driven-development×2, verification-before-completion×1, writing-plans×1 | site | REQ-SP-006 |
+| `site/src/content/docs/it/reference/compatibility.md` | 1 | 15 | — | site | REQ-SP-006 |
+| `site/src/content/docs/it/start/installation.mdx` | 1 | 21 | — | site | REQ-SP-006 |
+| `site/src/content/docs/it/start/limits.md` | 2 | 69, 71 | — | site | REQ-SP-006 |
+| `site/src/content/docs/it/start/why-foundry.md` | 4 | 3, 31, 36, 38 | — | site | REQ-SP-006 |
