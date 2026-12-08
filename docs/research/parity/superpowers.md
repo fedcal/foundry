@@ -1153,7 +1153,7 @@ prompt ──► prompt-context.mjs ── routing (010) ──► owned skill f
 
 ```bash
 # skills denominator
-wc -l /private/tmp/claude-501/s/989555130026/scratchpad/parity/sp-skills.tsv          # 15
+wc -l <scratch>/parity/sp-skills.tsv          # 15
 # source tree
 find ~/.claude/plugins/cache/superpowers-marketplace/superpowers/7.0.2 -type f -not -path '*/.git/*' | wc -l
 # dependency sites

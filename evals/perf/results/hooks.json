@@ -16,7 +16,7 @@
   },
   "n": 200,
   "chainN": 100,
-  "project": "/private/tmp/claude-501/s/989555130026/scratchpad/bench/hooks-HbyFue",
+  "project": "<scratch>/bench/hooks-HbyFue",
   "registrations": 23,
   "loadavg1m": {
     "min": 1.26318359375,

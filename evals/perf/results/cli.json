@@ -56,7 +56,7 @@
       "exitCodes": [
         0
       ],
-      "stdoutHead": "  ok   node runtime v26.13.1 on PATH (Node 22 is the tested floor) |          /Users/federicocalo/.nvm/versions/node/v26.13.1/bin/node — the gate hooks run this binary; if `node` cannot start, every g"
+      "stdoutHead": "  ok   node runtime v26.13.1 on PATH (Node 22 is the tested floor) |          /Users/<user>/.nvm/versions/node/v26.13.1/bin/node — the gate hooks run this binary; if `node` cannot start, every g"
     },
     "foundry tokens": {
       "cold": 32.52,
@@ -262,7 +262,7 @@
         ],
         "stdoutHead": "Foundry token accounting |  |   memory index (always loaded)   ~498 tokens  (budget 4000) [estimated]"
       },
-      "project": "/private/tmp/claude-501/s/989555130026/scratchpad/bench/facts19-wnCYks"
+      "project": "<scratch>/bench/facts19-wnCYks"
     },
     "200": {
       "seedSeconds": 0.61,
@@ -354,7 +354,7 @@
         ],
         "stdoutHead": "Foundry token accounting |  |   memory index (always loaded)   ~3993 tokens  (budget 4000) [estimated]"
       },
-      "project": "/private/tmp/claude-501/s/989555130026/scratchpad/bench/facts200-QCZ1hJ"
+      "project": "<scratch>/bench/facts200-QCZ1hJ"
     },
     "2000": {
       "seedSeconds": 57.62,
@@ -446,7 +446,7 @@
         ],
         "stdoutHead": "Foundry token accounting |  |   memory index (always loaded)   ~3977 tokens  (budget 4000) [estimated]"
       },
-      "project": "/private/tmp/claude-501/s/989555130026/scratchpad/bench/facts2000-aOUgoM"
+      "project": "<scratch>/bench/facts2000-aOUgoM"
     }
   },
   "gatesReport": {

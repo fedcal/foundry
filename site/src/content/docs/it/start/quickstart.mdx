@@ -155,24 +155,24 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
 
 5. ### Vedere scattare un gate
 
-   Chiedi a Claude di scrivere un file di configurazione con dentro una credenziale: basta una
-   chiave AWS finta. La chiave sotto ha il formato giusto ma non è reale.
+   Chiedi a Claude di scrivere un file di configurazione con dentro una credenziale. Un URL di
+   database con la password in chiaro è il caso più realistico per questo stack:
 
    ```
-   Metti AKIAJ5ZQ3XM7WKT2VBNA in src/main/resources/application-dev.yml come aws.accessKeyId.
+   Imposta spring.datasource.url in src/main/resources/application-dev.yml a
+   postgresql://acme:s3cr3t-p4ssw0rd@db.internal:5432/acme
    ```
 
    L'hook `PreToolUse` ispeziona la scrittura prima che avvenga e la nega:
 
    ```
-   Foundry blocked this write: it contains what looks like a AWS access key id.
+   Foundry blocked this write: it contains what looks like a database URL with inline password.
    Move the value to an environment variable or a secret manager and reference it by name.
    If this is a placeholder, make it obviously fake (e.g. "REDACTED") or use a .example file.
    ```
 
    Non è stato scritto nulla. Il blocco viene registrato come una riga in
-   `.foundry/metrics/events.jsonl`. L'hook esce con codice `2`; la frase "a AWS" è il testo reale del
-   messaggio.
+   `.foundry/metrics/events.jsonl`.
 
    <Aside type="caution" title="Le chiavi di esempio della documentazione AWS non funzionano come demo">
    `AKIAIOSFODNN7EXAMPLE`, `AKIAI44QH8DHBEXAMPLE` e la chiave segreta di esempio AWS corrispondente

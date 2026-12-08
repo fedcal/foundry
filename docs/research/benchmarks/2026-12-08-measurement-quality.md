@@ -14,7 +14,7 @@ gates, memory and orchestration change outcomes — and if not, what is missing?
 | Source | Version / snapshot | n |
 |---|---|---|
 | Gate telemetry | copy of `.foundry/metrics/events.jsonl`, 2026-11-29T14:47Z .. 2026-12-08T08:11Z | 110 events, 23 gate events |
-| Session transcripts | `~/.claude/projects/-Users-federicocalo-Desktop-prj-foundry/`, copied 2026-12-08 | 62 main + 131 subagent `.jsonl` (217 MB) |
+| Session transcripts | `~/.claude/projects/<project-slug>/`, copied 2026-12-08 | 62 main + 131 subagent `.jsonl` (217 MB) |
 | Foundry CLI | worktree `bench-eval`, `plugins/foundry-core/bin/foundry.mjs` at `8faf139` | — |
 
 Analysis scripts (throwaway, not committed): the scratchpad `bench-eval/match.mjs` and
