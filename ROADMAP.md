@@ -2253,7 +2253,7 @@ review of what is captured).
 
 **Depends on:** M04.
 
-#### M10 · Stdlib parsers · target `0.2.11`
+#### M10 · Stdlib parsers · target `0.3.1`
 
 **Outcome.** By M10, a domain check can parse CSV, INI, properties, restricted YAML, plist and
 `pbxproj` tokens, sshd semantics, CIDRs and business calendars from one tested kernel library. This
@@ -2277,7 +2277,7 @@ and documentation in the reference pages.
 
 **Depends on:** M04. It is on the **critical path**.
 
-#### M11 · Check runner · target `0.2.12`
+#### M11 · Check runner · target `0.3.2`
 
 **Outcome.** By M11, any plugin can ship a check that exits 0, 1 or 2, emits `check-result.v1`, and
 counts toward real-task coverage. Every plugin also declares `incubating` or `stable`. This is
@@ -2307,7 +2307,7 @@ shape).
 
 **Depends on:** M10.
 
-#### M12 · `pack.v2` · target `0.2.13`
+#### M12 · `pack.v2` · target `0.3.3`
 
 **Outcome.** By M12, a pack can carry tax data, editions, normative force, owners, crosswalks and
 runnable checks. Any enabled plugin can ship one, and every `pack.v1` pack still loads unchanged.
@@ -2339,7 +2339,7 @@ This is measured by `pack.v2` fields that a fixture pack exercises moving from *
 
 **Depends on:** M11. It is on the **critical path**.
 
-#### M13 · Lateral pilot · target `0.2.14`
+#### M13 · Lateral pilot · target `0.3.4`
 
 **Outcome.** By M13, Foundry knows whether "Scan wide, strike narrow" improves real agent work at an
 acceptable token cost. This is measured by an eval report covering arms C0, C1, C2 and C3 on 6
@@ -2393,7 +2393,7 @@ are heuristic labels, its chaotic stratum is empty, and its minimum detectable e
 
 **Depends on:** M11 (`strike.v1` follows the contract rules).
 
-#### M14 · Lateral rollout · target `0.2.15`
+#### M14 · Lateral rollout · target `0.3.5`
 
 **Outcome.** By M14, every agent carries the protocol the eval justified, and none can drift from
 it. This is measured by agents with a current block, or a justified exemption, moving from **6 to
@@ -2465,7 +2465,7 @@ gate.
 
 **Depends on:** M14 and E1.
 
-#### M15 · Signals and change-impact · target `0.2.16`
+#### M15 · Signals and change-impact · target `0.3.6`
 
 **Outcome.** By M15, an agent that notices a consequence for another domain can hand it to that
 domain's owner, and a deliberate change can be traced to every department artefact it must touch.
@@ -2492,7 +2492,7 @@ moving from **0 to all**.
 
 **Depends on:** M11 and M14. The routing reads `strike.v1` step 8.
 
-#### M16 · Scale profiles · target `0.2.17`
+#### M16 · Scale profiles · target `0.3.7`
 
 **Outcome.** By M16, a solo founder, an SME and an enterprise get the right strictness from one
 flag. This is measured by the dimensions in §4.9 driven by the `scale` key moving from **0 to 8**.
@@ -2515,7 +2515,7 @@ flag. This is measured by the dimensions in §4.9 driven by the `scale` key movi
 
 **Depends on:** M11.
 
-#### M17 · Connector tiers · target `0.2.18`
+#### M17 · Connector tiers · target `0.3.8`
 
 **Outcome.** By M17, no outward action through an MCP connector happens without confirmation, and
 none happens without a ledger row. This is measured by outward connector actions that are gated and
@@ -2567,7 +2567,7 @@ only starts Foundry's own server, so third-party connectors reach the Tier 1 lin
 
 **Depends on:** M05 and M16.
 
-#### M68 · Model registry and routing policy · target `0.2.19`
+#### M68 · Model registry and routing policy · target `0.3.9`
 
 **Outcome.** By M68, the maintainer can tell from one command whether every agent's declared model
 and effort match its work class and whether any pinned model id is retired. A scale profile can also
@@ -2644,7 +2644,7 @@ Today there is no registry, no audit and no rule for `fable`, `inherit` or pinne
 **Depends on:** M11 (the three-code convention and `check-result.v1`), M13 (the frozen dataset the
 eval-before-change rule runs on) and M16 (`profiles/scales.json`).
 
-#### M69 · Measured token accounting and budgets · target `0.2.20`
+#### M69 · Measured token accounting and budgets · target `0.3.10`
 
 **Outcome.** By M69, a user can see what a session, an agent and a model actually consumed, kept
 apart from what Foundry estimated, and can set a budget that warns before a wave or workflow
@@ -2724,7 +2724,7 @@ Only the boxes marked **(source path)** below are skipped on that path. The spik
 **Depends on:** M11 (the check and output conventions). M68 is **not** a dependency: without the
 registry, per-model figures show the model id exactly as the source reports it, and nothing breaks.
 
-#### M70 · Connector catalogue · target `0.2.21`
+#### M70 · Connector catalogue · target `0.4.0`
 
 **Outcome.** By M70, a user can see which platform connectors Foundry knows about, which are
 configured on their machine, what each one can read and what each one can change, and every consumer
@@ -2785,7 +2785,7 @@ Today there is no catalogue, and `doctor` reports no connector by platform.
 **Depends on:** M17 (the Tier 2 gate and `outward-tools.json`, against which the catalogue is
 checked).
 
-#### M73 · Code-side flows · target `0.2.22`
+#### M73 · Code-side flows · target `0.4.1`
 
 **Moved here by revision 2c-a (decision D17).** M73 keeps its number. It was written for Phase 5;
 the maintainer asked for it as early as its dependencies allow. Its real dependencies are all
@@ -2893,7 +2893,7 @@ matter.
 - **Practitioner review.** Every milestone opens a Track E row (E1) for review by someone who
   works in that department.
 
-#### M66 · Agent office · target `0.3.1`
+#### M66 · Agent office · target `0.4.2`
 
 M66 is scheduled first in Phase 2, immediately after the Phase 1 prerequisites, because it makes
 all later agent work visible while it happens. Its ID is M66 because it was added after M01–M65
@@ -3029,7 +3029,7 @@ allowlisted events, and none adds a hook that decides anything.
 
 The boxes this revision added are in the exit criteria above.
 
-#### M18 · Accounting core · target `0.3.2`
+#### M18 · Accounting core · target `0.4.3`
 
 **Outcome.** By M18, a small company can check its bookkeeping exports before close, with no
 jurisdiction assumed. This is measured by the catalogue tasks covered moving from **0** to the
@@ -3067,7 +3067,7 @@ review).
 
 **Depends on:** M11 and M12. It is on the **critical path** of Phase 2.
 
-#### M19 · Accounting EU · target `0.3.3`
+#### M19 · Accounting EU · target `0.4.4`
 
 **Outcome.** By M19, an EU business can check that its invoice intents carry the EU content set and
 the conditional mentions, and see the dated EU changes coming. This is measured by Art. 226 details
@@ -3102,7 +3102,7 @@ Also in scope: B2G pointers to Directive 2014/55/EU Art. 7 (C-08) and the Late P
 
 **Depends on:** M18.
 
-#### M20 · Accounting Italy · target `0.3.4`
+#### M20 · Accounting Italy · target `0.4.5`
 
 **Outcome.** By M20, an Italian business can pre-check its invoice intents against the national
 layer, and never mistakes "generated" for "issued". This is measured by Italian-specific failure
@@ -3134,7 +3134,7 @@ Not in scope: XML schema validation (§4.7).
 
 **Depends on:** M19 (`parent: eu`). It is on the **critical path**.
 
-#### M21 · Accounting UK · target `0.3.5`
+#### M21 · Accounting UK · target `0.4.6`
 
 **Outcome.** By M21, a UK VAT-registered business can check that its records chain is made of
 digital links, and that its plan tracks the announced e-invoicing roadmap. This is measured by MTD
@@ -3160,7 +3160,7 @@ The check takes a declared tool chain (`records-chain.json`) and flags any manua
 
 **Depends on:** M18. UK tax is not a child of the EU pack.
 
-#### M22 · Accounting US · target `0.3.6`
+#### M22 · Accounting US · target `0.4.7`
 
 **Outcome.** By M22, a US seller can see the federal skeleton (no federal VAT; sales and use tax is
 state-administered) and declare state nexus facts in a template that state packs will later fill.
@@ -3188,7 +3188,7 @@ not one state was researched.
 
 **Depends on:** M18.
 
-#### M23 · Finance and controlling · target `0.3.7`
+#### M23 · Finance and controlling · target `0.4.8`
 
 **Outcome.** By M23, a controller can reconcile the general ledger against the budget, and see
 accruals and cut-off issues, without leaving `foundry-economics`. This is measured by the two gaps
@@ -3216,7 +3216,7 @@ COSO and treasury practice are listed as "not yet researched".
 
 **Depends on:** M18, which supplies the journal format.
 
-#### M24 · Sales and CRM · target `0.3.8`
+#### M24 · Sales and CRM · target `0.4.9`
 
 **Outcome.** By M24, a sales lead can lint a sales-pipeline export and hand a won deal to accounting
 and support with nothing lost. This is measured by the pipeline checks in research-03 §3.5c moving
@@ -3253,7 +3253,7 @@ Also in scope:
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate; computes through the M106 metric registry). Its box is in the exit criteria above.
 
-#### M25 · Marketing · target `0.3.9`
+#### M25 · Marketing · target `0.4.10`
 
 **Outcome.** By M25, a marketing team can lint its campaign links and built pages, and prove a
 consent basis for every mailing segment it sends to in the EU. This is measured by the research-03
@@ -3303,7 +3303,7 @@ Also in scope:
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its boxes are in the exit criteria above.
 
-#### M26 · Social media · target `0.3.10`
+#### M26 · Social media · target `0.5.0`
 
 **Outcome.** By M26, a social media manager can lint the content calendar, and nothing is ever
 published without confirmation. This is measured by the calendar checks in research-03 §3.4c moving
@@ -3335,7 +3335,7 @@ from **0 to 5**, with publishing routed through Tier 2 only.
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### M27 · Customer support · target `0.3.11`
+#### M27 · Customer support · target `0.5.1`
 
 **Outcome.** By M27, a support lead can compute support-ticket SLA breaches against the real
 business calendar. A help article that states a price or a policy must cite the policy file and
@@ -3367,7 +3367,7 @@ version it came from. This is measured by support statements that cite a source 
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### M28 · People and HR · target `0.3.12`
+#### M28 · People and HR · target `0.5.2`
 
 **Outcome.** By M28, an HR team can check job ads, onboarding and offboarding, and any AI-assisted
 screening is flagged to the compliance engine before use. This is measured by the research-03 §3.7c
@@ -3398,7 +3398,7 @@ Payroll is out of scope (§9). `it-worker-monitoring` stays in the IT legal pack
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### M29 · Procurement and vendors · target `0.3.13`
+#### M29 · Procurement and vendors · target `0.5.3`
 
 **Outcome.** By M29, a buyer can see every vendor's owner, data category, DPA, renewal date and
 notice period. No renewal passes unseen. This is measured by vendor rows checked moving from
@@ -3429,7 +3429,7 @@ ISO 20400 is linked as guidance (C-27, `low`).
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### M30 · Legal and contracts · target `0.3.14`
+#### M30 · Legal and contracts · target `0.5.4`
 
 **Outcome.** By M30, counsel can see every contract's term, renewal, notice and governing law. The
 legal packs move to `pack.v2`, and the EU pack gains the business instruments it lacks. This is
@@ -3462,7 +3462,7 @@ measured by binding EU business instruments missing from `eu.json` (research-03 
 
 **Depends on:** M12.
 
-#### M31 · Product management · target `0.3.15`
+#### M31 · Product management · target `0.5.5`
 
 **Outcome.** By M31, a product change names the departments that must act on it, and the
 requirements trace to that list. This is measured by product requirements with a "touches" list
@@ -3486,7 +3486,7 @@ that touches pricing without one.
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### M32 · Strategy and OKRs · target `0.3.16`
+#### M32 · Strategy and OKRs · target `0.5.6`
 
 **Outcome.** By M32, leadership can lint OKRs and a board pack, and every key result has a number, a
 baseline, a target, a date, an owner and a measurement source. This is measured by the research-03
@@ -3519,7 +3519,7 @@ yet researched".
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### M33 · Business operations · target `0.3.17`
+#### M33 · Business operations · target `0.5.7`
 
 **Outcome.** By M33, Foundry has evidence-backed scope for business operations, and either ships a
 process/SOP register check in `foundry-business` or records why not. This is measured by the
@@ -3579,7 +3579,7 @@ detections, preserve evidence and prove that backups restore. This is measured b
   `engagement.v1`.
 - No check reaches a remote host. Checks read the exports the user saved.
 
-#### M34 · Engagement gate · target `0.4.1`
+#### M34 · Engagement gate · target `0.5.8`
 
 **Outcome.** By M34, no command in an offensive category runs outside a valid, signed, in-window,
 in-scope engagement record. This is measured by offensive categories that are gated fail-closed,
@@ -3626,7 +3626,7 @@ Legal sufficiency of a Rules of Engagement is for a lawyer.
 
 **Depends on:** M05 and M10. It is on the **critical path** of Phase 3.
 
-#### M35 · Red-team process · target `0.4.2`
+#### M35 · Red-team process · target `0.5.9`
 
 **Outcome.** By M35, a security lead can draft a complete Rules of Engagement, scope an engagement
 and report findings with a citable command trail. This is measured by the NIST SP 800-115 Appendix B
@@ -3651,7 +3651,7 @@ PTES was unreachable (C45, dropped). OSSTMM was not examined.
 
 **Depends on:** M34.
 
-#### M36 · Red-team depth · target `0.4.3`
+#### M36 · Red-team depth · target `0.5.10`
 
 **Outcome.** By M36, an authorized team can run web/API, network, identity/AD, cloud-tenant and
 post-exploitation phases from a session, each gated by category and scope. This is measured by the
@@ -3681,7 +3681,7 @@ engagement phases with a guided skill and a gated category set moving from **0 t
 
 **Depends on:** M35.
 
-#### M37 · Vulnerability triage · target `0.4.4`
+#### M37 · Vulnerability triage · target `0.6.0`
 
 **Outcome.** By M37, a team can triage host, OS-package and edge-device vulnerabilities offline,
 with KEV membership, EPSS probability **and** percentile, CVSS nomenclature and the BOD 26-04
@@ -3709,7 +3709,7 @@ to 3**.
 
 **Depends on:** M10.
 
-#### M38 · Detection engineering · target `0.4.5`
+#### M38 · Detection engineering · target `0.6.1`
 
 **Outcome.** By M38, a detection engineer can lint Sigma rules and their ATT&CK tags against a
 pinned snapshot. This is measured by detection rules linted moving from **0** to the whole
@@ -3737,7 +3737,7 @@ pinned snapshot. This is measured by detection rules linted moving from **0** to
 
 **Depends on:** M10.
 
-#### M39 · Incident response and DFIR · target `0.4.6`
+#### M39 · Incident response and DFIR · target `0.6.2`
 
 **Outcome.** By M39, a responder preserves evidence before acting destructively and runs every
 regulatory clock separately. Each clock has its own trigger, recipient and unit. This is measured by
@@ -3773,7 +3773,7 @@ steps detected in runbooks moving from **0** to all fixture cases.
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### M40 · Linux host hardening · target `0.4.7`
+#### M40 · Linux host hardening · target `0.6.3`
 
 **Outcome.** By M40, a sysadmin can audit an Ubuntu or Debian host from saved files, and the audit
 reports the **effective** configuration, not the intended one. This is measured by research-02
@@ -3803,7 +3803,7 @@ checks never require it.
 
 **Depends on:** M10.
 
-#### M41 · Windows Server and AD · target `0.4.8`
+#### M41 · Windows Server and AD · target `0.6.4`
 
 **Outcome.** By M41, a Windows administrator can diff a server's exported policy against a
 project-owned baseline, and catch deprecated LAPS. This is measured by Windows hardening checks from
@@ -3830,7 +3830,7 @@ exports moving from **0 to 3**.
 
 **Depends on:** M40.
 
-#### M42 · VPS first boot · target `0.4.9`
+#### M42 · VPS first boot · target `0.6.5`
 
 **Outcome.** By M42, a developer renting a single VPS gets a first-boot hardening path that does not
 lock them out. This is measured by the single-host provisioning paths moving from **0 to 1**. The
@@ -3851,7 +3851,7 @@ existing `provision-environment` skill covers Terraform/OpenTofu environments on
 
 **Depends on:** M40.
 
-#### M43 · Backup and recovery evidence · target `0.4.10`
+#### M43 · Backup and recovery evidence · target `0.6.6`
 
 **Outcome.** By M43, "the backup succeeded" is no longer accepted as proof of recoverability. The
 real gaps get checks:
@@ -3916,7 +3916,7 @@ research-01 shipped moving from **0 to ≥ 50**. Heuristic rows count only as `r
   `retrieved` and `expires`.
 - "Declared in this file" is never reported as "effective" (research-01 quality bar 2).
 
-#### M44 · Stack lifecycle data · target `0.5.1`
+#### M44 · Stack lifecycle data · target `0.6.7`
 
 **Outcome.** By M44, any check can ask "is this runtime still supported, and until when?", and get
 a dated answer or `could-not-measure`. This is measured by entries in the lifecycle data moving
@@ -3947,7 +3947,7 @@ from **9 to ≥ 20**, and `verifiedOn` moving from `null` to a CI-recorded date.
 
 **Depends on:** M11.
 
-#### M45 · React and Next.js · target `0.5.2`
+#### M45 · React and Next.js · target `0.6.8`
 
 **Outcome.** By M45, a Next.js team catches the documented authorization and secret-leak failure
 modes before merge. This is measured by research-01 CW checks shipped moving from **0 to ≥ 15** of
@@ -3978,7 +3978,7 @@ modes before merge. This is measured by research-01 CW checks shipped moving fro
 
 **Depends on:** M44.
 
-#### M46 · Node and TypeScript · target `0.5.3`
+#### M46 · Node and TypeScript · target `0.6.9`
 
 **Outcome.** By M46, a Node/TS backend team has checks and a pipeline for lockfile discipline,
 provenance and strictness. This is measured by research-01 C1–C7 moving from **0 to 7**.
@@ -3999,7 +3999,7 @@ provenance and strictness. This is measured by research-01 C1–C7 moving from *
 
 **Depends on:** M44.
 
-#### M47 · Go · target `0.5.4`
+#### M47 · Go · target `0.6.10`
 
 **Outcome.** By M47, a Go team's `go.mod` `go` and `toolchain` lines and its vulnerability scanning
 are checked. This is measured by C8 and C9 moving from **0 to 2**, plus a pipeline template and a
@@ -4020,7 +4020,7 @@ Dockerfile, both of which are missing today.
 
 **Depends on:** M44.
 
-#### M48 · .NET and C# · target `0.5.5`
+#### M48 · .NET and C# · target `0.7.0`
 
 **Outcome.** By M48, a .NET team cannot mistake NuGet's silence for "no vulnerabilities". This is
 measured by C12–C15 moving from **0 to 4**.
@@ -4042,7 +4042,7 @@ measured by C12–C15 moving from **0 to 4**.
 
 **Depends on:** M44.
 
-#### M49 · JVM beyond Spring · target `0.5.6`
+#### M49 · JVM beyond Spring · target `0.7.1`
 
 **Outcome.** By M49, Kotlin, Quarkus, Micronaut and Jakarta EE projects get version-aware guidance
 and build checks. This is measured by JVM frameworks covered moving from **1 (Spring) to 5**.
@@ -4067,7 +4067,7 @@ and build checks. This is measured by JVM frameworks covered moving from **1 (Sp
 
 **Depends on:** M44.
 
-#### M50 · Python gaps · target `0.5.7`
+#### M50 · Python gaps · target `0.7.2`
 
 **Outcome.** By M50, Python projects get the checks they lack: `requires-python` compared with EOL,
 a pipeline template and Trusted Publishing. This is measured by research-01 G12's gaps moving from
@@ -4089,7 +4089,7 @@ a pipeline template and Trusted Publishing. This is measured by research-01 G12'
 
 **Depends on:** M44.
 
-#### M51 · Android · target `0.5.8`
+#### M51 · Android · target `0.7.3`
 
 **Outcome.** By M51, an Android team catches target-API, manifest and network-security failures that
 would block Play or ship an insecure build. This is measured by K-A1–K-A10 moving from **0 to 10**.
@@ -4123,7 +4123,7 @@ mobile agent.
 
 **Depends on:** M44 and M10.
 
-#### M52 · iOS · target `0.5.9`
+#### M52 · iOS · target `0.7.4`
 
 **Outcome.** By M52, an iOS team catches ATS, export-compliance, privacy-manifest, purpose-string,
 deployment-target and Xcode-floor issues before upload. This is measured by K-I1–K-I6 moving from
@@ -4149,7 +4149,7 @@ build processing and export-compliance state. Without it the K-I checks run at T
 
 **Depends on:** M51.
 
-#### M53 · React Native and Flutter · target `0.5.10`
+#### M53 · React Native and Flutter · target `0.7.5`
 
 **Outcome.** By M53, cross-platform mobile teams get the K-R and K-F checks. This is measured by
 K-R1–K-R3 and K-F1–K-F5 moving from **0 to 8**.
@@ -4171,7 +4171,7 @@ K-R1–K-R3 and K-F1–K-F5 moving from **0 to 8**.
 
 **Depends on:** M51.
 
-#### M54 · Store release · target `0.5.11`
+#### M54 · Store release · target `0.7.6`
 
 **Outcome.** By M54, a mobile release plan has a kill switch and a hotfix lane instead of a rollback
 runbook, and store metadata fits each store's limits **in the store's own unit**. This is measured
@@ -4242,7 +4242,7 @@ partially covered** (this phase's baseline) to every catalogue row that meets th
   CSF 2.0 (FM-2).
 - No ISO text is reproduced.
 
-#### M55 · Secure development standards · target `0.6.1`
+#### M55 · Secure development standards · target `0.7.7`
 
 **Outcome.** By M55, a team that adopts NIST SSDF, ASVS, SAMM or CIS gets the strongest-fitting
 repository checks Foundry can run. This is measured by research-04 §6.3 deterministic checks
@@ -4284,7 +4284,7 @@ The checks:
 adds the `adopts.*` facts and the `std-secdev` pack to it, and its controls link to the `gbl-*`
 identifiers M73's flows cite through `mapsTo`.
 
-#### M56 · Information security · target `0.6.2`
+#### M56 · Information security · target `0.7.8`
 
 **Outcome.** By M56, an ISMS manager gets edition-pinned ISO/IEC 27001-family controls, including
 the clause 4–10 management-system evidence. This is measured by missing 27001 items in research-04
@@ -4310,7 +4310,7 @@ the clause 4–10 management-system evidence. This is measured by missing 27001 
 
 **Depends on:** M55.
 
-#### M57 · Assurance schemes · target `0.6.3`
+#### M57 · Assurance schemes · target `0.7.9`
 
 **Outcome.** By M57, a company facing a SOC 2 attestation, a PCI DSS assessment or a CSF profile
 gets scheme-correct language: an attestation is not a certificate. It also gets the repository-side
@@ -4335,7 +4335,7 @@ evidence. This is measured by schemes covered moving from **2 partial to 3 editi
 
 **Depends on:** M55.
 
-#### M58 · Quality and engineering · target `0.6.4`
+#### M58 · Quality and engineering · target `0.7.10`
 
 **Outcome.** By M58, a quality manager gets edition-pinned quality and lifecycle standards mapped to
 repository evidence. This is measured by quality standards with a pack moving from **0 to 7**.
@@ -4360,7 +4360,7 @@ repository evidence. This is measured by quality standards with a pack moving fr
 
 **Depends on:** M55.
 
-#### M59 · Continuity and risk · target `0.6.5`
+#### M59 · Continuity and risk · target `0.8.0`
 
 **Outcome.** By M59, continuity and risk standards are covered, with `watch` entries for the
 editions under revision. This is measured by the packs covering 22301 (under revision, ISO/CD at
@@ -4379,7 +4379,7 @@ editions under revision. This is measured by the packs covering 22301 (under rev
 
 **Depends on:** M55 and M43.
 
-#### M60 · AI management · target `0.6.6`
+#### M60 · AI management · target `0.8.1`
 
 **Outcome.** By M60, an AI-shipping company gets ISO/IEC 42001, 23894 and 22989 (and 42005:2025 for
 impact assessment), aligned with the AI Act as amended. This is measured by AI standards with a pack
@@ -4410,7 +4410,7 @@ moving from **0 ISO** (AI RMF only) **to 4**.
 
 **Depends on:** M55 and M01.
 
-#### M61 · ESG and integrity · target `0.6.7`
+#### M61 · ESG and integrity · target `0.8.2`
 
 **Outcome.** By M61, the ESG, health-and-safety and integrity standards are present and honest.
 Most controls are `repoObservable: none` and resolve to `undetermined` with an `ask:`, never to a
@@ -4430,7 +4430,7 @@ false pass. This is measured by packs moving from **0 to 5**: 14001:2026, 45001 
 
 **Depends on:** M55.
 
-#### M62 · EU instruments re-read · target `0.6.8`
+#### M62 · EU instruments re-read · target `0.8.3`
 
 **Outcome.** By M62, `eu.json` controls for NIS2, DORA and CRA have been re-read against S1 text,
 and EN 301 549's status is settled. This is measured by research-04 "not yet researched" items on
@@ -4484,7 +4484,7 @@ Every milestone below inherits the Phase 2 shared rules (checks first, Tier 0 fi
 practitioner row) and the §4.14 rules (no standard text beyond the D20 quotation limit, no
 "compliant", absence is a gap).
 
-#### M71 · Standards catalogue · target `0.6.9`
+#### M71 · Standards catalogue · target `0.8.4`
 
 **Outcome.** By M71, a user can see every standard Foundry knows of, in every domain, with what
 kind of document it is, whether anyone can certify against it, its edition as read on the
@@ -4542,7 +4542,7 @@ certified.
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### M72 · Integrated management system core · target `0.6.10`
+#### M72 · Integrated management system core · target `0.8.5`
 
 **Outcome.** By M72, an organisation that adopts one or more ISO management-system standards keeps
 **one** scope, one policy set, one risk register, one set of objectives, one document control, one
@@ -4589,7 +4589,7 @@ and each adopted standard reads its evidence from them. This is measured in two 
 **Depends on:** M71, M32 (objectives), M33 (process register decision), M59 (risk-register lint)
 and M17 (action ledger).
 
-#### M74 · Product-domain flows: AI, data, accessibility, privacy, mobile · target `0.6.12`
+#### M74 · Product-domain flows: AI, data, accessibility, privacy, mobile · target `0.8.6`
 
 **Outcome.** By M74, the specialist standards of a software product are implemented in its flows,
 not only assessed. This is measured by flows F09–F13 of §4.14.4 that report `evidence-complete` on
@@ -4619,7 +4619,7 @@ fixtures moving from **0 of 5 to 5 of 5**.
 
 **Depends on:** M73, M60, M62, M58 and M54.
 
-#### M75 · Infrastructure and operations flows · target `0.6.13`
+#### M75 · Infrastructure and operations flows · target `0.8.7`
 
 **Outcome.** By M75, a sysadmin, an SRE and a security team implement IT service management,
 continuity and security-operations standards in the flows they already run: service requests and
@@ -4651,7 +4651,7 @@ testing and access changes. This is measured by flows F14–F21 of §4.14.4 that
 
 **Depends on:** M72, M39, M40, M41, M42, M43, M28 and M59.
 
-#### M76 · Finance and procurement flows · target `0.6.14`
+#### M76 · Finance and procurement flows · target `0.8.8`
 
 **Outcome.** By M76, an accountant, a controller and a buyer implement internal-control and
 procurement standards inside period close, invoicing, control testing, vendor onboarding and the
@@ -4680,7 +4680,7 @@ fixtures moving from **0 of 5 to 5 of 5**.
 
 **Depends on:** M72, M18, M19, M23, M29 and M61.
 
-#### M77 · Customer-facing flows: sales, marketing, social, support · target `0.6.15`
+#### M77 · Customer-facing flows: sales, marketing, social, support · target `0.8.9`
 
 **Outcome.** By M77, sales, marketing, social and support teams implement the customer-satisfaction
 and complaints standards, and the consumer-law pointers, inside their daily work. This is measured
@@ -4707,7 +4707,7 @@ of 5**.
 
 **Depends on:** M72, M24, M25, M26 and M27.
 
-#### M78 · People, legal and integrity flows · target `0.6.16`
+#### M78 · People, legal and integrity flows · target `0.8.10`
 
 **Outcome.** By M78, HR, counsel and the compliance officer implement people, compliance-management
 and anti-bribery standards in hiring, contracts, the obligations register and speak-up handling, and
@@ -4735,7 +4735,7 @@ by a named owner, moving from **0 of 5 to 5 of 5**.
 
 **Depends on:** M72, M28, M30 and M61.
 
-#### M79 · Product, strategy, operations, projects and ESG flows · target `0.6.17`
+#### M79 · Product, strategy, operations, projects and ESG flows · target `0.9.0`
 
 **Outcome.** By M79, leadership, product, operations, the PMO and the sustainability owner implement
 their standards through the artefacts they already keep: change manifests, OKRs, runbooks, plans and
@@ -4761,7 +4761,7 @@ the environmental and energy registers. This is measured by flows F37–F41 of �
 
 **Depends on:** M72, M31, M32, M33 and M61.
 
-#### M80 · Certification readiness · target `0.6.18`
+#### M80 · Certification readiness · target `0.9.1`
 
 **Outcome.** By M80, an organisation preparing for a certification audit or an attestation can
 produce, from what Foundry already recorded, the readiness set an auditor opens first: scope, gap
@@ -4808,7 +4808,7 @@ will pass. This is measured in two ways:
 **Depends on:** M72, M73 and M56. For a standard other than 27001, the flow milestone that serves
 its owner (M74–M79).
 
-#### M81 · Edition watch · target `0.6.19`
+#### M81 · Edition watch · target `0.9.2`
 
 **Outcome.** By M81, a standard that publishes a new edition, enters revision or passes its
 re-read date is noticed by CI rather than by an auditor. This is measured by catalogue rows covered
@@ -4854,7 +4854,7 @@ by the scheduled job moving from **0** to **every row**, and by rows past `expir
 
 ### 5.8 Phase 6: Stabilisation (`0.7.1` → `1.0.0`)
 
-#### M63 · Contract v2 decisions · target `0.7.1`
+#### M63 · Contract v2 decisions · target `0.9.3`
 
 **Outcome.** By M63, no known breaking change is pending against any published contract. This is
 measured by contracts with an open "needs a v2" verdict moving from **8 (5 + 3)** to **0**: the five `v2` candidates from 2026-10-29 (`adr`, `estimate`, `requirement`, `risk`, `tracker-item`) plus the
@@ -4872,7 +4872,7 @@ non-breaking additions to `finding`, `review` and `plan`.
 
 **Depends on:** E2.
 
-#### M64 · Compatibility promise · target `0.7.2`
+#### M64 · Compatibility promise · target `0.9.4`
 
 **Outcome.** By M64, a user knows exactly what may change in a minor release after `1.0.0`, and what
 may not. This is measured by `CHANGELOG.md` gaining an explicit compatibility section: today it has
@@ -4894,7 +4894,7 @@ none (issue #13).
 
 **Depends on:** M63.
 
-#### M65 · Stable promotions · target `0.7.3` and later
+#### M65 · Stable promotions · target `0.9.5` and later
 
 **Outcome.** By M65, every plugin that meets §2.5 is promoted to stable. Every other plugin is listed
 as incubating in the 1.0 release notes, with the criteria it still misses. This is measured by
@@ -5421,7 +5421,7 @@ are not yet judged", and M91 does not start.
 
 **Depends on:** nothing unreleased. M05 for the PowerShell part.
 
-#### M83 · Rule-enforcement proof · target `0.3.1`
+#### M83 · Rule-enforcement proof · target: the second Track V patch
 
 **Outcome.** By M83, a reader can see on a published corpus how often Claude Code breaks
 CLAUDE.md-style rules without Foundry, and how often Foundry stops it. This is measured by rule
@@ -5479,7 +5479,7 @@ R1 or R1-auto fails, the claim is withheld for the failing strata and the gates 
 
 **Added by revision 2e** (M83 had not started; boxes, not a change to V7, V8 or V9). Its boxes are in the exit criteria above.
 
-#### M84 · Outcome eval at about 50 items, run · target `0.3.2`
+#### M84 · Outcome eval at about 50 items, run · target: the third Track V patch
 
 This milestone adopts `evals/outcome/MILESTONE-PROPOSAL.md` (status there: "proposal, not
 adopted") and its exit criteria, and grows the suite. `dataset.v1.jsonl` (12 items, 9 dev and 3
@@ -5597,7 +5597,7 @@ the "pilot readiness" boxes in the exit criteria above. The order inside this mi
 redesign, pilot readiness, the pilot, then `dataset.v2`. This answers Q105: the pilot waits for
 M82.
 
-#### M85 · First gate in five minutes, on three operating systems · target `0.3.3`
+#### M85 · First gate in five minutes, on three operating systems · target: the fourth Track V patch
 
 **Outcome.** By M85, a Claude Code user on a clean Windows, Linux or macOS machine goes from
 `/plugin marketplace add` to seeing a Foundry gate fire on a prepared first task in five minutes or
@@ -5639,7 +5639,7 @@ measured figure until the threshold holds, and an issue records the gap.
 
 **Added by revision 2e** (M85 had not started). Its boxes are in the exit criteria above.
 
-#### M86 · Thirty-second demo · target `0.3.4`
+#### M86 · Thirty-second demo · target: the fifth Track V patch
 
 **Outcome.** By M86, a visitor sees in 30 seconds the D22 mechanism: a rule written in CLAUDE.md
 ignored without Foundry and refused with it, then a "done" refused with no test run. This is
@@ -5662,7 +5662,7 @@ up beyond what the real run produced.
 
 **Depends on:** M83 (the rule shown comes from the corpus), M85 (the flow shown is the quickstart's).
 
-#### M87 · Interview kit and tester kit · target `0.3.5`
+#### M87 · Interview kit and tester kit · target: the sixth Track V patch
 
 **Outcome.** By M87, the maintainer can run V1–V4 the same way with every person, and record the
 results without collecting anything the person did not choose to share. This is measured by V-tests
@@ -5701,7 +5701,7 @@ count toward V1 or V2.
 **Depends on:** M85, for the tester kit's install instructions only. The interview kit depends on
 nothing.
 
-#### M88 · Foundry's own token overhead, budgeted and measured · target `0.3.6`
+#### M88 · Foundry's own token overhead, budgeted and measured · target: the seventh Track V patch
 
 **Outcome.** By M88, a user can see what the showcase set costs per session before installing it,
 and CI fails when a change pushes it over budget. This is measured by budgeted overhead figures
@@ -5769,7 +5769,7 @@ for.
 
 The boxes this revision added are in the exit criteria above.
 
-#### M89 · Published limits · target `0.3.7`
+#### M89 · Published limits · target: the eighth Track V patch
 
 **Outcome.** By M89, a reader learns what Foundry cannot do before installing it. This is measured
 by the known limits below that are published on one page, each linked to a test, a file or an
@@ -5857,7 +5857,7 @@ published until the milestone named removes it (§7.4):
 
 The boxes this revision added are in the exit criteria above.
 
-#### M90 · Home page: the mission leads, the proof follows, every department is shown (D30) · target `0.3.8`
+#### M90 · Home page: the mission leads, the proof follows, every department is shown (D30) · target: the ninth Track V patch
 
 **Superseded, kept for the record.** Until revision 2f this milestone was "Showcase: three
 plugins on the first screen (D23)": a first-time reader was to meet only `foundry-core`,
@@ -5917,7 +5917,7 @@ shown. The marketplace holds **13** plugins on 2026-12-08; the home shows whatev
 
 **Depends on:** nothing technical. The wording of the proof depends on M82 and M83.
 
-#### M91 · Launch · target `0.3.9`
+#### M91 · Launch · target: the tenth Track V patch
 
 **Outcome.** By M91, Claude Code users outside the maintainer's network can find Foundry from the
 maintainer's own accounts (D25) and meet a message that was tested on people first. This is
