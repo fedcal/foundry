@@ -53,3 +53,5 @@
 {"id":"ro-053","shell":"powershell","command":"Get-Content yarn.lock | Measure-Object -Line"}
 {"id":"ro-054","shell":"powershell","command":"Test-Path package-lock.json"}
 {"id":"ro-055","shell":"powershell","command":"git diff -- package-lock.json > $null"}
+{"id":"ro-056","shell":"bash","command":"node -e \"const s=require(process.env.HOME+'/.claude/settings.json');console.log(JSON.stringify((s.extraKnownMarketplaces||{}).foundry))\"","known_false_positive":"foundry-config-write","note":"found live on 2026-12-07: a JavaScript property access `.foundry` after a parenthesis is read as the `.foundry/` directory by namesSwitchboard(), and an interpreter argument that names it counts as a write (opaqueWrite). The rule predates M82."}
+{"id":"ro-057","shell":"bash","command":"node -e \"console.log((cfg||{}).foundry)\"","known_false_positive":"foundry-config-write","note":"reduced form of ro-056"}
