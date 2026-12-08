@@ -51,7 +51,7 @@ dovrebbe dire che cosa Foundry aggiunge a quell'esposizione.
 - **Il fatto che i gate siano aggirabili dall'utente.** `enforcement: off` e
   `.foundry/overrides.json` esistono deliberatamente. Un utente che disattiva i propri gate è il
   comportamento documentato, non una vulnerabilità.
-- **Plugin di terze parti**, incluso `superpowers`. Segnalali a monte.
+- **Plugin di terze parti.** Segnalali a monte.
 
 ## Scelte progettuali rilevanti per la sicurezza
 
