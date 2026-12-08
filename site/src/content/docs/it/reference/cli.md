@@ -214,6 +214,29 @@ Codici di uscita: `0` ogni modello dichiarato coincide con la sua classe, `1` ri
 
 Elenca i candidati di correzione in attesa, le frasi che `prompt-context` ha catturato dai tuoi prompt. Non sono memoria; li giudica l'agente `memory-curator`. `0 candidates pending.` quando non ce ne sono. Vedi l'output catturato qui sotto.
 
+## `foundry usage ingest`
+
+```
+foundry usage ingest <otlp-metrics.jsonl | transcript.jsonl> [--wave <name>] [--workflow <name>]
+```
+
+Registra conteggi di token misurati in `.foundry/metrics/`, così `foundry tokens` può stampare un blocco `[measured]` accanto alle cifre `[estimated]`.
+
+| Argomento | Significato |
+|---|---|
+| `<file>` | Obbligatorio. Un file che il comando legge da disco; nulla viene letto in rete. Il formato è rilevato dal contenuto: un file che contiene `resourceMetrics` è letto come metriche OTLP/JSON, qualunque altro come trascrizione di sessione. |
+| `--wave <name>` | Etichetta facoltativa salvata su ogni evento e raggruppata in `foundry tokens`. |
+| `--workflow <name>` | Etichetta facoltativa, stesso trattamento. |
+
+Sorgenti e limiti:
+
+- **OTLP/JSON** (un exporter `file` di OpenTelemetry Collector, una richiesta per riga): legge la metrica `claude_code.token.usage`. Esporta con temporalità DELTA, perché i punti dati vengono sommati e un output cumulativo conterebbe di nuovo ogni intervallo. Gli eventi portano sessione, agente, skill, plugin e modello.
+- **Trascrizione** (`~/.claude/projects/...`): legge `message.id`, `message.model` e `message.usage` delle righe assistant. La forma di usage non è documentata da Claude Code, quindi è un ripiego. Le trascrizioni dei subagent non portano il nome dell'agente, perciò le cifre per agente richiedono la sorgente OTLP.
+- **Solo conteggi.** Ogni evento passa per una allowlist di chiavi: conteggi di input, output, cache-read e cache-write più campi identificatore. Un'etichetta che non è un identificatore (da 1 a 128 caratteri tra lettere, cifre e `._:/[]@-`) viene scartata in silenzio.
+- **Idempotente.** I primi 16 caratteri esadecimali dello sha256 del file identificano un lotto. Rieseguire con lo stesso contenuto stampa `Already ingested (same content)` e non scrive nulla.
+
+Codici di uscita: `0` in caso di successo o duplicato; `1` con la riga di utilizzo se manca l'argomento file. Un file inesistente non è gestito: il comando esce con `1` e uno stack trace Node.js `ENOENT` non catturato, invece di un messaggio.
+
 ## `foundry tokens`
 
 Nessun argomento. Riporta quanto costa per sessione la configurazione di memoria del progetto.
@@ -615,6 +638,36 @@ Usage: foundry validate <schema-id> <path-to-json>
 [exit 1]
 ```
 <!-- /gen:validate -->
+
+### usage ingest
+
+<!-- gen:usageIngest -->
+```text
+$ foundry usage ingest tmp/metrics.jsonl --wave w1 --workflow delivery
+Recorded 1 usage event(s) from the otel source. Counts only; no prompt or tool content is read.
+[exit 0]
+
+$ foundry usage ingest tmp/metrics.jsonl
+Already ingested (same content): otel source, nothing written.
+[exit 0]
+
+$ foundry usage ingest tmp/session.jsonl
+Recorded 1 usage event(s) from the transcript source. Counts only; no prompt or tool content is read.
+[exit 0]
+
+$ foundry tokens
+…
+Measured usage (from OpenTelemetry metrics or transcripts you ingested)
+  total                          in 2000  out 460  cache-read 13000  cache-write 450  cache-read ratio 0.841 [measured]
+  session sess-1                 in 1200  out 340  cache-read 9000  cache-write 450  cache-read ratio 0.845 [measured]
+  session sess-2                 in 800  out 120  cache-read 4000  cache-write 0  cache-read ratio 0.833 [measured]
+  model claude-sonnet-5          in 2000  out 460  cache-read 13000  cache-write 450  cache-read ratio 0.841 [measured]
+  wave w1                        in 1200  out 340  cache-read 9000  cache-write 450  cache-read ratio 0.845 [measured]
+  workflow delivery              in 1200  out 340  cache-read 9000  cache-write 450  cache-read ratio 0.845 [measured]
+  Cost: run the ai-spend-report aggregate script; with no pricing.json it prints <<UNPRICED>>.
+[exit 0]
+```
+<!-- /gen:usageIngest -->
 
 ### Errori e codici di uscita
 

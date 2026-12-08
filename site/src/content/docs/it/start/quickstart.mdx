@@ -3,7 +3,7 @@ title: Guida rapida
 description: Creare lo stato, seminare la memoria, interrogarla da un prompt, vedere scattare un gate e leggere il report dei token, su un progetto reale. Tempi dei comandi misurati su macOS.
 sidebar:
   order: 2
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
@@ -13,6 +13,16 @@ mostrare: ogni meccanismo qui opera su fatti relativi a un codice reale.
 
 L'esempio presuppone un servizio Spring Boot con frontend Angular, ma nessuno dei passi dipende da
 quello stack.
+
+## Impostare il comando una volta
+
+Non esiste un comando `foundry` nudo (vedi [Eseguire il comando foundry](/foundry/it/start/installation/#eseguire-il-comando-foundry)). Ogni comando qui sotto usa una variabile di shell che punta alla CLI del kernel. Sostituisci il percorso con quello di `foundry-core` sulla tua macchina; in un checkout del repository è `plugins/foundry-core/bin/foundry.mjs`.
+
+```bash
+CLI=/path/to/plugins/foundry-core/bin/foundry.mjs
+```
+
+Gli output catturati mostrano `$ foundry <comando>` come abbreviazione di `node "$CLI" <comando>`.
 
 ## Quanto ci vuole
 
@@ -41,7 +51,7 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
 
    ```bash
    cd ~/lavoro/acme-api
-   foundry init
+   node "$CLI" init
    ```
 
    ```
@@ -101,51 +111,47 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
 3. ### Controllare quanto costa l'indice
 
    ```bash
-   foundry memory index
+   node "$CLI" memory index
    ```
 
+   {/* gen:index */}
+   ```text
+   $ foundry memory index
+   1/1 facts listed, ~76 tokens, 0 omitted.
+   [exit 0]
    ```
-   9/9 facts listed, ~142 tokens, 0 omitted.
+{/* /gen:index */}
+
+   La riga ha la forma `<elencati>/<attivi> facts listed, ~<token> tokens, <omessi> omitted.` Senza fatti stampa `0/0 facts listed, ~49 tokens, 0 omitted.` I token sono una stima di 4 caratteri per token. `omitted` conta i fatti scartati per restare sotto `indexTokenBudget`, che vale 4000 di default e tra 2500 e 6000 nei profili. Un valore diverso da zero significa che dei fatti restano fuori da ogni sessione; vedi [Memoria](/foundry/it/concepts/memory/).
+
+4. ### Fare una domanda che colpisce la memoria
+
+   Avvia una nuova sessione, così l'hook `SessionStart` inietta l'indice, e chiedi `Which database are we committed to, and why?` Prima che Claude veda il prompt, l'hook `UserPromptSubmit` (`hooks/prompt-context.mjs`) cerca nella memoria. La cattura qui sotto esegue l'hook a mano con lo stesso prompt:
+
+   {/* gen:prompt */}
+   ```text
+   $ echo '{"prompt":"Which database are we committed to, and why?", …}' | node hooks/prompt-context.mjs
+   {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"## Relevant project memory\n- **fact-0001** (decision, high): PostgreSQL 16 is the only supported database\n  **Why:** we depend on MERGE and partition-wise joins; MySQL 8 has neither. **How to apply:** write migrations as plain SQL under src/main/resources/db/migration and test against postgres:16-alpine.\nThese are recorded project facts. If the request contradicts one, say so before acting."}}
+   [exit 0]
    ```
+{/* /gen:prompt */}
 
-   I tre numeri sono: fatti elencati nell'indice, fatti attivi in memoria e costo stimato in token.
-   Se il terzo è vicino al budget e il primo è sotto il secondo, qualcosa viene scartato — vedi
-   [Memoria](/foundry/it/concepts/memory/).
+   I parametri dell'hook sono fissi nel codice. Salta i prompt sotto i 12 caratteri, inietta al massimo `min(5, memoryRetrieval.maxFacts)` fatti e tiene solo quelli con punteggio 3 o superiore. `memoryRetrieval.minScore` in `config.json` **non** cambia questo hook: lo legge il tool `memory_search`, l'hook lo ignora. Il recupero è per parole chiave, non per embedding.
 
-4. ### Fare una domanda che pesca dalla memoria
-
-   Avvia una nuova sessione, così l'hook `SessionStart` inietta l'indice, e chiedi:
-
-   ```
-   Su quale database ci siamo impegnati, e perché?
-   ```
-
-   Prima che Claude veda il prompt, l'hook `UserPromptSubmit` cerca in memoria e antepone ciò che
-   ha trovato:
-
-   ```
-   ## Relevant project memory
-   - **fact-0001** (decision, high): PostgreSQL 16 is the only supported database
-     **Why:** we depend on MERGE and partition-wise joins; MySQL 8 has neither. **How to apply:** ...
-   These are recorded project facts. If the request contradicts one, say so before acting.
-   ```
-
-   Due limiti da conoscere subito. Il recupero è punteggio per parole chiave, non embedding: un
-   prompt che parla del "nostro archivio dati" non trova un fatto intitolato "PostgreSQL 16 …" se
-   nessuna di quelle parole compare nel titolo, nei tag o nel corpo. E l'hook è deliberatamente
-   prudente: inietta al massimo cinque fatti, solo quelli con punteggio 3 o superiore, e solo per
-   prompt più lunghi di 12 caratteri. Sotto quella soglia tocca all'agente recuperare con
-   `memory_search`.
-
-   La stessa ricerca si riproduce da shell:
+   La ricerca da shell usa una soglia più bassa (punteggio 1), quindi restituisce corrispondenze più deboli di quelle che l'hook inietta:
 
    ```bash
-   foundry memory search database
+   node "$CLI" memory search database
    ```
 
-   ```
+   {/* gen:search */}
+   ```text
+   $ foundry memory search database
    fact-0001  [decision/high]  PostgreSQL 16 is the only supported database
+   [exit 0]
    ```
+{/* /gen:search */}
+
 
 5. ### Vedere scattare un gate
 
@@ -195,41 +201,80 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
 6. ### Leggere il report dei token
 
    ```bash
-   foundry tokens
+   node "$CLI" tokens
    ```
 
-   ```
+   {/* gen:tokens */}
+   ```text
+   $ foundry tokens
    Foundry token accounting
 
-     memory index (always loaded)   ~142 tokens  (budget 4000)
-     facts, retrieved on demand     ~860 tokens across 9 facts
-     runbooks, retrieved on demand  ~0 tokens
-     blackboard artifacts           ~0 tokens (never loaded wholesale)
+     memory index (always loaded)   ~76 tokens  (budget 4000) [estimated]
+     facts, retrieved on demand     ~61 tokens across 1 facts [estimated]
+     runbooks, retrieved on demand  ~0 tokens [estimated]
+     blackboard artifacts           ~0 tokens (never loaded wholesale) [estimated]
+     plugin surface (upper bound)    ~20663 tokens — 81 agent and 84 skill descriptions across all 13 plugins in the tree [estimated]
+                                    no settings file names an enabled plugin, so this is a ceiling, not a measurement
 
-     eager loading would cost       ~860 tokens per session
-     index-first costs              ~142 tokens per session
-     saving                         ~718 tokens per session (83%)
+     eager loading would cost       ~61 tokens per session [estimated]
+     index-first costs              ~76 tokens per session [estimated]
+     saving                         ~0 tokens per session (-25%) [estimated]
+
+     The saving above is about memory only. Foundry would add at most ~20663 tokens [estimated]
+     of plugin surface to every session; disable the verticals you are not using.
 
    Estimates use ~4 characters per token. For billed usage see /cost and /usage.
+
+   Measured usage (from OpenTelemetry metrics or transcripts you ingested)
+     none recorded, so every figure above is [estimated]. Collect real counts with the file exporter in
+     docs/reference/token-accounting, then run: foundry usage ingest <file>
+   [exit 0]
    ```
+{/* /gen:tokens */}
 
-   Con nove fatti il risparmio assoluto è piccolo; conta il rapporto, e il numero assoluto cresce
-   con la memoria mentre l'indice resta limitato. Gli stessi valori sono disponibili in sessione
-   tramite lo strumento `token_report` del server MCP `foundry`.
-
-   Sono stime calcolate da un conteggio di caratteri, non da un tokenizer. Usale per i budget e per
-   confrontare due configurazioni, mai come cifra di fatturazione: le cifre di fatturazione sono
-   `/cost` e `/usage`.
+   Con un solo fatto l'indice costa più del fatto stesso, quindi il risparmio è negativo (`-25%`). Il rapporto diventa positivo con l'accumularsi dei fatti, perché l'indice resta limitato. Ogni cifra è una stima da un conteggio di caratteri: usala per confrontare configurazioni. `/cost` e `/usage` danno le cifre fatturate. Il blocco `Measured usage` resta vuoto finché non esegui `foundry usage ingest`; vedi [`foundry usage ingest`](/foundry/it/reference/cli/#foundry-usage-ingest).
 
 7. ### Confermare che lo stato sia sano
 
    ```bash
-   foundry doctor
+   node "$CLI" doctor
+   echo $?
    ```
 
-   Diciassette controlli con un server MCP dichiarato (undici sullo stato, due sulla scala, quattro su hook, MCP e regole), codice di uscita `1` se uno fallisce e `2` se uno non è misurabile. In
-   [Installazione](/foundry/it/start/installation/#quando-un-passo-fallisce) trovi il significato di
-   ogni fallimento.
+   {/* gen:doctor */}
+   ```text
+   $ foundry doctor
+     ok   node runtime vXX.Y.Z on PATH (Node 22 is the tested floor)
+            <path to node> — the gate hooks run this binary; if `node` cannot start, every gated call is blocked: disable the plugin with /plugin to recover
+     ok   .foundry state directory exists
+            /home/me/acme-api/.foundry
+     ok   config.json present and parses as JSON
+     ok   every setting in config.json has the right type
+     ok   enforcement level is valid ("gate")
+    note  scale: not set; resolves to "solo" (run `foundry profile <id> --scale solo|sme|enterprise`)
+     ok   adversarial-verification: opus/xhigh; no scale override can change it
+     ok   1 active facts (0 expired or superseded)
+     ok   index within budget (~76/4000 tokens)
+     ok   no duplicate fact titles
+     ok   every decision and risk records its reasoning
+     ok   0 runbooks, all mutating ones document rollback
+     ok   no expired gate overrides still in the file
+     ok   no blackboard artifacts to validate (0 checked — nothing was measured)
+     ok   hook integrity: match (foundry-core: 37 files, 17 entries)
+     ok   MCP server "foundry" answers: 9 tools
+            memory_search, memory_write, memory_index, runbook_list, runbook_get, contract_validate, blackboard_write, blackboard_read, token_report
+     ok   connector tiers: Tier 1 available through 1 healthy server(s); 0 Tier 2 tool(s), each gated with ask
+            foundry: Tier 1 reads 0, local 9, Tier 2 outward 0, irreversible 0
+     ok   no hook event overlaps another plugin or settings layer (0 other plugins read)
+     ok   no rule files found (looked in /tmp/foundry-docs/home/.claude/rules, /home/me/acme-api/.claude/rules)
+
+   All checks passed.
+   $ echo $?
+   0
+   ```
+{/* /gen:doctor */}
+
+   Il codice di uscita `0` significa che ogni controllo è passato. `1` significa che un controllo è fallito, `2` che uno non ha potuto misurare. Una riga `note` non cambia mai il codice di uscita. Il numero di controlli dipende da scala, server MCP e plugin installati. Per ogni errore vedi [Risolvere un errore di Foundry](/foundry/it/how-to/troubleshooting/).
 
 </Steps>
 

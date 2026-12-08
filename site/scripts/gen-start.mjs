@@ -90,7 +90,9 @@ blocks.repair = fence(out.join('\n'), 'text');
 
 fs.rmSync(base, { recursive: true, force: true });
 if (process.argv.includes('--print')) { console.log(Object.entries(blocks).map(([k, v]) => `### ${k}\n${v}`).join('\n\n')); process.exit(0); }
+const ind = (md) => md.split("\n").map((l) => (l ? `   ${l}` : l)).join("\n");
+const qb = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, ind(v)]));
 run({
-  'start/quickstart.mdx': () => ({ init: blocks.init, index: blocks.index, search: blocks.search, prompt: blocks.prompt, secret: blocks.secret, tokens: blocks.tokens, doctor: blocks.doctor }),
+  'start/quickstart.mdx': () => qb({ index: blocks.index, search: blocks.search, prompt: blocks.prompt, tokens: blocks.tokens, doctor: blocks.doctor }),
   'start/updating.md': () => ({ repair: blocks.repair }),
 });

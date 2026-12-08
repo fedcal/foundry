@@ -3,7 +3,7 @@ title: Perché Foundry
 description: Perché Foundry fa rispettare le regole con hook e schemi invece che con i prompt, come si rapporta a superpowers ed ECC, e che cosa è misurato e che cosa no.
 sidebar:
   order: 4
-last_reviewed: "2026-12-05"
+last_reviewed: "2026-12-08"
 ---
 
 Questa pagina risponde a una sola domanda: perché far rispettare le regole con gli hook invece di
@@ -27,18 +27,11 @@ versionato. Foundry non fa rispettare testo arbitrario del tuo `CLAUDE.md`; i
 
 ## Quando basta un prompt
 
-Se una regola nel tuo `CLAUDE.md` non viene mai ignorata, Foundry non ti serve. Se il problema è che
-l'agente salta i test, una metodologia come [superpowers](https://github.com/obra/superpowers) può
-bastare. Scriversi un proprio hook `Stop` di 30 righe è una scelta valida, e il gate di
-completamento da solo è proprio quello. Il valore di Foundry è l'insieme: gate, contratti e memoria
-governata che lavorano insieme.
+Basta un prompt o una metodologia quando hai visto l'agente seguire la regola nelle tue sessioni ogni volta, e un errore costa poco. Se un test saltato costa più di una riesecuzione, o hai visto la regola ignorata, serve un hook. Scrivere un tuo hook `Stop` di 30 righe è una scelta valida, e il gate di completamento da solo è proprio questo. Le frasi che riconosce sono: `all tests pass`, `tests are passing`, `everything works`, `it works now`, `fixed the bug`, `fixed the issue`, `build is green`, `build green`, `build is passing`, `build passing`, `verified and working`, `verified and passing`, `verified that it works`, `verified that they pass`, `verified that everything works`, `ready to merge`, `ready to ship`, `ready to deploy`, `fully working` and `done and tested`. Il valore di Foundry è l'insieme: gate, contratti e memoria governata che lavorano insieme.
 
 ## Come si rapporta a superpowers ed ECC
 
-[superpowers](https://github.com/obra/superpowers) è una metodologia di sviluppo distribuita come
-skill. Chiede al modello di fare brainstorming, pianificare, scrivere prima i test e verificare.
-Foundry gli delega sviluppo guidato dai test, disciplina di debug e verifica del completamento
-quando è installato, e aggiunge applicazione delle regole e stato.
+[superpowers](https://github.com/obra/superpowers) è una metodologia di sviluppo distribuita come skill. Chiede al modello di fare brainstorming, pianificare, scrivere prima i test e verificare. Oggi le skill e gli agenti di Foundry nominano skill di superpowers per sviluppo guidato dai test, disciplina di debug e verifica del completamento, delegano a esse quando superpowers è installato e ripiegano sui propri riferimenti quando non lo è. Il 2026-12-08 il maintainer ha deciso di rimuovere del tutto questa dipendenza. Il codice la contiene ancora e non è promessa alcuna versione.
 
 [ECC](https://github.com/affaan-m/ECC) è un pacchetto più grande, con un catalogo più ampio e
 adattatori per altri strumenti. Se ti servono Cursor, Codex o Gemini CLI, o un catalogo da cui

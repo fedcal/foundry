@@ -3,7 +3,7 @@ title: Why Foundry
 description: Why Foundry enforces rules with hooks and schemas instead of prompts, how that relates to superpowers and ECC, and what is and is not measured.
 sidebar:
   order: 4
-last_reviewed: "2026-12-05"
+last_reviewed: "2026-12-08"
 ---
 
 This page answers one question: why enforce rules with hooks instead of asking for them in a
@@ -25,17 +25,12 @@ This is a claim about mechanism. It is not a claim that sessions produce better 
 
 ## When a prompt is enough
 
-If a rule in your `CLAUDE.md` is never ignored, you do not need Foundry. If your problem is that
-the agent skips tests, a methodology such as [superpowers](https://github.com/obra/superpowers)
-may be enough. Writing your own 30-line `Stop` hook is also a valid choice, and the completion gate
-alone is that. Foundry's value is the set: gates, contracts and governed memory that work together.
+A prompt or a methodology is enough when you have watched the agent follow the rule in your own sessions every time, and a miss costs little. If a skipped test costs more than a re-run, or you have seen the rule ignored, a hook is the right tool. Writing your own 30-line `Stop` hook is also valid, and the completion gate alone is that. The claim phrases it matches are: `all tests pass`, `tests are passing`, `everything works`, `it works now`, `fixed the bug`, `fixed the issue`, `build is green`, `build green`, `build is passing`, `build passing`, `verified and working`, `verified and passing`, `verified that it works`, `verified that they pass`, `verified that everything works`, `ready to merge`, `ready to ship`, `ready to deploy`, `fully working` and `done and tested`. Foundry's value is the set: gates, contracts and governed memory that work together.
 
 ## How it relates to superpowers and ECC
 
 [superpowers](https://github.com/obra/superpowers) is a development methodology delivered as
-skills. It asks the model to brainstorm, plan, test first and verify. Foundry delegates
-test-driven development, debugging discipline and completion verification to it when it is
-installed, and adds enforcement and state on top.
+skills. It asks the model to brainstorm, plan, test first and verify. Today Foundry's skills and agents name superpowers skills for test-driven development, debugging discipline and completion verification, delegate to them when superpowers is installed, and fall back to their own references when it is not. The maintainer decided on 2026-12-08 to remove this dependency completely. The code still has it, and no version is promised.
 
 [ECC](https://github.com/affaan-m/ECC) is a larger harness pack with a bigger catalogue and
 adapters for other tools. If you need Cursor, Codex or Gemini CLI, or a catalogue to copy from,

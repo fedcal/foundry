@@ -229,6 +229,29 @@ Exit codes: `0` all declared models match their class, `1` findings, `2` could n
 
 Lists pending correction candidates, the sentences `prompt-context` captured from your prompts. They are not memory; the `memory-curator` agent judges them. `0 candidates pending.` when there are none. See the captured output below.
 
+## `foundry usage ingest`
+
+```
+foundry usage ingest <otlp-metrics.jsonl | transcript.jsonl> [--wave <name>] [--workflow <name>]
+```
+
+Records measured token counts into `.foundry/metrics/` so that `foundry tokens` can print a `[measured]` block next to its `[estimated]` figures.
+
+| Argument | Meaning |
+|---|---|
+| `<file>` | Required. A file the command reads from disk; nothing is read over the network. The format is detected from the content: a file containing `resourceMetrics` is read as OTLP/JSON metrics, anything else as a session transcript. |
+| `--wave <name>` | Optional label stored on each event and grouped in `foundry tokens`. |
+| `--workflow <name>` | Optional label, same treatment. |
+
+Sources and limits:
+
+- **OTLP/JSON** (an OpenTelemetry Collector `file` exporter, one request per line): reads the `claude_code.token.usage` metric. Export with DELTA temporality, because data points are summed and cumulative output counts every interval again. Events carry session, agent, skill, plugin and model.
+- **Transcript** (`~/.claude/projects/...`): reads `message.id`, `message.model` and `message.usage` of assistant lines. The usage shape is undocumented by Claude Code, so this is a fallback. Subagent transcripts carry no agent name, so per-agent figures need the OTLP source.
+- **Counts only.** Every event passes a key allowlist: input, output, cache-read and cache-write counts plus identifier fields. A label that is not an identifier (1 to 128 characters of letters, digits and `._:/[]@-`) is dropped silently.
+- **Idempotent.** The first 16 hex characters of the file's sha256 mark a batch. Ingesting the same content again prints `Already ingested (same content)` and writes nothing.
+
+Exit codes: `0` on success or a duplicate; `1` with the usage line when the file argument is missing. A file that does not exist is not handled: the command exits `1` with an uncaught Node.js `ENOENT` stack trace instead of a message.
+
 ## `foundry tokens`
 
 No arguments. Reports what the project's memory configuration costs per session.
@@ -619,6 +642,36 @@ Usage: foundry validate <schema-id> <path-to-json>
 [exit 1]
 ```
 <!-- /gen:validate -->
+
+### usage ingest
+
+<!-- gen:usageIngest -->
+```text
+$ foundry usage ingest tmp/metrics.jsonl --wave w1 --workflow delivery
+Recorded 1 usage event(s) from the otel source. Counts only; no prompt or tool content is read.
+[exit 0]
+
+$ foundry usage ingest tmp/metrics.jsonl
+Already ingested (same content): otel source, nothing written.
+[exit 0]
+
+$ foundry usage ingest tmp/session.jsonl
+Recorded 1 usage event(s) from the transcript source. Counts only; no prompt or tool content is read.
+[exit 0]
+
+$ foundry tokens
+…
+Measured usage (from OpenTelemetry metrics or transcripts you ingested)
+  total                          in 2000  out 460  cache-read 13000  cache-write 450  cache-read ratio 0.841 [measured]
+  session sess-1                 in 1200  out 340  cache-read 9000  cache-write 450  cache-read ratio 0.845 [measured]
+  session sess-2                 in 800  out 120  cache-read 4000  cache-write 0  cache-read ratio 0.833 [measured]
+  model claude-sonnet-5          in 2000  out 460  cache-read 13000  cache-write 450  cache-read ratio 0.841 [measured]
+  wave w1                        in 1200  out 340  cache-read 9000  cache-write 450  cache-read ratio 0.845 [measured]
+  workflow delivery              in 1200  out 340  cache-read 9000  cache-write 450  cache-read ratio 0.845 [measured]
+  Cost: run the ai-spend-report aggregate script; with no pricing.json it prints <<UNPRICED>>.
+[exit 0]
+```
+<!-- /gen:usageIngest -->
 
 ### Errors and exit codes
 
