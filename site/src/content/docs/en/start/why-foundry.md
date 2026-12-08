@@ -29,8 +29,7 @@ A prompt or a methodology is enough when you have watched the agent follow the r
 
 ## How it relates to superpowers and ECC
 
-[superpowers](https://github.com/obra/superpowers) is a development methodology delivered as
-skills. It asks the model to brainstorm, plan, test first and verify. Today Foundry's skills and agents name superpowers skills for test-driven development, debugging discipline and completion verification, delegate to them when superpowers is installed, and fall back to their own references when it is not. The maintainer decided on 2026-12-08 to remove this dependency completely. The code still has it, and no version is promised.
+Foundry has adopted the capabilities of superpowers as its own requirements, and most are not built yet; the requirement-by-requirement comparison is on [Foundry and superpowers](/foundry/en/project/foundry-and-superpowers/).
 
 [ECC](https://github.com/affaan-m/ECC) is a larger harness pack with a bigger catalogue and
 adapters for other tools. If you need Cursor, Codex or Gemini CLI, or a catalogue to copy from,

@@ -12,6 +12,8 @@ export default defineConfig({
   redirects: {
     '/en/explanation/task-coverage': '/foundry/en/concepts/task-coverage/',
     '/it/explanation/task-coverage': '/foundry/it/concepts/task-coverage/',
+    '/en/about': '/foundry/en/project/',
+    '/it/about': '/foundry/it/project/',
   },
   integrations: [
     starlight({
@@ -84,7 +86,43 @@ export default defineConfig({
         {
           label: 'Project',
           translations: { it: 'Progetto' },
-          items: [{ autogenerate: { directory: 'project' } }],
+          items: [
+            {
+              label: 'The project',
+              translations: { it: 'Il progetto' },
+              items: [
+                { slug: 'project' },
+                { slug: 'project/mission' },
+                { slug: 'project/story' },
+                { slug: 'project/principles' },
+              ],
+            },
+            {
+              label: 'Direction',
+              translations: { it: 'Direzione' },
+              items: [{ slug: 'project/governance' }],
+            },
+            {
+              label: 'Compared',
+              translations: { it: 'Confronti' },
+              items: [{ slug: 'project/foundry-and-superpowers' }, { slug: 'start/why-foundry' }],
+            },
+            {
+              label: 'Community',
+              translations: { it: 'Comunità' },
+              items: [
+                { slug: 'project/community' },
+                { slug: 'project/contributing' },
+                { slug: 'project/security' },
+              ],
+            },
+            {
+              label: 'Releases',
+              translations: { it: 'Rilasci' },
+              items: [{ slug: 'project/changelog' }, { slug: 'project/releasing' }],
+            },
+            { slug: 'project/faq' },
+          ],
         },
       ],
     }),

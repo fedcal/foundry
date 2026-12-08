@@ -1,47 +1,30 @@
 ---
 title: Domande frequenti
-description: Risposte dirette su superpowers, costi, lingua degli asset, affiliazione, installazioni parziali e disattivazione dei gate.
+description: Risposte dirette su prontezza per la produzione, maintainer, dati, versioni a pagamento, costi, lingua, affiliazione, installazioni parziali e disattivazione dei gate.
 sidebar:
   order: 4
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
-## Foundry sostituisce superpowers?
+## Foundry è pronto per la produzione?
 
-No. Oggi Foundry delega a `superpowers`, quando è installato, le capacità qui sotto; il maintainer ha deciso di rimuovere quella dipendenza, quindi leggi la tabella come comportamento attuale, non permanente.
+Non ancora. Foundry è alla 0.2.10, quindi pre-1.0, e le sue interfacce possono cambiare tra un rilascio e l'altro. Lo costruisce un solo maintainer, non risultano utenti esterni e la valutazione dei risultati non è stata eseguita, quindi nulla mostra che migliori il lavoro. I gate sono una cintura di sicurezza, non una sandbox né un controllo certificato. Leggi [Limiti](/foundry/it/start/limits/) e [Il progetto Foundry](/foundry/it/project/) prima di farvi affidamento.
 
-La regola 3 del contratto di authoring è *non duplicare mai `superpowers`*. Dove una capacità esiste
-lì, Foundry la invoca invece di reimplementarla:
+## Che cosa succede se il maintainer si ferma?
 
-| Necessità | Delegata a |
-|---|---|
-| Disciplina test-first | `superpowers:test-driven-development` |
-| Individuare la causa radice di un guasto | `superpowers:systematic-debugging` |
-| Trasformare un'idea in una specifica | `superpowers:brainstorming` |
-| Trasformare una specifica in un piano | `superpowers:writing-plans` |
-| Chiedere e ricevere revisione | `superpowers:requesting-code-review`, `superpowers:receiving-code-review` |
-| Dichiarare il completamento | `superpowers:verification-before-completion` |
+Non esiste un piano di successione. Foundry ha un solo maintainer e la roadmap classifica la perdita di quella persona come rischio R1, «esistenziale»: ogni milestone si ferma e nessuno può revisionare un gate. La licenza è Apache-2.0, quindi chiunque può fare un fork del repository. Un piano decisionale con una persona nel ciclo non è ancora definito e non è promessa alcuna data. Vedi [Governance](/foundry/it/project/governance/).
 
-Foundry aggiunge ciò che lì non c'è: memoria governata, contratti fra agenti, hook di guardia,
-instradamento di modello ed effort, e le verticali.
+## Foundry invia dati?
 
-Per un confronto requisito per requisito, vedi [Foundry e superpowers](/foundry/it/project/foundry-and-superpowers/).
+No. Foundry non ha telemetria. Il 2026-12-08 una ricerca negli hook, nella CLI, nel server MCP e negli script di `node:http`, `node:https`, `node:net` e `fetch(` non ha trovato alcun client di rete. Ciò che Foundry registra resta sulla tua macchina, in `.foundry/metrics/events.jsonl`. Questo vale solo per il codice di Foundry: Claude Code, e ogni strumento o connettore che chiedi a un agente di usare, hanno il proprio comportamento di rete.
 
-## Funziona senza superpowers?
+## Esiste una versione a pagamento?
 
-Sì, in modo degradato.
+Non esiste una versione a pagamento e non ne è prevista alcuna.
 
-La dipendenza è debole e viene rilevata a runtime, mai presunta. Quando `superpowers` è assente,
-Foundry ricade su checklist ridotte — `plugins/foundry-quality/references/tdd-fallback.md` è
-l'esempio più chiaro, e dichiara a quale skill di superpowers ciascuna voce avrebbe delegato, così
-la degradazione è visibile e non silenziosa.
+## Che rapporto c'è tra Foundry e superpowers?
 
-Perdi la profondità della metodologia TDD e di debugging. Mantieni memoria, contratti, gate e ogni
-verticale.
-
-La degradazione graduale è una regola, non un caso: l'asticella di qualità impone a ogni asset di
-rilevare una dipendenza facoltativa mancante, dichiararla e proseguire. Lo stesso vale per un server
-MCP assente o un `gh` assente.
+Il confronto, requisito per requisito, è in [Foundry e superpowers](/foundry/it/project/foundry-and-superpowers/).
 
 ## Perché gli asset sono in inglese se la documentazione è bilingue?
 
