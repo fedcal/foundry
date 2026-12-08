@@ -9,13 +9,13 @@ every source in this document: **2026-12-08** (the date each fetch command wrote
 | Item | Count |
 |---|---|
 | Firms with at least one page retrieved | 24 of 32 firms listed |
-| Firm-page sources | 148 rows: 121 retrieved, 0 short body, 27 not retrieved; plus 4 pages read through WebFetch |
-| Standards, regulator and regulation-text sources | 136 rows: 89 retrieved, 9 short body, 38 not retrieved; plus 21 FDA database queries |
+| Firm-page sources | 149 rows: 121 retrieved, 28 not retrieved or discarded; plus 4 pages read through WebFetch |
+| Standards, regulator and regulation-text sources | 136 rows: 92 retrieved, 44 not retrieved or discarded; plus 21 FDA database queries |
 | Offerings inventoried | 106 |
 | Verdicts | EXISTS 11 · PLANNED 9 · GAP 30 · OUT OF REACH 56 |
 | Requirements written | 70 (`REQ-CONS-IND-001` … `-071`, with gaps in the numbering between groups) |
 | By priority | must 25 · should 20 · could 25 (must share 36 % of 70) |
-| Departments designed | 2 new plugins (`foundry-industry`: 3 agents, 6 skills, 0 hooks; `foundry-robotics`: 2 agents, 4 skills, 0 hooks), 5 kernel gates and checks, 15 industry packs (2 in depth, 13 in outline counting media) |
+| Departments designed | 2 new plugins (`foundry-industry`: 3 agents, 6 skills, 0 hooks; `foundry-robotics`: 2 agents, 4 skills, 0 hooks), 5 kernel gates and checks, 14 industry packs (2 in depth, 12 in outline) |
 | Open questions | 15 |
 
 ## 1. Method and sources
@@ -39,7 +39,7 @@ every source in this document: **2026-12-08** (the date each fetch command wrote
 
 ### 1.2 Firms covered
 
-Twenty-three firms have at least one page retrieved; four firms the brief names could not be
+Twenty-four firms have at least one page retrieved (Tata Elxsi by its home page only, so it is absent from the matrix of §2.2); four firms the brief names could not be
 retrieved at all and are listed so that nobody reads their absence as "no offering".
 
 | Firm | Home region | Type | Pages retrieved | Status |
@@ -119,7 +119,7 @@ with a body over 12 000 bytes; a 200 with a shorter body is flagged, because sev
 | REPLY-IND | https://www.reply.com/en/industries | 404 | 73816 | 2026-12-08 | not retrieved |
 | SOPRA-IND | https://www.soprasteria.com/industries | 200 | 113610 | 2026-12-08 | retrieved |
 | TCS-IND | https://www.tcs.com/what-we-do/industries | 403 | 398 | 2026-12-08 | not retrieved |
-| TM-IND | https://www.techmahindra.com/industries/ | 202 | 2466 | 2026-12-08 | not retrieved |
+| TM-IND | https://www.techmahindra.com/industries/ | 202 | 2466 | 2026-12-08 | not retrieved (challenge page) |
 | WIP-IND | https://www.wipro.com/industries/ | 200 | 219240 | 2026-12-08 | retrieved |
 | AKK-ROBO | https://www.akkodis.com/en/services | 200 | 1070433 | 2026-12-08 | retrieved |
 | ALT-SITEMAP | https://www.alten.com/sitemap_index.xml | 403 | 1400 | 2026-12-08 | not retrieved |
@@ -133,7 +133,7 @@ with a body over 12 000 bytes; a 200 with a shorter body is flagged, because sev
 | PWC-US-IND | https://www.pwc.com/us/en/industries.html | 403 | 398 | 2026-12-08 | not retrieved |
 | REPLY-HOME | https://www.reply.com/en | 200 | 288438 | 2026-12-08 | retrieved |
 | TCS-SITEMAP | https://www.tcs.com/sitemap.xml | 403 | 380 | 2026-12-08 | not retrieved |
-| TM-HOME | https://www.techmahindra.com/ | 202 | 2466 | 2026-12-08 | not retrieved |
+| TM-HOME | https://www.techmahindra.com/ | 202 | 2466 | 2026-12-08 | not retrieved (challenge page) |
 | ACN-BANK | https://www.accenture.com/us-en/industries/banking | 200 | 316542 | 2026-12-08 | retrieved |
 | ACN-HEALTH | https://www.accenture.com/us-en/industries/health | 200 | 279207 | 2026-12-08 | retrieved |
 | ACN-INDEQ | https://www.accenture.com/us-en/industries/industrial-equipment | 200 | 279030 | 2026-12-08 | retrieved |
@@ -268,12 +268,12 @@ Sources read through WebFetch (no byte count is returned by that tool):
 | STD-BSMART | https://www.buildingsmart.org/standards/bsi-standards/industry-foundation-classes/ | 403 | 5406 | 2026-12-08 | not retrieved |
 | STD-C2PA | https://c2pa.org/specifications/specifications/2.2/index.html | 200 | 13200 | 2026-12-08 | retrieved |
 | STD-CELLAR-MDR | http://publications.europa.eu/resource/celex/32017R0745 | 200 | 1708372 | 2026-12-08 | retrieved |
-| STD-CENELEC-RAIL | https://www.cencenelec.eu/areas-of-work/cenelec-sectors/transport-and-packaging-cenelec/railways/ | 200 | 3746 | 2026-12-08 | retrieved (short body) |
+| STD-CENELEC-RAIL | https://www.cencenelec.eu/areas-of-work/cenelec-sectors/transport-and-packaging-cenelec/railways/ | 200 | 3746 | 2026-12-08 | not retrieved (error page) |
 | STD-CMMC | https://dodcio.defense.gov/CMMC/ | 403 | 381 | 2026-12-08 | not retrieved |
 | STD-CODEX | https://www.fao.org/fao-who-codexalimentarius/codex-texts/codes-of-practice/en/ | 200 | 176246 | 2026-12-08 | retrieved |
 | STD-DICOM | https://www.dicomstandard.org/current | 200 | 84857 | 2026-12-08 | retrieved |
-| STD-EASA-DRONES | https://www.easa.europa.eu/en/domains/drones-air-mobility | 200 | 3038 | 2026-12-08 | retrieved (short body) |
-| STD-EASA-SW | https://www.easa.europa.eu/en/domains/aircraft-products/airborne-software | 200 | 3038 | 2026-12-08 | retrieved (short body) |
+| STD-EASA-DRONES | https://www.easa.europa.eu/en/domains/drones-air-mobility | 200 | 3038 | 2026-12-08 | not retrieved (challenge page) |
+| STD-EASA-SW | https://www.easa.europa.eu/en/domains/aircraft-products/airborne-software | 200 | 3038 | 2026-12-08 | not retrieved (challenge page) |
 | STD-EBA-DORA | https://www.eba.europa.eu/regulation-and-policy/operational-resilience/digital-operational-resilience-act | 404 | 10517 | 2026-12-08 | not retrieved |
 | STD-EC-AIACT | https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai | 200 | 96905 | 2026-12-08 | retrieved |
 | STD-EC-AVMSD | https://digital-strategy.ec.europa.eu/en/policies/audiovisual-and-media-services | 200 | 67199 | 2026-12-08 | retrieved |
@@ -292,7 +292,7 @@ Sources read through WebFetch (no byte count is returned by that tool):
 | STD-EC-MDR | https://health.ec.europa.eu/medical-devices-sector/new-regulations_en | 200 | 86081 | 2026-12-08 | retrieved |
 | STD-EC-NIS2 | https://digital-strategy.ec.europa.eu/en/policies/nis2-directive | 200 | 66832 | 2026-12-08 | retrieved |
 | STD-ECFR-21-11 | https://www.ecfr.gov/api/versioner/v1/structure/current/title-21.json | 200 | 2687321 | 2026-12-08 | retrieved |
-| STD-ECFR-TITLES | https://www.ecfr.gov/api/versioner/v1/titles.json | 200 | 8033 | 2026-12-08 | retrieved (short body) |
+| STD-ECFR-TITLES | https://www.ecfr.gov/api/versioner/v1/titles.json | 200 | 8033 | 2026-12-08 | retrieved (short body, read in full) |
 | STD-ECSS | https://ecss.nl/standards/active-standards/ | 200 | 98828 | 2026-12-08 | retrieved |
 | STD-EIOPA-S2 | https://www.eiopa.europa.eu/browse/regulation-and-policy/solvency-ii_en | 200 | 101492 | 2026-12-08 | retrieved |
 | STD-EMA-GMP | https://www.ema.europa.eu/en/human-regulatory-overview/research-development/compliance-research-development/good-manufacturing-practice | 200 | 93607 | 2026-12-08 | retrieved |
@@ -343,8 +343,8 @@ Sources read through WebFetch (no byte count is returned by that tool):
 | STD-OPCUA | https://opcfoundation.org/about/opc-technologies/opc-ua/ | 200 | 75534 | 2026-12-08 | retrieved |
 | STD-OSHA-ROBOT | https://www.osha.gov/robotics | 200 | 101768 | 2026-12-08 | retrieved |
 | STD-PCI-DOCS | https://www.pcisecuritystandards.org/standards/pci-dss/ | 200 | 723435 | 2026-12-08 | retrieved |
-| STD-ROS-REP2004 | https://www.ros.org/reps/rep-2004.html | 200 | 7519 | 2026-12-08 | retrieved (short body) |
-| STD-ROS2 | https://docs.ros.org/en/rolling/index.html | 200 | 8392 | 2026-12-08 | retrieved (short body) |
+| STD-ROS-REP2004 | https://www.ros.org/reps/rep-2004.html | 200 | 7519 | 2026-12-08 | not retrieved (bot-check page) |
+| STD-ROS2 | https://docs.ros.org/en/rolling/index.html | 200 | 8392 | 2026-12-08 | not retrieved (bot-check page) |
 | STD-RTCA | https://www.rtca.org/do-178/ | 200 | 126235 | 2026-12-08 | retrieved |
 | STD-SNOMED | https://www.snomed.org/what-is-snomed-ct | 200 | 1500372 | 2026-12-08 | retrieved |
 | STD-TMF-ODA | https://www.tmforum.org/oda/ | 403 | 5174 | 2026-12-08 | not retrieved |
@@ -377,7 +377,7 @@ Sources read through WebFetch (no byte count is returned by that tool):
 | STD-IEC-62443-4-1 | https://webstore.iec.ch/en/publication/33615 | 200 | 443115 | 2026-12-08 | retrieved |
 | STD-IEC-80001-1 | https://webstore.iec.ch/en/publication/34263 | 200 | 432215 | 2026-12-08 | retrieved |
 | STD-IEC-81001-5-1 | https://webstore.iec.ch/en/publication/28683 | 404 | 352999 | 2026-12-08 | not retrieved |
-| STD-IEC-82304-1 | https://webstore.iec.ch/en/publication/59543 | 200 | 434703 | 2026-12-08 | retrieved |
+| STD-IEC-82304-1 | https://webstore.iec.ch/en/publication/59543 | 200 | 434703 | 2026-12-08 | discarded (wrong publication) |
 | STD-ISO-TC299-C | https://committee.iso.org/home/tc299 | 400 | 2510 | 2026-12-08 | not retrieved |
 | STD-MHRA-ROADMAP | https://www.gov.uk/government/publications/software-and-ai-as-a-medical-device-change-programme/software-and-ai-as-a-medical-device-change-programme-roadmap | 200 | 180277 | 2026-12-08 | retrieved |
 | STD-NHS-DCB0129 | https://digital.nhs.uk/data-and-information/information-standards/governance/latest-activity/standards-and-collections/dcb0129-clinical-risk-management-its-application-in-the-manufacture-of-health-it-systems | 403 | 5953 | 2026-12-08 | not retrieved |
@@ -386,12 +386,12 @@ Sources read through WebFetch (no byte count is returned by that tool):
 | STD-OSHA-ROBOT-STD | https://www.osha.gov/robotics/standards | 200 | 113882 | 2026-12-08 | retrieved |
 | STD-PLCOPEN | https://plcopen.org/iec-61131-3 | 200 | 21868 | 2026-12-08 | retrieved |
 | STD-ROS-REP2004-GH | https://raw.githubusercontent.com/ros-infrastructure/rep/master/rep-2004.rst | 200 | 32236 | 2026-12-08 | retrieved |
-| STD-ROS2-GH | https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/index.rst | 200 | 7867 | 2026-12-08 | retrieved (short body) |
-| STD-ROS2-REL-GH | https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases.rst | 200 | 9010 | 2026-12-08 | retrieved (short body) |
+| STD-ROS2-GH | https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/index.rst | 200 | 7867 | 2026-12-08 | retrieved (short body, read in full) |
+| STD-ROS2-REL-GH | https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases.rst | 200 | 9010 | 2026-12-08 | retrieved (short body, read in full) |
 | STD-UL4600 | https://ulse.org/ul-standards-engagement/autonomous-vehicle-technology | 200 | 309510 | 2026-12-08 | retrieved |
 | STD-WHO-AI | https://www.who.int/publications/i/item/9789240029200 | 200 | 192370 | 2026-12-08 | retrieved |
 | STD-ECFR-45-164X | https://www.ecfr.gov/api/versioner/v1/full/2026-12-04/title-45.xml?part=164 | 200 | 284050 | 2026-12-08 | retrieved |
-| STD-ECFR-45-170 | https://www.ecfr.gov/api/versioner/v1/full/2026-12-04/title-45.xml?part=170&section=170.215 | 200 | 6241 | 2026-12-08 | retrieved (short body) |
+| STD-ECFR-45-170 | https://www.ecfr.gov/api/versioner/v1/full/2026-12-04/title-45.xml?part=170&section=170.215 | 200 | 6241 | 2026-12-08 | retrieved (short body, read in full) |
 | STD-FHIR-HIST | https://hl7.org/fhir/history.html | 200 | 104282 | 2026-12-08 | retrieved |
 | STD-PCI-DSS | https://www.pcisecuritystandards.org/document_library/ | 200 | 669333 | 2026-12-08 | retrieved |
 
@@ -911,7 +911,7 @@ Counts are taken by the command in §12 over the tables of §3.
 3. **One department owns engineering of software that moves physical things**:
    `foundry-robotics` **(new plugin; proposed name, Q3)**, for robot and embedded software. Its
    owner is the robotics or embedded engineer.
-4. **The remaining thirteen industries get a pack and no department.**
+4. **The remaining twelve industry packs have no department.**
 
 ### 6.2 Justification
 
@@ -919,7 +919,7 @@ Counts are taken by the command in §12 over the tables of §3.
 
 - *The firms do it this way.* Industry is the second axis over horizontal service lines (§2.3
   item 1). An industry page re-sells the firm's ordinary services with industry content. A
-  department per industry would copy each existing Foundry department fifteen times.
+  department per industry would copy each existing Foundry department fourteen times.
 - *The owner test fails for an industry department* (ROADMAP §3.1: "would the person who opens
   that plugin today run this new check as part of the same job?"). A privacy check on health data
   is run by the person who opens `foundry-legal`; a payer-interface contract is designed by the
@@ -930,7 +930,7 @@ Counts are taken by the command in §12 over the tables of §3.
   data loaded by facts. `sector.*` facts already gate controls (§5.2). An industry is the same
   shape one level up: it selects which law controls, which standards and which records apply.
 - *It bounds the role-file risk.* The 2026-10-29 fleet audit found 47 of 121 role files never
-  used. Fifteen industries with even four roles each would add sixty files. Packs add zero agents
+  used. Fourteen industries with even four roles each would add fifty-six files. Packs add zero agents
   per industry; a role's industry knowledge is a lens inside the pack (REQ-CONS-IND-005).
 
 **Why composition and not a pack full of controls.** An industry pack that carried its own copy of
@@ -965,7 +965,7 @@ therefore proposed for `foundry-core`, with their data supplied by packs (REQ-CO
 
 | Alternative | Rejected because |
 |---|---|
-| One plugin per industry (`foundry-health`, `foundry-banking`, …) | Fifteen plugins, each re-hosting every department's work; fails the owner test; multiplies role files against the audit finding |
+| One plugin per industry (`foundry-health`, `foundry-banking`, …) | Fourteen plugins, each re-hosting every department's work; fails the owner test; multiplies role files against the audit finding |
 | Industry content inside each existing plugin (a health section in `privacy-engineer`, another in `integration-architect`, …) | The same fact (a standard's edition, a term's definition) would be written in many agent bodies with no single review date; an agent body cannot be loaded by fact |
 | Industry packs hosted by `foundry-standards` | That plugin does not exist yet and is deferred (D24). Its owner test is adoption of a voluntary standard; an industry is not adopted, it is a fact about the product and its market. An industry pack also references law and stack content, which are not standards |
 | Industry packs hosted by `foundry-legal` | Counsel does not own a robot's simulation evidence or a glossary of clinical terms |
@@ -1350,7 +1350,7 @@ Later: lenses, glossary, pack authoring, init proposal, limits page, robotics en
 |---|---|--:|--:|--:|---|---|
 | Industry practice and regulated-product assurance | `foundry-industry` (new) | 3 | 6 | 0 | write guard on record states (-008); `industry-claims` (-009, -018); `human-decision` (-010); protected-data read rule (-011) | `evidence-index.v1`; `pack.v3` (kernel) |
 | Robot and embedded software engineering | `foundry-robotics` (new) | 2 | 4 | 0 | `physical-actuation` rule class (-012); simulation gate check (-052) | none |
-| Thirteen further industries | none (pack only) | 0 | 0 | 0 | the same kernel gates, with each pack's data | none |
+| Twelve further industry packs | none (pack only) | 0 | 0 | 0 | the same kernel gates, with each pack's data | none |
 
 Five kernel mechanisms are added to `foundry-core` (one write-guard rule, one read rule, one
 `guard-bash` rule class, two checks). They are counted here as gates, not as plugin hooks.
@@ -1438,7 +1438,7 @@ is what that person reads first.
 #### REQ-CONS-IND-030 · The healthcare pack links the health-data law controls and adds fixture provenance
 
 - **Kind / priority:** functional / should. **tracesTo:** `plugins/foundry-legal/packs/eu.json`, `it.json`, `north-america.json` (`sector.health`); §4.1.
-- **Requirement:** The pack's `references[]` hold one `law` row per existing control keyed on `sector.health` or `data.health`. Record H17 has a check: each file under the user's fixture paths that a detector marks as health-like (a configurable list of field names) has an entry in `fixtures-provenance.json` **(new, in the user's project)** stating `synthetic` or `de-identified` with the method and who recorded it.
+- **Requirement:** The pack's `references[]` hold one `law` row per existing control keyed on `sector.health` or `data.health`. Record H17 has a check: each file under the user's fixture paths that a detector marks as health-like (a list of field names the user sets in `industry.healthcare.healthFieldNames`) has an entry in `fixtures-provenance.json` **(new, in the user's project)** stating `synthetic` or `de-identified` with the method and who recorded it.
 - **Acceptance criteria:**
   - Given a fixture file with a field `diagnosis` and no provenance entry, When the check runs, Then it exits 1 naming the file.
   - Given the pack file, When the lint runs, Then the count of `law` rows equals the count of controls keyed on those two facts in the loaded legal packs, and the lint prints both counts.
@@ -1901,8 +1901,8 @@ proprietary platforms and data assets; and staffed operations.
 | Public-sector, defence, grid, network, rail, aviation programmes | no, except civic-tech and tools at the edge (accessibility report, data registers) | authorisation, clearance, operation of infrastructure |
 | Proprietary accelerators and platforms (XI-01) | no | not Foundry's to reproduce (AUTHORING §0 rule 2) |
 
-Under `scale: solo` the healthcare pack shows 15 of its 24 records and the robotics pack 15 of
-its 17 (counts from the tables of §8.1 and §8.2, command in §12).
+Records shown under `scale: solo`, counted from the tables of §8.1 and §8.2 (command in §12):
+healthcare 18 of 24; robotics 15 of 17.
 
 ## 11. Risks, open questions and rejected intents
 
@@ -1910,14 +1910,14 @@ its 17 (counts from the tables of §8.1 and §8.2, command in §12).
 
 | Id | Risk | Signal | Response |
 |---|---|---|---|
-| RI-1 | Role files that are never used (the 2026-10-29 audit: 47 of 121) | the usage file of REQ-CONS-IND-029; zero artefacts in a window | five agents only, each with a retire rule that folds it into a skill or a lens; thirteen industries add no agent |
+| RI-1 | Role files that are never used (the 2026-10-29 audit: 47 of 121) | the usage file of REQ-CONS-IND-029; zero artefacts in a window | five agents only, each with a retire rule that folds it into a skill or a lens; twelve industry packs add no agent |
 | RI-2 | `evidence-complete` is read as "compliant" or "safe" | a user-facing page or a launch text repeating it as a claim | the fixed statement (-018); `industry-claims` scans user-facing paths (-009); the roll-up word was chosen in the roadmap for this reason |
 | RI-3 | Record lists written without a sector practitioner are wrong or incomplete | a practitioner finding; a route row nobody verified | no route ships unverified (-040, Q12); every list in §8 is marked a proposal |
 | RI-4 | An edition or date goes stale, or two sources disagree | `expires` passed; the machinery-date and FHIR cases of §4 | -013; edition watch (M81); both readings kept with sources |
 | RI-5 | The claim check is a pattern check and a model can paraphrase around it | a claim found by a human that the check passed | patterns are data and grow from findings; the fixed statement is byte-checked; the check is reported as a pattern check on the limits page, never as proof of absence |
 | RI-6 | The actuation pattern list misses a command | an actuation command that did not prompt | patterns are dated data per pack; §9.4 states the limit; a miss is a correction candidate (M09) |
 | RI-7 | Conflict with the roadmap: sector standards are "not now" (§9) and Phases 2–5 wait for the Track V gate (D24) | this document itself | not resolved here: Q2 |
-| RI-8 | Two more plugins (fifteen today's thirteen plus two; twenty-six or twenty-seven against the roadmap's planned set) dilute the showcase (D23) | plugin count; first-screen budget | both `incubating`, off by default, outside the showcase; Q3 offers hosting the assurance roles elsewhere |
+| RI-8 | Two more plugins, added to the thirteen that exist and the further ones ROADMAP §3.3 plans, dilute the showcase (D23) | plugin count; first-screen budget | both `incubating`, off by default, outside the showcase; Q3 offers hosting the assurance roles elsewhere |
 | RI-9 | `pack.v3` is defined twice, once here and once for stack packs (M104) | two schema proposals | one version for both kinds: Q4 |
 | RI-10 | Four firms the brief names were not retrieved (PwC, McKinsey, Infosys, TCS) | §1.2 | no statement rests on them; Q1 |
 | RI-11 | An agent sets an industry fact to make a gate pass | a fact with no `decidedBy` | provenance key and `human-decision` check (-004, -010) |
@@ -1926,7 +1926,7 @@ its 17 (counts from the tables of §8.1 and §8.2, command in §12).
 
 | Q | Question | Blocks |
 |---|---|---|
-| Q1 | PwC, McKinsey, Infosys and TCS refused automated retrieval (HTTP 403 or no response). Should their industry pages be read by a person in a browser and added, or is the 23-firm base accepted for this slice? | §1.2 completeness |
+| Q1 | PwC, McKinsey, Infosys and TCS refused automated retrieval (HTTP 403 or no response). Should their industry pages be read by a person in a browser and added, or is the 24-firm base accepted for this slice? | §1.2 completeness |
 | Q2 | ROADMAP §9 defers sector-specific standards and regulated-domain reviewers until a real user asks, and D24 defers Phases 2–5; the brief says construction starts now for all service lines and names healthcare and robotics. Which holds for this slice: build the mechanism (§7.A) now and the two deep packs, or record the requirements and wait for the Track V gate? | everything in §7–§8 |
 | Q3 | Plugin names and hosting: `foundry-industry` and `foundry-robotics` as two new plugins; or the assurance roles inside the planned `foundry-standards`; or robot and embedded roles inside `foundry-dev` despite the owner test? | REQ-CONS-IND-020, -043 |
 | Q4 | One `pack.v3` for both the industry kind and the stack kind of M104, or two versions? | REQ-CONS-IND-002 |
@@ -1939,7 +1939,7 @@ its 17 (counts from the tables of §8.1 and §8.2, command in §12).
 | Q11 | Should a release tag with no trace run, in a project with medical-purpose or safety-function facts, block the release or only be reported? | REQ-CONS-IND-023 |
 | Q12 | Which sector practitioner reviews the record lists and route rows of §8.1 and §8.2 before a pack ships (the roadmap itself says each sector "needs a sector practitioner")? | REQ-CONS-IND-040, -056; all of §8 |
 | Q13 | The `must` share is controlled by count because no effort estimate exists. Does the maintainer accept the count as the proxy, or should `backlog-manager` estimate before priorities are fixed? | priorities |
-| Q14 | The normalised industry list has fifteen entries drawn from the brief. Is that the closed list, or should technology, chemicals and private equity (present in the firms' taxonomies, §2.1) be added? | REQ-CONS-IND-017 |
+| Q14 | The industry list has fourteen entries drawn from the brief (§3.1–§3.12). Is that the closed list, or should technology, chemicals and private equity (present in the firms' taxonomies, §2.1) be added? | REQ-CONS-IND-017 |
 | Q15 | Should `freshnessDays` have a default, or stay unset so that freshness is event-based only? | REQ-CONS-IND-007, -028 |
 
 ### 11.3 Rejection list — intents that did not become requirements
@@ -1949,7 +1949,7 @@ its 17 (counts from the tables of §8.1 and §8.2, command in §12).
 | "a COMPLETE DEPARTMENT per service line" applied to each industry | "complete" | For an industry where no owner passes the roadmap's own test (§6.2), does "complete" mean a plugin with agents, or the pack with lenses, records and claim rules that §7.A defines? | the maintainer (Q2, Q3) |
 | "reproduce their services and their departments" for the 56 OUT OF REACH offerings | "reproduce" | For work that is physical, licensed or organisational, is the limits-page entry the accepted outcome, or is some part expected that §3 did not identify? | the maintainer |
 | "develop and strengthen personal projects" | "strengthen" | Strengthened from what baseline to what result, measured how — fewer missing records at first professional review, a first release that passes its own gates, something else? | the maintainer |
-| "industry verticals such as robotics and healthcare" | "such as" | Is the closed list the fifteen of §2.2 (Q14)? | the maintainer |
+| "industry verticals such as robotics and healthcare" | "such as" | Is the closed list the fourteen industries of the brief (Q14)? | the maintainer |
 | "healthcare and robotics in depth" | "in depth" | Depth is delivered here as: facts, questions, decisions, a record list, lenses and requirements per pack. Is a verified route (§8, Q12) part of "depth" for the first release? | the maintainer |
 | A size limit for lenses; a retire window for agents; a default freshness period | no number given | Q8, Q10, Q15 | the maintainer |
 
@@ -1960,8 +1960,8 @@ All run on 2026-12-08 in the worktree `.claude/worktrees/cons-industries`.
 | What | Command (abridged) | Result |
 |---|---|---|
 | Firms with at least one page retrieved | count of rows in §1.2 whose status starts with "retrieved" or "home page" | 24 of 32 firms listed |
-| Firm-page ledger rows | `grep -c` over the §1.3 table by status | 148 rows: 121 retrieved, 0 short body, 27 not retrieved |
-| Standards and regulator ledger rows | the same over §1.4 | 136 rows: 89 retrieved, 9 short body, 38 not retrieved; plus 21 FDA database queries and 4 WebFetch pages |
+| Firm-page ledger rows | `grep -c` over the §1.3 table by status | 149 rows: 121 retrieved, 28 not retrieved or discarded |
+| Standards and regulator ledger rows | the same over §1.4 | 136 rows: 92 retrieved, 44 not retrieved or discarded; plus 21 FDA database queries and 4 WebFetch pages |
 | Inventory rows | `grep -cE '^\| (HC\|LS\|MR\|FS\|PS\|EU\|RC\|TE\|ME\|AU\|AE\|TL\|RE\|ED\|AG\|XI)-[0-9]{2} '` | 106 |
 | Verdict totals | split column 6 of those rows | EXISTS 11 · PLANNED 9 · GAP 30 · OUT OF REACH 56 |
 | Requirements | `grep -c '^#### REQ-CONS-IND-'` plus the twelve outline rows of §8.3 | 70 |
@@ -1969,7 +1969,7 @@ All run on 2026-12-08 in the worktree `.claude/worktrees/cons-industries`.
 | Requirements by kind | the same on the kind word | functional 68 · constraint 1 · non-functional 1 |
 | Standards named on firm pages (§2.3 item 4) | a case-insensitive `grep -oE` for the designations over the extracted page text | as listed in §2.3 |
 | Records at `solo` scale | count of rows with `solo` in the Scale column of §8.1 and §8.2 | healthcare 18 of 24; robotics 15 of 17 |
-| Blocked-word scan over §7 and §8 | the `write-requirements` step 5 pattern | hits: configurable 1 — each judged in the note below the table |
+| Blocked-word scan over §7 and §8 | the `write-requirements` step 5 pattern | 0 hits |
 | Tests tagged with a requirement of this document | `grep -rEo 'REQ-CONS-IND-[0-9]{3}' --include='*.test.*' --include='*.spec.*' plugins scripts evals` | 0 |
 | Asset validator on the untouched tree | `node scripts/validate-assets.mjs` | "All assets conform to AUTHORING.md." (run before writing; this document adds no asset) |
 
