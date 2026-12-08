@@ -8,7 +8,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emit, yamlString } from './lib/gen-util.mjs';
+import { emit, yamlString, reviewDate } from './lib/gen-util.mjs';
+
+const REVIEWED = reviewDate(['plugins/foundry-core']);
 import { extractAll } from './lib/extract-strings.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -73,7 +75,7 @@ title: Troubleshoot a Foundry error
 description: Find the exact text Foundry printed (a doctor line, a config issue or a gate block) and the fix for it.
 sidebar:
   order: 1
-last_reviewed: "2026-12-08"
+last_reviewed: "${REVIEWED}"
 ---
 
 ${note}
@@ -116,7 +118,7 @@ title: Risolvere un errore di Foundry
 description: Trova il testo esatto stampato da Foundry (una riga di doctor, un problema di configurazione o un blocco di gate) e la correzione.
 sidebar:
   order: 1
-last_reviewed: "2026-12-08"
+last_reviewed: "${REVIEWED}"
 ---
 
 ${note}

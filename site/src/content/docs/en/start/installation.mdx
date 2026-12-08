@@ -31,13 +31,13 @@ syntax or import error, check `node --version` before anything else.
 
 1. Add the marketplace, from inside a Claude Code session:
 
-   ```bash
+   ```text title="Claude Code prompt"
    /plugin marketplace add fedcal/foundry
    ```
 
 2. Install the kernel. Every other plugin declares a dependency on it, so this is not optional:
 
-   ```bash
+   ```text title="Claude Code prompt"
    /plugin install foundry-core@foundry
    ```
 
@@ -54,7 +54,7 @@ syntax or import error, check `node --version` before anything else.
 Add only the verticals the work needs. Each one declares `dependencies: [{ "name": "foundry-core" }]`,
 so installing a vertical on its own still pulls the kernel.
 
-```bash
+```text title="Claude Code prompt"
 /plugin install foundry-research@foundry    # domain research, tech evaluation, docs engineering
 /plugin install foundry-dev@foundry         # architecture, protocols, security, UX/a11y, Angular, Spring, data
 /plugin install foundry-quality@foundry     # test strategy, contract and E2E testing, performance, observability, SRE
@@ -72,7 +72,7 @@ so installing a vertical on its own still pulls the kernel.
 Installing a vertical is not enough: each one ships `defaultEnabled: false`, so none of its agents
 and skills load until you enable it. Run `/plugin enable` for every vertical you installed:
 
-```bash
+```text title="Claude Code prompt"
 /plugin enable foundry-dev@foundry
 ```
 

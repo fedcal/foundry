@@ -1,5 +1,5 @@
 ---
-title: Foundry
+title: Enforced gates for Claude Code
 description: Claude Code plugins whose hooks enforce a fixed set of gates, so a completion claim needs a passing test, build or lint run and a handoff between agents needs a valid contract.
 template: splash
 hero:
@@ -88,7 +88,7 @@ Three plugins carry the showcase: `foundry-core` (the kernel and the gates), `fo
 `foundry-quality`. Every plugin except `foundry-core` ships disabled, so enable each one after
 installing it.
 
-```bash
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
 /plugin install foundry-dev@foundry

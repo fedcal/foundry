@@ -130,7 +130,7 @@ It prints a JSON array of `check-result.v1`. Exit `0` clean, `1` when a check fa
 
 ## Task coverage
 
-Coverage is measured per real task, not per asset. See [How task coverage is measured](/foundry/en/explanation/task-coverage/).
+Coverage is measured per real task, not per asset. See [How task coverage is measured](/foundry/en/concepts/task-coverage/).
 
 ## Stable and incubating
 

@@ -1,5 +1,5 @@
 ---
-title: Foundry
+title: Gate applicati per Claude Code
 description: Plugin per Claude Code i cui hook fanno rispettare un insieme fisso di gate, così una dichiarazione di completamento richiede un test, una build o un lint riusciti e un passaggio di consegne fra agenti richiede un contratto valido.
 template: splash
 hero:
@@ -91,7 +91,7 @@ Tre plugin formano la vetrina: `foundry-core` (kernel e gate), `foundry-dev` e `
 Ogni plugin tranne `foundry-core` è distribuito disabilitato, quindi abilita ciascuno dopo averlo
 installato.
 
-```bash
+```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
 /plugin install foundry-dev@foundry

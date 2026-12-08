@@ -15,7 +15,7 @@ Today some skills delegate TDD, debugging and verification discipline to the sup
 <!-- gen:enable:start -->
 Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-quality@foundry
 /plugin enable foundry-quality@foundry
@@ -94,7 +94,7 @@ Claude Code reads `agent` together with `context: fork`. Where the Forks column 
 
 ## Worked example 1: an SLO for the checkout journey
 
-```text
+```text title="Claude Code prompt"
 /foundry-quality:define-slo checkout --window 28
 ```
 
@@ -111,7 +111,7 @@ Output: `docs/slo/checkout.md` (review date at most 90 days out) and a `plan.v1`
 
 ## Worked example 2: detect and quarantine flaky tests
 
-```text
+```text title="Claude Code prompt"
 /foundry-quality:quarantine-flaky --detect
 ```
 

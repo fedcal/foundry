@@ -17,7 +17,7 @@ step 3, needs a live Claude session; its expected messages come from the hook co
 
 In a Claude Code session:
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
 /plugin install foundry-dev@foundry
@@ -77,7 +77,7 @@ The test is the ADR's fitness function: it fails when the decision record is inc
 
 In Claude Code, from the project directory:
 
-```text
+```text title="Claude Code prompt"
 /foundry-dev:write-adr "Use UUIDv7 for primary keys" --status proposed
 ```
 

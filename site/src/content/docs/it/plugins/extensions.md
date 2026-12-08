@@ -17,7 +17,7 @@ agenti e skill per un solo dominio.
 Installa e abilita ogni estensione separatamente. Ogni estensione è distribuita disabilitata,
 quindi installarla non basta:
 
-```bash
+```text title="Prompt di Claude Code"
 /plugin install foundry-ops@foundry
 /plugin enable  foundry-ops@foundry
 ```

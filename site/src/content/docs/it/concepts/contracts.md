@@ -1,5 +1,5 @@
 ---
-title: Contratti
+title: Contratti tra agenti
 description: I quindici schemi versionati che gli agenti si passano, come un errore di validazione raggiunge l'agente che lo ha causato, come si legge un errore con JSON pointer e perché una versione pubblicata non si modifica mai.
 sidebar:
   order: 4

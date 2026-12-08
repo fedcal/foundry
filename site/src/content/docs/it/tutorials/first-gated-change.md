@@ -17,7 +17,7 @@ passo 3, richiede una sessione Claude attiva; i suoi messaggi attesi vengono dal
 
 In una sessione di Claude Code:
 
-```text
+```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
 /plugin install foundry-dev@foundry
@@ -77,7 +77,7 @@ Il test è la fitness function dell'ADR: fallisce quando il record della decisio
 
 In Claude Code, dalla directory del progetto:
 
-```text
+```text title="Prompt di Claude Code"
 /foundry-dev:write-adr "Use UUIDv7 for primary keys" --status proposed
 ```
 

@@ -13,7 +13,7 @@ last_reviewed: "2026-12-08"
 <!-- gen:enable:start -->
 Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-ai@foundry
 /plugin enable foundry-ai@foundry
@@ -83,7 +83,7 @@ Claude Code reads `agent` together with `context: fork`. Where the Forks column 
 
 ## Worked example 1: diagnose a handbook RAG system
 
-```text
+```text title="Claude Code prompt"
 /foundry-ai:build-rag-pipeline docs/handbook --diagnose
 ```
 
@@ -101,7 +101,7 @@ Output: `docs/rag/<index>.md` (corpus audit with dates, query set version, basel
 
 ## Worked example 2: an eval suite from support traces
 
-```text
+```text title="Claude Code prompt"
 /foundry-ai:build-eval-suite support-bot --from-traces .foundry/traces/support-2026-11.jsonl
 ```
 

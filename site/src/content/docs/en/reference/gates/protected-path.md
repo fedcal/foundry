@@ -3,7 +3,7 @@ title: protected-path
 description: "Asks you to confirm a write to CI workflows, lockfiles, applied migrations, or the lint, formatter and coverage configs."
 sidebar:
   order: 15
-last_reviewed: "2026-12-08"
+last_reviewed: "2026-12-07"
 ---
 
 Asks you to confirm a write to CI workflows, lockfiles, applied migrations, or the lint, formatter and coverage configs.

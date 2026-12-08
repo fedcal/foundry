@@ -18,7 +18,7 @@ elenca), perché scrivono file mentre altri agenti potrebbero a loro volta scriv
 <!-- gen:enable:start -->
 Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
 
-```text
+```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-ops@foundry
 /plugin enable foundry-ops@foundry

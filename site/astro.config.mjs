@@ -8,6 +8,11 @@ export default defineConfig({
   site: 'https://fedcal.github.io',
   base: '/foundry',
   trailingSlash: 'ignore',
+  // The explanation/ page moved into concepts/ (one Diataxis quadrant, one sidebar group).
+  redirects: {
+    '/en/explanation/task-coverage': '/foundry/en/concepts/task-coverage/',
+    '/it/explanation/task-coverage': '/foundry/it/concepts/task-coverage/',
+  },
   integrations: [
     starlight({
       title: 'Foundry',
@@ -21,10 +26,22 @@ export default defineConfig({
         { icon: 'external', label: 'federicocalo.dev', href: 'https://federicocalo.dev' },
       ],
       editLink: { baseUrl: 'https://github.com/fedcal/foundry/edit/main/site/' },
+      routeMiddleware: './src/routeData.ts',
       lastUpdated: true,
       pagination: true,
       customCss: ['./src/styles/foundry.css'],
-      components: { Footer: './src/components/Footer.astro' },
+      components: {
+        Footer: './src/components/Footer.astro',
+        // Hides the language switcher on the 404 page, where it would link to pages that do not exist.
+        LanguageSelect: './src/components/LanguageSelect.astro',
+      },
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://fedcal.github.io/foundry/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Foundry logo mark and the line "Rules applied, not suggested"' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://fedcal.github.io/foundry/og.png' } },
+      ],
       defaultLocale: 'en',
       locales: {
         en: { label: 'English', lang: 'en' },
@@ -50,11 +67,6 @@ export default defineConfig({
           label: 'Concepts',
           translations: { it: 'Concetti' },
           items: [{ autogenerate: { directory: 'concepts' } }],
-        },
-        {
-          label: 'Explanation',
-          translations: { it: 'Approfondimenti' },
-          items: [{ autogenerate: { directory: 'explanation' } }],
         },
         {
           label: 'Plugins',

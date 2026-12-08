@@ -19,7 +19,7 @@ command line.
 <!-- gen:enable:start -->
 Install it with the two lines below. `foundry-core` ships `defaultEnabled: true`, so no `/plugin enable` is needed; restart Claude Code or run `/reload-plugins` afterwards.
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
 ```

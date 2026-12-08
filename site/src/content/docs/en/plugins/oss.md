@@ -13,7 +13,7 @@ last_reviewed: "2026-12-08"
 <!-- gen:enable:start -->
 Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-oss@foundry
 /plugin enable foundry-oss@foundry
@@ -96,7 +96,7 @@ Two skills take a subcommand as the first argument: <!-- count-exempt -->
 
 ## Worked example 1: derive the next version from the diff
 
-```text
+```text title="Claude Code prompt"
 /foundry-oss:version-bump --from v1.4.0 --to HEAD --write-changelog
 ```
 
@@ -114,7 +114,7 @@ Output: a `review.v1` with `dimension: "semver"` and `target: "v1.4.0..HEAD"` at
 
 ## Worked example 2: score a private vulnerability report
 
-```text
+```text title="Claude Code prompt"
 /foundry-oss:security-advisory score SA-2026-001
 ```
 

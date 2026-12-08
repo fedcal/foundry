@@ -132,7 +132,7 @@ Stampa un array JSON di `check-result.v1`. Exit `0` pulito, `1` se un controllo 
 
 ## Copertura dei task
 
-La copertura si misura per task reale, non per asset. Vedi [Come si misura la copertura dei task](/foundry/it/explanation/task-coverage/).
+La copertura si misura per task reale, non per asset. Vedi [Come si misura la copertura dei task](/foundry/it/concepts/task-coverage/).
 
 ## Stable e incubating
 

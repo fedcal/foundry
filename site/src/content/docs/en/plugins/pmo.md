@@ -13,7 +13,7 @@ last_reviewed: "2026-12-08"
 <!-- gen:enable:start -->
 Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-pmo@foundry
 /plugin enable foundry-pmo@foundry
@@ -126,7 +126,7 @@ Claude Code reads `agent` together with `context: fork`. Where the Forks column 
 
 ## Worked example 1: forecast delivery for 45 remaining items
 
-```text
+```text title="Claude Code prompt"
 /foundry-pmo:forecast-delivery --items 45 --periods 12 --trials 10000 --diagnose
 ```
 
@@ -141,7 +141,7 @@ Output: the report in the reply. The skill defines no blackboard artifact of its
 
 ## Worked example 2: write requirements from meeting notes
 
-```text
+```text title="Claude Code prompt"
 /foundry-pmo:write-requirements --from docs/notes/checkout-2026-11.md --kind nfr
 ```
 

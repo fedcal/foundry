@@ -13,7 +13,7 @@ last_reviewed: "2026-12-08"
 <!-- gen:enable:start -->
 Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-dev@foundry
 /plugin enable foundry-dev@foundry
@@ -161,7 +161,7 @@ Claude Code reads `agent` together with `context: fork`. Where the Forks column 
 
 ## Worked example 1: threat-model a payments module
 
-```text
+```text title="Claude Code prompt"
 /foundry-dev:threat-model src/payments --wave w1 --crown-jewel card-tokens
 ```
 
@@ -180,7 +180,7 @@ Output: the `risk.v1` array in `.foundry/blackboard/w1/security-architect.json` 
 
 ## Worked example 2: security review of a branch
 
-```text
+```text title="Claude Code prompt"
 /foundry-dev:security-review --diff --base origin/main --wave w4
 ```
 

@@ -15,7 +15,7 @@ Oggi alcune skill delegano la disciplina di TDD, debug e verifica al plugin supe
 <!-- gen:enable:start -->
 Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
 
-```text
+```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-quality@foundry
 /plugin enable foundry-quality@foundry
@@ -94,7 +94,7 @@ Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice n
 
 ## Esempio 1: un SLO per il percorso di checkout
 
-```text
+```text title="Prompt di Claude Code"
 /foundry-quality:define-slo checkout --window 28
 ```
 
@@ -111,7 +111,7 @@ Output: `docs/slo/checkout.md` (data di revisione entro 90 giorni) e un `plan.v1
 
 ## Esempio 2: rilevare e mettere in quarantena i test instabili
 
-```text
+```text title="Prompt di Claude Code"
 /foundry-quality:quarantine-flaky --detect
 ```
 
