@@ -74,7 +74,7 @@ The current release is 0.2.10 (`version` in `plugins/foundry-core/.claude-plugin
 
 | Stage | Target |
 |---|---|
-| Acknowledgement | within 3 working days |
+| First response | within 7 days |
 | Initial assessment with a severity | within 7 working days |
 | Fix or documented mitigation for high and critical issues | within 30 days |
 | Public advisory | after a fix is available |
