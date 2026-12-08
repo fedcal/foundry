@@ -47,7 +47,7 @@ install-state file; a set of local diagnostics (`doctor`, `repair`, `harness-aud
 statusline; an experimental context-profile system that chooses which skills are exposed; an eval
 capsule library; and worktree/tmux/GitHub coordination scripts. Beside it sit a Rust alpha control
 plane (`ecc2/`) and a standalone Python provider library (`src/llm/`) that nothing else imports.
-All of it is driven from one CLI, `scripts/ecc.js`, with 26 subcommands (`setup`, `install`,
+All of it is driven from one CLI, `scripts/ecc.js`, with 25 subcommands, one of them an alias (`setup`, `install`,
 `plan`, `catalog`, `consult`, `profile`, `control-pane`, `memory`, `doctor`, `repair`,
 `auto-update`, `status`, `sessions`, `work-items`, `session-inspect`, `loop-status`, `uninstall`
 and others).
