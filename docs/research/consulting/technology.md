@@ -878,4 +878,414 @@ target), `finops-analyst` (the cost baseline after the move). **Receives from:**
 - **Given** the agent file and the publisher's page, **when** `foundry-research:evidence-verifier` checks the claim "DORA defines four key metrics", **then** its verdict and the page's retrieval date are recorded as a `fact.v1`, and the agent text is changed only if the verdict is `refuted`.
 - **Given** the publisher's page cannot be retrieved, **when** the verification runs, **then** the claim is recorded as `could-not-verify` and the agent text is left unchanged.
 
-<!--PART-3-->
+### 6.4 Department D4 — Data and AI
+
+**Reproduces:** TEC-030 … TEC-042. **Host:** `foundry-data` (4 agents, 4 skills) and `foundry-ai`
+(4 agents, 4 skills), both existing. Eight of the thirteen offerings are `EXISTS`. The gap is data
+engineering, which `ROADMAP.md` §9 holds back because "no owner passes the plugin test yet (Q92)".
+This document answers Q92 with a proposal: the owner is the data scientist who already opens
+`foundry-data`, because in a personal project the person who trains on a table is the person who
+builds the job that fills it. The maintainer decides (Q2).
+
+| Asset | Type | Detail |
+|---|---|---|
+| `data-engineer` | agent, `foundry-data` | **When:** data must move on a schedule from a source to a store that something else reads. **Class:** `sonnet` / `medium`. **Tools:** inherit. **Only fit for:** an idempotent, re-runnable load with a declared freshness and a reconciliation count; `data-analyst` profiles a dataset and `mlops-engineer` serves a model, neither builds the load. **Use event:** a change to `data/products.json` or to a pipeline file in a session where the agent ran |
+| `/foundry-data:register-data-product` | skill | Returns an entry in `data/products.json`: owner, source, schema path, freshness, consumers |
+| `/foundry-data:build-data-pipeline` | skill | Returns the pipeline code, its tests and a `review.v1` of the idempotency proof |
+| `/foundry-data:check-data-quality` | skill | Returns `check-result.v1` from the rules file |
+| `data-product-check.mjs`, `data-quality-check.mjs` | checks | `check-result.v1`; CSV and JSON read with the M10 standard-library parsers |
+
+**Consumes:** `requirement.v1` (freshness target), schema files. **Emits:** `review.v1`,
+`check-result.v1`, `finding.v1`. **Hands to:** `foundry-legal:privacy-engineer` when a product
+holds personal data; `foundry-data:ml-engineer` (training input); D6 (a pipeline is a service and
+gets a service definition). **Receives from:** D1 (landscape), D7 (platform exports as sources).
+**Configuration:** `data.products.path`, `data.quality.rulesPath`.
+
+#### REQ-CONS-TECH-030 — Data product register with an owner, a schema and consumers per product
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-030, TEC-031; NTT-05, KPMG-06, DXC-16
+- **Story:** As a maintainer whose project has data that outlives a request, I want each dataset listed with who owns it, what shape it has and who reads it, so that a schema change is checked against its readers.
+- **Given** `data/products.json` in which each product has `id`, `owner`, `schemaPath`, `freshness` and `consumers[]`, **when** `data-product-check.mjs` runs and each `schemaPath` exists, **then** it exits 0.
+- **Given** a product whose `consumers[]` names a system absent from `landscape.json`, **when** the check runs, **then** it exits 1 naming the product and the consumer.
+- **Given** a product with `containsPersonalData: true` and no reference to a privacy review, **when** the check runs, **then** it exits 1 with reason `privacy-review-missing`; **given** no register, it exits 2.
+
+#### REQ-CONS-TECH-031 — Data quality rules executed against a dataset snapshot
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-031, TEC-032; NTT-05 ("uphold quality"), CTS-14 ("consistent, accurate and unbiased data")
+- **Given** a rules file declaring, per column, `notNull`, `unique`, `range` or `enum`, and a CSV or JSON snapshot, **when** `data-quality-check.mjs` runs and no row violates a rule, **then** it exits 0 and prints the row count.
+- **Given** a snapshot in which at least one row violates a rule, **when** the check runs, **then** it exits 1 and prints, per rule, the count of violating rows and the first violating row number.
+- **Given** a snapshot whose header does not contain a column a rule names, **when** the check runs, **then** it exits 2 with reason `column-missing`; an empty snapshot exits 2 with reason `no-rows`, never 0.
+
+#### REQ-CONS-TECH-032 — Pipeline freshness measured against the product's declared target
+
+- **Kind:** non-functional (freshness) · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-032, TEC-040; ACN-05, NTT-05
+- **Measure:** the age of the newest successful load of a product, in minutes, must be ≤ the product's `freshness` value in `data/products.json`, at the time of the check, measured by `data-product-check.mjs --freshness` from the load record's end timestamp. The target is entered per product by its owner.
+- **Given** a load record newer than the target, **when** the check runs, **then** it exits 0.
+- **Given** a newest successful load older than the target, **when** the check runs, **then** it exits 1 and prints the age and the target.
+- **Given** a load record whose source row count and loaded row count differ with no recorded rejection count explaining the difference, **when** the check runs, **then** it exits 1 with reason `unreconciled`; **given** no load record, it exits 2.
+
+### 6.5 Department D5 — Service management (managed services)
+
+**Reproduces:** TEC-023, TEC-080 … TEC-084, TEC-128, TEC-003. **Host: a new plugin,
+`foundry-service`**, incubating, `defaultEnabled: false`.
+
+**Why a new plugin.** The owner is the person accountable for a running service: what it promises,
+who answers when it breaks, what changed, what keeps recurring. Apply the owner test of
+`ROADMAP.md` §3.1 to each neighbour. `foundry-quality` is opened by the QA or SRE role to set an
+objective and write a postmortem; it does not hold a service catalogue or approve a change.
+`foundry-infra` (M40) keeps hosts alive. `foundry-support` (M27) answers *customers* and owns the
+customer SLA clock. `foundry-ops` delivers an artefact and stops at the deploy. None of them is
+opened to answer "is this service ready to be run, and how did it run last month", which is the
+whole of what the firms sell as application and infrastructure managed services (ACN-05, DXC-10,
+NTT-13, CAP-08, ATO-13). The alternative — adding these assets to `foundry-quality` — is recorded
+as Q1; the department works either way, because the gate lives in the kernel.
+
+| Asset | Type | Detail |
+|---|---|---|
+| `service-manager` | agent | **When:** a system is about to be, or already is, used by someone who is not its author. **Class:** `sonnet` / `medium`. **Tools:** inherit. **Only fit for:** the service definition, the readiness review and the periodic service review; `sre-planner` sets the objectives the definition refers to. **Use event:** a change to `service/services.json` or a `review.v1` of kind `service-review` under the agent name |
+| `change-controller` | agent | **When:** a change is about to reach an environment named as production. **Class:** `sonnet` / `medium`. **Only fit for:** writing the change record (what, why, risk, back-out, window) and checking it against the open problem and incident records. **Use event:** a change record that the gate of REQ-CONS-TECH-043 read |
+| `problem-analyst` | agent | **When:** two or more incidents share a cause, or one incident has no known cause. **Class:** `opus` / `high` (root-cause synthesis across records). **Only fit for:** the problem record that links incidents, a known-error note and a permanent fix task; `postmortem` covers one incident. **Use event:** a problem record linking at least two incident ids |
+| `/foundry-service:define-service` | skill | Returns an entry in `service/services.json` |
+| `/foundry-service:transition-to-run` | skill | Returns `review.v1` (readiness) with one finding per unmet item |
+| `/foundry-service:service-review` | skill | Returns `review.v1` for a period: objectives met or missed, incidents, changes, problems, cost |
+| `/foundry-service:record-change` | skill | Returns a change record (see Q4 on its contract) |
+| `/foundry-service:manage-problem` | skill | Returns a problem record and a `risk.v1` |
+| `/foundry-service:verify-live` | skill | Returns `check-result.v1` from a scripted probe of the user's own target |
+| `service-catalogue-check.mjs`, `transition-check.mjs`, `service-level-report.mjs`, `problem-check.mjs`, `live-verify.mjs` | checks | `check-result.v1` |
+| `guard-change.mjs` | **gate, in `foundry-core`** | `PreToolUse` on `Bash` and `PowerShell`: a command in a deploy category aimed at a target listed in `service.targets.production` is denied unless an approved, in-window change record names that target. Off unless `service.changeGate.enabled` is true |
+
+**Contracts.** Consumes `tracker-item.v1` (incidents and requests, through
+`foundry-pmo:tracker-operator`), `review.v1` (postmortems), `plan.v1` (migration last wave).
+Emits `review.v1`, `risk.v1`, `check-result.v1`, `handoff.v2`. A change record needs fields no
+existing contract has (target, window, back-out, approver, linked incident); the proposal is a new
+`change-record.v1` added by the roadmap's contract rule (§4.11: usage evidence before 1.0), or,
+if the maintainer prefers no new contract, a data file checked by script (Q4).
+
+**Hands to:** `foundry-quality:sre-planner` (an objective missed two periods running),
+`foundry-dev` (the permanent fix of a problem), D6 security (an incident with a security cause),
+`foundry-economics:finops-analyst` (run cost in the service review), `foundry-pmo:delivery-reporter`
+(the review as input to status). **Receives from:** D3 (after a migration), `foundry-ops`
+(after a first deploy), `foundry-support` (customer tickets that are incidents).
+
+**Configuration:** `service.catalogue.path`, `service.targets.production` (list),
+`service.changeGate.enabled`, `service.changeGate.categories`, `service.review.periodDays`,
+`service.hours` (the hours in which the owner answers; for one person this is a stated fact, not a
+24x7 promise).
+
+#### REQ-CONS-TECH-040 — Service definition per running system
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-023, TEC-080, TEC-003; DXC-18 (seven pillars), ATO-13, ACN-05, NTT-13
+- **Story:** As the person who runs a system others use, I want one record saying what it promises, during which hours I answer, how it is restored and what it depends on, so that an incident starts from a known contract.
+- **Given** `service/services.json` in which each service has `id`, `owner`, `hours`, `objectives[]` (each pointing at an SLO file), `supportPath`, `restoreProcedure` (a runbook slug) and `dependsOn[]`, **when** `service-catalogue-check.mjs` runs and each pointer resolves, **then** it exits 0.
+- **Given** a system in `landscape.json` with lifecycle `run` and no service entry, **when** the check runs, **then** it exits 1 naming the system.
+- **Given** a service whose `restoreProcedure` names a runbook that `runbook_list` does not return, **when** the check runs, **then** it exits 1 with reason `runbook-missing`; **given** no catalogue file, it exits 2.
+
+#### REQ-CONS-TECH-041 — Readiness review before a system is declared in service
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-080, TEC-023; DXC-03 step 4, ATO-15 (Transform → Run), CAP-08
+- **Story:** As a maintainer about to tell someone "you can rely on this", I want a review that lists what a run service needs and which items are missing, so that the first outage is not the readiness test.
+- **Given** a service entry, **when** `/foundry-service:transition-to-run` runs, **then** a `review.v1` validates with one item per readiness line: objectives defined, alert route proven to deliver, backup restore tested (M43 evidence), rollback rehearsed, runbook present, owner reachable in the stated hours, known errors listed.
+- **Given** a readiness line with no evidence file or command output, **when** `transition-check.mjs` runs, **then** it exits 1 and the line is reported as `gap`, never as passed.
+- **Given** a service whose lifecycle is set to `run` while its newest readiness review has an open `gap`, **when** the check runs, **then** it exits 1 unless the gap carries an acceptance with a named owner and an expiry date not yet passed; **given** no review, it exits 2.
+
+#### REQ-CONS-TECH-042 — Service-level report computed from tracker timestamps
+
+- **Kind:** non-functional (reliability reporting) · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-080, TEC-083; CAP-08 ("from SLA-centric delivery to experience- and outcome-driven operations"), DXC-11 (operational metrics visible to the client)
+- **Measure:** for each service and each period of `service.review.periodDays`, the report states: count of incidents by severity; time from open to first response and from open to restore, as median and 85th percentile in minutes within `service.hours`; count of changes and of changes followed by an incident inside 24 hours; each objective as met or missed with its measured value. Source: `tracker-item.v1` records and change records. Method: `service-level-report.mjs`.
+- **Given** a period with at least one incident carrying open, first-response and restore timestamps, **when** the report runs, **then** it exits 0 and each figure is followed by its sample size.
+- **Given** an incident with no restore timestamp, **when** the report runs, **then** the incident is listed as `open-or-unrecorded` and excluded from the restore percentile, and the exclusion count is printed.
+- **Given** a period with zero incidents, **when** the report runs, **then** it prints `no-occurrence` for the timing figures and does not print a percentage of 100; **given** no tracker export, it exits 2.
+
+#### REQ-CONS-TECH-043 — Change record required before a production-category command
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-023, TEC-083; DXC-18 pillar 3 (Govern), CAP-09
+- **Story:** As the owner of a service others rely on, I want a deploy to production to need a written change with a back-out, so that an unplanned change cannot happen by reflex.
+- **Given** `service.changeGate.enabled` true and a change record with `target`, `window`, `backOut`, `approvedBy` and status `approved`, **when** a command in a configured deploy category names that target inside the window, **then** the gate allows it and writes one ledger row carrying the change id.
+- **Given** the same command with no record, an expired window, or a record for another target, **when** it is attempted, **then** the gate denies it and prints which of the three conditions failed.
+- **Given** a record marked `emergency: true` with a `reason`, **when** the command runs, **then** it is allowed, the ledger row carries the reason, and `service-level-report.mjs` counts it under `emergency changes`. **Given** `service.changeGate.enabled` false or absent, the gate allows the command and writes nothing.
+
+#### REQ-CONS-TECH-044 — Live verification of the user's own target after a change
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-128; REP-03 ("Live Quality Monitoring"); `ROADMAP.md` §9 (REQ-ECCS-017, deferred)
+- **Given** a probe file listing URLs under hosts named in `service.targets.production`, each with an expected status and a response-time limit in milliseconds set by the owner, **when** `live-verify.mjs` runs and each probe meets its expectation, **then** it exits 0 and prints each measured time.
+- **Given** a probe that returns another status or exceeds its limit, **when** the check runs, **then** it exits 1 naming the probe, the expected value and the observed value.
+- **Given** a probe URL whose host is not in `service.targets.production`, **when** the check runs, **then** it refuses that probe, exits 2 with reason `target-not-declared`, and sends no request to it.
+
+#### REQ-CONS-TECH-045 — Problem record linking recurring incidents to one permanent fix
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-080, TEC-083; ATO-13 ("anomaly and trend reporting"), roadmap flow F14
+- **Given** two incident records whose postmortems name the same component, **when** `/foundry-service:manage-problem` runs, **then** a problem record is written with both incident ids, a known-error note, a workaround and a task id for the permanent fix.
+- **Given** a problem record whose fix task is closed while a new incident names the same cause, **when** `problem-check.mjs` runs, **then** it exits 1 with reason `fix-did-not-hold` and both ids.
+- **Given** a problem record older than its `reviewBy` date with an open fix task, **when** the check runs, **then** it exits 1; **given** no incident records, it exits 2.
+
+### 6.6 Department D6 — Cybersecurity
+
+**Reproduces:** TEC-050 … TEC-071. **Host:** `foundry-dev` for application security (exists:
+`appsec-reviewer`, `security-architect`, `supply-chain-guardian`, `identity-engineer`) and the
+roadmap's planned `foundry-security` (M35) for everything that touches running systems. No further
+plugin. Of twenty-two offerings, four are `EXISTS`, seven `PLANNED` (M34–M39, M56, M29), four
+`OUT-OF-REACH` and seven `GAP`. The gaps are all on the blue side and at programme level: the
+roadmap plans red-team process, detection linting, vulnerability triage and incident response, and
+plans nobody to own the whole, to work an alert, to hunt, to rehearse, or to close the loop between
+an attack and its detection.
+
+| Asset | Type | Detail |
+|---|---|---|
+| `security-lead` | agent, `foundry-security` | **When:** a project has security work in more than one place (code review findings, host checks, detections, an engagement) and nobody has ordered it. **Class:** `opus` / `high`. **Tools:** Read, Grep, Glob, Bash, Write, TodoWrite plus the `foundry` blackboard tool (as `appsec-reviewer` declares). **Only fit for:** the one security plan that ranks open `risk.v1` and `finding.v1` items across departments and states what is accepted, by whom, until when. This is the "CISO as a service" of ATO-14 reduced to its record. **Use event:** a `plan.v1` of kind `security-programme` under the agent name |
+| `alert-triager` | agent, `foundry-security` | **When:** a saved alert export has undisposed rows. **Class:** `haiku` / `low` (classification, per `AUTHORING.md` §2). **Only fit for:** giving each alert one disposition from a closed set with the evidence line that justifies it, and escalating the rest. **Use event:** a disposition written to the alert queue file |
+| `threat-hunter` | agent, `foundry-security` | **When:** the owner has a hypothesis ("a credential leaked on date X was used") and saved logs to test it. **Class:** `sonnet` / `medium`. **Only fit for:** a hunt record — hypothesis, data searched, query, result, and the detection proposed if the hunt found something. **Use event:** a hunt record that validates |
+| `detection-engineer` | agent, `foundry-security` | **When:** a finding or a hunt shows behaviour no rule detects. **Class:** `sonnet` / `medium`. **Only fit for:** writing the rule that M38's linter checks and proving it fires on the recorded evidence. M38 names the role as an owner and lists no agent for it. **Use event:** a rule file added in a session where the agent ran, with a passing replay |
+| `/foundry-security:security-programme` | skill | Returns `plan.v1` and the accepted-risk list as `risk.v1` |
+| `/foundry-security:cloud-posture` | skill | Returns `review.v1` from saved infrastructure plans and provider exports |
+| `/foundry-security:triage-alerts` | skill | Returns the updated queue file and one `finding.v1` per escalated alert |
+| `/foundry-security:hunt` | skill | Returns a hunt record and `review.v1` |
+| `/foundry-security:run-tabletop` | skill | Returns `review.v1` of the exercise and `plan.v1` of the actions |
+| `/foundry-security:purple-loop` | skill | Returns `review.v1` joining each offensive finding to a detection result |
+| `/foundry-security:crypto-inventory` | skill | Returns `docs/security/crypto-inventory.json` and `finding.v1` items |
+| `programme-check.mjs`, `cloud-posture-check.mjs`, `alert-queue-check.mjs`, `hunt-record-check.mjs`, `tabletop-check.mjs`, `purple-join-check.mjs`, `crypto-inventory.mjs` | checks | `check-result.v1` |
+| `guard-engagement.mjs` | gate, in `foundry-core`, **PLANNED (M34)** | Reused unchanged. No new offensive gate is proposed |
+
+**The authorisation boundary, restated for this department.** (a) No command in an offensive
+category runs outside a signed, in-window, in-scope `engagement.v1`; that is M34 and is not
+weakened here. (b) Defensive work reads **saved exports of systems the user declares as their
+own**; no check reaches a remote host (the Phase 3 shared rule). (c) Hunting and triage never
+query a third party's system or a service the user does not administer. (d) A purple loop replays
+recorded evidence against rules; it launches nothing.
+
+**Consumes:** `finding.v1` (from `appsec-reviewer`, red-team reporting), `risk.v1` (from
+`security-architect`), `engagement.v1`, saved log and alert exports. **Emits:** `plan.v1`,
+`review.v1`, `finding.v1`, `risk.v1`. **Hands to:** `foundry-dev` (a fix), D5 service management
+(an incident; a change needed), `foundry-legal:compliance-engine` (evidence for a control),
+`foundry-quality:observability-engineer` (a log source that is missing). **Receives from:** D3
+(new target to check), D5 (incident with a security cause), D7 (platform access findings).
+**Configuration:** `security.assets.owned` (list of hosts, accounts, repositories the user
+declares as theirs), `security.alertQueue.path`, `security.alertQueue.maxOpenAgeHours`,
+`security.exercise.maxAgeDays`.
+
+#### REQ-CONS-TECH-050 — One security programme plan that ranks open risks across departments
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-052, TEC-050; ATO-14 ("CISO as a service", "security strategy, planning and investment optimization"), DXC-11 (Advise: baseline, roadmap)
+- **Story:** As the only person responsible for a project's security, I want one ordered list of what is open, what I accept and until when, so that a finding from a code review and a finding from a host check compete in the same queue.
+- **Given** `finding.v1` and `risk.v1` artifacts on the blackboard from at least two agents, **when** `/foundry-security:security-programme` runs, **then** a `plan.v1` validates in which each open item appears once with a rank, an owner and one of `fix`, `mitigate`, `accept`.
+- **Given** an item marked `accept` with no `acceptedBy` or with an `expires` date in the past, **when** `programme-check.mjs` runs, **then** it exits 1 naming the item.
+- **Given** an open `finding.v1` of severity `critical` or `high` on the blackboard that the plan does not list, **when** the check runs, **then** it exits 1 with reason `unplanned-finding`; **given** no artifacts, it exits 2.
+
+#### REQ-CONS-TECH-051 — Cloud posture check from saved plans and exports
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-055; CAP-10, WIP-04, KPMG-03, DXC-18 pillar 5
+- **Given** a saved infrastructure plan in JSON and a project policy file listing the conditions the owner forbids (for example a storage resource readable without authentication, or an administration port open to all addresses), **when** `cloud-posture-check.mjs` runs and no resource matches a forbidden condition, **then** it exits 0 and prints the resource count examined.
+- **Given** a plan containing a resource that matches a forbidden condition, **when** the check runs, **then** it exits 1 with the resource address and the policy line.
+- **Given** a plan in a format the script does not parse, or no policy file, **when** the check runs, **then** it exits 2. The output reports "declared in this plan", never "effective in the account" (`ROADMAP.md` §5.6 shared rule).
+
+#### REQ-CONS-TECH-052 — Alert queue in which each alert reaches one disposition
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-058; DXC-08 ("Autonomous Alert Triage & Enrichment", "Unified Incident Lifecycle Management"), CAP-07, STD-20 (service area: information security event management)
+- **Story:** As someone who receives security alerts from a host, a pipeline or a provider, I want each one closed with a reason or escalated, so that an alert I ignored is distinguishable from one I judged.
+- **Given** a queue file of alerts each with `id`, `source`, `receivedAt`, **when** `/foundry-security:triage-alerts` runs, **then** each alert carries exactly one of `true-positive`, `benign-true-positive`, `false-positive`, `duplicate`, `escalated`, with an `evidence` line.
+- **Given** an alert older than `security.alertQueue.maxOpenAgeHours` with no disposition, **when** `alert-queue-check.mjs` runs, **then** it exits 1 listing the alert and its age.
+- **Given** an alert disposed `false-positive` three times from the same rule with no rule change recorded, **when** the check runs, **then** it exits 1 with reason `rule-needs-tuning`; **given** no queue file, it exits 2; **given** the age key is absent, it exits 2 with `ask: how long may an alert stay open?`.
+
+#### REQ-CONS-TECH-053 — Escalation record carrying what the next responder needs
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-058, TEC-060; DXC-08 ("Dynamic Threat Investigation"), M39
+- **Given** an alert disposed `escalated`, **when** the triage skill finishes, **then** a `handoff.v2` addressed to the incident owner validates and contains the alert ids, the affected asset from `security.assets.owned`, the evidence collected so far and what was **not** done.
+- **Given** an escalation whose affected asset is not in `security.assets.owned`, **when** `alert-queue-check.mjs` runs, **then** it exits 1 with reason `asset-not-declared`.
+- **Given** an escalation older than 24 hours with no linked incident record and no closing disposition, **when** the check runs, **then** it exits 1.
+
+#### REQ-CONS-TECH-054 — Hunt record over saved logs
+
+- **Kind:** functional · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-059; ATO-09, CAP-07, WIP-08, CTS-10
+- **Given** a hypothesis and a directory of saved logs, **when** `/foundry-security:hunt` runs, **then** a hunt record is written with `hypothesis`, `dataSearched` (files and their time range), `query`, `result` (`found`, `not-found`, `could-not-search`) and, when found, a proposed detection.
+- **Given** a record with result `not-found` whose `dataSearched` time range does not cover the hypothesis's period, **when** `hunt-record-check.mjs` runs, **then** it exits 1 with reason `range-does-not-cover`.
+- **Given** a record with result `found` and no linked escalation or detection task, **when** the check runs, **then** it exits 1; **given** no log directory, the skill writes `could-not-search` and the check exits 2.
+
+#### REQ-CONS-TECH-055 — Tabletop exercise with a scenario, decisions taken and actions
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-061; DXC-04 ("Achieve cyber readiness through conducting tabletop exercises"), ATO-09 ("Incident preparedness")
+- **Given** a scenario file and the project's incident runbook, **when** `/foundry-security:run-tabletop` runs with the owner answering each inject, **then** a `review.v1` records each inject, the decision taken, the runbook step used or missing, and a `plan.v1` lists one action per missing step.
+- **Given** a newest exercise record older than `security.exercise.maxAgeDays`, **when** `tabletop-check.mjs` runs, **then** it exits 1 with the age.
+- **Given** an exercise whose actions are open past their due date, **when** the check runs, **then** it exits 1 listing them; **given** no incident runbook, the skill stops and the check exits 2 with reason `no-runbook`.
+
+#### REQ-CONS-TECH-056 — Purple loop: each offensive finding joined to a detection result
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-064; ATO-08 ("Red and purple teaming"), CAP-07 ("Red/Purple Teaming"); depends on M35, M38
+- **Given** a closed engagement with `finding.v1` items that cite a command, a time and a target (M35 exit criterion), **when** `/foundry-security:purple-loop` runs, **then** each finding carries one of `detected` (rule id and alert id), `logged-not-detected` (log line), `not-logged`.
+- **Given** a finding marked `detected` whose cited alert time is outside the finding's command time by more than the tolerance the owner configured, **when** `purple-join-check.mjs` runs, **then** it exits 1 with reason `alert-does-not-match`.
+- **Given** a finding marked `logged-not-detected` or `not-logged` with no linked detection task or accepted risk, **when** the check runs, **then** it exits 1; **given** an engagement record with no `engagementId` on its findings, it exits 1 (as roadmap flow F20); **given** no engagement, it exits 2.
+
+#### REQ-CONS-TECH-057 — Cryptographic inventory from source and configuration
+
+- **Kind:** functional · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-066; ACN-03, CAP-03, EVI-01, REP-02
+- **Given** a repository, **when** `crypto-inventory.mjs` runs, **then** it writes one row per place an algorithm, key length or protocol version is named in source or configuration, with file and line, and exits 0 when each row's algorithm is in the project's own allowed list.
+- **Given** a row whose algorithm is in the project's `disallowed` list, **when** the check runs, **then** it exits 1 naming the file and line.
+- **Given** no allowed and disallowed lists in the project policy, **when** the check runs, **then** it exits 2 with `ask: which algorithms does this project allow?`. The script ships no list of its own and states no deadline for any migration.
+
+### 6.7 Department D7 — Enterprise platforms
+
+**Reproduces:** TEC-100 … TEC-110, TEC-123, TEC-071, TEC-016. **Host: a new plugin,
+`foundry-platforms`**, incubating, `defaultEnabled: false`.
+
+**Why a new plugin.** Nine of eleven offerings are `GAP`, and the roadmap is silent: SAP,
+Salesforce and ServiceNow are named in no milestone. The owner is the person who administers or
+customises a packaged platform — a different job from writing an application: the product owns
+the data model and the release calendar, work is configuration before code, and each customisation
+is a liability at the vendor's next upgrade. `foundry-dev` fails the owner test for the same reason
+the roadmap gave for `foundry-mobile`: the release semantics differ. Every firm read sells this as a
+separate practice (DXC-06, ATO-07, TEM-07, CTS-06, DEL-03, NTT-07, IBM-07, WIP-02).
+
+**Personal-project scale.** A solo developer meets these platforms as a freelancer customising a
+client's tenant, as the administrator of a small organisation's CRM, or as a builder of an
+extension sold on a vendor marketplace. The department serves those three cases, not an ERP
+programme.
+
+**What is deliberately not claimed.** No vendor fact was verified today: the SAP methodology page
+returned 404 (STD-13) and no vendor documentation was read. Each platform is therefore a **data
+pack** (the M104 "stack packs as data" pattern) in which each vendor-specific statement carries
+`source` and `checkedOn` and is read by `evidence-verifier` before it ships. Until a pack exists for
+a platform, the checks below run on the user's own register only.
+
+| Asset | Type | Detail |
+|---|---|---|
+| `platform-fit-analyst` | agent | **When:** a requirement is about to be met by customising a packaged platform. **Class:** `opus` / `high`. **Tools:** inherit. **Only fit for:** the decision per requirement among *use the standard feature*, *configure*, *extend with code*, *change the process instead*, with the upgrade cost of each stated. **Use event:** an `adr.v1` under the agent name with `options[]` covering at least two of the four |
+| `platform-configuration-engineer` | agent | **When:** platform metadata, configuration or extension code is being changed. **Class:** `sonnet` / `medium`. **Only fit for:** making the change through the vendor's own export and deploy tooling, recording it in the customisation register, and writing its regression test. **Use event:** a register entry added in a session where the agent ran |
+| `/foundry-platforms:fit-to-standard` | skill | Returns one `adr.v1` per requirement that departs from the standard product |
+| `/foundry-platforms:review-customisation` | skill | Returns `review.v1` over the register and the exported configuration |
+| `/foundry-platforms:plan-platform-release` | skill | Returns `plan.v1` for the vendor's next release: what to retest, what may break |
+| `/foundry-platforms:test-platform-change` | skill | Returns the regression pack entry and its run result |
+| `platform-profile-check.mjs`, `customisation-check.mjs`, `platform-access-check.mjs`, `platform-regression-check.mjs` | checks | `check-result.v1` |
+
+**Consumes:** `requirement.v1`, the user's exported configuration (JSON or CSV only, §6.0 rule 2),
+`pack.v2` platform packs once they exist (whether `pack.v2` needs a new `kind` value is Q5).
+**Emits:** `adr.v1`, `review.v1`, `plan.v1`, `finding.v1`. **Hands to:** D2 (a customisation better
+written as an application), `foundry-legal:licence-analyst` (a marketplace or licence term —
+recorded, never interpreted), D6 (access findings), D5 (the platform as a service with a
+definition), `foundry-economics:cost-engineer` (licence and effort estimate). **Receives from:**
+`foundry-pmo:requirements-analyst`, D1. **Configuration:** `platforms.profile.path`,
+`platforms.register.path`, `platforms.exports.path`.
+
+#### REQ-CONS-TECH-060 — Platform profile declaring which platforms a project touches and how
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-100 … TEC-105; DXC-06, ATO-07, TEM-07, CTS-06, DEL-03
+- **Story:** As someone working on a packaged platform, I want one file saying which platform, which edition, which environments and whose tenant it is, so that each later check knows what it may read and what it must not touch.
+- **Given** a profile with, per platform, `vendor`, `product`, `edition`, `environments[]` (each with `name`, `purpose`, `tenantOwner`) and `exportTool`, **when** `platform-profile-check.mjs` runs, **then** it exits 0.
+- **Given** an environment with `purpose: production` and a `tenantOwner` other than the user and no `authorisation` reference, **when** the check runs, **then** it exits 1 with reason `no-authorisation-for-client-tenant`.
+- **Given** platform metadata directories in the repository and no profile, **when** the check runs, **then** it exits 1 listing the directories; **given** neither, it exits 2.
+
+#### REQ-CONS-TECH-061 — Customisation register with a reason and an upgrade-impact note per entry
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-108, TEC-107, TEC-016; DXC-13 ("technical debt quantified and ranked"; scanning of code and configuration)
+- **Story:** As the administrator of a platform, I want each departure from the standard product recorded with why it exists and what it will cost at the next upgrade, so that the list of things to retest is known before the vendor's release arrives.
+- **Given** a register in which each entry has `id`, `kind` (`configuration`, `extension-code`, `integration`, `data-model`), `reason`, `decision` (an ADR reference), `owner` and `upgradeImpact`, **when** `customisation-check.mjs` runs, **then** it exits 0.
+- **Given** a file under the exported configuration path changed in the current branch with no register entry referencing it, **when** the check runs, **then** it exits 1 naming the file.
+- **Given** an export that exists only in XML, **when** the check runs, **then** it exits 2 with reason `xml-not-parsed` and names the vendor tool the profile declares for conversion; it does not report the file as clean.
+
+#### REQ-CONS-TECH-062 — Platform access check from an exported user and permission list
+
+- **Kind:** functional · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-071; ATO-08 ("SAP application security"), TEM-04 ("ERP Security"); roadmap flow F21
+- **Given** a CSV export of users with their roles and last-login date, and a project policy naming role pairs the owner forbids on one user, **when** `platform-access-check.mjs` runs and no user holds a forbidden pair, **then** it exits 0 and prints the user count.
+- **Given** a user holding a forbidden pair, or an administrator account with no login inside the period the owner configured, **when** the check runs, **then** it exits 1 naming the account and the rule.
+- **Given** an export older than the age the owner configured, **when** the check runs, **then** it exits 2 with reason `export-stale`; **given** no policy, it exits 2.
+
+#### REQ-CONS-TECH-063 — Release plan for the vendor's next platform version
+
+- **Kind:** functional · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-109; ATO-15 ("Run: Managed Support Services"), IBM-07, WIP-10
+- **Given** a vendor release date entered by the user with its `source` and `checkedOn`, and a customisation register, **when** `/foundry-platforms:plan-platform-release` runs, **then** a `plan.v1` lists one retest task per register entry whose `upgradeImpact` is not `none`, due before that date.
+- **Given** a release date with no `source`, **when** `platform-profile-check.mjs --releases` runs, **then** it exits 1; Foundry states no vendor date of its own.
+- **Given** a release date in the past with open retest tasks, **when** the check runs, **then** it exits 1 listing them.
+
+#### REQ-CONS-TECH-064 — Regression pack with one test per customisation
+
+- **Kind:** functional · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-123; DXC-14 ("Enterprise Application Testing"), WIP-10 ("SAP Testing & QA Services")
+- **Given** a register entry of kind `extension-code` or `integration`, **when** `platform-regression-check.mjs` runs, **then** it exits 0 only if a test tagged with the entry id exists and its newest recorded run passed in a non-production environment.
+- **Given** a recorded run whose environment has `purpose: production`, **when** the check runs, **then** it exits 1 with reason `test-ran-in-production`.
+- **Given** an entry of kind `configuration` with no test, **when** the check runs, **then** it reports `review` (a manual verification step is accepted) and exits 0; **given** no register, it exits 2.
+
+### 6.8 Department D8 — Quality engineering
+
+**Reproduces:** TEC-120 … TEC-128. **Host:** `foundry-quality` (exists; 6 agents, 5 skills). Six
+of nine offerings are `EXISTS`, one is `OUT-OF-REACH` (physical labs). The two gaps are assigned
+where their owner is: packaged-application testing to D7 (REQ-CONS-TECH-064) and live verification
+to D5 (REQ-CONS-TECH-044). **No new agent, skill or gate is proposed for this department.** That
+is a finding, not an omission: on the pages read, the firms' quality-engineering lines (DXC-14,
+CTS-07, NTT-11, REP-03, ATO-11, TEM-05) name nothing a personal project needs that
+`test-strategist`, `e2e-engineer`, `contract-tester`, `performance-engineer` and the
+`accessibility-engineer` in `foundry-dev` do not already cover.
+
+### 6.9 Department D9 — Connected devices and embedded software
+
+**Reproduces:** TEC-150, TEC-152. **Host: a new plugin, `foundry-embedded`**, proposed and
+**not recommended for this horizon** (priority `wont`, §10). The owner differs from the application
+engineer for the roadmap's own mobile reason: a device in the field cannot be rolled back by a
+redeploy. The firms sell it as a separate line (NTT-10, ATO-04, DXC-07, CTS-09, DEL-05, WIP-05).
+Nothing in Foundry's record shows a user with a device project, and `ROADMAP.md` §9 already holds
+sector standards for embedded domains beyond the horizon. The two requirements are written so that
+the boundary is recorded and not re-argued.
+
+| Asset | Type | Detail |
+|---|---|---|
+| `embedded-engineer` | agent | **When:** firmware or a device-update path is being written or reviewed. **Class:** `sonnet` / `medium`. **Only fit for:** update-path review (signature, rollback slot, power-loss behaviour) and device identity. **Use event:** a `review.v1` of kind `firmware-update` |
+| `/foundry-embedded:review-firmware-update` | skill | Returns `review.v1` |
+| `update-manifest-check.mjs`, `device-secret-check.mjs` | checks | `check-result.v1` |
+
+#### REQ-CONS-TECH-080 — Firmware update manifest declares signature, version and rollback
+
+- **Kind:** functional · **Priority:** wont (this horizon) · **Owner:** Federico Calò · **Traces to:** TEC-150, TEC-152; NTT-10, DEL-05, WIP-05
+- **Given** an update manifest in JSON with `version`, `signatureAlgorithm`, `rollbackSlot` and `minimumPreviousVersion`, **when** `update-manifest-check.mjs` runs, **then** it exits 0.
+- **Given** a manifest with no `signatureAlgorithm` or with `rollbackSlot: false` and no recorded acceptance, **when** the check runs, **then** it exits 1.
+- **Given** a manifest version lower than the newest released version recorded in the repository, **when** the check runs, **then** it exits 1 with reason `downgrade`; **given** no manifest, it exits 2.
+
+#### REQ-CONS-TECH-081 — No shared secret embedded in a firmware image source tree
+
+- **Kind:** functional · **Priority:** wont (this horizon) · **Owner:** Federico Calò · **Traces to:** TEC-150; CAP-10 ("Our secure IoT/OT services")
+- **Given** a firmware source tree, **when** `device-secret-check.mjs` runs and finds no credential pattern outside files the project lists as test fixtures, **then** it exits 0.
+- **Given** a credential pattern in a non-fixture file, **when** the check runs, **then** it exits 1 with file and line, and hands to `foundry-dev:secret-hygiene` for rotation.
+- **Given** a tree with no recognised firmware build file, **when** the check runs, **then** it exits 2.
+
+### 6.10 Department D10 — Workplace (the developer's own machine)
+
+**Reproduces:** TEC-085, the in-reach part of TEC-160. **Host:** the roadmap's planned
+`foundry-infra` (M40). No agent. The firms' digital-workplace lines (DXC-05, NTT-06, ATO-05) serve
+a workforce; the one device that matters to a personal project is the workstation that holds its
+credentials, and nothing in M40–M42 looks at it.
+
+#### REQ-CONS-TECH-070 — Workstation posture check from a saved local report
+
+- **Kind:** functional · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-085; DXC-05 ("Device Services"), NTT-06
+- **Given** a report the user saved from their own operating system's tools (disk encryption state, screen-lock setting, pending updates, firewall state) and a project policy file stating the value the owner requires for each, **when** `workstation-check.mjs` runs and each value matches, **then** it exits 0.
+- **Given** a value that differs from the policy, **when** the check runs, **then** it exits 1 naming the setting, the required value and the observed value.
+- **Given** a report older than the age the owner configured, or no policy file, **when** the check runs, **then** it exits 2. The script runs no command on the machine; it reads the saved report only.
+
+### 6.11 Emerging technology (no department)
+
+TEC-170 … TEC-172 and TEC-154, TEC-155 get no department. Quantum hardware is out of reach;
+blockchain, spatial computing and digital twins are `wont`; physical AI and robotics belong to the
+industry-verticals slice. When a project needs to *choose* such a technology, the existing
+`foundry-research:tech-scout` is the asset, with its rule that the recommendation names the
+strongest argument against itself.
+
+### 6.12 Cross-cutting requirements
+
+#### REQ-CONS-TECH-090 — Each role agent carries a counted use event and a retirement rule
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** brief §6 (audit of 2026-10-29: 47 of 121 role files never used); `plugins/foundry-business/skills/audit-agent-fleet`
+- **Story:** As the maintainer of a growing catalogue, I want each agent's uses counted from records that exist anyway, so that an agent nobody dispatches is found by a command and not by an audit two months later.
+- **Given** a data file listing, per agent, its `useEvent` (an artifact name pattern or a register path) and `onlyFitFor`, **when** `node plugins/foundry-business/scripts/role-usage.mjs --since <date>` runs over the blackboard and the git history, **then** it prints one count per agent and exits 0 when each agent listed has a count ≥ 1 in the window or is younger than the grace period the maintainer configured.
+- **Given** an agent with a count of 0 past the grace period, **when** the script runs, **then** it exits 1 and prints the agent with the action `review-for-retirement`.
+- **Given** an agent file under `plugins/*/agents/` with no row in the data file, **when** the script runs, **then** it exits 1 with reason `no-usage-signal`; **given** no blackboard and no history in the window, it exits 2, never 0.
+
+#### REQ-CONS-TECH-091 — A hand-over between departments names its addressee and what is unresolved
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** `plugins/foundry-core/schemas/handoff.v2.schema.json`; M15 (`signal.v1`, `change-impact.v1`)
+- **Given** a skill in one department that ends by handing work to another (each "Hands to" line in §6.1–§6.10), **when** it finishes, **then** it writes a `handoff.v2` whose addressee is the receiving agent and whose body lists the artifact paths and the open questions.
+- **Given** a `handoff.v2` in state `awaiting-reply` older than the age the maintainer configured, **when** `foundry doctor` runs, **then** it lists the hand-over with its age.
+- **Given** a change in one department's register that another department's register references (a system id, a service id, a product id), **when** the referencing check runs, **then** it fails with the dangling reference — the registers are joined by id, and the join is what a check verifies.
+
+#### REQ-CONS-TECH-092 — A new department plugin is added only through the plugin runbook
+
+- **Kind:** constraint · **Priority:** should · **Owner:** Federico Calò · **Traces to:** runbook `author-new-plugin` (last verified 2026-10-29)
+- **Authority:** the runbook's gates and its eight recorded traps.
+- **Given** a proposal to create `foundry-service`, `foundry-platforms` or `foundry-embedded`, **when** the work starts, **then** the manifest and marketplace entry are written first, the kernel dependency pins the kernel's current minor, write perimeters per lot are disjoint, and the six-command gate list of the runbook's step 7 passes.
+- **Given** a plugin directory not listed in `profiles/full.json`, **when** the runbook's gate 7 is checked, **then** the plugin is not done.
+- **Given** a shipped asset citing a file under the blackboard directory, **when** `node scripts/validate-assets.mjs` runs, **then** the build fails (trap 3).
+
+<!--PART-4-->
