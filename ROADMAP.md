@@ -1,6 +1,6 @@
 # Foundry roadmap
 
-Foundry is at **`0.2.11`**, released and tagged on 2026-12-08. This document says what has to be
+Foundry is at **`0.3.0`**, released on 2026-12-08 (it was merged as `0.2.11` and renumbered before it was tagged, §2.4). This document says what has to be
 **true** before each version number moves, and in what order the work is done. It does not say
 when. Every criterion below is measured or observed, and none of them is scheduled.
 
@@ -89,15 +89,15 @@ follows; recount with the same rule at each release). No tick state changed in r
 | Stage | Boxes ticked | Share | Note |
 |---|---|---|---|
 | Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | |
-| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | `0.2.4`–`0.2.11` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
+| Phase 1 · Foundation | 66 of 109 | 61% | `0.2.4`–`0.2.10` and `0.3.0` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
 | **Track V · Market validation** (§5.13) | 8 of 89 | 9% | current work. Since D39 it gates the launch (M91) and every claim about outcomes, not the phases. Two ticked boxes are M87's; the other six are M82's, ticked when M82 merged. 54 boxes at revision 2d; 27 added by 2e; 8 more in 2f: seven pilot-readiness boxes on M84 (D35), and M90 has 7 boxes where it had 6 (three superseded by D30 and kept as text, four written for D30) |
 | **Revision 2e milestones** (§5.14, M92–M110) | 1 of 168 | 1% | M92–M104, M106, M107 and M110 are current work (D26, D31, D39; the start-now table, §5.14.1); M108 follows M107's token measurement; M105 (pilot harness) stays behind the Track V gate until Q131 is answered; M109's order is Q121; 140 boxes at revision 2e; 2 added to M95 (D34) and 18 on M109 (D32) in 2f Revision 2g filled M110 with 8 boxes. |
 | **Revision 2g milestones** (§5.15, M111–M134) | 0 of 136 | 0% | the firm layer (M111–M114) and the departments (M115–M134), all current work (D38, D39); every department depends on the firm layer, and the firm layer on M82, M93, M94, M95, M101 and M103 |
-| Phase 2 · Business departments → `0.4.0` | 0 of 76 | 0% | current work since D39 (revision 2f); until then it waited on the Track V gate (D24) |
-| Phase 3 · Security and infrastructure → `0.5.0` | 0 of 38 | 0% | current work since D39 (revision 2f) |
-| Phase 4 · Stacks and mobile → `0.6.0` | 0 of 29 | 0% | current work since D39 (revision 2f) |
-| Phase 5 · Standards → `0.7.0` | 0 of 60 | 0% | current work since D39 (revision 2f); M73 is in Phase 1 |
-| Phase 6 · Stabilisation → `1.0.0` | 0 of 5 | 0% | |
+| Phase 2 · Business departments | 0 of 76 | 0% | current work since D39 (revision 2f); until then it waited on the Track V gate (D24) |
+| Phase 3 · Security and infrastructure | 0 of 38 | 0% | current work since D39 (revision 2f) |
+| Phase 4 · Stacks and mobile | 0 of 29 | 0% | current work since D39 (revision 2f) |
+| Phase 5 · Standards | 0 of 60 | 0% | current work since D39 (revision 2f); M73 is in Phase 1 |
+| Phase 6 · Stabilisation | 0 of 5 | 0% | |
 | Track E · Real-world evidence | 1 of 9 | 11% | E3 met |
 | `1.0.0` | 0 of 6 | 0% | |
 | **All of §5** | 81 of 730 | 11% | 74 of 374 at revision 2d; 74 of 558 at revision 2e; 81 of 586 once the M95 version-preflight box and M82's six boxes were ticked, recounted on 2026-12-08 81 of 730 after revision 2g added 144 boxes (8 on M110, 136 in §5.15). |
@@ -197,8 +197,10 @@ enforced. A protocol change that needed 121 hand edits reached none of them.
   so is every real, verified improvement that is not on this list. An unplanned fix therefore takes
   the next patch number and shifts the target versions after it. Cite a milestone by its ID. The
   version number tells you only the order the milestones are expected to ship in.
-- **Phases end in a minor release.** `0.3.0`, `0.4.0` and so on ship only when **every** exit box of
-  that phase is ticked. A phase never closes because its work "feels finished".
+- **Phases end at a gate, not at a version.** Since 2026-12-08 a version number no longer marks a
+  phase (§2.4). A phase is closed when **every** exit box of its gate is ticked, and it is cited by
+  name ("Phase 1 · Foundation", "the Phase 1 gate"). A phase never closes because its work "feels
+  finished".
 - **Track E is a parallel track.** It holds the real-world evidence the maintainer cannot produce
   alone. It gates `1.0.0` and every promotion of a plugin from incubating to stable. It does **not**
   gate the domain phases. [§5.2](#52-why-external-evidence-is-a-parallel-track) explains why.
@@ -445,20 +447,29 @@ Every check:
   `build.gradle(.kts)` and `next.config.*` row, and every check that infers "absent, therefore
   compliant" (`fact-0006`).
 
-### 2.4 Versioning (maintainer decision, 2026-11-29)
+### 2.4 Versioning (maintainer decision, 2026-12-08)
 
-- **Patch per milestone.** Every milestone reached, and every real verified improvement, is a patch:
-  `0.2.2`, `0.2.3` … `0.2.10`, `0.2.11` …
-- **Minor per phase.** A minor (`0.3.0`, `0.4.0` …) ships only when **all** of a phase's exit
-  criteria are met.
+**Supersedes the decision of 2026-11-29** ("patch per milestone, minor only when a phase is complete").
+The maintainer replaced it on 2026-12-08, after the release merged as `0.2.11` and not yet tagged was
+renumbered `0.3.0`. The old rule tied a minor to a phase, which made the version number promise a phase
+gate no release can honour on a fixed date; the new one makes the number a plain sequence.
+
+- **The minor rolls over after patch 10.** The sequence is `0.2.9`, `0.2.10`, `0.3.0`, `0.3.1` …
+  `0.3.10`, `0.4.0` …. Each minor therefore holds at most eleven releases (`.0` to `.10`). There is no
+  `0.2.11`.
+- **A version number no longer marks a roadmap phase.** Phases are named ("Phase 1 · Foundation", "the
+  Phase 1 gate"), and a gate states what must be true, not which number ships. Every milestone reached,
+  and every real verified improvement, is still one release and takes the next number.
 - **Lockstep.** Every `plugins/*/.claude-plugin/plugin.json` and the marketplace
   `metadata.version` carry the same number, under one tag `vX.Y.Z`. That includes incubating
   plugins.
 - **Ranges.**
-  - A patch keeps every vertical's `foundry-core` range at `^0.2.0` valid. Under SemVer a caret on
-    `0.x` pins the minor.
-  - Each minor bump must rewrite **every** range to the new minor (`^0.3.0` …) in the same commit.
-  - Every phase gate below therefore carries this check:
+  - A patch keeps every vertical's `foundry-core` range valid. Under SemVer a caret on `0.x` pins
+    the minor: `^0.3.0` accepts every `0.3.x` and no `0.4.x`.
+  - Each minor bump must rewrite **every** range to the new minor (`^0.3.0` now, `^0.4.0` at the next
+    minor) in the same commit. A vertical pinned `^0.2.0` does not accept kernel `0.3.0`, so users
+    update the kernel and the verticals together.
+  - Every release that bumps a minor therefore carries this check:
 
     ```bash
     grep -h '"version": "\^' plugins/*/.claude-plugin/plugin.json | sort -u   # expect exactly one line, the new minor
@@ -712,7 +723,7 @@ per industry.
 | Merge `foundry-sales` and `foundry-support` into a customer plugin | Different owners and clocks: pipeline stage ageing versus SLA breach. **Decided (D4): `foundry-support` stays separate.** In very small companies one person does both, and the `solo` scale profile handles that without a merge. |
 | Put standards into `foundry-legal` | The owner differs, the adoption model differs (voluntary or contractual, not territorial), and the pack needs `edition`, `normative` and `mapsTo` fields that law packs do not. |
 | Put `engagement.v1` and the offensive gate in `foundry-security` | Disabling the plugin would remove the gate while offensive tools remain installable. The gate must fail closed whenever Foundry is initialised. |
-| Split `foundry-dev` into web and backend plugins now | The owner is one application engineer. The size risk is recorded (R13) and re-tested at the 0.6.0 gate. |
+| Split `foundry-dev` into web and backend plugins now | The owner is one application engineer. The size risk is recorded (R13) and re-tested at the Phase 4 gate. |
 | A separate `foundry-operations` for business operations | The name collides with `foundry-ops`. Business operations is also the least-researched department (research-03 §3.10: "not yet researched"). M33 decides its home on evidence. The default is `foundry-business`. |
 
 ---
@@ -1858,16 +1869,16 @@ It shipped:
 
 ### 5.1 Phase overview
 
-| Phase | Ends in | Milestones | What it buys |
+| Phase | Closes at | Milestones | What it buys |
 |---|---|---|---|
-| **1. Foundation** | `0.3.0` | M01–M17, M68–M70, M73 | A truthful surface; a cross-platform kernel with the prerequisites every department needs; a model registry, measured token accounting and a connector catalogue (revision 2b) |
+| **1. Foundation** | the Phase 1 gate | M01–M17, M68–M70, M73 | A truthful surface; a cross-platform kernel with the prerequisites every department needs; a model registry, measured token accounting and a connector catalogue (revision 2b) |
 | **Track V. Market validation** (revision 2d) | since D39 (revision 2f) it gates the launch (M91) and every claim about outcomes; until then it gated Phases 2–5; no minor of its own | M82–M91, V1–V12 | Shell writes judged like Write/Edit; a measured rule-enforcement proof; the outcome eval run; a five-minute first gate on 3 OSes; a demo; the interview and tester kits; a token budget; published limits; the home page (the mission, the proof and every department, D30; until revision 2f, the three-plugin showcase); the launch; and the maintainer's verdict from 10 interviews and 5 followed installs (D22–D25) |
 | **Revision 2e milestones** (§5.14) | no gate and no minor of their own; patches | M92–M110 | Independence from superpowers and a Foundry-owned discipline pipeline; verification receipts and a stack-aware completion gate; a version preflight, configuration for teams and a hook registry; an agent-surface scanner in code; security levels per category; the user's own rules enforced; signed provenance; gate telemetry and runtime cost; orchestration that stops safely; learning inside the one memory model; catalogue quality gates; then, after the Track V gate, stack packs, a pilot harness and the business shared context (D26–D29); and a project-graph plugin, `foundry-graph`: its first slice now (M107), the rest after its token measurement (M108), and the capabilities the analysis had declined, with consented sending (M109) (D31, D32); and the operating model of the departments, filled by revision 2g (M110, D38) |
 | **Revision 2g milestones** (§5.15) | no gate and no minor of their own; patches | M111–M134 (with M110, in §5.14) | The firm layer every department needs: the mandate record, the directory of departments with a usage signal per role, cross-department protocol and review chains, the human-decision queue, the professional boundary, evidence-bound work, one obligations calendar, closure. Then the departments: technology, security operations, service management, enterprise platforms, strategy, people, operations and sustainability, finance and accounting, tax, assurance, risk, deals, legal, marketing, sales, customer service, research. Then the industries: the pack mechanism, healthcare, robotics (D38 to D42) |
-| **2. Business departments** | `0.4.0` | M66, M18–M33 | Every department as incubating checks: accounting (IT, EU, UK, US), finance, sales, marketing, social, support, HR, procurement, legal, product, strategy, operations |
-| **3. Security and infrastructure** | `0.5.0` | M34–M43 | Red team behind `engagement.v1`; blue team, DFIR, Linux, Windows Server, VPS, backup and recovery |
-| **4. Stacks and mobile** | `0.6.0` | M44–M54 | Lifecycle data, then React/Next.js, Node, Go, .NET, JVM, Python, Android, iOS, React Native, Flutter, store release |
-| **5. Standards** | `0.7.0` | M55–M62, M71, M72, M74–M81 | Standards packs by adoption: secure development, information security, assurance schemes, quality, continuity, AI, ESG and integrity, and a re-read of the EU instruments; then (revision 2c) a catalogue of every standard in every domain, one integrated management system, the standards implemented in code-side, operations and business flows, certification readiness and edition watch |
+| **2. Business departments** | the Phase 2 gate | M66, M18–M33 | Every department as incubating checks: accounting (IT, EU, UK, US), finance, sales, marketing, social, support, HR, procurement, legal, product, strategy, operations |
+| **3. Security and infrastructure** | the Phase 3 gate | M34–M43 | Red team behind `engagement.v1`; blue team, DFIR, Linux, Windows Server, VPS, backup and recovery |
+| **4. Stacks and mobile** | the Phase 4 gate | M44–M54 | Lifecycle data, then React/Next.js, Node, Go, .NET, JVM, Python, Android, iOS, React Native, Flutter, store release |
+| **5. Standards** | the Phase 5 gate | M55–M62, M71, M72, M74–M81 | Standards packs by adoption: secure development, information security, assurance schemes, quality, continuity, AI, ESG and integrity, and a re-read of the EU instruments; then (revision 2c) a catalogue of every standard in every domain, one integrated management system, the standards implemented in code-side, operations and business flows, certification readiness and edition watch |
 | **6. Stabilisation** | `1.0.0` | M63–M65, plus all of Track E | Contract `v2` decisions, the compatibility promise, stable promotions, the freeze |
 | **Track E. Real-world evidence** | gates `1.0.0` and every stable promotion | E1–E9 | Evidence the maintainer cannot produce alone |
 
@@ -1907,7 +1918,7 @@ Track E. Point 3 no longer describes the whole order: Phases 2–5 now wait on T
 whose tests need other people by design. Track V differs from Track E in what it gates (breadth,
 not the freeze) and in having pre-registered kill rules.
 
-In revision 1, `0.3.0` ("Survive contact with a real project") and `0.4.0` ("Close the loop with
+In revision 1, the versions `0.3.0` ("Survive contact with a real project") and `0.4.0` ("Close the loop with
 users") were **sequential gates**. Every later minor waited on events no amount of maintainer work
 can cause:
 
@@ -1938,9 +1949,9 @@ person, a real project or the passage of time, it is Track E.
 What Track V still gates is the launch (M91) and every claim about outcomes (§5.13). Track E is
 unchanged: it gates `1.0.0` and stable promotions.
 
-### 5.3 Phase 1: Foundation (`0.2.2` → `0.3.0`)
+### 5.3 Phase 1: Foundation
 
-**Phase outcome.** By `0.3.0`, a user on Windows, Linux or macOS can install Foundry, repair or
+**Phase outcome.** By the Phase 1 gate, a user on Windows, Linux or macOS can install Foundry, repair or
 remove it, and trust that every gate holds on their shell. Every department plugin can be built on
 shared parsers, a check runner, `pack.v2`, signals, scale profiles and connector tiers. This is
 measured by the CI matrix moving from 1 operating system to 3, and the kernel prerequisite list
@@ -1995,13 +2006,13 @@ measured by the known-stale statements listed below moving from **9 to 0**.
 
 **Also in scope:**
 
-- **Throughput baseline.** `flow-analyst` reads tag dates from M01 onward, so that the `0.3.0` gate
+- **Throughput baseline.** `flow-analyst` reads tag dates from M01 onward, so that the Phase 1 gate
   can state a first measured cycle-time distribution. Until then this roadmap carries no hours and
   no dates.
 - **GitHub housekeeping, raised for the maintainer.** This roadmap makes no `gh` writes. They are
   handed to `github-operator`.
   - Issues #8, #9 and #10 are still open against 0.2.0 criteria that were met.
-  - The GitHub milestones are titled after revision 1's phases ("0.3.0 — Survive contact with a
+  - The GitHub milestones were titled after revision 1's phases ("0.3.0 — Survive contact with a
     real project", "1.0.0 — Declare stability").
   - The maintainer approved the alignment (D8). `github-operator` follows the target list in
     §5.12.
@@ -2658,7 +2669,7 @@ overspends. This is measured in two ways:
 Today every figure is an unlabelled estimate at about 4 characters per token (§4.12 baseline).
 
 **If the spike confirms no usage source.** Whether a source exists is a runtime fact the maintainer
-cannot cause, so it must not hold `0.3.0` hostage (§5.2). On that path:
+cannot cause, so it must not hold the Phase 1 gate hostage (§5.2). On that path:
 
 - the measure reads: labelled figures **0% to 100%**, all `estimated`; usage-recording kinds **0 to
   1** (`model_switch` only);
@@ -2791,7 +2802,7 @@ checked).
 the maintainer asked for it as early as its dependencies allow. Its real dependencies are all
 Phase 1 milestones: the check runner (M11), the kernel pack loader (M12), `change-impact.v1` (M15)
 and the action ledger (M17). Phase 1 is therefore the earliest phase it can be in, and it follows
-M70 so that no printed target of M01–M70 moves. The price is one more milestone in the `0.3.0` gate.
+M70 so that no printed target of M01–M70 moves. The price is one more milestone in the Phase 1 gate.
 If that delay is not wanted, M73 can move to the start of Phase 2: nothing in Phase 2 depends on
 it.
 
@@ -2854,7 +2865,7 @@ intake each leave the record the controls ask for. This is measured in two ways:
 
 **Depends on:** M11, M12, M15 and M17.
 
-#### Phase 1 gate → `0.3.0`
+#### Phase 1 gate
 
 - [ ] M01–M17 and M68–M70 are all released as patches, each with its own `CHANGELOG.md` section.
 - [ ] M73 (moved here by revision 2c-a, D17) is released as a patch with its own `CHANGELOG.md`
@@ -2862,18 +2873,18 @@ intake each leave the record the controls ask for. This is measured in two ways:
 - [ ] The full CI matrix is green on `main` at the release commit.
 - [ ] `node scripts/validate-assets.mjs` exits 0, its tally matches every document (M02 gate), and
       every plugin has a status marker.
-- [ ] Every vertical's `foundry-core` range reads `^0.3.0` (§2.4 command).
+- [ ] Every vertical's `foundry-core` range reads the current minor (§2.4 command; it reads `^0.3.0` while the sequence is in `0.3.x`, and is rewritten at each minor).
 - [ ] `flow-analyst` has published the first measured cycle-time distribution over the Phase 1
       patches. Phase 2 estimates are stated as ranges derived from it, with a p80 value.
 - [ ] The risk register (§7) is re-scored with the `risk-review` skill, and its movement is stated.
 
-### 5.4 Phase 2: Business departments (`0.3.1` → `0.4.0`)
+### 5.4 Phase 2: Business departments
 
 **Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* The consulting-department requirements that extend this phase's milestones are in the department milestones of §5.15 (revision 2g, D38), each of which names the milestone here that it extends. The printed targets below
-are offset by the number of Track V patches released before them; they were not rewritten (§11,
-revision 2d).
+were renumbered on 2026-12-08 under the roll-over rule (§2.4, revision 2h), in the order they had; Track V patches
+(§5.13) are interleaved with them by ordinal, not by number.
 
-**Phase outcome.** By `0.4.0`, a company running on Foundry can check its own accounting (in IT,
+**Phase outcome.** By the Phase 2 gate, a company running on Foundry can check its own accounting (in IT,
 the EU, the UK and the US), finance, sales, marketing, social, support, HR, procurement, contracts,
 product, strategy and operations artefacts. Every check exits 0, 1 or 2 and is wired to the other
 departments it affects. This is measured by department plugins with a task catalogue and coverage
@@ -3548,7 +3559,7 @@ research status of research-03 §3.10 moving from **"not yet researched"** to a 
 
 **Added by revision 2e** (current work since D39, revision 2f; until then it waited for the Track V gate). Its box is in the exit criteria above.
 
-#### Phase 2 gate → `0.4.0`
+#### Phase 2 gate
 
 - [ ] M18–M33 are released.
 - [ ] Every new plugin is marked `incubating`, has a `tasks.json`, and `task-coverage.mjs` reports
@@ -3558,14 +3569,14 @@ research status of research-03 §3.10 moving from **"not yet researched"** to a 
       support macros have all changed, or carry dated waivers (§6, row 1).
 - [ ] No check in any Phase 2 plugin ships a rate, threshold or deadline literal. A validator rule
       **(new)** enforces this.
-- [ ] Every vertical's `foundry-core` range reads `^0.4.0`.
+- [ ] Every vertical's `foundry-core` range reads the current minor.
 - [ ] Each Phase 2 plugin has an open Track E practitioner-review row.
 
-### 5.5 Phase 3: Security and infrastructure (`0.4.1` → `0.5.0`)
+### 5.5 Phase 3: Security and infrastructure
 
 **Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* The consulting-department requirements that extend this phase's milestones are in the department milestones of §5.15 (revision 2g, D38), each of which names the milestone here that it extends.
 
-**Phase outcome.** By `0.5.0`, an authorized tester can run a full red-team engagement from a Claude
+**Phase outcome.** By the Phase 3 gate, an authorized tester can run a full red-team engagement from a Claude
 Code session, and **nothing offensive runs outside the signed scope**. A defender can harden and
 audit Linux, Windows Server and VPS hosts from saved exports, triage host vulnerabilities, lint
 detections, preserve evidence and prove that backups restore. This is measured by:
@@ -3884,7 +3895,7 @@ It links to NIS2 Art. 21(2)(c) and DORA Art. 12 controls.
 
 **Depends on:** M41, for the AD recovery fields.
 
-#### Phase 3 gate → `0.5.0`
+#### Phase 3 gate
 
 - [ ] M34–M43 are released.
 - [ ] `foundry-security` and `foundry-infra` are marked `incubating`, with `tasks.json` coverage
@@ -3893,13 +3904,13 @@ It links to NIS2 Art. 21(2)(c) and DORA Art. 12 controls.
       open bypass. Each attempt and its result are listed in the release notes.
 - [ ] Every offensive-category command in the data file is matched in fixtures on all three
       operating systems.
-- [ ] Every vertical's `foundry-core` range reads `^0.5.0`.
+- [ ] Every vertical's `foundry-core` range reads the current minor.
 
-### 5.6 Phase 4: Stacks and mobile (`0.5.1` → `0.6.0`)
+### 5.6 Phase 4: Stacks and mobile
 
 **Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* The consulting-department requirements that extend this phase's milestones are in the department milestones of §5.15 (revision 2g, D38), each of which names the milestone here that it extends.
 
-**Phase outcome.** By `0.6.0`, a team on any of the eleven named stacks gets the following from
+**Phase outcome.** By the Phase 4 gate, a team on any of the eleven named stacks gets the following from
 Foundry:
 
 - version-aware checks that read the project's own version before judging a configuration;
@@ -4203,7 +4214,7 @@ other than the preparer. A release plan never relies on a connector being presen
 
 **Depends on:** M52 and M53.
 
-#### Phase 4 gate → `0.6.0`
+#### Phase 4 gate
 
 - [ ] M44–M54 are released.
 - [ ] `foundry-mobile` is marked `incubating`, with coverage > 0.
@@ -4211,14 +4222,14 @@ other than the preparer. A release plan never relies on a connector being presen
 - [ ] Every stack in §1 has at least one check, a pipeline template and a lifecycle entry.
 - [ ] Re-test R13 (the size of `foundry-dev`): record the agent count and owner overlap, and decide
       whether to split.
-- [ ] Every vertical's `foundry-core` range reads `^0.6.0`.
+- [ ] Every vertical's `foundry-core` range reads the current minor.
 
-### 5.7 Phase 5: Standards (`0.6.1` → `0.7.0`)
+### 5.7 Phase 5: Standards
 
 **Current work since D39 (revision 2f).** *Superseded: "starts only after the Track V gate passes" (D24, revision 2d).* The consulting-department requirements that extend this phase's milestones are in the department milestones of §5.15 (revision 2g, D38), each of which names the milestone here that it extends. This covers M55–M62, M71,
 M72 and M74–M81. M73 stays in Phase 1 (D17).
 
-**Phase outcome.** By `0.7.0`, an organisation that **adopts** a standard (declared as `adopts.*`)
+**Phase outcome.** By the Phase 5 gate, an organisation that **adopts** a standard (declared as `adopts.*`)
 gets edition-pinned controls and the repository checks that standard allows. Guidance standards
 never produce "non-compliant", and controls whose evidence lives outside the repository are marked
 `repoObservable: none` up front. This is measured by standards with an edition-pinned `pack.v2`
@@ -4836,7 +4847,7 @@ by the scheduled job moving from **0** to **every row**, and by rows past `expir
 
 **Depends on:** M71 and M44.
 
-#### Phase 5 gate → `0.7.0`
+#### Phase 5 gate
 
 - [ ] M55–M62 are released.
 - [ ] A voluntary-standard pack never loads without an `adopts.*` fact, and a test asserts it
@@ -4850,9 +4861,9 @@ by the scheduled job moving from **0** to **every row**, and by rows past `expir
       quotation limit.
 - [ ] Track E practitioner rows are open for a lead auditor (M72, M80) and for each business-flow
       milestone (M76–M79).
-- [ ] Every vertical's `foundry-core` range reads `^0.7.0`.
+- [ ] Every vertical's `foundry-core` range reads the current minor.
 
-### 5.8 Phase 6: Stabilisation (`0.7.1` → `1.0.0`)
+### 5.8 Phase 6: Stabilisation
 
 #### M63 · Contract v2 decisions · target `0.9.3`
 
@@ -4926,7 +4937,7 @@ that was not built to accommodate it, and people who did not write it.
 3. **A public "call for testers" on GitHub**, with a tester-feedback issue template
    (`.github/ISSUE_TEMPLATE/tester-feedback.yml` **(new)**: OS, Node and Claude Code versions,
    plugins enabled, what was tried, what broke, time to first success). It feeds E4, E5 and E6.
-   It is opened once the 0.3.0 gate is met, so testers meet the cross-platform kernel.
+   It is opened once the Phase 1 gate is met, so testers meet the cross-platform kernel.
 
 Each Track E row records which of the three sources produced it.
 
@@ -5014,7 +5025,7 @@ opinion, and these two rows are where that changes.
 
 ### 5.10 1.0.0: Declare stability
 
-- [ ] Phase gates `0.3.0` through `0.7.0` are all met.
+- [ ] The Phase 1 to Phase 5 gates are all met.
 - [ ] Every Track E box is ticked.
 - [ ] No known breaking change is pending against any published contract (M63).
 - [ ] `CHANGELOG.md` documents the compatibility promise explicitly: what may change in a minor
@@ -5029,16 +5040,16 @@ opinion, and these two rows are where that changes.
 and preference edges are excluded:
 
 ```
-M01 → M04 → M10 → M11 → M12 → M18 → M19 → M20 → [Phase 2 gate 0.4.0]
-            M04 → M05 ──────────────→ M34 → M35 → M36 → [Phase 3 gate 0.5.0]
-                         M11 → M44 → M51 → M52 → M54 → [Phase 4 gate 0.6.0]
-                         M12 → M55 → M56 … → [Phase 5 gate 0.7.0]
+M01 → M04 → M10 → M11 → M12 → M18 → M19 → M20 → [Phase 2 gate]
+            M04 → M05 ──────────────→ M34 → M35 → M36 → [Phase 3 gate]
+                         M11 → M44 → M51 → M52 → M54 → [Phase 4 gate]
+                         M12 → M55 → M56 … → [Phase 5 gate]
 E2 → M63 → M64 ;  E1 + E9 → M65 → [1.0.0]
-            M11 → M16 ;  M05 + M16 → M17 → M70 → [Phase 1 gate 0.3.0]
-            M11 + M13 + M16 → M68 → [Phase 1 gate 0.3.0] ;  M11 → M69 → [Phase 1 gate 0.3.0]
-            M11 + M12 + M15 + M17 → M73 → [Phase 1 gate 0.3.0]
-                         M55 → M71 → M72 → M75 … M79 ; M73 + M60 + M62 → M74 ; M72 + M73 → M80 → [Phase 5 gate 0.7.0]
-                         M71 + M44 → M81 → [Phase 5 gate 0.7.0]
+            M11 → M16 ;  M05 + M16 → M17 → M70 → [Phase 1 gate]
+            M11 + M13 + M16 → M68 → [Phase 1 gate] ;  M11 → M69 → [Phase 1 gate]
+            M11 + M12 + M15 + M17 → M73 → [Phase 1 gate]
+                         M55 → M71 → M72 → M75 … M79 ; M73 + M60 + M62 → M74 ; M72 + M73 → M80 → [Phase 5 gate]
+                         M71 + M44 → M81 → [Phase 5 gate]
 ```
 
 Revision 2d adds Track V. Its edges are internal (§5.13.2), except M82 ← M05 (the PowerShell part),
@@ -5121,7 +5132,7 @@ work.* The Phase 2 → 3 → 4 → 5 order on top of this chain is a **sponsor p
 **Length.** It is **not estimated** in hours or dates. The only capacity signal is 39 commits by
 one author across two days, and that is too thin to yield a throughput figure. Inventing hours from
 it would violate this roadmap's own first rule. The baseline comes from M01: `flow-analyst` measures
-cycle time per patch, and the `0.3.0` gate publishes Phase 2 ranges with a p80 value. The resource
+cycle time per patch, and the Phase 1 gate publishes Phase 2 ranges with a p80 value. The resource
 constraint is real. One maintainer serialises every milestone whose agents need review by the same
 person, and that is a capacity fact (R1), not a dependency edge.
 
@@ -5154,11 +5165,11 @@ list afterwards; this file makes no `gh` writes. One GitHub milestone per phase,
 | GitHub milestone title | Action | Issues |
 |---|---|---|
 | `0.2.0 — Earn confidence in the code` | close | close #8, #9, #10 as met (§5.0, with the figures) |
-| `0.3.0 — Foundation` | retitle the existing "0.3.0 — Survive contact with a real project" | one issue per milestone M01–M17, M67 and M68–M70, M73; move #11 and #12 to Track E |
-| `0.4.0 — Business departments` | create | one issue per milestone M66, M18–M33 |
-| `0.5.0 — Security and infrastructure` | create | M34–M43 |
-| `0.6.0 — Stacks and mobile` | create | M44–M54 |
-| `0.7.0 — Standards` | create | M55–M62, M71, M72, M74–M81 |
+| `Phase 1 — Foundation` | retitle the existing "0.3.0 — Foundation" | one issue per milestone M01–M17, M67 and M68–M70, M73; move #11 and #12 to Track E |
+| `Phase 2 — Business departments` | retitle the existing "0.4.0 — Business departments" | one issue per milestone M66, M18–M33 |
+| `Phase 3 — Security and infrastructure` | retitle the existing "0.5.0 — Security and infrastructure" | M34–M43 |
+| `Phase 4 — Stacks and mobile` | retitle the existing "0.6.0 — Stacks and mobile" | M44–M54 |
+| `Phase 5 — Standards` | retitle the existing "0.7.0 — Standards" | M55–M62, M71, M72, M74–M81 |
 | `1.0.0 — Stabilisation` | retitle the existing "1.0.0 — Declare stability" | M63–M65; keep #13 (it is M64) |
 | `Track E — Real-world evidence` | create, no due date | E1–E9; #11 becomes E1, #12 becomes E2; the call-for-testers issue (D6) |
 | `Track V — Market validation` (revision 2d) | create, no due date | one issue per milestone M82–M91; one issue per test V1–V12 holding its pre-registered thresholds verbatim; M82 labelled `sev:1` (a gate bypass, T7) |
@@ -5304,11 +5315,11 @@ M87 → V1, V2, V3 → M91   — the interview kit has no dependency on any Phas
   milestones, which would stop Phase 1 close-out, so the widening is the maintainer's to decide
   (revision 2d, open item 6). On 2026-12-08 M82 was built on the branch `work/m82-land`, not
   merged.
-- **Version targets.** M83–M91 print targets `0.3.1`–`0.3.9`, after the Phase 1 gate. `0.3.1` is
-  also M66's printed target: under the "targets, not identities" rule (How to read) every printed
-  Phase 2 target (M66, M18–M33) is offset by the number of Track V patches released before it.
-  The printed Phase 2 targets were **not** rewritten in this revision. That is the maintainer's
-  call (§11, revision 2d, open item).
+- **Version targets.** Track V has no position on the main version line: its patches are
+  interleaved with Phase 1 and Phase 2 (D39). M83–M91 therefore print an ordinal ("the second Track V
+  patch") instead of a version number, which on 2026-12-08 would have collided with the renumbered
+  targets of M10–M68 (§2.4, revision 2h). That is a decision of revision 2h that the maintainer may
+  override.
 
 #### M82 · Shell writes judged by the same rules as Write/Edit · target: the first Track V patch (whether it ships before Phase 1 closes is Q130)
 
@@ -8665,7 +8676,7 @@ bands are re-scored at every phase gate.
 |---|---|---|---|---|---|---|
 | R1 **existential** | one human authored all 39 commits (`git log --pretty=%an`) | the maintainer becomes unavailable | every milestone stops, and nobody can review a gate | Possible 0.35 | Track E practitioner reviewers; CODEOWNERS intent (M02); runbooks for every recurring task | `git log --since=30.days --pretty=%an \| sort -u \| wc -l` = 0 |
 | R2 | eleven new plugins add surface | the freeze burden outgrows the maintenance capacity | rename and removal costs land after 1.0 | Likely 0.60 | the incubating status outside the freeze (§2.5); checks before agents | checks-to-agents ratio < 1 in any milestone |
-| R3 | offensive tooling is reachable from a session | a renamed binary or a script wrapper evades the category match | an unauthorized test, which is criminal exposure (C05) | Possible 0.35 | fail-closed gate; adversarial bypass review at 0.5.0; the gate's known limits are documented; legal sufficiency left to a lawyer | a ledger row for an offensive category with no `engagementId` |
+| R3 | offensive tooling is reachable from a session | a renamed binary or a script wrapper evades the category match | an unauthorized test, which is criminal exposure (C05) | Possible 0.35 | fail-closed gate; adversarial bypass review at the Phase 3 gate; the gate's known limits are documented; legal sufficiency left to a lawyer | a ledger row for an offensive category with no `engagementId` |
 | R4 | rates, deadlines and editions change by instrument | a shipped data file goes stale | wrong guidance with a confident tone | Almost certain 0.85 over the horizon | `expires` on every data file; `changes[]`; `watch`; T4 | a CI job that lists expired data files |
 | R5 | the lateral protocol is a prompt change to every agent | the eval shows no gain, or a cost regression | the mission sentence overstates what ships | Possible 0.35 | off by default and opt-in per project (D3); the default flips only in M67, on a measured gain | the M13 report |
 | R6 | four runtime behaviours are unverified (`SubagentStart` context, headless `ask`, `mcp__` regex matcher, `PowerShell` payload) | one of them behaves differently than assumed | a gate that never fires, which fails open silently | Likely 0.60 | the spikes in §5.11 before any build; facts of type `constraint` | spike result recorded as a fact |
@@ -8675,7 +8686,7 @@ bands are re-scored at every phase gate.
 | R10 | vendor MCP scopes contradict themselves (K-02, K-03, K-04) | a "read-only" connector writes | an unconfirmed outward action | Unlikely 0.15 once M17 lands, because every write-class name is gated | M17 gate by tool-name class, not by vendor claim | a ledger row from an unclassified tool |
 | R11 | all five briefs are desk research with no practitioner | a workflow assumption is wrong | checks that test the wrong thing | Almost certain 0.85 | §2.6 rule 7; E1 practitioner rows; `medium` caps | practitioner review findings |
 | R12 | Claude Code changes hook events (31 → 34 between 2.1.250 and 2.1.332) | a gate's event or field changes | a gate silently stops firing | Likely 0.60 | pinned validator; M07 integrity; T3 | the CI validator pin fails on a bump |
-| R13 | `foundry-dev` grows from 19 agents | one plugin covers several owners in practice | the owner test fails inside a single plugin | Possible 0.35 | re-test at the 0.6.0 gate | agent count, and whether a single owner uses them |
+| R13 | `foundry-dev` grows from 19 agents | one plugin covers several owners in practice | the owner test fails inside a single plugin | Possible 0.35 | re-test at the Phase 4 gate | agent count, and whether a single owner uses them |
 | R14 | `foundry-office` hooks run on every tool call | event writing slows sessions or leaks arguments | user friction; privacy exposure in a log | Possible 0.35 | record-only hooks with a time budget and redaction (M66); opt-in only | hook duration in `doctor`; a redaction test |
 | R15 | the validator accepts aliases and `claude-…` ids whose resolution and retirement Foundry does not record (§4.12) | the model line-up changes: an alias is re-pointed, a pinned id is retired, or a model stops accepting an effort level | agents run on a model nobody chose, or an adversarial-verification agent runs weaker than its row says, with no signal | Likely 0.60 over the horizon | `models.json` with `expires`; `foundry models audit`; the eval-before-change rule (M68) | `models audit` exits 1 or 2 in CI; a registry entry past `expires` |
 | R16 | no event records billed usage today, and both candidate sources are unverified (§4.12) | the spike finds no stable usage source, or one with no per-agent attribution | M69 ships labels and warnings but no measured figures, and budgets stay advisory | Possible 0.35 | `estimated` labels are honest by construction; `warn` ships regardless; `stop` is rejected rather than faked | the M69 spike facts |
@@ -8684,7 +8695,7 @@ bands are re-scored at every phase gate.
 | R19 | ISO, IEC, CIS and PCI texts are licensed, and since D20 short attributed quotations are allowed in catalogue rows, flow rows, templates and generated documents | quotations accumulate past what a publisher tolerates, or one quotes a whole clause, table or definition | a copyright claim and a forced removal of shipped data | Possible 0.35 | the D20 limit (25 words, one per row, ten per standard per file, attribution, never a whole clause or table) enforced by `catalogue-lint.mjs` and in M80; CIS pointer-only; `licence-analyst` may lower the limit, never raise it | `catalogue-lint.mjs` exit 1; the M71 verdict recorded before the merge |
 | R20 | standards revise on their own clocks: 19011, 9001, 14001, 27017, 27018, 27701 and 37001 all changed edition since 2024, and 22301, 31000 and 45001 are in revision (research-04 §2; R2c-19011) | a pack or catalogue row cites a withdrawn edition | guidance that sends a user to an audit with the wrong control set | Almost certain 0.85 over the horizon | `watch` and `expires` per row; M81 on the M44 job; a new pack per edition, the old one kept until the transition ends | M81 job exit 1 or 2 |
 | R21 | a gap analysis, an SoA and an evidence pack look like an audit outcome | a user, or a generated document, presents Foundry output as "compliant" or "certified" | false assurance to a customer or regulator, and liability for the user | Possible 0.35 | no "compliant" state in any flow state or readiness narrative (§4.14.4); `compliance-check.v1` statuses passed through per control with their disclaimer, never summarised; absence is a gap; human attestations reported as `attested`; the `guard-claims` patterns over readiness output (M80) | the M80 grep test; any issue quoting Foundry output as a certificate |
-| R22 | "every standard in every domain" has no natural end (25 domains, dozens of standards each) | scope grows one standard at a time until Phase 5 never closes | Phase 5 and `0.7.0` slip without bound | Likely 0.60 | the catalogue holds the long tail as data rows; packs and flows only where evidence exists; sector standards in §9; T2 splits a milestone that grows | catalogue rows with `pack: planned` growing faster than packs shipped |
+| R22 | "every standard in every domain" has no natural end (25 domains, dozens of standards each) | scope grows one standard at a time until Phase 5 never closes | the Phase 5 gate slips without bound | Likely 0.60 | the catalogue holds the long tail as data rows; packs and flows only where evidence exists; sector standards in §9; T2 splits a milestone that grows | catalogue rows with `pack: planned` growing faster than packs shipped |
 | R23 | the `class` and `certifiable` values of every catalogue seed row except two are model-derived (§4.14.5) | a row says a standard can be certified when it cannot, or the reverse | a user plans a certification that does not exist, or skips one that does | Possible 0.35 | `[UNVERIFIED]` until read, on every row; `evidence-verifier` on every `certifiable` value (M71) | `catalogue.test.mjs`; a practitioner finding (E1) |
 | R24 | the D22 headline is a falsifiable claim, and its proofs (M82, M83, M84) have not run | R0 shows rules are rarely ignored, R1 shows gates prevent few violations, or M84 returns "within noise" or worse | the headline must be rewritten after launch, publicly, which costs more than rewriting it before | Possible 0.35 | pre-registered rules (§5.13.1); conditional wording; no launch before M82, M83 and an M84 run file | V6, V9, V10 results |
 | R25 | "Foundry" is a crowded name: `foundry-rs/foundry` (10,798 stars, Ethereum), `mosaicml/llm-foundry`, a VFX vendor; npm `foundry` is taken (positioning.md §10, read 2026-12-05); web, trademark and domain checks were **not run** | users searching the name find other projects, or a trademark holder objects | lost discovery at launch; a forced rename after publication | Likely 0.60 for discovery; trademark band unknown (`[UNVERIFIED]`) | accepted as a distribution tax for Track V; trademark question handed to `foundry-legal`; a rename is a separate decision | V11 interactions that mention confusion; a trademark notice |
@@ -8725,7 +8736,7 @@ revision.
 | D5 | Q12: `foundry-office` scope and delivery | **Both** a faithful live monitor and a polished visual. **Both renderers ship together** (a 127.0.0.1 browser page and a Claude Code mod pane) over **one** shared event stream. Delivery is decided from the tech-scout ADR `.foundry/blackboard/office-scouting/tech-scout.json` (2026-11-29). | §3.3, M66 |
 | D6 | Q6: who are the testers and reviewers? | **All three sources**, in order: the maintainer's own real projects, then colleagues and friends, then a public call for testers with a feedback template | §5.9 |
 | D8 | Q8: align GitHub milestones and issues? | **Approved**; `github-operator` does it afterwards, from the target list | M01, §5.12 |
-| D17 | Q17: where do M71–M81 sit? (revision 2c-a, 2026-12-05) | **M73 moves early**, keeping its number, to the earliest phase whose dependencies it meets: Phase 1 (`0.2.22`), since it needs only M11, M12, M15 and M17. Everything else stays in Phase 5. | §5.1, M73, §5.11, §5.12, Phase 1 and Phase 5 gates |
+| D17 | Q17: where do M71–M81 sit? (revision 2c-a, 2026-12-05) | **M73 moves early**, keeping its number, to the earliest phase whose dependencies it meets: Phase 1 (the last milestone before its gate), since it needs only M11, M12, M15 and M17. Everything else stays in Phase 5. | §5.1, M73, §5.11, §5.12, Phase 1 and Phase 5 gates |
 | D18 | Q18: is a count of standards progress? | **Yes**, next to the flows applied with evidence, never instead of them. "Covered" means a researched catalogue row plus a shipped check or a flow reporting a state. | §5.7 outcome, §10 |
 | D19 | Q19: where do management-system records live? | In **`.foundry/ims/`**, tracked in git, not a memory tier | §4.14.2, §4.14.3, M72 |
 | D20 | Q20: may standard text be quoted? | **Short attributed quotations are allowed**; whole clauses or tables never. The limit is in §4.14.1; risk R19 stays. | §2.6 rule 2, §4.14, M71, M80, R19 |
@@ -8754,6 +8765,7 @@ revision.
 | D43 | Industries (revision 2g-a, 2026-12-08) | **Industries are packs, plus two departments.** Each industry is a pack (standards, law references, checks) loaded by the existing departments; only `foundry-industry` and `foundry-robotics` are new departments. **This narrows D40** ("a complete department per service line") for the industries line. Answers Q135. | §2.7, §3, M132, M133, M134 |
 | D44 | New plugins (revision 2g-a) | **Approved:** `foundry-assurance`, `foundry-risk`, `foundry-deals`, `foundry-service`, `foundry-platforms`, `foundry-industry`, `foundry-robotics`, `foundry-sustainability`. **`foundry-embedded` is not created now.** Answers Q136. | §3, M117, M118, M121, M124, M125, M126, M132 to M134, §9 |
 | D45 | ADR-0005, security levels (revision 2g-a) | **Accepted, with its author's twelve recommended answers.** M97 no longer waits on the ADR. The text is in `docs/adr/0005-security-levels-as-category-decisions.md`, finalised on another branch; this file references it and does not restate it. Answers Q43 (the level names), Q44 again (the floors, as that record decides them) and Q39 (the preflight per level). | M97, M95 |
+| D46 | Version numbering (revision 2h, 2026-12-08) | **0.2.9, 0.2.10, then 0.3.0; the minor rolls over after patch 10** (`.0` to `.10`, so at most eleven releases per minor), and **a version number no longer marks a roadmap phase**: phases are named, and every `foundry-core` range is rewritten at each minor, in the bump commit. The release merged as `0.2.11` and not yet tagged is `0.3.0`; there is no `0.2.11`. Supersedes the versioning rule of 2026-11-29 (§2.4) and the phase-tracking part of ADR-0001. The text is in `docs/adr/0007-version-roll-over-and-phase-names.md`. | §1, §2.4, §5.1, §5.12, M10–M81 targets |
 
 **Superseded, not deleted (revision 2d).** These earlier decisions stay readable where they were
 written; this table says what replaced them.
@@ -8796,7 +8808,7 @@ written; this table says what replaced them.
 | Q9 | Gate `WebFetch` toward targets during an engagement? | Only while an engagement is active, so ordinary research is never gated. |
 | Q10 | Support Windows for offensive tooling natively, or only through WSL? | WSL, with the gate unwrapping `wsl`. Native Windows tooling is out of scope until requested. |
 | Q11 | Must jurisdiction packs reach `lastReviewed` by a qualified professional before stable? | Yes for `critical` controls (§2.5). Others may stay with `verificationRequired`. |
-| Q13 | Where do M68–M70 sit? (revision 2b, provisional) | **Applied provisionally, correctable by the maintainer:** Phase 1, after M17 and before `0.3.0`, as `0.2.19`–`0.2.21`. They are kernel data and checks, and Phase 2 is where connectors and spend start to matter. If they should not delay `0.3.0`, move them to the start of Phase 2: nothing in Phase 2 depends on them. |
+| Q13 | Where do M68–M70 sit? (revision 2b, provisional) | **Applied provisionally, correctable by the maintainer:** Phase 1, after M17 and before the Phase 1 gate, as the three targets after M17 (printed `0.2.19`–`0.2.21` when decided). They are kernel data and checks, and Phase 2 is where connectors and spend start to matter. If they should not delay the Phase 1 gate, move them to the start of Phase 2: nothing in Phase 2 depends on them. |
 | Q14 | How strong is the enforcement of token budgets and of the model policy? (revision 2b, provisional) | **Applied provisionally:** budgets `warn` by default; `stop` only if the M69 spike proves it is enforceable, and otherwise rejected by configuration validation. The model audit gates in CI (exit 1 or 2 fails the build). The adversarial-class invariant cannot be relaxed by any profile or setting. |
 | Q15 | Which proposed connectors (§4.13) join the catalogue's measure? | Accept the three already named by research-03 (HubSpot, Zendesk, QuickBooks) when their milestones start; hold Google Ads, Merchant Center, Stripe and Bing Webmaster Tools as `proposed` until a consumer check needs a live read. |
 | Q16 | Does `models.json` belong in `foundry-core` or in `foundry-economics`? | `foundry-core`: the validator and the audit read it, and the kernel cannot depend on a vertical. Prices stay in `foundry-economics`. |
@@ -9211,7 +9223,7 @@ response within 7 days. Everything else is best effort. The policy is `SECURITY.
 | T3 | Runtime | a Claude Code release changes or removes a hook event, a field or a tool name that Foundry relies on | the CI validator pin bump fails; integrity drift (M07) | stop feature milestones; ship a fix-forward patch first |
 | T4 | Regulatory | an instrument a pack cites is amended, or a dated `changes[]` entry or `expires` date passes | the scheduled data-expiry job (M44) | patch that pack before any other milestone in its plugin |
 | T5 | Evidence | the M13 decision rule fails in a stratum, or a shipped check's false-positive rate exceeds 10% on a real project (E1) | the eval report; E1 rows | descope per §4.1; demote the check to `review` |
-| T6 | People | the maintainer is inactive for more than 30 days, or the bus factor is still 1 at the `0.5.0` gate | `git log` author count | freeze new plugins; re-plan capacity, which cannot be absorbed |
+| T6 | People | the maintainer is inactive for more than 30 days, or the bus factor is still 1 at the Phase 3 gate | `git log` author count | freeze new plugins; re-plan capacity, which cannot be absorbed |
 | T7 | Security | any bypass of `guard-bash`, `guard-write` (whether it widens to writes made through the shell is Q130, open since revision 2d), the PowerShell gate, the connector gate or the engagement gate is found | a `sev:1` issue; a review finding | pause all feature milestones until the patch is released |
 | T8 | Platform | the oldest Node line in `node-lts.json` reaches EOL | `expires` | raise the floor and the matrix in the next patch |
 | T9 | Model line-up | a `models.json` entry passes `expires`, a vendor publishes a retirement date for a model an agent pins, or a spike fact about alias resolution is contradicted by a later release | `foundry models audit` in CI (M68) | patch the registry first; any model or effort change on a gated class waits for its eval diff |
@@ -9339,7 +9351,7 @@ Asset counts stay excluded, as below.
 - **"No weak points."** No criterion asks for it and no page may claim it. §7.4 lists the
   weaknesses known on 2026-12-08; §7.4 counts how many of them are permanent.
 - **A date.** Every criterion is either measured or observed. None of them is scheduled. Effort
-  ranges appear only once throughput has been measured (M01 → `0.3.0`).
+  ranges appear only once throughput has been measured (M01 to the Phase 1 gate).
 - **Adoption metrics.** Stars, installs and forks measure attention, not whether the contracts
   hold. They were 0, 0 and 0 on 2026-11-29, and that is not a failure of any criterion.
   **Superseded in part by revision 2d:** stars and forks are still not criteria (V11 is weak and
@@ -9975,7 +9987,7 @@ plan is applied is Q148.
 ### Revision 2g-a, 2026-12-08: three answers to revision 2g
 
 **Trigger.** Maintainer decisions on 2026-12-08, relayed by the coordinator after revision 2g was
-committed. **Release `0.2.11` publishes revisions 2g and 2g-a.**
+committed. **Release `0.3.0` (merged as `0.2.11`, renumbered by revision 2h) publishes revisions 2g and 2g-a.**
 
 **No milestone was added, renumbered or deleted, no box was added or removed, and no tick state
 changed.** One box of M97 was reworded (the ADR is accepted, and the box now waits for the file to
@@ -9998,6 +10010,104 @@ the status its author gave it, when this entry was written; this file records th
 acceptance and points at the record.
 
 **Still open:** the questions of §7.2 that no table of closed questions lists.
+
+### Revision 2h, 2026-12-08: numbering rolls over after patch 10, and versions stop marking phases
+
+**Trigger.** A maintainer decision on 2026-12-08, after the release merged as `0.2.11` was found not
+yet tagged. **The numbering is `0.2.9`, `0.2.10`, then `0.3.0`**, so that release is `0.3.0` and there
+will be no `0.2.11`.
+
+| # | Decision | Closes | Supersedes |
+|---|---|---|---|
+| D46 | The minor rolls over after patch 10; a version number no longer marks a phase; ranges are rewritten at every minor | none | the versioning rule of 2026-11-29 (§2.4), and the "Phases end in a minor release" rule of §1 |
+
+**Changed:** line 3 (current version `0.3.0`); §1 and §2.4 (the new rule); the status table, §5.1 and
+every phase heading and gate (named, not numbered); the dependency graph; §5.12 (GitHub milestone titles
+become "Phase N — name", each as a retitle of the existing `0.N.0 — name` milestone, so the next sync
+renames them instead of creating duplicates); §7.2 (D46). **Not changed:** no milestone was added or
+removed, no box was added or removed, no tick state changed. This revision and the passages that quote
+earlier revisions (revision 1's mapping, the revision 2d text) are history and keep the numbers they used.
+
+**Targets renumbered, in the order they had.** The remaining Phase 1 milestones take `0.3.1` onward;
+Phase 2 to Phase 6 follow in document order. Track V (M83–M91) prints an ordinal, because its patches are
+interleaved with the main line (§5.13). The printed numbers state an order, not a date.
+
+| Milestone | Printed before | Printed now |
+|---|---|---|
+| M10 | `0.2.11` | `0.3.1` |
+| M11 | `0.2.12` | `0.3.2` |
+| M12 | `0.2.13` | `0.3.3` |
+| M13 | `0.2.14` | `0.3.4` |
+| M14 | `0.2.15` | `0.3.5` |
+| M15 | `0.2.16` | `0.3.6` |
+| M16 | `0.2.17` | `0.3.7` |
+| M17 | `0.2.18` | `0.3.8` |
+| M68 | `0.2.19` | `0.3.9` |
+| M69 | `0.2.20` | `0.3.10` |
+| M70 | `0.2.21` | `0.4.0` |
+| M73 | `0.2.22` | `0.4.1` |
+| M66 | `0.3.1` | `0.4.2` |
+| M18 | `0.3.2` | `0.4.3` |
+| M19 | `0.3.3` | `0.4.4` |
+| M20 | `0.3.4` | `0.4.5` |
+| M21 | `0.3.5` | `0.4.6` |
+| M22 | `0.3.6` | `0.4.7` |
+| M23 | `0.3.7` | `0.4.8` |
+| M24 | `0.3.8` | `0.4.9` |
+| M25 | `0.3.9` | `0.4.10` |
+| M26 | `0.3.10` | `0.5.0` |
+| M27 | `0.3.11` | `0.5.1` |
+| M28 | `0.3.12` | `0.5.2` |
+| M29 | `0.3.13` | `0.5.3` |
+| M30 | `0.3.14` | `0.5.4` |
+| M31 | `0.3.15` | `0.5.5` |
+| M32 | `0.3.16` | `0.5.6` |
+| M33 | `0.3.17` | `0.5.7` |
+| M34 | `0.4.1` | `0.5.8` |
+| M35 | `0.4.2` | `0.5.9` |
+| M36 | `0.4.3` | `0.5.10` |
+| M37 | `0.4.4` | `0.6.0` |
+| M38 | `0.4.5` | `0.6.1` |
+| M39 | `0.4.6` | `0.6.2` |
+| M40 | `0.4.7` | `0.6.3` |
+| M41 | `0.4.8` | `0.6.4` |
+| M42 | `0.4.9` | `0.6.5` |
+| M43 | `0.4.10` | `0.6.6` |
+| M44 | `0.5.1` | `0.6.7` |
+| M45 | `0.5.2` | `0.6.8` |
+| M46 | `0.5.3` | `0.6.9` |
+| M47 | `0.5.4` | `0.6.10` |
+| M48 | `0.5.5` | `0.7.0` |
+| M49 | `0.5.6` | `0.7.1` |
+| M50 | `0.5.7` | `0.7.2` |
+| M51 | `0.5.8` | `0.7.3` |
+| M52 | `0.5.9` | `0.7.4` |
+| M53 | `0.5.10` | `0.7.5` |
+| M54 | `0.5.11` | `0.7.6` |
+| M55 | `0.6.1` | `0.7.7` |
+| M56 | `0.6.2` | `0.7.8` |
+| M57 | `0.6.3` | `0.7.9` |
+| M58 | `0.6.4` | `0.7.10` |
+| M59 | `0.6.5` | `0.8.0` |
+| M60 | `0.6.6` | `0.8.1` |
+| M61 | `0.6.7` | `0.8.2` |
+| M62 | `0.6.8` | `0.8.3` |
+| M71 | `0.6.9` | `0.8.4` |
+| M72 | `0.6.10` | `0.8.5` |
+| M74 | `0.6.12` | `0.8.6` |
+| M75 | `0.6.13` | `0.8.7` |
+| M76 | `0.6.14` | `0.8.8` |
+| M77 | `0.6.15` | `0.8.9` |
+| M78 | `0.6.16` | `0.8.10` |
+| M79 | `0.6.17` | `0.9.0` |
+| M80 | `0.6.18` | `0.9.1` |
+| M81 | `0.6.19` | `0.9.2` |
+| M63 | `0.7.1` | `0.9.3` |
+| M64 | `0.7.2` | `0.9.4` |
+| M65 | `0.7.3` | `0.9.5` |
+
+**Left to the maintainer.** The Track V ordinals (above) can be overridden. The GitHub milestones are
+renamed by the next sync run with `--apply`, which this revision did not run.
 
 ### Revision 1, 2026-09-03
 
