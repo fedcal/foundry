@@ -11,7 +11,15 @@
 | Date of every retrieval | 2026-12-08 |
 | Author role | `requirements-analyst` (foundry-pmo) |
 | Status | proposed, not decided. The numbered questions in §11 are the decisions this document needs. |
-| Counts | every count in this document is produced by a command listed in §12, with its output |
+| Firms | 26 named: 21 read first-hand (Interpublic through its redirect to Omnicom), 5 through search listings only; 3 further firms attempted with nothing usable (§3.3) |
+| Source rows | 117 requests logged: 76 retrieved, 41 not retrieved (§3.1); 6 search listings (§3.2) |
+| Offerings inventoried | 82 rows over 13 service lines (§5) |
+| Verdicts | EXISTS 13 · PLANNED 20 · GAP 30 · OUT-OF-REACH 19 |
+| Departments designed | 13, hosted by 6 plugins (3 shipped, 3 already planned); no further plugin proposed (§6.1) |
+| Assets proposed | 11 new role agents (21 existing reused), 28 new skills, 3 hooks (1 new), 31 checks (27 new), 1 new contract (§6) |
+| Requirements raised | 35, `REQ-CONS-MKT-001` to `-035`: must 7 · should 19 · could 9 (§7) |
+| Open questions | 17 (§11) |
+| Counts | every count above is produced by a command listed in §12, with its output |
 
 **What was not copied.** No sentence, table or method of any firm is reproduced as Foundry
 material. Offering names are kept as identifiers so each row can be traced to its page; short
@@ -204,7 +212,7 @@ firm's domain; what was read is the list of result titles and URLs plus the sear
 | Attempted, nothing usable (3) | Globant, Tech Mahindra, HCLTech |
 | Outside the United States and the European Union | Dentsu and Hakuhodo DY (Japan), Cheil (South Korea), NTT DATA (Japan), Wipro and Designit, Infosys and TCS (India), WPP and Kantar (United Kingdom) |
 
-The slice named 19 firms; 14 of them were read first-hand, Interpublic resolved to Omnicom, and
+The slice named 20 firms; 16 of them were read first-hand, Interpublic resolved to Omnicom, and
 PwC, McKinsey and Edelman are listing-only. Infosys, TCS, Wipro, Hakuhodo DY, Cheil and NTT DATA
 were added to meet the brief's worldwide rule.
 
@@ -455,7 +463,7 @@ one department when the same person would open it for both (`ROADMAP.md` §3.1).
 (`foundry-marketing`, `foundry-sales`, `foundry-support`). Each is scaffolded through
 `.foundry/runbooks/author-new-plugin.md`: manifest and marketplace entry first, a kernel
 dependency pinned to the kernel's current minor, disjoint write perimeters per lot, tracked files
-only, counts and both documentation languages updated last, the seven-command gate list at the end.
+only, counts and both documentation languages updated last, the six-command gate list at the end.
 
 **Alternatives considered.**
 
@@ -484,7 +492,7 @@ MCP tools stay reachable; a read-only agent declares `disallowedTools: Write, Ed
 | Agent | Line | Host | Model / effort | Tools | Use when | The task it is the only good fit for | Usage signal (REQ-CONS-MKT-002) |
 |---|---|---|---|---|---|---|---|
 | `marketing-planner` | A | `foundry-marketing` | `sonnet` / `medium` | inherits | a period marketing plan must be built from positioning, segments and a budget | reconciling objectives, segments, channels and budget into one plan in which each objective has a registered metric. `audience-builder` sizes one person's publishing cadence and `launch-strategist` plans one launch; neither allocates a budget across channels | `plan.v1` at `.foundry/blackboard/<wave>/marketing-planner.json`; catalogue task `plan-marketing-period` |
-| `content-editor` | B | `foundry-marketing` | `sonnet` / `medium` | inherits | outbound copy must be drafted or revised against a brief | writing the copy itself. `positioning-strategist` and `launch-strategist` both state they do not write copy | `review.v1` of copy against its `brief.v1`; task `draft-copy-from-brief` |
+| `content-editor` | B | `foundry-marketing` | `sonnet` / `medium` | inherits | outbound copy must be drafted or revised against a brief | writing the copy itself. `positioning-strategist` states it does not write the copy, and no shipped agent has copy as its output | `review.v1` of copy against its `brief.v1`; task `draft-copy-from-brief` |
 | `social-manager` | C | `foundry-marketing` | `sonnet` / `medium` | inherits | a calendar must be filled, or public replies drafted | drafting a public reply that cites the source it relies on, inside a channel's dated limits, for a human to confirm | `plan.v1`; tasks `plan-social-calendar`, `draft-public-replies` |
 | `media-analyst` | D | `foundry-marketing` | `sonnet` / `medium` | inherits | a spend or performance export has arrived, or a media plan is being drafted | reading pacing and performance against the plan and proposing a reallocation with its arithmetic shown. It never changes a budget (REQ-CONS-MKT-016) | `review.v1`; tasks `review-media-pacing`, `plan-media-period` |
 | `search-analyst` | E | `foundry-marketing` | `haiku` / `low` | `disallowedTools: Write, Edit` | the SEO lint or a search export has findings to sort | lint triage: grouping findings by page template and ranking by affected URLs. The class is "lint triage" in `AUTHORING.md` §2 | `review.v1`; task `triage-search-findings` |
@@ -492,7 +500,7 @@ MCP tools stay reachable; a read-only agent declares `disallowedTools: Write, Ed
 | `revenue-analyst` | G | `foundry-sales` | `sonnet` / `medium` | inherits | a pipeline, catalogue or promotion export needs reading, or a price is about to change | explaining a pipeline or promotion finding in commercial terms and listing which departments a price or promotion change touches. Money models stay with `foundry-economics:business-case-analyst` | `review.v1`; tasks `review-pipeline-export`, `assess-price-change` |
 | `journey-designer` | H | `foundry-pmo` | `sonnet` / `medium` | inherits | a journey map or service blueprint is created or revised | turning graded evidence into journey stages, each with an owning department and a metric, and into backstage steps with a failure path. `ux-architect` owns the flow inside the interface, not the service around it | `review.v1`; tasks `map-journey`, `blueprint-service` |
 | `support-analyst` | J | `foundry-support` | `sonnet` / `medium` | inherits | a support-ticket export needs triage, or replies need drafting | drafting a support reply bound to a policy file and version, and naming the article that is missing. `foundry-oss:issue-triager` covers repository issues, not customers | `review.v1`; tasks `triage-support-queue`, `draft-support-replies` |
-| `communications-officer` | K | `foundry-marketing` | `sonnet` / `medium` | inherits | an announcement, a statement or a holding statement must be prepared | assembling an announcement pack in which each factual sentence has a ledger row, and a holding statement that separates what is known from what is not. `foundry-oss:release-communicator` covers release notes only | `plan.v1`; tasks `prepare-announcement`, `draft-holding-statement` |
+| `communications-officer` | K | `foundry-marketing` | `sonnet` / `medium` | inherits | an announcement, a statement or a holding statement must be prepared | assembling an announcement pack in which each factual sentence has a ledger row, and a holding statement that separates what is known from what is not. `foundry-oss:release-communicator` covers release communication (changelog, upgrade guides, advisories), not public statements | `plan.v1`; tasks `prepare-announcement`, `draft-holding-statement` |
 | `survey-methodologist` | M | `foundry-research` | `sonnet` / `medium` | `disallowedTools: Write, Edit` | a questionnaire or an analysis plan is about to be used | reviewing question wording, population, sampling method and the analysis plan before any response exists. `data-analyst` works after the data exists; `evidence-grader` grades a finished claim | `review.v1`; tasks `review-questionnaire`, `review-analysis-plan` |
 
 **Existing agents the departments reuse (21).** `positioning-strategist`, `launch-strategist`,
@@ -780,8 +788,9 @@ that would have to be invented is a question in §11.
   instead of staying in the tree unnoticed.
 - **Requirement.** Each agent of the hosts in §6.1 declares, in a data file beside the task
   catalogue, its `onlyFitFor` task ids and its `signal`: the blackboard file pattern it writes.
-  `fleet-lint` counts matching artefacts inside `fleet.usageWindowDays` from the blackboard and,
-  when present, the measured usage records of `plugins/foundry-core/lib/usage.mjs`. It reports per
+  `fleet-lint` counts matching artefacts inside `fleet.usageWindowDays` from the blackboard. Token
+  records of M69 (`plugins/foundry-core/lib/usage.mjs`) are not used: whether they attribute usage
+  to an agent was not established. It reports per
   agent: count, date of last artefact, and `dormant` when the last artefact is older than
   `fleet.dormantAfterDays`. It never deletes or disables a role.
 - **Configuration.** `fleet.usageWindowDays`, `fleet.dormantAfterDays` (Q-MKT-03).
@@ -1009,6 +1018,7 @@ that would have to be invented is a question in §11.
 - **Requirement.** `listen-social` reads a dated export and writes counts per theme and period
   with at most a configured number of paraphrased examples. It stores no handle, no verbatim post
   and no profile link, following the §4.13 rule "counts and outcomes, never report rows".
+- **Configuration.** `marketing.listening.maxExamples` (integer; no default, the fixture supplies one).
 - **Acceptance criteria.**
   1. Given an export of 40 posts, when `node plugins/foundry-marketing/scripts/listen.mjs --export <file>`
      runs, then the output holds theme counts summing to 40 and exits 0.
@@ -1650,7 +1660,7 @@ reply that promises a refund with no policy source (exit 1); a credit issued wit
 
 | # | Risk | Evidence | Control in this design | Residual |
 |---|---|---|---|---|
-| R-1 | Roles that are never used. | An audit of a real agent fleet on 2026-10-29 found 47 of 121 role files never used (brief; `plugins/foundry-business/references/evidence.md`). | 11 new agents for 13 departments; two departments get none; each agent names the task only it fits and a counted signal (REQ-CONS-MKT-002); a catalogue task and a check must exist first (REQ-CONS-MKT-001). | The dormancy age is a judgement (Q-MKT-03). A role can be used and still be useless; the count measures use, not value. |
+| R-1 | Roles that are never used. | The brief states that an audit of a real agent fleet on 2026-10-29 found 47 of 121 role files never used. `plugins/foundry-business/references/evidence.md` records the same audit as "Declared dormant: 47 of 121", with one of the 47 showing any trace of use. | 11 new agents for 13 departments; two departments get none; each agent names the task only it fits and a counted signal (REQ-CONS-MKT-002); a catalogue task and a check must exist first (REQ-CONS-MKT-001). | The dormancy age is a judgement (Q-MKT-03). A role can be used and still be useless; the count measures use, not value. |
 | R-2 | Breadth before validation. | Decision D24 gates Phase 2 behind Track V; the brief says construction starts now. | This document designs and does not schedule. The conflict is Q-MKT-01. | If construction starts now, 3 incubating plugins and 35 requirements enter a tree whose showcase is three plugins (D23). |
 | R-3 | One plugin hosting seven departments. | `foundry-marketing` in §6.1; the roadmap's R13 for `foundry-dev`. | Department boundaries are data (REQ-CONS-MKT-001), so a split is a move. | The plugin's description must stay a usable retrieval key (Q-MKT-14). |
 | R-4 | A check that passes is read as "compliant". | `guard-claims.mjs` warns of exactly this; the same holds for consent, disclosure and promotion checks. | Each regulatory requirement checks that evidence exists and exits 2 when the rule for a market is not found. | Users may still read exit 0 as approval; the limits page (M89) must say so per department. |
@@ -1702,3 +1712,37 @@ reply that promises a refund with no policy source (exit 1); a credit issued wit
     current edition was not established. Is communications measurement worth a research task?
 17. **Q-MKT-17.** Seven requirements are `must` (001, 002, 004, 005, 016, 028, 034). Is that set
     accepted as the minimum without which no department of this slice is released?
+
+---
+
+## 12. Checks run on this document
+
+Run on 2026-12-08 in the worktree, with `D=docs/research/consulting/market-customers.md` and
+`grep` meaning `/usr/bin/grep`. Outputs are pasted as printed.
+
+| # | What | Command | Output |
+|---|---|---|---|
+| 1 | source rows retrieved and not retrieved | `grep -c '\| retrieved \| 2026-12-08 \|' $D` ; `grep -c '\| not retrieved (' $D` | `76` ; `41` |
+| 2 | inventory rows | `grep -c '^\| O-[0-9]' $D` | `82` |
+| 3 | verdict totals | `for v in EXISTS PLANNED GAP OUT-OF-REACH; do grep -c "^\| O-[0-9].*\| $v \|" $D; done` | `13` `20` `30` `19` (sum 82) |
+| 4 | each source id used in the inventory has a row in §3.1 or §3.2 | ids extracted with `grep -oE '\b[A-Z]{2,5}-(S\|[0-9]+)\b'` from the inventory rows, requirement ids removed, each looked up as `^\| <id> \|` | no id missing |
+| 5 | requirement headings and index rows | `grep -c '^#### REQ-CONS-MKT-' $D` ; `grep -cE '^\| 0[0-9]{2} \|' $D` | `35` ; `35` |
+| 6 | priorities | index rows ending in `must`, `should`, `could` | `7` `19` `9` (must = 20%) |
+| 7 | kinds | index rows by kind | functional `30`, constraint `1`, regulatory `4` |
+| 8 | each requirement cited in the inventory is defined; each defined requirement is cited at least once outside its own heading | lookup of each `REQ-CONS-MKT-NNN` | none undefined; none uncited |
+| 9 | new agents, new skills | rows of the two tables in §6.2 and §6.3 | `11` ; `28` |
+| 10 | hooks and checks | `grep -c '^\| H-[0-9]' $D` ; `grep -c '^\| C-[0-9]' $D` ; checks marked `new:` and `planned:` | `3` ; `31` ; `27` and `4` |
+| 11 | blocked-word scan of §7 | the first-pass expression of `write-requirements` step 5 | zero hits |
+| 12 | "support", "handle", "manage" in §7 | same section, department nouns filtered out | 3 lines: "handle" twice as the noun for a social account name, "support" once as the department. None is a verb standing for an unspecified behaviour |
+| 13 | "all", "any", "every" in §7 | same section | 4 lines: "any law or code" inside a negation; "all" twice as the value of the Line column (the 13 lines of §6.1, a closed set); "All" once as an inventory reference. None is an unbounded quantifier in a criterion |
+| 14 | compound titles | titles containing "and" | 9 (002, 014, 015, 018, 025, 027, 029, 033, 034). Each names one data file and one check; they were kept whole. 015, 027 and 033 are the candidates to split when the work is groomed |
+| 15 | traceability | `grep -rEo '@REQ-CONS-MKT-[0-9]{3}' --include='*.test.*' --include='*.spec.*' plugins scripts \| wc -l` | `0`. Coverage gaps: 35 of 35, 7 of them `must`. No test exists because nothing is built; orphan tests: 0 |
+| 16 | repository validator after adding this file | `node scripts/validate-assets.mjs` | "All assets conform to AUTHORING.md." |
+
+**What was not checked.** Contradiction with `docs/requirements/` was not checked beyond the
+`REQ-K410B-*` ids the roadmap cites. `gh` was not consulted, so nothing here says whether an item
+is already tracked as an issue. No artefact was written to the blackboard or to project memory:
+this document is the only output. The requirements were not validated against
+`requirement.v1`, because they are written in the document form the parity analyses use, with the
+`REQ-CONS-MKT` prefix the brief assigns; rendering them as `requirement.v1` is a step for the
+milestone that adopts them.
