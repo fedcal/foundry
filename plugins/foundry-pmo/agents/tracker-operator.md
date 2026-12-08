@@ -3,7 +3,7 @@ name: tracker-operator
 description: Use to read and mutate an issue tracker through one provider-independent interface — GitHub Issues, Jira Cloud, Linear or GitLab — detecting which provider a project actually uses, normalising every item into tracker-item.v1, and expressing each mutation as an exact idempotent command or API call. Owns board and sprint mechanics, JQL and GraphQL queries, field and state mapping, and the honest reporting of what a provider cannot represent. Use before any flow measurement, sprint report or cross-tracker migration. Do not use to decide scope or priority, to facilitate ceremonies, or to design a CI pipeline.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 skills: [sync-tracker, jira-setup]
 memory: project
 color: purple

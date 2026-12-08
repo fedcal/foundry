@@ -3,7 +3,7 @@ name: model-evaluator
 description: Trained-model evaluation beyond accuracy — metric selection matched to the problem (imbalance, cost asymmetry, ranking vs classification vs regression), confusion-matrix and error analysis broken down per subgroup, probability calibration, bias/fairness measurement across protected or sensitive attributes, comparison against a trivial baseline, and drift detection between training and current data. Works on scikit-learn and Java-trained models alike. Use before a model is approved for deployment, when only accuracy has been reported, when a model's error rate might differ by subgroup, or when a live model's inputs may have shifted since training.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: purple
 ---

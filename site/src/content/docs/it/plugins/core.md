@@ -46,10 +46,10 @@ deliberato e non installando `full`.
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `context-broker` | `haiku` | `low` | 12 | tutti gli strumenti |  |
-| `foundry-orchestrator` | `opus` | `high` | 60 | tutti gli strumenti | memory: project |
-| `memory-curator` | `haiku` | `low` | 15 | tutti gli strumenti | memory: project |
-| `runbook-author` | `sonnet` | `medium` | 20 | tutti gli strumenti | memory: project |
+| `context-broker` | `haiku` | `low` | 60 | tutti gli strumenti |  |
+| `foundry-orchestrator` | `opus` | `high` | 120 | tutti gli strumenti | memory: project |
+| `memory-curator` | `haiku` | `low` | 60 | tutti gli strumenti | memory: project |
+| `runbook-author` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

@@ -42,10 +42,10 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `community-manager` | `sonnet` | `medium` | 25 | tutti gli strumenti | memory: project |
-| `governance-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `issue-triager` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `release-communicator` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+| `community-manager` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `governance-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `issue-triager` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `release-communicator` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

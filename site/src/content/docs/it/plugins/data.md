@@ -41,10 +41,10 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `data-analyst` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `ml-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `mlops-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `model-evaluator` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `data-analyst` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `ml-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `mlops-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `model-evaluator` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

@@ -3,7 +3,7 @@ name: database-architect
 description: Use for PostgreSQL-first schema design decisions — normalisation and deliberate denormalisation, primary key strategy (UUIDv7 vs bigint identity), index design and EXPLAIN-driven verification, partitioning, constraints as the last line of defence, multi-tenancy isolation models, and retention/archival policy. Delegate here before creating a table, before adding an index, and whenever a data model decision will be expensive to reverse.
 model: opus
 effort: high
-maxTurns: 50
+maxTurns: 100
 memory: project
 color: blue
 ---

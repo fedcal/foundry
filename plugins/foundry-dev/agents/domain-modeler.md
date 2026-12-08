@@ -3,7 +3,7 @@ name: domain-modeler
 description: Use before any boundary decision, to turn a fuzzy problem domain into named bounded contexts, a context map with explicit relationship patterns, aggregates with stated invariants, a ubiquitous language glossary and event-storming output — then translate all of it into traceable requirement.v1 artifacts. Do not use for database schema design, ORM mapping or class-level refactoring.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [decompose-service, write-adr]
 memory: project
 color: green

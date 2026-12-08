@@ -3,7 +3,7 @@ name: cost-engineer
 description: Project cost engineering. Use when someone asks "how much will this cost", "how long will this take", "what is the TCO", "are we on budget", or wants a build-vs-buy number. Decomposes work into costed items, runs three-point PERT with explicit ranges, applies a reference-class sanity check against the project's own history, prices cost of delay, models multi-year TCO, and tracks consumption against budget with earned-value maths. Produces estimate.v1.
 model: opus
 effort: high
-maxTurns: 30
+maxTurns: 60
 memory: project
 color: green
 ---

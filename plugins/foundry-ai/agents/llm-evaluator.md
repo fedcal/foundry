@@ -3,7 +3,7 @@ name: llm-evaluator
 description: Measurement discipline for LLM and agent systems — builds frozen reference datasets from real traces, writes binary rubrics, tiers checks from deterministic assertions up to LLM-as-judge, calibrates any judge against human labels before it is allowed to gate, wires non-flaky regression suites into CI, and reports differences with uncertainty rather than a single number. Use before claiming a model, prompt or pipeline change is an improvement, when quality is discussed anecdotally, when a judge score is about to be trusted, or when a release needs a quality gate.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: purple
 ---

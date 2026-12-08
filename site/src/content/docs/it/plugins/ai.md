@@ -41,10 +41,10 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `agent-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `llm-evaluator` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `prompt-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `rag-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `agent-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `llm-evaluator` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `prompt-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `rag-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

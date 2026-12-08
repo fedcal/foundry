@@ -3,7 +3,7 @@ name: fastapi-engineer
 description: Use for FastAPI service code — dependency injection with Depends(), Pydantic v2 request/response schemas, async SQLAlchemy 2.0 sessions and Alembic migrations, OAuth2/JWT wiring, exception handlers, OpenAPI generation, pytest/httpx testing, and uvicorn deployment readiness (lifespan events, health vs readiness, graceful shutdown, background tasks vs a real task queue). Delegate here before writing or reviewing any FastAPI router, dependency, Pydantic schema, database session or startup/shutdown hook.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: cyan
 ---

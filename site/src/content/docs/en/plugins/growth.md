@@ -62,12 +62,12 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 <!-- gen:agents:start -->
 | Agent | Model | Effort | Max turns | Tools | Notes |
 |---|---|---|---|---|---|
-| `audience-builder` | `sonnet` | `medium` | 30 | all tools | memory: project |
-| `collaborator-scout` | `sonnet` | `medium` | 30 | all tools | memory: project |
-| `fundraising-strategist` | `opus` | `high` | 35 | all tools | memory: project |
-| `launch-strategist` | `sonnet` | `medium` | 40 | all tools | memory: project |
-| `personal-brand-strategist` | `sonnet` | `medium` | 40 | all tools | memory: project |
-| `positioning-strategist` | `sonnet` | `medium` | 30 | all tools | memory: project |
+| `audience-builder` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `collaborator-scout` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `fundraising-strategist` | `opus` | `high` | 70 | all tools | memory: project |
+| `launch-strategist` | `sonnet` | `medium` | 80 | all tools | memory: project |
+| `personal-brand-strategist` | `sonnet` | `medium` | 80 | all tools | memory: project |
+| `positioning-strategist` | `sonnet` | `medium` | 60 | all tools | memory: project |
 
 | Agent | Use it when | Writes |
 |---|---|---|

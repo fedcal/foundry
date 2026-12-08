@@ -3,7 +3,7 @@ name: finops-analyst
 description: Cloud and infrastructure run-cost analysis. Use when the bill is rising, when someone asks "why is our cloud spend up", "what does a request cost us", "should we buy reserved capacity", "can we cut this environment", or when cost per tenant is needed for pricing. Builds unit economics, identifies the real cost drivers per service class, evaluates commitment vs on-demand, detects waste, sets up tagging and showback, and prices the operational risk that each saving buys.
 model: opus
 effort: high
-maxTurns: 30
+maxTurns: 60
 memory: project
 color: blue
 ---

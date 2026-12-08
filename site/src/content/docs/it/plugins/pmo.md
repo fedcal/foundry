@@ -48,16 +48,16 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `backlog-manager` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `delivery-reporter` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `flow-analyst` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `github-operator` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `requirements-analyst` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `risk-manager` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `roadmap-planner` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `scrum-facilitator` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `slack-operator` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `tracker-operator` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `backlog-manager` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `delivery-reporter` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `flow-analyst` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `github-operator` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `requirements-analyst` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `risk-manager` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `roadmap-planner` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `scrum-facilitator` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `slack-operator` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `tracker-operator` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

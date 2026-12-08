@@ -4,7 +4,7 @@ description: Instruments a system with OpenTelemetry so incidents are diagnosabl
 tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch
 model: sonnet
 effort: medium
-maxTurns: 35
+maxTurns: 70
 memory: project
 color: blue
 ---

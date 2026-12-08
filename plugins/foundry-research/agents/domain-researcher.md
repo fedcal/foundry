@@ -4,7 +4,7 @@ description: Use before any code, schema or UI exists, when the team does not ye
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 45
+maxTurns: 90
 skills: [research-domain]
 memory: project
 color: purple

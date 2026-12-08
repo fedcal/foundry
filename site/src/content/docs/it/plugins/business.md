@@ -79,9 +79,9 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `decision-steward` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `evidence-grader` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `fleet-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
+| `decision-steward` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `evidence-grader` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `fleet-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

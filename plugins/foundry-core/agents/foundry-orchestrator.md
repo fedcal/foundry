@@ -3,7 +3,7 @@ name: foundry-orchestrator
 description: Plans and runs multi-agent work in waves against a Foundry playbook. Use when a task needs more than one specialist, when work can be parallelised across independent areas, or when the user asks for a full delivery, audit or research cycle. Coordinates specialists, enforces contracts between waves and keeps the parent context small.
 model: opus
 effort: high
-maxTurns: 60
+maxTurns: 120
 memory: project
 color: cyan
 ---

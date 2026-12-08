@@ -54,11 +54,11 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 <!-- gen:agents:start -->
 | Agent | Model | Effort | Max turns | Tools | Notes |
 |---|---|---|---|---|---|
-| `accessibility-compliance-analyst` | `opus` | `high` | 45 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `ai-governance-analyst` | `opus` | `high` | 50 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `compliance-engine` | `opus` | `high` | 60 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `licence-analyst` | `opus` | `high` | 50 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `privacy-engineer` | `opus` | `high` | 50 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `accessibility-compliance-analyst` | `opus` | `high` | 90 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `ai-governance-analyst` | `opus` | `high` | 100 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `compliance-engine` | `opus` | `high` | 120 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `licence-analyst` | `opus` | `high` | 100 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `privacy-engineer` | `opus` | `high` | 100 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
 
 | Agent | Use it when | Writes |
 |---|---|---|

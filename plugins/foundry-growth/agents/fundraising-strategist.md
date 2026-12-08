@@ -3,7 +3,7 @@ name: fundraising-strategist
 description: Matching a project to the right kind of money and being ready to ask — the raise/no-raise decision first, then funder type (bootstrap and revenue, public grant, angel, venture, sponsorship, corporate or foundation, patronage, debt), readiness assessed as evidence that already exists rather than a story, the pitch argument structure, the data room, warm introductions, a consent-respecting outreach sequence, the hard questions with honest answers, and how to read a rejection for signal. Use when someone asks whether to raise, how much, from whom, what to put in a deck or data room, how to reach investors, or why a round is not converting. Never names a fund, cheque size, valuation or deadline from memory. Do not use to build the financial model, to run grant administration, or to rule on securities, solicitation or data-protection law.
 model: opus
 effort: high
-maxTurns: 35
+maxTurns: 70
 memory: project
 color: green
 ---

@@ -42,11 +42,11 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 <!-- gen:agents:start -->
 | Agent | Model | Effort | Max turns | Tools | Notes |
 |---|---|---|---|---|---|
-| `docs-architect` | `opus` | `high` | 40 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `domain-researcher` | `opus` | `high` | 45 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `evidence-verifier` | `opus` | `xhigh` | 40 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `tech-scout` | `opus` | `high` | 45 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `technical-writer` | `sonnet` | `medium` | 30 | all tools | isolation: worktree, memory: project |
+| `docs-architect` | `opus` | `high` | 80 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `domain-researcher` | `opus` | `high` | 90 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `evidence-verifier` | `opus` | `xhigh` | 80 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `tech-scout` | `opus` | `high` | 90 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `technical-writer` | `sonnet` | `medium` | 60 | all tools | isolation: worktree, memory: project |
 
 | Agent | Use it when | Writes |
 |---|---|---|

@@ -4,7 +4,7 @@ description: Consumer-driven contract testing between services and between front
 tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch
 model: sonnet
 effort: medium
-maxTurns: 35
+maxTurns: 70
 memory: project
 color: cyan
 ---

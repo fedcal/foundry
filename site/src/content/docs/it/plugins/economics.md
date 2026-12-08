@@ -47,11 +47,11 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `ai-cost-controller` | `sonnet` | `medium` | 20 | tutti gli strumenti | memory: project |
-| `business-case-analyst` | `opus` | `high` | 35 | tutti gli strumenti | memory: project |
-| `cost-engineer` | `opus` | `high` | 30 | tutti gli strumenti | memory: project |
-| `finops-analyst` | `opus` | `high` | 30 | tutti gli strumenti | memory: project |
-| `funding-analyst` | `opus` | `high` | 30 | tutti gli strumenti | memory: project |
+| `ai-cost-controller` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `business-case-analyst` | `opus` | `high` | 70 | tutti gli strumenti | memory: project |
+| `cost-engineer` | `opus` | `high` | 60 | tutti gli strumenti | memory: project |
+| `finops-analyst` | `opus` | `high` | 60 | tutti gli strumenti | memory: project |
+| `funding-analyst` | `opus` | `high` | 60 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

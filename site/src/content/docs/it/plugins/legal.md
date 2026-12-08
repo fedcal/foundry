@@ -56,11 +56,11 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `accessibility-compliance-analyst` | `opus` | `high` | 45 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `ai-governance-analyst` | `opus` | `high` | 50 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `compliance-engine` | `opus` | `high` | 60 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `licence-analyst` | `opus` | `high` | 50 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `privacy-engineer` | `opus` | `high` | 50 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `accessibility-compliance-analyst` | `opus` | `high` | 90 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `ai-governance-analyst` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `compliance-engine` | `opus` | `high` | 120 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `licence-analyst` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `privacy-engineer` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

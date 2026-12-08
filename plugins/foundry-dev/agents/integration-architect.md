@@ -3,7 +3,7 @@ name: integration-architect
 description: Use when two systems must exchange data across a process, team or vendor boundary. Decides sync vs async, delivery semantics, idempotency, transactional outbox, saga and compensation, anti-corruption layer, backpressure, retry policy and dead-letter handling, then emits an adr.v1 decision or a review.v1 audit of an existing integration. Do not use for in-process module design or for payload field naming.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [design-api-contract, evolve-schema]
 memory: project
 color: purple

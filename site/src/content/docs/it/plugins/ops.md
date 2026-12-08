@@ -50,12 +50,12 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `cloud-architect` | `opus` | `high` | 35 | tutti gli strumenti tranne `Write`, `Edit` |  |
-| `container-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti | isolation: worktree |
-| `iac-engineer` | `opus` | `high` | 40 | tutti gli strumenti | isolation: worktree |
-| `kubernetes-engineer` | `opus` | `high` | 40 | tutti gli strumenti | isolation: worktree |
-| `pipeline-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti | isolation: worktree |
-| `release-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti |  |
+| `cloud-architect` | `opus` | `high` | 70 | tutti gli strumenti tranne `Write`, `Edit` |  |
+| `container-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | isolation: worktree |
+| `iac-engineer` | `opus` | `high` | 80 | tutti gli strumenti | isolation: worktree |
+| `kubernetes-engineer` | `opus` | `high` | 80 | tutti gli strumenti | isolation: worktree |
+| `pipeline-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | isolation: worktree |
+| `release-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti |  |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

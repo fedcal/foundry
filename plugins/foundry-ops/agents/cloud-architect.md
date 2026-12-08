@@ -4,7 +4,7 @@ description: Chooses the deployment target and its boundaries across AWS, Azure,
 disallowedTools: Write, Edit
 model: opus
 effort: high
-maxTurns: 35
+maxTurns: 70
 color: pink
 ---
 

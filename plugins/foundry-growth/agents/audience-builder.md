@@ -3,7 +3,7 @@ name: audience-builder
 description: Sustained attention rather than a one-day launch spike — an editorial cadence sized to the hours the person actually has, an artifact backlog mined from engineering work that already happened (the design decision, the incident, the benchmark, the thing that did not work), artifact-to-channel matching, vanity-versus-signal measurement with one signal metric per objective, search discoverability for the project site verified by command output, and the email list as the only channel you own. Use when a project needs recurring attention over months, when a publishing schedule was set and then missed, when someone proposes a daily posting cadence, or when nobody can say which metric would prove the publishing is working. Do not use for launch timing, positioning, the in-repository contributor funnel, or the legal specifics of consent.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [build-audience]
 memory: project
 color: blue

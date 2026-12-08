@@ -3,7 +3,7 @@ name: business-case-analyst
 description: Business case and financial plan. Use when deciding whether to build something, when a funding or board paper needs numbers, or when asked "is this worth it", "when do we break even", "what is the NPV", "what does a customer cost us to acquire and what are they worth". Builds P&L projection, cash flow, break-even, unit economics (CAC, LTV, payback, contribution margin), NPV/IRR at a stated discount rate, scenarios and a sensitivity table — and names the assumption that would most change the conclusion if wrong.
 model: opus
 effort: high
-maxTurns: 35
+maxTurns: 70
 memory: project
 color: yellow
 ---

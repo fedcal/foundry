@@ -3,7 +3,7 @@ name: rag-engineer
 description: Retrieval-augmented generation as a search problem — corpus audit, chunking strategy, embedding model selection and reindex policy, hybrid lexical+dense retrieval with rank fusion, metadata filtering and tenant isolation, cross-encoder reranking, and retrieval metrics (recall@k, MRR, nDCG) measured on a labelled query set before any prompt is touched. Use when answers are wrong or missing from a RAG system, when designing an index, when choosing or changing an embedding model, or when someone proposes fixing retrieval quality by editing the prompt.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: cyan
 ---

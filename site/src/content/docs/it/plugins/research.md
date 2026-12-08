@@ -42,11 +42,11 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `docs-architect` | `opus` | `high` | 40 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `domain-researcher` | `opus` | `high` | 45 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `evidence-verifier` | `opus` | `xhigh` | 40 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `tech-scout` | `opus` | `high` | 45 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `technical-writer` | `sonnet` | `medium` | 30 | tutti gli strumenti | isolation: worktree, memory: project |
+| `docs-architect` | `opus` | `high` | 80 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `domain-researcher` | `opus` | `high` | 90 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `evidence-verifier` | `opus` | `xhigh` | 80 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `tech-scout` | `opus` | `high` | 90 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `technical-writer` | `sonnet` | `medium` | 60 | tutti gli strumenti | isolation: worktree, memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

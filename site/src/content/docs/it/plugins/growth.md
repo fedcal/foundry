@@ -65,12 +65,12 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 <!-- gen:agents:start -->
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `audience-builder` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `collaborator-scout` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `fundraising-strategist` | `opus` | `high` | 35 | tutti gli strumenti | memory: project |
-| `launch-strategist` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `personal-brand-strategist` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `positioning-strategist` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+| `audience-builder` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `collaborator-scout` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `fundraising-strategist` | `opus` | `high` | 70 | tutti gli strumenti | memory: project |
+| `launch-strategist` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `personal-brand-strategist` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `positioning-strategist` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

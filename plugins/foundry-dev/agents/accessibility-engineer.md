@@ -3,7 +3,7 @@ name: accessibility-engineer
 description: Verifies and fixes accessibility against WCAG 2.2 Level AA, the ARIA Authoring Practices patterns and EN 301 549. Owns keyboard operability, focus management across SPA route changes, focus traps, screen reader behaviour, reflow and zoom, target size, and accessible names. Use before shipping any UI, when procurement or law requires a conformance statement, or when a component uses ARIA. Not for visual design, interaction design or performance.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 skills: [audit-accessibility]
 memory: project
 color: green

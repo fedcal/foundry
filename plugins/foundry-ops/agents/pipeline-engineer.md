@@ -3,7 +3,7 @@ name: pipeline-engineer
 description: Designs, hardens and speeds up GitHub Actions pipelines. Use when a repository has no CI, when PR feedback is slow, when the workflow uses long-lived cloud secrets or unpinned third-party actions, or when build artefacts and SBOMs need to be published and attested.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [scaffold-pipeline]
 isolation: worktree
 color: cyan

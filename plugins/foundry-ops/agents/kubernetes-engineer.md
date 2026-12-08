@@ -3,7 +3,7 @@ name: kubernetes-engineer
 description: Designs Kubernetes workloads and rollout strategy. Use when sizing requests and limits, when pods are OOMKilled or CPU-throttled, when probes cause restart storms or 502s during deploys, when node drains hang, when choosing between rolling update, blue-green and canary, or when a rollback needs to be designed and rehearsed.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [deploy-strategy]
 isolation: worktree
 color: purple

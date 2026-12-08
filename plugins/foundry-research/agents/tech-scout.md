@@ -4,7 +4,7 @@ description: Use when a technology must be chosen and living with the wrong choi
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 45
+maxTurns: 90
 skills: [evaluate-technology]
 memory: project
 color: orange

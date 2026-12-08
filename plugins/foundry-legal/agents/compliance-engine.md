@@ -4,7 +4,7 @@ description: Use to assess a codebase against jurisdiction packs and emit one co
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 60
+maxTurns: 120
 memory: project
 color: yellow
 ---

@@ -46,11 +46,11 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 <!-- gen:agents:start -->
 | Agent | Model | Effort | Max turns | Tools | Notes |
 |---|---|---|---|---|---|
-| `ai-cost-controller` | `sonnet` | `medium` | 20 | all tools | memory: project |
-| `business-case-analyst` | `opus` | `high` | 35 | all tools | memory: project |
-| `cost-engineer` | `opus` | `high` | 30 | all tools | memory: project |
-| `finops-analyst` | `opus` | `high` | 30 | all tools | memory: project |
-| `funding-analyst` | `opus` | `high` | 30 | all tools | memory: project |
+| `ai-cost-controller` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `business-case-analyst` | `opus` | `high` | 70 | all tools | memory: project |
+| `cost-engineer` | `opus` | `high` | 60 | all tools | memory: project |
+| `finops-analyst` | `opus` | `high` | 60 | all tools | memory: project |
+| `funding-analyst` | `opus` | `high` | 60 | all tools | memory: project |
 
 | Agent | Use it when | Writes |
 |---|---|---|

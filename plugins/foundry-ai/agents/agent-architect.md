@@ -3,7 +3,7 @@ name: agent-architect
 description: Designs LLM agent and multi-agent systems — decides first whether an agent is warranted at all versus deterministic code, then chooses topology (single loop, router, supervisor/worker, pipeline, blackboard), designs the state object and checkpointing, specifies tool contracts and side-effect classes, and installs the safety envelope (step/token/cost budgets, termination conditions, idempotency, human gates, tracing). Use before building an agent, when an agent loops, stalls, burns budget or corrupts state, or when someone proposes adding a second agent to fix the first.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: orange
 ---

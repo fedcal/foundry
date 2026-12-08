@@ -16,10 +16,10 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `context-broker` | `haiku` | `low` | 12 | tutti gli strumenti |  |
-| `foundry-orchestrator` | `opus` | `high` | 60 | tutti gli strumenti | memory: project |
-| `memory-curator` | `haiku` | `low` | 15 | tutti gli strumenti | memory: project |
-| `runbook-author` | `sonnet` | `medium` | 20 | tutti gli strumenti | memory: project |
+| `context-broker` | `haiku` | `low` | 60 | tutti gli strumenti |  |
+| `foundry-orchestrator` | `opus` | `high` | 120 | tutti gli strumenti | memory: project |
+| `memory-curator` | `haiku` | `low` | 60 | tutti gli strumenti | memory: project |
+| `runbook-author` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -34,11 +34,11 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `docs-architect` | `opus` | `high` | 40 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `domain-researcher` | `opus` | `high` | 45 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `evidence-verifier` | `opus` | `xhigh` | 40 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `tech-scout` | `opus` | `high` | 45 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `technical-writer` | `sonnet` | `medium` | 30 | tutti gli strumenti | isolation: worktree, memory: project |
+| `docs-architect` | `opus` | `high` | 80 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `domain-researcher` | `opus` | `high` | 90 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `evidence-verifier` | `opus` | `xhigh` | 80 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `tech-scout` | `opus` | `high` | 90 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `technical-writer` | `sonnet` | `medium` | 60 | tutti gli strumenti | isolation: worktree, memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -54,25 +54,25 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `accessibility-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `angular-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `appsec-reviewer` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `TodoWrite`, `Skill`, `mcp:blackboard_write`; strumenti vietati: `Edit`, `NotebookEdit` | memory: project |
-| `database-architect` | `opus` | `high` | 50 | tutti gli strumenti | memory: project |
-| `domain-modeler` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `fastapi-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `frontend-performance-engineer` | `sonnet` | `medium` | 35 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
-| `identity-engineer` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite` | memory: project |
-| `integration-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `migration-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `persistence-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `protocol-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `python-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `security-architect` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite` | memory: project |
-| `service-versioning-engineer` | `opus` | `high` | 50 | tutti gli strumenti | memory: project |
-| `solution-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `spring-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `supply-chain-guardian` | `sonnet` | `medium` | 30 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite`, `Skill`; strumenti vietati: `Edit`, `NotebookEdit` | memory: project |
-| `ux-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
+| `accessibility-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `angular-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `appsec-reviewer` | `opus` | `high` | 80 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `TodoWrite`, `Skill`, `mcp:blackboard_write`; strumenti vietati: `Edit`, `NotebookEdit` | memory: project |
+| `database-architect` | `opus` | `high` | 100 | tutti gli strumenti | memory: project |
+| `domain-modeler` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `fastapi-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `frontend-performance-engineer` | `sonnet` | `medium` | 70 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
+| `identity-engineer` | `opus` | `high` | 80 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite` | memory: project |
+| `integration-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `migration-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `persistence-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `protocol-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `python-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `security-architect` | `opus` | `high` | 80 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite` | memory: project |
+| `service-versioning-engineer` | `opus` | `high` | 100 | tutti gli strumenti | memory: project |
+| `solution-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `spring-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `supply-chain-guardian` | `sonnet` | `medium` | 60 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `TodoWrite`, `Skill`; strumenti vietati: `Edit`, `NotebookEdit` | memory: project |
+| `ux-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -102,12 +102,12 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `contract-tester` | `sonnet` | `medium` | 35 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
-| `e2e-engineer` | `sonnet` | `medium` | 35 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | memory: project |
-| `observability-engineer` | `sonnet` | `medium` | 35 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
-| `performance-engineer` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `Skill` | memory: project |
-| `sre-planner` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `Skill` | memory: project |
-| `test-strategist` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `Skill`, `mcp:blackboard_write`; strumenti vietati: `Edit` | memory: project |
+| `contract-tester` | `sonnet` | `medium` | 70 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
+| `e2e-engineer` | `sonnet` | `medium` | 70 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | memory: project |
+| `observability-engineer` | `sonnet` | `medium` | 70 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
+| `performance-engineer` | `opus` | `high` | 80 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `Skill` | memory: project |
+| `sre-planner` | `opus` | `high` | 80 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `Skill` | memory: project |
+| `test-strategist` | `opus` | `high` | 80 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `Skill`, `mcp:blackboard_write`; strumenti vietati: `Edit` | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -124,10 +124,10 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `agent-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `llm-evaluator` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `prompt-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `rag-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `agent-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `llm-evaluator` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `prompt-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `rag-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -142,10 +142,10 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `data-analyst` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `ml-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `mlops-engineer` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `model-evaluator` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `data-analyst` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `ml-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `mlops-engineer` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `model-evaluator` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -160,12 +160,12 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `cloud-architect` | `opus` | `high` | 35 | tutti gli strumenti tranne `Write`, `Edit` |  |
-| `container-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti | isolation: worktree |
-| `iac-engineer` | `opus` | `high` | 40 | tutti gli strumenti | isolation: worktree |
-| `kubernetes-engineer` | `opus` | `high` | 40 | tutti gli strumenti | isolation: worktree |
-| `pipeline-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti | isolation: worktree |
-| `release-engineer` | `sonnet` | `medium` | 30 | tutti gli strumenti |  |
+| `cloud-architect` | `opus` | `high` | 70 | tutti gli strumenti tranne `Write`, `Edit` |  |
+| `container-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | isolation: worktree |
+| `iac-engineer` | `opus` | `high` | 80 | tutti gli strumenti | isolation: worktree |
+| `kubernetes-engineer` | `opus` | `high` | 80 | tutti gli strumenti | isolation: worktree |
+| `pipeline-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti | isolation: worktree |
+| `release-engineer` | `sonnet` | `medium` | 60 | tutti gli strumenti |  |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -182,16 +182,16 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `backlog-manager` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `delivery-reporter` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `flow-analyst` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `github-operator` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `requirements-analyst` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `risk-manager` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `roadmap-planner` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `scrum-facilitator` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `slack-operator` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `tracker-operator` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
+| `backlog-manager` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `delivery-reporter` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `flow-analyst` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `github-operator` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `requirements-analyst` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `risk-manager` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `roadmap-planner` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `scrum-facilitator` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `slack-operator` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `tracker-operator` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -212,9 +212,9 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `decision-steward` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `evidence-grader` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `fleet-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
+| `decision-steward` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `evidence-grader` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `fleet-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -228,11 +228,11 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `ai-cost-controller` | `sonnet` | `medium` | 20 | tutti gli strumenti | memory: project |
-| `business-case-analyst` | `opus` | `high` | 35 | tutti gli strumenti | memory: project |
-| `cost-engineer` | `opus` | `high` | 30 | tutti gli strumenti | memory: project |
-| `finops-analyst` | `opus` | `high` | 30 | tutti gli strumenti | memory: project |
-| `funding-analyst` | `opus` | `high` | 30 | tutti gli strumenti | memory: project |
+| `ai-cost-controller` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `business-case-analyst` | `opus` | `high` | 70 | tutti gli strumenti | memory: project |
+| `cost-engineer` | `opus` | `high` | 60 | tutti gli strumenti | memory: project |
+| `finops-analyst` | `opus` | `high` | 60 | tutti gli strumenti | memory: project |
+| `funding-analyst` | `opus` | `high` | 60 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -248,11 +248,11 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `accessibility-compliance-analyst` | `opus` | `high` | 45 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `ai-governance-analyst` | `opus` | `high` | 50 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `compliance-engine` | `opus` | `high` | 60 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `licence-analyst` | `opus` | `high` | 50 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
-| `privacy-engineer` | `opus` | `high` | 50 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `accessibility-compliance-analyst` | `opus` | `high` | 90 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `ai-governance-analyst` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `compliance-engine` | `opus` | `high` | 120 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `licence-analyst` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `privacy-engineer` | `opus` | `high` | 100 | tutti gli strumenti tranne `Write`, `Edit`, `NotebookEdit` | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -268,12 +268,12 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `audience-builder` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `collaborator-scout` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `fundraising-strategist` | `opus` | `high` | 35 | tutti gli strumenti | memory: project |
-| `launch-strategist` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `personal-brand-strategist` | `sonnet` | `medium` | 40 | tutti gli strumenti | memory: project |
-| `positioning-strategist` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+| `audience-builder` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `collaborator-scout` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `fundraising-strategist` | `opus` | `high` | 70 | tutti gli strumenti | memory: project |
+| `launch-strategist` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `personal-brand-strategist` | `sonnet` | `medium` | 80 | tutti gli strumenti | memory: project |
+| `positioning-strategist` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|
@@ -290,10 +290,10 @@ Gli agenti scrivono l'artefatto con lo strumento `blackboard_write` del server M
 
 | Agente | Modello | Effort | Turni max | Strumenti | Note |
 |---|---|---|---|---|---|
-| `community-manager` | `sonnet` | `medium` | 25 | tutti gli strumenti | memory: project |
-| `governance-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
-| `issue-triager` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
-| `release-communicator` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+| `community-manager` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `governance-architect` | `opus` | `high` | 80 | tutti gli strumenti | memory: project |
+| `issue-triager` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
+| `release-communicator` | `sonnet` | `medium` | 60 | tutti gli strumenti | memory: project |
 
 | Agente | Quando usarlo | Scrive |
 |---|---|---|

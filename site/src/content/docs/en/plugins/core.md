@@ -46,10 +46,10 @@ deliberately rather than installing `full`.
 <!-- gen:agents:start -->
 | Agent | Model | Effort | Max turns | Tools | Notes |
 |---|---|---|---|---|---|
-| `context-broker` | `haiku` | `low` | 12 | all tools |  |
-| `foundry-orchestrator` | `opus` | `high` | 60 | all tools | memory: project |
-| `memory-curator` | `haiku` | `low` | 15 | all tools | memory: project |
-| `runbook-author` | `sonnet` | `medium` | 20 | all tools | memory: project |
+| `context-broker` | `haiku` | `low` | 60 | all tools |  |
+| `foundry-orchestrator` | `opus` | `high` | 120 | all tools | memory: project |
+| `memory-curator` | `haiku` | `low` | 60 | all tools | memory: project |
+| `runbook-author` | `sonnet` | `medium` | 60 | all tools | memory: project |
 
 | Agent | Use it when | Writes |
 |---|---|---|

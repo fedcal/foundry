@@ -48,16 +48,16 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 <!-- gen:agents:start -->
 | Agent | Model | Effort | Max turns | Tools | Notes |
 |---|---|---|---|---|---|
-| `backlog-manager` | `sonnet` | `medium` | 30 | all tools | memory: project |
-| `delivery-reporter` | `sonnet` | `medium` | 30 | all tools | memory: project |
-| `flow-analyst` | `sonnet` | `medium` | 30 | all tools | memory: project |
-| `github-operator` | `sonnet` | `medium` | 40 | all tools | memory: project |
-| `requirements-analyst` | `opus` | `high` | 40 | all tools | memory: project |
-| `risk-manager` | `opus` | `high` | 40 | all tools | memory: project |
-| `roadmap-planner` | `opus` | `high` | 40 | all tools | memory: project |
-| `scrum-facilitator` | `sonnet` | `medium` | 30 | all tools | memory: project |
-| `slack-operator` | `sonnet` | `medium` | 30 | all tools | memory: project |
-| `tracker-operator` | `sonnet` | `medium` | 40 | all tools | memory: project |
+| `backlog-manager` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `delivery-reporter` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `flow-analyst` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `github-operator` | `sonnet` | `medium` | 80 | all tools | memory: project |
+| `requirements-analyst` | `opus` | `high` | 80 | all tools | memory: project |
+| `risk-manager` | `opus` | `high` | 80 | all tools | memory: project |
+| `roadmap-planner` | `opus` | `high` | 80 | all tools | memory: project |
+| `scrum-facilitator` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `slack-operator` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `tracker-operator` | `sonnet` | `medium` | 80 | all tools | memory: project |
 
 | Agent | Use it when | Writes |
 |---|---|---|

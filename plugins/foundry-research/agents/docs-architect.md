@@ -4,7 +4,7 @@ description: Use when documentation must become a system rather than a folder of
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [docs-site, api-reference]
 memory: project
 color: blue

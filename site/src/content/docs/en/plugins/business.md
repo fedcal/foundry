@@ -78,9 +78,9 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 <!-- gen:agents:start -->
 | Agent | Model | Effort | Max turns | Tools | Notes |
 |---|---|---|---|---|---|
-| `decision-steward` | `opus` | `high` | 40 | all tools | memory: project |
-| `evidence-grader` | `sonnet` | `medium` | 30 | all tools | memory: project |
-| `fleet-architect` | `opus` | `high` | 40 | all tools | memory: project |
+| `decision-steward` | `opus` | `high` | 80 | all tools | memory: project |
+| `evidence-grader` | `sonnet` | `medium` | 60 | all tools | memory: project |
+| `fleet-architect` | `opus` | `high` | 80 | all tools | memory: project |
 
 | Agent | Use it when | Writes |
 |---|---|---|

@@ -47,12 +47,12 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 <!-- gen:agents:start -->
 | Agent | Model | Effort | Max turns | Tools | Notes |
 |---|---|---|---|---|---|
-| `cloud-architect` | `opus` | `high` | 35 | all tools except `Write`, `Edit` |  |
-| `container-engineer` | `sonnet` | `medium` | 30 | all tools | isolation: worktree |
-| `iac-engineer` | `opus` | `high` | 40 | all tools | isolation: worktree |
-| `kubernetes-engineer` | `opus` | `high` | 40 | all tools | isolation: worktree |
-| `pipeline-engineer` | `sonnet` | `medium` | 30 | all tools | isolation: worktree |
-| `release-engineer` | `sonnet` | `medium` | 30 | all tools |  |
+| `cloud-architect` | `opus` | `high` | 70 | all tools except `Write`, `Edit` |  |
+| `container-engineer` | `sonnet` | `medium` | 60 | all tools | isolation: worktree |
+| `iac-engineer` | `opus` | `high` | 80 | all tools | isolation: worktree |
+| `kubernetes-engineer` | `opus` | `high` | 80 | all tools | isolation: worktree |
+| `pipeline-engineer` | `sonnet` | `medium` | 60 | all tools | isolation: worktree |
+| `release-engineer` | `sonnet` | `medium` | 60 | all tools |  |
 
 | Agent | Use it when | Writes |
 |---|---|---|
