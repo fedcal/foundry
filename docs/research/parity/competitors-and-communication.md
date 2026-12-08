@@ -399,3 +399,79 @@ See the final report. Inventory and verdict rows: this document is a market anal
 | 012 | PLANNED (M66) plus GAP (prior art, stop condition) |
 | 013 | PLANNED partly (M89 limit 10) plus GAP |
 | 014 | GAP |
+
+## 11. Addendum 2026-12-08 (08:36 UTC onward): external LLM review
+
+Input: `EXTERNAL-REVIEW-chatgpt-2026-12-08.md` (supplied by the maintainer; its numbers are the reviewer's and were unverified until this section).
+
+### 11.1 Ruflo (added)
+
+Ruflo is `ruvnet/ruflo`, found with `gh search repos ruflo --sort stars` (next hits: 207, 88, 84 stars, unrelated forks). It is the same repository that the GitHub API returns for `ruvnet/claude-flow` (the project was renamed; both names resolve to one object, 83,152 stars). Section 3.4 already carried it under "claude-flow (ruflo)" with the star count only; this adds the full row.
+
+| Field | Value (gh api, README raw, 2026-12-08) |
+|---|---|
+| Stars / forks / open issues | 83,152 / 9,809 / 595 |
+| Created / last push / last commit | 2025-06-02 / 2026-12-08 / 2026-12-07T18:12Z |
+| Licence | MIT |
+| Releases | 100 or more (API page cap); latest v3.85.0 on 2026-12-07; oldest on the first page 2026-10-09 |
+| Homepage | `https://cognitum.one/ruPro` (a commercial product page) |
+| One-sentence claim (README top) | "An agent meta-harness for Claude Code and Codex"; repo description: multi-player swarms, autonomous workflows, adaptive memory, self-learning, federation, vector RAG integration, native Claude Code, Codex and Hermes integrations |
+| Install | `npx ruflo@latest init` (adds agents, hooks, memory, MCP server and a daemon to the project); or a plugin route: `/plugin marketplace add ruvnet/ruflo` plus `ruflo-core`, `ruflo-console`, `ruflo-mods` and `/reload-plugins`; Codex via an MCP command. The README itself documents "two different install paths with very different surface areas" |
+| Size claims | CLI install: 98 agents, 60+ commands, 30 skills; "All 48 plugins (plus 3 external)"; a router with 27 hooks (README line 445); self-reported "120.95 million observed npm downloads" badge (not verified here) |
+| First screen | animated neon banner, three call-to-action badges to a paid workspace ("ruPro") and a desktop product ("ruOS"), a run-your-first-task block with a copy-paste prompt and a "check the result" paragraph, a console tour GIF, terminal-UI recording |
+| Community | not retrieved beyond the issue count (595 open) |
+| Commercial layer | present and prominent (ruOS and ruPro links with campaign parameters); not disclosed as a separate paid layer in the first lines I read |
+
+What it does that Foundry does not: swarm and worker orchestration, vector memory and self-learning, federation, model routing across providers, a console (Mission Control, TUI), Codex support through MCP. What it enforces: hooks are installed by the CLI path; whether any of them denies a tool call as a gate, rather than steering or recording, was not read (not retrieved). It publishes no outcome evaluation that I found in the README text fetched (not retrieved elsewhere), and its README asks the user to check the agent's claim by hand ("ask the agent to ... report the test command and result").
+
+Matrix row (same columns as section 5):
+
+| Project | Enforcement vs advice | Measured outcomes published | Multi-harness | Install friction | Context cost stated | Memory | Security scanner | Visualisation | Licence | Activity |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Ruflo (ruvnet/ruflo) | orchestration plus hooks; gate behaviour nr | none found | Claude Code, Codex, MCP clients, Antigravity | 1 `npx` command (CLI) or 4 plugin commands; project files added by CLI | nr | vector memory, learning (claimed) | nr | yes (console, Mission Control, TUI) | MIT | 100+ releases, push 2026-12-08 |
+
+Weaknesses of Foundry versus Ruflo, stated bluntly:
+
+1. 83,152 stars against 0, with a paid desktop and workspace funnel behind the README that Foundry has no counterpart to.
+2. Foundry does not run swarms, route models across providers or federate; it orchestrates in waves under contracts. If a reader wants "more agents working at once", Ruflo answers and Foundry does not try to (this is a non-goal to publish, not a gap to close).
+3. Foundry has no live visual console (M66 is a plan); Ruflo ships a console, a TUI and "mods" that use the same platform mod mechanism Foundry's M66 targets.
+4. Ruflo reaches Codex and other MCP clients; Foundry is Claude Code only.
+5. Foundry's counter-position is the opposite risk profile: fewer moving parts (kernel with no runtime dependencies), deny-style gates with published limits, and (once M83 to M84 run) measured outcomes. None of the three is currently demonstrated against Ruflo, and Ruflo's own README admits a 595-issue backlog and two install modes with different guarantees, which is a limit it states about itself, not one this research measured.
+
+Impact on requirements: REQ-MKT-012 (M66 prior art) must list Ruflo's console and Mission Control beside pixel-agents; REQ-MKT-001's Compared-with page gains Ruflo as the "more agents" alternative, with the line "if you want swarm scale, use it".
+
+### 11.2 Verification of the review's numbers (2026-12-08 08:36 UTC)
+
+| Claim in the review | Source read at runtime | Result | Status |
+|---|---|---|---|
+| Spec Kit "43 integrations" | `github/spec-kit/integrations/catalog.json`: 43 entries (`gh api contents`, jq length) | 43 | verified |
+| Spec Kit "186 extensions" | `extensions/catalog.json`: 5 entries; `extensions/catalog.community.json`: 212 entries | 5 core, 212 community, 217 in total | different (count today is not 186; may reflect an earlier date or a different counting rule; not resolved) |
+| Spec Kit "42 presets" | `presets/catalog.json`: 2 entries; `presets/catalog.community.json`: 45 entries | 2 core, 45 community, 47 in total | different |
+| wshobson "93 plugins" | `.claude-plugin/marketplace.json`: 93 entries, 91 with local sources; README states 93 and "91 local plus 2 external" | 93 | verified |
+| wshobson "199 agents" | git tree of `main` (2,084 paths, not truncated): files matching `plugins/*/agents/*.md` | 199 | verified |
+| wshobson "185 skills" | `plugins/*/skills/*/SKILL.md` | 185 | verified |
+| wshobson "103 commands" | `plugins/*/commands/*.md` | 103 | verified |
+| ECC "72 agents, 328 skills" | not re-fetched here; the parity denominators (`ecc-agents.tsv`, `ecc-skills.tsv`) are the maintainer's local counts | not retrieved by this task | not retrieved |
+
+The Spec Kit catalogues are community-submitted listings, so "entries" is not "maintained by Spec Kit"; the README of the project was not found to state the 186 or 42 figures (grep for the three nouns in the README text returned no such counts), so the origin of the review's figures is unknown.
+
+### 11.3 Evaluating the review's positioning: "governance and verification layer for agentic software engineering"
+
+Against the findings of this document:
+
+- **Fits**: the empty cell in section 5 (enforcement plus published, honest outcome evidence) is a governance-and-verification claim. The review's "do not compete on agent or skill counts" agrees with section 4.2 (Foundry is below ECC, wshobson and Ruflo on breadth). Its P0 "verification receipts" (a per-task contract with commands, exit codes, test counts, status) matches the pattern that worked for Tracekit (evidence-coded numbers) and extends REQ-MKT-002 and 008 with a concrete artefact; it is consistent with the existing `handoff` and contract kernel and should be raised with the owners of those milestones, not decided here.
+- **Fails the substitution test as a sentence**: run against retrieved words, the phrase would be signed without change by Tracekit ("proof of what your AI agents actually did", pre-call checks), apexyard ("agent-built code, safely to production", merge gate), Gryph ("a security layer for AI coding agents ... block, warn or guide", per the awesome-claude-code entry) and Spec Kit's presets ("enforce organizational or regulatory standards"). That is at least two signable substitutions, which is the blocking finding of `positioning-strategist`: it is a category description, and in this document's terms it must be tightened with a mechanism and a named alternative, for example the refusal of a completion claim without a successful verification run, measured against a no-tool baseline. The recommendation also does not say for whom.
+- **"Layer" implies runtime independence**; the review's own portability item (5.5 out of 10) says to decide. Today Foundry is Claude Code only (README, M89 limit 8). A claim to be a layer over "agentic software engineering" in general would overstate until REQ-MKT-011's ADR exists. The claim can say "for Claude Code" and keep the word governance.
+- **"Governance" collides with Foundry's own plugin names** (the business governance extension, the standards flows M71 to M81) and with compliance language that this repository only licenses through a `compliance-check.v1` artefact; use it for the product role, not as a compliance adjective.
+- **Verdict**: adopt as the category slot ("governance and verification") only when paired with one measured mechanism and a named audience; do not publish it as the sentence. Keep the existing D22 sentence work in `positioning.md` as the base.
+- **superpowers and Spec Kit**: the maintainer decision (2026-12-08) is that Foundry must not depend on superpowers. The review's "complement" advice is compatible only as interoperation: Foundry gates and receipts operate on whatever process produced the work, and Foundry reads Spec Kit or superpowers artefacts as optional inputs. Nothing in Foundry may require either to be installed, and no README line may imply it does. This is REQ-MKT-015 below.
+
+### REQ-MKT-015 · Interoperate with other methods as an optional input, never a dependency
+- **Derives from**: the external review's "complement superpowers and Spec Kit", the maintainer's independence decision, Spec Kit and BMAD artefact formats (3.4).
+- **User problem**: users who already run a methodology want gates and verification receipts on top of it without installing a second system or being told they must.
+- **Requirement**: verification receipts and gates work when no methodology plugin is installed. An optional, documented adapter lets a receipt cite a Spec Kit spec or task id, or a superpowers plan file, as the acceptance source when present. The adapter reads files; it never calls those tools and never requires their presence.
+- **Configuration**: `interop.sources` list in Foundry config; empty by default.
+- **Acceptance**: Given a clean project with no other plugin, When the receipt gate runs, Then it passes and the plan reports "no external source". Given a fixture containing a Spec Kit tasks file, When enabled, Then the receipt carries its task ids; a test greps the kernel and showcase plugins for hard references to either tool and fails on any import or required install.
+- **Home**: extension of the contract kernel milestone that owns receipts (to be named by the maintainer; not in M83 to M91). **Depends on**: REQ-MKT-001. **Priority**: P1.
+
+Counts for the addendum: projects added 1 (Ruflo), numbers checked 8 (6 verified, 2 different, 1 not retrieved, ECC counted as the one not retrieved; Spec Kit extension and preset counts are the two different), requirements added 1 (REQ-MKT-015, total 15).
