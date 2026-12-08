@@ -7,11 +7,11 @@ last_reviewed: "2026-12-08"
 
 <!-- Generated from ROADMAP.md by site/scripts/gen-roadmap.mjs. Do not edit; edit ROADMAP.md. -->
 
-This page is generated from section 7.2 of [`ROADMAP.md`](https://github.com/fedcal/foundry/blob/main/ROADMAP.md) and from the index of `docs/adr/README.md` on every build. It lists the 35 decisions the roadmap records, numbered from D1. The roadmap was last revised on 2026-12-08. A decision that was replaced stays here, marked, because the roadmap deletes nothing. [Section 7.2](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#72-maintainer-decisions-and-remaining-open-questions) holds the open questions.
+This page is generated from section 7.2 of [`ROADMAP.md`](https://github.com/fedcal/foundry/blob/main/ROADMAP.md) and from the index of `docs/adr/README.md` on every build. It lists the 36 decisions the roadmap records, numbered from D1. The roadmap was last revised on 2026-12-08. A decision that was replaced stays here, marked, because the roadmap deletes nothing. [Section 7.2](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#72-maintainer-decisions-and-remaining-open-questions) holds the open questions.
 
 ## Maintainer decisions
 
-35 decisions: 24 current, 11 superseded or narrowed. A number missing from the Id column is not in the roadmap's decision table.
+36 decisions: 25 current, 11 superseded or narrowed. A number missing from the Id column is not in the roadmap's decision table.
 
 | Id | Date | Topic | Decision | Supersession |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ This page is generated from section 7.2 of [`ROADMAP.md`](https://github.com/fed
 | <a id="d5"></a>**D5** | 2026-11-29 | Q12: `foundry-office` scope and delivery | **Both** a faithful live monitor and a polished visual. **Both renderers ship together** (a 127.0.0.1 browser page and a Claude Code mod pane) over **one** shared event stream. Delivery is decided from the tech-scout ADR `.foundry/blackboard/office-scouting/tech-scout.json` (2026-11-29). | **current** <!-- count-exempt --> |
 | <a id="d6"></a>**D6** | 2026-11-29 | Q6: who are the testers and reviewers? | **All three sources**, in order: the maintainer's own real projects, then colleagues and friends, then a public call for testers with a feedback template | **superseded or narrowed in part**<br>Superseded by [D25](#d25)<br>Note: narrowed by D25 for Track V. Still holds: D6 for Track E <!-- count-exempt --> |
 | <a id="d8"></a>**D8** | 2026-11-29 | Q8: align GitHub milestones and issues? | **Approved**; `github-operator` does it afterwards, from the target list | **current** <!-- count-exempt --> |
-| <a id="d17"></a>**D17** | 2026-12-05 | Q17: where do M71–M81 sit? (revision 2c-a, 2026-12-05) | **M73 moves early**, keeping its number, to the earliest phase whose dependencies it meets: Phase 1 (`0.2.22`), since it needs only M11, M12, M15 and M17. Everything else stays in Phase 5. | **current** <!-- count-exempt --> |
+| <a id="d17"></a>**D17** | 2026-12-05 | Q17: where do M71–M81 sit? (revision 2c-a, 2026-12-05) | **M73 moves early**, keeping its number, to the earliest phase whose dependencies it meets: Phase 1 (the last milestone before its gate), since it needs only M11, M12, M15 and M17. Everything else stays in Phase 5. | **current** <!-- count-exempt --> |
 | <a id="d18"></a>**D18** | 2026-12-05 | Q18: is a count of standards progress? | **Yes**, next to the flows applied with evidence, never instead of them. "Covered" means a researched catalogue row plus a shipped check or a flow reporting a state. | **superseded or narrowed in part**<br>Note: narrowed by the §10 amendment of revision 2d. Still holds: the definition of "covered"; the count is kept, but secondary <!-- count-exempt --> |
 | <a id="d19"></a>**D19** | 2026-12-05 | Q19: where do management-system records live? | In **`.foundry/ims/`**, tracked in git, not a memory tier | **current** <!-- count-exempt --> |
 | <a id="d20"></a>**D20** | 2026-12-05 | Q20: may standard text be quoted? | **Short attributed quotations are allowed**; whole clauses or tables never. The limit is in §4.14.1; risk R19 stays. | **current** <!-- count-exempt --> |
@@ -50,19 +50,21 @@ This page is generated from section 7.2 of [`ROADMAP.md`](https://github.com/fed
 | <a id="d43"></a>**D43** | 2026-12-08 | Industries (revision 2g-a, 2026-12-08) | **Industries are packs, plus two departments.** Each industry is a pack (standards, law references, checks) loaded by the existing departments; only `foundry-industry` and `foundry-robotics` are new departments. **This narrows D40** ("a complete department per service line") for the industries line. Answers Q135. | **current**<br>Supersedes [D40](#d40) <!-- count-exempt --> |
 | <a id="d44"></a>**D44** | 2026-12-08 | New plugins (revision 2g-a) | **Approved:** `foundry-assurance`, `foundry-risk`, `foundry-deals`, `foundry-service`, `foundry-platforms`, `foundry-industry`, `foundry-robotics`, `foundry-sustainability`. **`foundry-embedded` is not created now.** Answers Q136. | **current** <!-- count-exempt --> |
 | <a id="d45"></a>**D45** | 2026-12-08 | ADR-0005, security levels (revision 2g-a) | **Accepted, with its author's twelve recommended answers.** M97 no longer waits on the ADR. The text is in `docs/adr/0005-security-levels-as-category-decisions.md`, finalised on another branch; this file references it and does not restate it. Answers Q43 (the level names), Q44 again (the floors, as that record decides them) and Q39 (the preflight per level). | **current**<br>Supersedes [D34](#d34) <!-- count-exempt --> |
+| <a id="d46"></a>**D46** | 2026-12-08 | Version numbering (revision 2h, 2026-12-08) | **0.2.9, 0.2.10, then 0.3.0; the minor rolls over after patch 10** (`.0` to `.10`, so at most eleven releases per minor), and **a version number no longer marks a roadmap phase**: phases are named, and every `foundry-core` range is rewritten at each minor, in the bump commit. The release merged as `0.2.11` and not yet tagged is `0.3.0`; there is no `0.2.11`. Supersedes the versioning rule of 2026-11-29 (§2.4) and the phase-tracking part of ADR-0001. The text is in `docs/adr/0007-version-roll-over-and-phase-names.md`. | **current** <!-- count-exempt --> |
 
 ## Architecture decision records
 
-6 of 6 records are accepted. Each record is a file in [`docs/adr/`](https://github.com/fedcal/foundry/tree/main/docs/adr); an accepted record is never edited except for its status line.
+6 of 7 records are accepted. Each record is a file in [`docs/adr/`](https://github.com/fedcal/foundry/tree/main/docs/adr); an accepted record is never edited except for its status line.
 
 | Record | Title | Status | Date | Supersedes |
 | --- | --- | --- | --- | --- |
-| [0001](https://github.com/fedcal/foundry/blob/main/docs/adr/0001-lockstep-versioning.md) | Version every plugin in lockstep, a patch per milestone and a minor per phase | accepted | 2026-11-29 | — |
+| [0001](https://github.com/fedcal/foundry/blob/main/docs/adr/0001-lockstep-versioning.md) | Version every plugin in lockstep, a patch per milestone and a minor per phase | accepted (phase rule superseded in part by ADR-0007) | 2026-11-29 | — |
 | [0002](https://github.com/fedcal/foundry/blob/main/docs/adr/0002-plugin-map-coherence.md) | Draw the plugin map by owner: one plugin per recognisable department, no renames, no merges | accepted | 2026-11-29 | — |
 | [0003](https://github.com/fedcal/foundry/blob/main/docs/adr/0003-pack-v2.md) | Add pack.v2 as a new format and keep pack.v1 frozen and loadable | accepted | 2026-11-29 | — |
 | [0004](https://github.com/fedcal/foundry/blob/main/docs/adr/0004-engagement-gate.md) | Never let overrides bypass the engagement gate; allow disabling only by one explicit, reasoned, recorded key | accepted | 2026-11-29 | — |
 | [0005](https://github.com/fedcal/foundry/blob/main/docs/adr/0005-security-levels-as-category-decisions.md) | Set security strictness per category at one of four named levels, as decisions over the registered gates | accepted | 2026-12-08 | — |
 | [0006](https://github.com/fedcal/foundry/blob/main/docs/adr/0006-configuration-layers.md) | Resolve configuration from global, team and local layers; local wins unless the team locks the key | accepted | 2026-12-08 | — |
+| [0007](https://github.com/fedcal/foundry/blob/main/docs/adr/0007-version-roll-over-and-phase-names.md) | Roll version numbers over after patch 10 and stop using them to mark phases | accepted | 2026-12-08 | — (ADR-0001, in part) |
 
 ## Open questions
 
