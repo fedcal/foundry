@@ -1,0 +1,66 @@
+{
+  "session-start.mjs": {
+    "en": "Injects a compact project state (the memory index and the project's git state) so Claude does not rediscover the project.",
+    "it": "Inietta uno stato di progetto compatto (l'indice di memoria e lo stato git) così Claude non riscopre il progetto da zero."
+  },
+  "prompt-context.mjs": {
+    "en": "Retrieves only the facts that match the prompt and flags a runbook whose trigger matches; keyword-based and offline.",
+    "it": "Recupera solo i fatti che corrispondono al prompt e segnala il runbook il cui trigger corrisponde; basato su parole chiave e offline."
+  },
+  "guard-bash.mjs": {
+    "en": "Blocks the commands that destroy work or history; every block names its rule and the documented way out.",
+    "it": "Blocca i comandi che distruggono lavoro o storia; ogni blocco nomina la regola e la via d'uscita documentata."
+  },
+  "guard-write.mjs": {
+    "en": "Three gates on writes: denies credentials written into tracked files, asks before protected paths, asks on the first write to an existing file this session never read.",
+    "it": "Tre gate sulle scritture: nega le credenziali scritte in file tracciati, chiede conferma sui percorsi protetti, chiede conferma alla prima scrittura su un file esistente che la sessione non ha mai letto."
+  },
+  "connector-gate.mjs": {
+    "en": "Asks before an MCP tool that `data/outward-tools.json` classifies as `outward` or `irreversible`; a tool name the table does not know counts as outward.",
+    "it": "Chiede conferma prima di uno strumento MCP che `data/outward-tools.json` classifica `outward` o `irreversible`; un nome non presente nella tabella conta come outward."
+  },
+  "validate-contract.mjs": {
+    "en": "Validates a file written under `.foundry/blackboard/` against its contract and reports the errors back to the agent.",
+    "it": "Valida un file scritto sotto `.foundry/blackboard/` rispetto al suo contratto e riporta gli errori all'agente."
+  },
+  "track-read.mjs": {
+    "en": "Records which files this session has read or written, for the read-before-write gate. Never prints and never blocks.",
+    "it": "Registra quali file la sessione ha letto o scritto, per il gate read-before-write. Non stampa nulla e non blocca mai."
+  },
+  "lateral-inject.mjs": {
+    "en": "Injects the \"Scan wide, strike narrow\" card into pilot subagents when `lateral.enabled` is `true`; silent otherwise.",
+    "it": "Inietta la card \"Scan wide, strike narrow\" nei subagent pilota quando `lateral.enabled` è `true`; altrimenti tace."
+  },
+  "subagent-firewall.mjs": {
+    "en": "Measures a subagent's returned summary and sends the agent back to write an artifact when it is too long.",
+    "it": "Misura il riepilogo restituito da un subagent e lo rimanda a scrivere un artefatto quando è troppo lungo."
+  },
+  "strike-check.mjs": {
+    "en": "Checks that a pilot agent ends its reply with a `STRIKE:` line; does nothing at `lateralStrike: \"off\"`.",
+    "it": "Verifica che un agente pilota chiuda la risposta con una riga `STRIKE:`; non fa nulla con `lateralStrike: \"off\"`."
+  },
+  "stop-verify.mjs": {
+    "en": "Denies a turn that claims the work is done or passing when no verification command completed successfully in it.",
+    "it": "Nega un turno che dichiara il lavoro finito o funzionante quando in quel turno nessun comando di verifica è terminato con successo."
+  },
+  "precompact-persist.mjs": {
+    "en": "Steers the compaction summariser to keep what the session learned; does not block.",
+    "it": "Orienta il riassunto di compattazione a conservare ciò che la sessione ha imparato; non blocca."
+  },
+  "session-end.mjs": {
+    "en": "Records one telemetry line locally; no network.",
+    "it": "Registra una riga di telemetria in locale; nessuna rete."
+  },
+  "model-switch.mjs": {
+    "en": "Records one `model_switch` metric; never blocks and never prints.",
+    "it": "Registra una metrica `model_switch`; non blocca e non stampa mai."
+  },
+  "guard-claims.mjs": {
+    "en": "Asks before writing outbound copy that carries an unsourced claim; denies only when it cannot read its own input.",
+    "it": "Chiede conferma prima di scrivere testo in uscita con un'affermazione senza fonte; nega solo quando non riesce a leggere il proprio input."
+  },
+  "action-ledger.mjs": {
+    "en": "Appends one ledger row for each outward or irreversible action; records only, never gates, never prints.",
+    "it": "Aggiunge una riga di registro per ogni azione outward o irreversibile; registra soltanto, non blocca e non stampa."
+  }
+}
