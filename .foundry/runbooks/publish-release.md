@@ -132,7 +132,7 @@ All thirteen plugins and the marketplace move to `VERSION` in one commit.
    `site/src/data/project-status.json`. `grep -rn '<previous version>'` finds them; update only
    statements about the current version, never history or ranges quoted as history. `validate-assets`
    fails on a stale figure, so run it after the bump rather than trusting the grep.
-5. Refresh the published test count: `(cd "$REL/site" && npm run refresh:tests)`.
+5. Refresh the published test count: `(cd "$REL/site" && npm ci && npm run refresh:tests)`, then update the hand-typed figure in `README.md`, `README.it.md` and `site/src/content/docs/{en,it}/start/why-foundry.md` (`gen-status` fails until they match; `grep -rn <old count>` finds them).
 6. Hook integrity. **Carried over from earlier releases, not exercised on 0.3.0:** when hook code or
    `plugins/foundry-core/lib/` changed since the last tag, review the diff, then regenerate and check:
 
@@ -163,7 +163,7 @@ All thirteen plugins and the marketplace move to `VERSION` in one commit.
 Expected, in order:
 
 - `validate-assets`: "All assets conform to AUTHORING.md", no errors.
-- Unit tests: `fail 0`. At 0.3.0 the count was 2657 passing; it only grows.
+- Unit tests: `fail 0`. At 0.3.1 the count was 2669 passing; it only grows. The figure is typed by hand in `README.md`, `README.it.md` and the two `start/why-foundry` pages, and `npm run gen` fails until they match `npm run refresh:tests` (found on 0.3.1).
 - `gen-plugin-readmes --check`: exit 0. If it fails, run it without `--check`, commit, run again
   (two test files fail until the READMEs are regenerated).
 - `release-tags --check`: "13 plugins, marketplace and CHANGELOG agree on X.Y.Z (working tree)".
