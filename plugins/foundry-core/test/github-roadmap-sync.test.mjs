@@ -419,7 +419,11 @@ describe('R2 write ceiling', () => {
     assert.throws(() => parseArgs(['--max-writes', 'x']), MeasureError);
     assert.deepEqual(parseArgs(['--trusted-author', 'a,b', '--trusted-author', 'c']).trustedAuthors, ['a', 'b', 'c']);
   });
-  test('--apply refuses a plan over the ceiling with exit 2 before any gh call', () => {
+  // The stub that stands in for `gh` is a POSIX shell script found through PATH. Windows cannot run
+  // it, and the script under test must keep calling the real `gh` by name, so this end-to-end case
+  // runs on POSIX only; `writeCount` and `parseArgs` above cover the ceiling on every platform.
+  const posixOnly = process.platform === 'win32' ? { skip: 'the gh stub is a POSIX shell script' } : {};
+  test('--apply refuses a plan over the ceiling with exit 2 before any gh call', posixOnly, () => {
     const f = path.join(tmp, 'rc.md'); fs.writeFileSync(f, ROADMAP);
     const bin = path.join(tmp, 'bin'); fs.mkdirSync(bin, { recursive: true });
     const ghLog = path.join(tmp, 'gh.log');
