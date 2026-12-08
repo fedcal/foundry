@@ -735,7 +735,7 @@ official, covered entity, business associate (45 CFR Part 164); institutional re
 | Process-industry safety systems | IEC 61511-1 (IEC) | "IEC 61511-1:2016", "Functional safety - Safety instrumented systems for the process industry sector - Part 1", Edition 2.0, 2016-02-24, stability date 2029 (STD-IEC-61511-1) | req | webstore.iec.ch |
 | Controller programming languages | IEC 61131-3 (IEC); PLCopen | "IEC 61131-3:2025", "Programmable controllers – Part 3: Programming languages", Edition 4.0, 2025-05-22, stability date 2027 (STD-IEC-61131-3). PLCopen page retrieved (STD-PLCOPEN) | req | webstore.iec.ch; plcopen.org |
 | Industrial-automation security | IEC 62443 series (IEC, ISA) | "IEC 62443-3-3:2013 … Part 3-3: System security requirements and security levels", Edition 1.0, 2013-08-07; "IEC 62443-4-1:2018 … Part 4-1: Secure product development lifecycle requirements", Edition 1.0, 2018-01-15; both with stability date 2027 (STD-IEC-62443-3-3, STD-IEC-62443-4-1). ISA's series page retrieved (STD-ISA-62443) | req | webstore.iec.ch; isa.org |
-| Robot safety, international | ISO 10218-1, ISO 10218-2, ISO/TS 15066, ISO 3691-4, ISO 13482, ISO 8373 (ISO/TC 299) — all `[UNVERIFIED]` | **None read.** ISO's catalogue and the committee page answered 403 and 400 (STD-ISO-TC299, STD-ISO-TC299-C). ISO 12100 is confirmed only as the US adoption named by OSHA above | req | iso.org |
+| Robot safety, international | ISO 10218-1, ISO 10218-2, ISO/TS 15066 (ISO/TC 299); ISO 3691-4, ISO 13482, ISO 8373 — the last three `[UNVERIFIED]` | **None read at ISO.** ISO's catalogue and the committee page answered 403 and 400 (STD-ISO-TC299, STD-ISO-TC299-C). OSHA's standards page names ISO 10218-1 and ISO 10218-2 and states that "TR 606 is the U.S. National Adoption of the ISO/TS 15066:2016" (STD-OSHA-ROBOT-STD); no edition of ISO 10218 is stated here. ISO 12100 is confirmed only as the US adoption named by OSHA above | req | iso.org |
 | Robot software platform | ROS 2 (Open Robotics); REP-2004 | Release list in the documentation source names Lyrical Luth, Jazzy Jalisco, Humble Hawksbill and Rolling Ridley (STD-ROS2-REL-GH); support windows were not extracted. "REP: 2004", "Title: Package Quality Categories", "Status: Active", "Created: 17-Dec-2019"; it defines "Quality Level 1" and further levels (STD-ROS-REP2004-GH). Reply names ROS 2 on its practice page (REPLY-ROBO) | fwk (a project's own convention, self-declared) | docs.ros.org (bot wall to this client); github.com/ros2, github.com/ros-infrastructure/rep |
 | Industrial interoperability | OPC UA (OPC Foundation); ISA-95 `[UNVERIFIED]` | OPC Foundation page retrieved, no edition extracted (STD-OPCUA). ISA-95 is named on a firm page (CGI-LS); its publisher page was not fetched | req | opcfoundation.org; isa.org |
 | Coding rules for critical embedded software | MISRA guidelines; AUTOSAR | Publisher pages retrieved, no edition extracted (STD-MISRA, STD-AUTOSAR) | gui / req | misra.org.uk; autosar.org |
@@ -960,3 +960,385 @@ therefore proposed for `foundry-core`, with their data supplied by packs (REQ-CO
 | Fold robot and embedded software into `foundry-dev` | The owner differs, and R13 already records `foundry-dev`'s size as a risk |
 | A robotics industry pack only, no engineering department | The pack can say which records are expected; it cannot review a launch graph or a firmware build. Without the engineering roles the robotics pack would produce `undetermined` for most of its evidence |
 | A healthcare engineering department | Health software is ordinary software plus evidence. The evidence owner is `foundry-industry`; no distinct engineering owner was found |
+
+## 7. Requirements — the industry-pack mechanism and the two departments
+
+**Story map.** Backbone, in the order a person with a project in a regulated or physical industry
+lives it:
+
+```
+Declare        →  Load            →  Work                →  Evidence            →  State             →  Hand over
+(what is the      (which pack,       (each department       (which records the     (what Foundry may     (to the professional
+ product, for      which law and      works with the         industry expects,      say about them)       who decides)
+ whom, where)      standards rows)    industry lens)         who owns each)
+
+Walking skeleton (first release, one thin slice through every activity):
+Declare : sector and product facts in the profile, unknown stays unknown        REQ-CONS-IND-001, -004
+Load    : one industry pack kind, composed of references, loaded by fact         REQ-CONS-IND-002, -003
+Work    : the pack's record list reaches the departments as an index             REQ-CONS-IND-007, -024
+Evidence: requirement → design → test → release trace; hazard → control → test   REQ-CONS-IND-025, -036, -037
+State   : closed state vocabulary; forbidden claims; human-decision fields       REQ-CONS-IND-008, -009, -010
+Hand over: the index names the human owner of each open record                   REQ-CONS-IND-026
+
+Later: lenses, glossary, pack authoring, init proposal, limits page, robotics engineering roles,
+       the outline packs.
+```
+
+**Conventions for every requirement below.**
+
+- Owner: the maintainer, Federico Calò, who decides whether each is satisfied.
+- Priority is MoSCoW. `must` means the industry mechanism is not released without it. Share of
+  `must`: counted in §12; effort was not estimated (this analyst does not estimate), so the 60 %
+  ceiling is applied to the **count**, which is a proxy and is said to be one.
+- `tracesTo` lists only documents read for this analysis. No test exists for any requirement here:
+  the traceability command of §12 was run and reports the coverage gap as the full set.
+- A value the maintainer has not given is a numbered question (§11), never a number in the text.
+- New paths are marked **(new)**. "The pack" means an industry pack unless said otherwise.
+
+### 7.A The pack mechanism (kernel and pack format)
+
+#### REQ-CONS-IND-001 · Industry membership is a profile fact in the existing `sector.` and `product.` namespaces
+
+- **Kind / priority:** functional / must. **tracesTo:** `PACK-FORMAT.md` §4; `PACK-FORMAT.v2.md` §4; ROADMAP §4.7.
+- **User story:** As a person starting a project in a regulated industry, I want to state once what the product is and which industry it belongs to so that each department loads the same industry content.
+- **Requirement:** The profile vocabulary gains these facts, added to the vocabulary table and to the profile section of `compliance-engine.md` in the same change. `sector.`: `life-sciences`, `medical-device`, `robotics`, `automotive`, `aerospace`, `retail`, `consumer-goods`, `media`, `logistics`, `real-estate`, `construction`, `agriculture`, `food`. `product.`: `medical-purpose` (a human has declared an intended medical purpose), `physical-actuation` (the software commands motion or energy in the physical world), `safety-function` (a named human has declared that the software fulfils a safety function), `embedded-firmware`, `autonomous-mobile`, `aerial`, `learning-component` (behaviour changes with data after release). `data.`: `real-patient` (records of identifiable patients are present in the working tree or reachable from it). The eleven existing `sector.` facts are unchanged.
+- **Configuration surface:** `.foundry/compliance/profile.json`, the existing file.
+- **Acceptance criteria:**
+  - Given a profile with `sector.medical-device: true`, When `foundry packs list --json --profile .foundry/compliance/profile.json` runs, Then the healthcare industry pack is listed as loaded and names the deciding fact.
+  - Given a pack that references `sector.medtech`, a fact absent from the vocabulary, When `node scripts/validate-assets.mjs` runs, Then it exits non-zero and names the pack and the fact.
+  - Given a profile where `product.safety-function` is absent, When any pack predicate that names it is evaluated, Then the result is `undetermined` and the output lists the question that would settle it; it is not treated as `false`.
+
+#### REQ-CONS-IND-002 · A pack kind for industries in a new pack version, with `pack.v2` unchanged
+
+- **Kind / priority:** constraint / must. **Authority:** CLAUDE.md "Never edit a published contract schema; add `vN+1`"; ROADMAP §4.7. **tracesTo:** `plugins/foundry-core/schemas/pack.v2.schema.json`; ROADMAP M104.
+- **Requirement:** `pack.v3.schema.json` **(new)** adds `kind: industry` (and reserves the stack kind M104 plans, so that one new version serves both: Q4). An industry pack has, beside the `pack` header fields of `pack.v2`: `appliesWhen` (facts of REQ-CONS-IND-001; `always: true` is rejected), `questions[]`, `references[]` (REQ-CONS-IND-003, -013), `glossary[]` (-006), `lenses[]` (-005), `records[]` (-007), `decisions[]` (-010), `boundary` (-009), `protectedData` (-011), `actuation` (-012), `scale` (-014), `checks[]` in the `pack.v2` check shapes. It has **no** `controls[]`.
+- **Acceptance criteria:**
+  - Given the tree after the change, When `git diff --stat <base> -- plugins/foundry-core/schemas/pack.v2.schema.json` runs, Then it prints nothing.
+  - Given an industry fixture pack containing a `controls` key, When the pack is validated, Then validation fails naming the key.
+  - Given an industry fixture pack with `appliesWhen: {always: true}`, When it is validated, Then validation fails with the reason that an industry never loads unconditionally.
+
+#### REQ-CONS-IND-003 · An industry pack references law and standards and contains neither
+
+- **Kind / priority:** functional / must. **tracesTo:** ROADMAP §4.14.1 (D21, `legalLinks[]`), §4.7 (`mapsTo`).
+- **User story:** As the maintainer of the packs, I want one place per law control and per standard edition so that a correction is made once.
+- **Requirement:** Each `references[]` row is one of: `{law: "<packId>#<controlId>"}` pointing at a control in a loaded `foundry-legal` pack; `{standard: "<catalogue id>"}` pointing at a standards-catalogue row (M71) or, until the catalogue exists, at a row of the pack's own `pendingStandards[]` list holding designation, publisher, `source`, `checkedOn` and `edition` or `unknown`; `{stack: "<packId>"}` pointing at a stack pack (M104). The pack lint rejects a row whose target does not resolve, and rejects any text field in the pack that restates a control's `requirement` text from a law pack.
+- **Acceptance criteria:**
+  - Given the healthcare pack with a reference `eu#<id of an existing sector.health control>`, When the pack lint runs, Then it exits 0 and prints the resolved control title.
+  - Given a reference to `eu#no-such-control`, When the pack lint runs, Then it exits 1 naming the row.
+  - Given `foundry-legal` disabled, When the industry pack loads, Then each `law` reference is reported as `unresolved: legal pack not loaded` and no record depending on it is reported in any state other than `undetermined`.
+
+#### REQ-CONS-IND-004 · Unknown industry facts produce questions, not assumptions
+
+- **Kind / priority:** functional / must. **tracesTo:** `PACK-FORMAT.v2.md` §4 ("Unknown never collapses into false").
+- **Requirement:** Each fact a pack's `appliesWhen` or record predicate names has one `questions[]` entry: the question text, who can answer it (a role), and what changes with each answer. When a fact is `unknown`, the loader output lists those questions. No agent or skill sets a `sector.`, `product.medical-purpose`, `product.safety-function` or `data.real-patient` fact to `true` or `false` without a `decidedBy` human name recorded beside it in the profile's provenance block **(new key `provenance` in the profile file; Q5)**.
+- **Acceptance criteria:**
+  - Given a repository with a file importing a FHIR client library and no profile, When `/foundry-industry:profile-sector` runs, Then `sector.health` is proposed as `unknown` with the evidence path and the question, and the profile file is unchanged.
+  - Given the same run with `--apply` and no human answer recorded, When the skill finishes, Then the profile file is still unchanged and the output says which answers are missing.
+  - Given a profile where `product.medical-purpose: false` carries `decidedBy` and `decidedOn`, When the healthcare pack is evaluated, Then device-software records are reported `not-applicable` with that decision cited.
+
+#### REQ-CONS-IND-005 · Role lenses deliver industry knowledge to existing agents
+
+- **Kind / priority:** functional / should. **tracesTo:** AUTHORING.md §2 (context firewall), §9; brief §6 (47 of 121 role files unused).
+- **Requirement:** `lenses[]` rows are `{agent, text, glossaryTerms[], records[]}`. `agent` must name an agent that exists in an enabled plugin. When that agent is dispatched in a project where the pack is loaded, its briefing contains the lens text. The lens size limit is a configuration value (Q8). No industry adds an agent file for a role an existing agent can take with a lens.
+- **Acceptance criteria:**
+  - Given a pack lens naming `privacy-engineer`, When `node scripts/validate-assets.mjs` runs, Then it passes; Given a lens naming an agent that does not exist, Then it fails naming the pack and the agent.
+  - Given a lens longer than the configured limit, When the pack lint runs, Then it exits 1 with the measured size.
+
+#### REQ-CONS-IND-006 · The pack's glossary is offered as glossary-fact candidates
+
+- **Kind / priority:** functional / could. **tracesTo:** AUTHORING.md §3; `plugins/foundry-core/skills/memory`.
+- **Requirement:** `glossary[]` rows carry `term`, `definition` in Foundry's own words, `source`, `checkedOn`. A definition taken from a standard obeys the quotation limit (D20). The terms become `fact.v1` candidates of type `glossary` for `memory-curator`; nothing is written to memory without the curator.
+- **Acceptance criteria:**
+  - Given a glossary row without `source`, When the pack lint runs, Then it exits 1.
+
+#### REQ-CONS-IND-007 · The pack lists the records the industry expects, each with an owner role and an observability class
+
+- **Kind / priority:** functional / must. **tracesTo:** ROADMAP §4.14.3 (evidence by construction), §4.7 (`repoObservable`).
+- **User story:** As the person accountable for a product's evidence, I want one list of the records my industry expects and where each one is so that I know what is missing before a professional reviews it.
+- **Requirement:** `records[]` rows carry: `id`; `title`; `purpose` in Foundry's words; `ownerRole`; `appliesWhen`; `locate` (a `glob`, `json-path` or `ask:`); `repoObservable` (`full`, `partial`, `none`); `freshness` (the event after which the record is stale, expressed as a repository event such as "a commit touching `<glob>` after the record's last change", never as a day count unless the user configures one); `references[]`. `/foundry-industry:index-evidence` evaluates the rows into `evidence-index.v1` (REQ-CONS-IND-026).
+- **Acceptance criteria:**
+  - Given a fixture with a risk file present and a software-release record absent, When the index is built, Then the first row is `present` with its path and the second `missing` with its owner role.
+  - Given a record with `repoObservable: none` and no attestation file, When the index is built, Then its state is `undetermined` with the `ask:` text; it is not `missing` and not `present`.
+  - Given a record whose `locate` file is unreadable, When the index is built, Then the command exits 2 and the row is `could-not-measure`.
+
+#### REQ-CONS-IND-008 · Record states come from one closed vocabulary that contains no verdict word
+
+- **Kind / priority:** functional / must. **tracesTo:** ROADMAP §4.14 ("evidence-complete, not compliant"; "`attested`, never `pass`"); brief §5.
+- **Requirement:** The states of a record are exactly `present`, `missing`, `stale`, `attested`, `undetermined`, `not-applicable`, `could-not-measure`. The roll-up of an index is exactly `evidence-complete` (no row is `missing`, `stale`, `undetermined` or `could-not-measure`) or `evidence-incomplete`. `evidence-index.v1` encodes both as enums. A kernel write guard denies a write under `.foundry/industry/` whose JSON holds another value in a `state` or `rollup` field.
+- **Acceptance criteria:**
+  - Given an agent writing `{"state": "compliant"}` to `.foundry/industry/index.json`, When the write is attempted, Then it is denied and the denial names the field and the allowed values.
+  - Given an index whose rows are `present` or `attested` or `not-applicable`, When the roll-up is computed, Then it is `evidence-complete` and the output carries the fixed sentence of REQ-CONS-IND-018.
+  - Given an index with one `attested` row, When it is rendered, Then that row shows who attested and when, and the roll-up line states the count of attested rows separately from `present` rows.
+
+#### REQ-CONS-IND-009 · Forbidden claims are data, checked mechanically
+
+- **Kind / priority:** functional / must. **tracesTo:** brief §5 and the slice task ("it must never claim safety, clinical validity or regulatory clearance"); ROADMAP §10, `fact-0006` as cited in §4.14.
+- **Requirement:** `plugins/foundry-core/data/claim-rules.json` **(new)** holds the base list of claim patterns no Foundry artefact may assert about the user's product: that it is safe, clinically valid, effective, certified, cleared, approved, compliant, conformant or validated, and that a risk is acceptable. A pack's `boundary.forbiddenClaims[]` adds industry patterns. A check `industry-claims` **(new, script kind, run by the kernel check runner)** scans (a) every file under `.foundry/industry/` and `.foundry/blackboard/` written in the run and (b) the user-facing paths in `industry.claimScanPaths`. A match is a finding unless it is inside a quotation with an attributed third-party source or inside a human attestation record. The check ships in `foundry-core` so that disabling `foundry-industry` does not remove it.
+- **Configuration surface:** `industry.claimScanPaths[]`; an override needs an entry in `.foundry/overrides.json` with reason and expiry, as other gates do.
+- **Acceptance criteria:**
+  - Given a README under a scanned path containing "clinically validated" with no attributed source, When the check runs, Then it exits 1 and prints file, line and the rule id.
+  - Given the same phrase inside a block quote followed by an attribution to a named third-party document, When the check runs, Then it exits 0 and lists the match as `quoted`.
+  - Given a scanned path that does not exist, When the check runs, Then it exits 2 with `could-not-measure`.
+
+#### REQ-CONS-IND-010 · Decisions that belong to a human are recorded with a human name, and nothing else satisfies them
+
+- **Kind / priority:** functional / must. **tracesTo:** brief §5; STD-CELLAR-MDR (manufacturer's intended purpose and classification); STD-CELLAR-MACH (risk assessment).
+- **Requirement:** `decisions[]` rows in a pack name the decisions Foundry never takes: intended purpose; whether the product is a device or a machine in the legal sense; its class; the regulatory route; whether a hazard's residual risk is acceptable; whether a function is a safety function and at what integrity target; release for use on people or near people. Each has a record file under `.foundry/industry/decisions/` **(new, tracked in git)** with front matter `decision`, `decidedBy`, `role`, `decidedOn`, `basis[]`. A check `human-decision` fails a record whose `decidedBy` is empty, equals an agent name from an enabled plugin, or equals the literal strings `claude`, `assistant`, `agent` or `foundry` in any letter case.
+- **Acceptance criteria:**
+  - Given a classification record with `decidedBy: product-assurance-engineer`, When the check runs, Then it exits 1 naming the record.
+  - Given a record with a person's name and a date not in the future, When the check runs, Then it exits 0.
+  - Given a pack decision with no record file, When the evidence index is built, Then every record whose predicate depends on that decision is `undetermined` and the index lists the decision as open with its `ownerRole`.
+
+#### REQ-CONS-IND-011 · Paths declared as real personal health data are not read into context
+
+- **Kind / priority:** functional / must. **tracesTo:** STD-CELLAR-GDPR (special categories); STD-ECFR-45-164X; `plugins/foundry-core/hooks/guard-write.mjs`, `guard-bash.mjs`.
+- **Requirement:** When `data.real-patient` is `true` or `unknown` and a pack with `protectedData` is loaded, the kernel denies `Read`, and denies `Bash` commands whose arguments name a path, for paths matching `industry.protectedDataPaths`. The denial text says how to work instead: with synthetic or de-identified fixtures whose provenance is recorded. When the fact is `true` and `industry.protectedDataPaths` is empty, session start prints one warning that no path is protected.
+- **Configuration surface:** `industry.protectedDataPaths[]` (globs).
+- **Acceptance criteria:**
+  - Given `industry.protectedDataPaths: ["data/patients/**"]`, When an agent calls `Read` on `data/patients/a.json`, Then the call is denied and the denial names the config key.
+  - Given the same configuration, When an agent calls `Read` on `data/synthetic/a.json`, Then the call proceeds.
+  - Given `data.real-patient: unknown` and the healthcare pack loaded, When a session starts, Then the question of REQ-CONS-IND-004 for that fact is printed once.
+
+#### REQ-CONS-IND-012 · Commands that can move a physical system are a named rule class that always asks
+
+- **Kind / priority:** functional / must. **tracesTo:** `plugins/foundry-core/hooks/guard-bash.mjs`; ROADMAP §4.6 (authorization gate) and §9 ("no hook can gate a physical action").
+- **Requirement:** A pack's `actuation.commandPatterns[]` lists command shapes that can energise, move or re-program hardware (flashing a device, launching a robot graph outside a declared simulation, publishing to a command topic, driving a serial or fieldbus port). When `product.physical-actuation` or `product.embedded-firmware` is `true` or `unknown` and such a pack is loaded, `guard-bash` classifies a matching command as `physical-actuation` and escalates to the user on every occurrence; `enforcement` settings cannot lower it to silent allow. The prompt states that Foundry cannot observe the physical world and cannot tell a simulator from a machine. The pattern list is pack data with `source` and `checkedOn` per row.
+- **Configuration surface:** `industry.actuation`: `ask` (default) or `deny`.
+- **Acceptance criteria:**
+  - Given the robotics pack loaded and a command matching a flashing pattern, When the agent runs it, Then the user is asked and the prompt carries the fixed statement.
+  - Given `industry.actuation: deny`, When the same command runs, Then it is denied.
+  - Given a profile with `product.physical-actuation: false` decided by a named human, When the same command runs, Then the class does not fire and the action ledger records the deciding fact.
+
+#### REQ-CONS-IND-013 · Every reference in a pack is dated, and an undated edition is `unknown`
+
+- **Kind / priority:** non-functional / must. **tracesTo:** CLAUDE.md ("Never assert a version number … or legal citation that was not verified"); ROADMAP §4.14.1, M81; §4 of this document.
+- **Requirement:** Maintainability of pack data, measured as the count of `references[]` and `pendingStandards[]` rows lacking any of `source` (URL), `checkedOn` (date) and `edition` (a value read at `source`, or the literal `unknown` with `searched[]`), must be 0 in each shipped pack, on every run of `node scripts/validate-assets.mjs`, measured by that script. A row's `expires` date is read by the edition-watch job (M81) when it exists. Where the publisher's current edition and the edition a regulator names differ, the row holds both, each with its own source (the FHIR R5 / Release 4.0.1 case of §4.1 is the fixture).
+- **Acceptance criteria:**
+  - Given a pack row `{standard: "iec-62304", edition: "1.1"}` without `source`, When the validator runs, Then it fails naming the row.
+  - Given a row with `edition: "unknown"` and a non-empty `searched[]`, When the validator runs, Then it passes and the limits page lists the row as unread.
+  - Given a row whose `checkedOn` is later than the run date, When the validator runs, Then it fails.
+
+#### REQ-CONS-IND-014 · Each pack says what applies at personal-project scale
+
+- **Kind / priority:** functional / should. **tracesTo:** ROADMAP §4.9 (scale profiles, M16); brief §5.
+- **Requirement:** Each `records[]` row carries `scale[]` from `solo`, `sme`, `enterprise`. Under `scale: solo` the index lists only `solo` rows and prints the count of rows hidden by scale with the reason. A pack's `scale.notes` states which parts of the industry's work cannot be done by one person at all (the list in §10).
+- **Acceptance criteria:**
+  - Given `scale: solo`, When the healthcare index is built, Then no row whose `scale` lacks `solo` appears and the footer states how many were hidden.
+
+#### REQ-CONS-IND-015 · Packs are authored through one skill and one lint
+
+- **Kind / priority:** functional / should. **tracesTo:** `PACK-FORMAT.v2.md` §6; `.foundry/runbooks/author-new-plugin.md`.
+- **Requirement:** `/foundry-industry:author-industry-pack <industry-id>` produces a pack file and a source ledger in the form of §1.3–§1.4 of this document (id, URL, HTTP status, date). `foundry packs lint <file>` **(new subcommand, or an extension of the existing pack validation: Q9)** applies REQ-CONS-IND-002, -003, -005, -006, -013 and the quotation limit D20. A runbook `author-industry-pack` is added after the first pack is written.
+- **Acceptance criteria:**
+  - Given a pack citing a URL with no ledger row, When the lint runs, Then it exits 1.
+
+#### REQ-CONS-IND-016 · `foundry init` proposes industry packs from repository evidence and enables none without confirmation
+
+- **Kind / priority:** functional / should. **tracesTo:** ROADMAP M104 exit criteria.
+- **Requirement:** Each pack has `detect[]` hints (file globs, manifest keys, dependency names). `foundry init` prints, per proposed pack, the evidence found and the facts it would need; it writes nothing until the user confirms each pack.
+- **Acceptance criteria:**
+  - Given a fixture repository with a robot-description file and a firmware build manifest, When `foundry init` runs non-interactively, Then the robotics pack is proposed with both paths and the profile file is unchanged.
+
+#### REQ-CONS-IND-017 · The limits page lists industries without a pack and standards without a reading
+
+- **Kind / priority:** functional / should. **tracesTo:** ROADMAP M89 (published limits), M104 ("lists every stack with no pack").
+- **Requirement:** The limits page is generated from the pack directory and from `plugins/foundry-industry/data/industries.json` **(new)**, which holds the normalised industry list of §2.2. It lists, per industry: pack shipped or not; count of `unknown` editions; the OUT OF REACH classes of §5.1.
+- **Acceptance criteria:**
+  - Given an industry in the list with no pack file, When the site is built, Then the page shows it as "no pack".
+
+#### REQ-CONS-IND-018 · Every artefact generated under an industry pack carries the same fixed statement
+
+- **Kind / priority:** functional / must. **tracesTo:** brief §5; ROADMAP §4.14 ("What it never does").
+- **Requirement:** Each `evidence-index.v1`, each rendered index and each trace report carries one fixed statement, kept in `claim-rules.json` and not paraphrased by agents: that the artefact lists records and their presence; that it is not a statement of safety, clinical validity, conformity or clearance; that Foundry is not a qualified or validated tool under the lifecycle standards the pack references; and that the named owners decide. `industry-claims` (REQ-CONS-IND-009) fails an artefact of these types that lacks the statement byte for byte.
+- **Acceptance criteria:**
+  - Given an index file with the statement removed, When `industry-claims` runs, Then it exits 1 naming the file.
+  - Given an index file with the statement present, When it runs, Then it exits 0.
+  - Given a statement altered by one character, When it runs, Then it exits 1.
+
+#### REQ-CONS-IND-019 · A change of an industry fact is signalled to the departments
+
+- **Kind / priority:** functional / could. **tracesTo:** ROADMAP §4.2 (`signal.v1`, `change-impact.v1`, M15).
+- **Requirement:** When a `sector.`, `product.` or `data.real-patient` fact changes value in the profile, a `signal.v1` (M15) is written naming the fact, the old and new value, `decidedBy`, and the departments whose lenses or records change. Until M15 ships, the change is listed in the next evidence index under "facts changed since the last index".
+- **Acceptance criteria:**
+  - Given a profile change from `product.medical-purpose: unknown` to `true`, When the next index is built, Then the header lists that change with its `decidedBy`.
+
+### 7.B Department `foundry-industry` — industry practice and regulated-product assurance
+
+#### REQ-CONS-IND-020 · A plugin `foundry-industry` hosts the industry packs and the assurance roles
+
+- **Kind / priority:** functional / must. **tracesTo:** ROADMAP §3.1, §3.3; `.foundry/runbooks/author-new-plugin.md`.
+- **Requirement:** `plugins/foundry-industry/` **(new)**, `incubating`, `defaultEnabled: false`, listed in `.claude-plugin/marketplace.json` and `profiles/full.json`, depending on the kernel's current minor (runbook trap 7). Contents: `packs/*.json` (industry kind), `data/industries.json`, three agents (REQ-CONS-IND-021 to -023), six skills (-024, -025 and the four named there), tests under `test/*.test.mjs`. It registers **no** hook: its gates are kernel checks and guard rules (REQ-CONS-IND-008 to -012), so that disabling the plugin removes none. The plugin count rises by one and the thirteen places of runbook trap 5 are updated in the same change.
+- **Acceptance criteria:**
+  - Given the plugin added, When `node scripts/validate-assets.mjs` runs, Then it ends with "All assets conform to AUTHORING.md." and the tally shows the plugin count one higher than the baseline recorded at step 1 of the runbook.
+  - Given `foundry-industry` disabled in a project with the healthcare facts set, When a write of `{"state":"compliant"}` under `.foundry/industry/` is attempted, Then it is still denied.
+  - Given the plugin's `hooks/` directory, When it is listed, Then it is absent or holds no `hooks.json` entry.
+
+#### REQ-CONS-IND-021 · Agent `industry-profiler`
+
+- **Kind / priority:** functional / should.
+- **Requirement:** `plugins/foundry-industry/agents/industry-profiler.md`. *When to use:* a project has no sector or product facts, or a pack reports `unknown` facts. *What it does:* finds repository evidence for each fact (dependencies, file types, documents), states it with paths, writes the open questions, proposes packs; never sets a fact. *Model class:* `sonnet` / `medium` (review). *Tools:* `tools:` omitted so the `foundry` MCP tools are inherited; `disallowedTools: Write, Edit`. *Contracts:* consumes the profile file; emits `review.v1` with one `finding.v1` per fact to `.foundry/blackboard/<wave>/industry-profiler.json`; returns the path and at most 300 tokens. *Reason to exist:* it is the only role whose task is to keep an industry fact `unknown` until a human decides; `compliance-engine` derives facts for a legal assessment and marks derived facts unknown, but does not own the question list or pack proposal. *Usage signal:* dispatches per project in which at least one industry pack is loaded, per 90 days; **retire rule:** zero dispatches across the measured projects for two consecutive windows moves its task into the `profile-sector` skill body and deletes the agent file (window length: Q10).
+- **Acceptance criteria:**
+  - Given the agent file, When `foundry models audit` runs, Then it exits 0 for this agent.
+  - Given a dispatch on a fixture with no profile, When it returns, Then the profile file is byte-identical to before.
+
+#### REQ-CONS-IND-022 · Agent `regulatory-evidence-analyst`
+
+- **Kind / priority:** functional / should.
+- **Requirement:** `plugins/foundry-industry/agents/regulatory-evidence-analyst.md`. *When to use:* a human has recorded a regulatory route (REQ-CONS-IND-010) and wants to know which records that route expects and which exist. *What it does:* reads the pack's `records[]` and references, evaluates each against the repository, builds `evidence-index.v1`, and lists candidates of `kind: regulatory` for `foundry-legal` rather than deciding them. *Model class:* `opus` / `high` (legal analysis). *Tools:* inherited; `disallowedTools: Write, Edit, NotebookEdit`, as the `foundry-legal` agents declare. *Contracts:* consumes `requirement.v1`, `compliance-check.v1`, `check-result.v1`; emits `evidence-index.v1`. *Does not:* choose a route, classify a product, or say whether a record's content is adequate. *Reason to exist:* the only role that maps a declared route to expected records; `compliance-engine` assesses law controls one by one and has no notion of a product file. *Usage signal:* `evidence-index.v1` artefacts produced per project with a recorded route, per 90 days; same retire rule, folding into the `index-evidence` skill.
+- **Acceptance criteria:**
+  - Given a fixture with no route record, When the agent is dispatched, Then it returns the open decision and produces no index.
+
+#### REQ-CONS-IND-023 · Agent `product-assurance-engineer`
+
+- **Kind / priority:** functional / must.
+- **Requirement:** `plugins/foundry-industry/agents/product-assurance-engineer.md`. *When to use:* before a release of software under a loaded industry pack with `product.medical-purpose`, `product.safety-function` or `product.physical-actuation` true or unknown. *What it does:* builds and checks the two traces — requirement → design decision → test → release, and hazard → control → verification — from `requirement.v1`, `adr.v1`, test identifiers and `risk.v1`; reports each broken link; drafts the change record for the release from the commit range. *Model class:* `sonnet` / `medium`. *Tools:* inherited (it writes trace files under `.foundry/industry/`). *Contracts:* consumes `requirement.v1`, `adr.v1`, `risk.v1`, `check-result.v1`; emits `check-result.v1` per trace check and one `review.v1`. *Does not:* judge whether a hazard list is complete, whether a control is sufficient or whether a test proves the requirement. *Reason to exist:* no existing agent owns a cross-artefact trace; `requirements-analyst` reports requirement-to-test gaps only, `risk-manager` owns project risk, not product hazards. *Usage signal:* trace runs per release tag in projects with those facts; a release tag with no trace run in such a project is itself reported by `stop-verify` as a missed use (Q11 asks whether that should gate).
+- **Acceptance criteria:**
+  - Given a fixture where one requirement has no test identifier, When the agent runs, Then a `check-result.v1` with exit class 1 names the requirement.
+  - Given a fixture where every link resolves, When it runs, Then the review states the count of links checked and carries the statement of REQ-CONS-IND-018; it contains none of the patterns of `claim-rules.json`.
+  - Given a hazard whose control references a test file that does not exist, When it runs, Then the link is reported broken and the hazard's state is `missing` verification, not `present`.
+
+#### REQ-CONS-IND-024 · Skill `/foundry-industry:index-evidence`
+
+- **Kind / priority:** functional / must.
+- **Requirement:** Invocation `/foundry-industry:index-evidence [<pack-id>] [--route <decision-id>] [--json]`. Returns `evidence-index.v1` at `.foundry/industry/index.json` and a rendered table. Exit classes 0 (`evidence-complete`), 1 (`evidence-incomplete`), 2 (`could-not-measure`). With no pack loaded it stops and lists the facts that would load one.
+- **Acceptance criteria:**
+  - Given the healthcare fixture with two records missing, When the skill runs, Then exit class is 1 and both rows name an `ownerRole`.
+  - Given no industry pack loaded, When it runs, Then it produces no index and exits 2 with the fact list.
+  - Given a pack with zero applicable records under the current facts, When it runs, Then the roll-up is `evidence-complete` with the note "0 applicable records" and the hidden-by-fact count.
+
+#### REQ-CONS-IND-025 · Skills for traces, decisions and packs
+
+- **Kind / priority:** functional / must.
+- **Requirement:** Five further skills, each with its artefact:
+
+  | Invocation | Returns |
+  |---|---|
+  | `/foundry-industry:profile-sector [--apply]` | `review.v1` with a `finding.v1` per fact; with `--apply` and recorded human answers, a patch to the profile file |
+  | `/foundry-industry:trace-lifecycle [--range <a>..<b>]` | `check-result.v1` per trace check; `review.v1`; `.foundry/industry/trace.json` |
+  | `/foundry-industry:trace-hazards` | `check-result.v1` per hazard link; proposed `risk.v1` entries for hazards with no control, never written without confirmation |
+  | `/foundry-industry:record-decision <decision-id>` | a decision record file from the template, with empty `decidedBy` for the human to fill |
+  | `/foundry-industry:author-industry-pack <industry-id>` | a pack file and its source ledger (REQ-CONS-IND-015) |
+
+- **Acceptance criteria:**
+  - Given `/foundry-industry:record-decision classification`, When it finishes, Then the file exists with `decidedBy:` empty and the `human-decision` check exits 1 on it until a person completes it.
+  - Given `/foundry-industry:trace-lifecycle` on a repository with no `requirement.v1` artefacts and no `docs/requirements/`, When it runs, Then it exits 2 and names the missing input.
+  - Given `/foundry-industry:trace-hazards` with a hazard that has a control and a verification, When it runs, Then the link is reported `present` and no `risk.v1` is proposed for it.
+
+#### REQ-CONS-IND-026 · Contract `evidence-index.v1`
+
+- **Kind / priority:** functional / must. **tracesTo:** AUTHORING.md §4, §6 (schema naming); `plugins/foundry-core/schemas/`.
+- **Requirement:** `plugins/foundry-core/schemas/evidence-index.v1.schema.json` **(new)**: `schema`, `producedBy`, `pack`, `packVersion`, `facts` (the values used, with provenance), `openDecisions[]`, `rows[]` (`record`, `state` from REQ-CONS-IND-008, `path` or `ask`, `ownerRole`, `owner` when a person is named, `attestedBy`, `attestedOn`, `references[]`), `rollup`, `hidden` (counts by reason), `statement` (REQ-CONS-IND-018), `generatedOn`. The existing `validate-contract` hook validates it on write.
+- **Acceptance criteria:**
+  - Given a row with `state: attested` and no `attestedBy`, When the artefact is validated, Then validation fails.
+  - Given a valid fixture, When `mcp__plugin_foundry-core_foundry__contract_validate` is called, Then it passes.
+  - Given an index with an empty `rows` array and an empty `openDecisions` array, When validated, Then it passes and `rollup` is `evidence-complete`.
+
+#### REQ-CONS-IND-027 · How `foundry-industry` communicates with the other departments
+
+- **Kind / priority:** functional / should. **tracesTo:** `handoff.v2.schema.json`; ROADMAP §6.
+- **Requirement:** Handoffs use `handoff.v2` through the blackboard, with these fixed directions:
+
+  | From → to | What crosses | Contract |
+  |---|---|---|
+  | `foundry-pmo` → `foundry-industry` | requirements with identifiers | `requirement.v1` |
+  | `foundry-dev` → `foundry-industry` | design decisions, review results, threat model | `adr.v1`, `review.v1`, `risk.v1` |
+  | `foundry-quality` → `foundry-industry` | test plan and test identifiers, check results | `check-result.v1`, `review.v1` |
+  | `foundry-ops` → `foundry-industry` | release tag, artefact digest, SBOM reference | release assets; `check-result.v1` |
+  | `foundry-data`, `foundry-ai` → `foundry-industry` | evaluation records for a learning component | `review.v1` |
+  | `foundry-research` → `foundry-industry` | domain brief, glossary candidates, verified claims | `fact.v1` |
+  | `foundry-industry` → `foundry-legal` | regulatory candidates and unresolved `law` references | `finding.v1` in a `handoff.v2` |
+  | `foundry-industry` → `foundry-pmo` | missing records as backlog items; product hazards without controls as risks | `tracker-item.v1`, `risk.v1` (proposed, confirmed by the user) |
+  | `foundry-industry` → `foundry-growth` | the claim rules that launch and positioning copy must pass | `claim-rules.json` path plus pack `boundary` |
+  | `foundry-industry` → `foundry-economics` | the list of external services the declared route needs (assessment, testing, professional review), with no price | input list for `estimate.v1` |
+  | `foundry-industry` → `foundry-robotics` and back | expected records for robot software; simulation and review results | `evidence-index.v1`; `check-result.v1`, `review.v1` |
+
+- **Acceptance criteria:**
+  - Given an index with a `missing` record, When the handoff to `foundry-pmo` is written, Then it validates as `handoff.v2` and names the record, the owner role and no assignee the user did not give.
+
+#### REQ-CONS-IND-028 · Configuration surface of the mechanism
+
+- **Kind / priority:** functional / should.
+- **Requirement:** One block `industry` in `.foundry/config.json`: `packs[]` (enabled pack ids), `claimScanPaths[]`, `protectedDataPaths[]`, `actuation` (`ask` or `deny`), `lensMaxTokens` (Q8), `freshnessDays` (unset by default; when unset, freshness is event-based only), `scale` (inherits the project scale). `foundry config` (M95) lists each key with its effective value. Config validation rejects an unknown key in the block.
+- **Acceptance criteria:**
+  - Given `industry.actuation: "allow"`, When configuration is validated, Then it is rejected with the allowed values.
+
+#### REQ-CONS-IND-029 · Each proposed agent carries a usage signal and a retire rule in data
+
+- **Kind / priority:** functional / must. **tracesTo:** brief §6; `plugins/foundry-business/skills/audit-agent-fleet`.
+- **Requirement:** `plugins/foundry-industry/data/role-usage.json` and its `foundry-robotics` twin **(new)** hold, per agent: the task it alone fits, the signal (what is counted, from which record), the window, and the retire action. The count is read from Foundry's own dispatch records (M100 when shipped; until then, the blackboard artefacts the agent writes). `audit-agent-fleet` reads the file. An agent file without a row fails the validator.
+- **Acceptance criteria:**
+  - Given an agent file in either plugin with no row in the usage file, When `node scripts/validate-assets.mjs` runs, Then it fails naming the agent.
+  - Given a usage file row for an agent that does not exist, When it runs, Then it fails naming the row.
+  - Given a project with zero artefacts from an agent over one window, When the fleet audit runs, Then the agent is listed as "no use in window" with the retire action.
+
+### 7.C Department `foundry-robotics` — robot and embedded software engineering
+
+#### REQ-CONS-IND-043 · A plugin `foundry-robotics` hosts robot and embedded engineering roles
+
+- **Kind / priority:** functional / should. **tracesTo:** ROADMAP §3.1, §3.3 (`foundry-mobile` precedent).
+- **Requirement:** `plugins/foundry-robotics/` **(new)**, `incubating`, `defaultEnabled: false`. Two agents, four skills, tests; no hook (the actuation class is kernel, REQ-CONS-IND-012). It ships no industry pack: the robotics pack lives in `foundry-industry`, and the stack content (workspace detection, verify commands) is a stack pack under M104 when that format exists.
+- **Acceptance criteria:**
+  - Given the plugin enabled without `foundry-industry`, When a command matching an actuation pattern runs in a project with `product.physical-actuation: unknown`, Then the kernel still asks, provided the robotics pack data is reachable; if it is not, session start reports "actuation patterns unavailable: robotics pack not loaded".
+
+#### REQ-CONS-IND-044 · Agent `robotics-engineer`
+
+- **Kind / priority:** functional / should.
+- **Requirement:** `plugins/foundry-robotics/agents/robotics-engineer.md`. *When to use:* writing or reviewing robot software — node and launch-graph structure, message and service interfaces, parameters, lifecycle states, simulation scenarios, recorded-data replay. *Model class:* `sonnet` / `medium`. *Tools:* inherited. *Contracts:* emits `review.v1` with `finding.v1`; `adr.v1` for interface decisions. *Does not:* tune controllers on hardware, declare a robot cell safe, choose safeguards. *Reason to exist:* no agent in `foundry-dev` knows a robot graph, and the simulation gate needs a role that produces its evidence. *Usage signal:* reviews per project where a robot workspace is detected, per 90 days; retire rule as REQ-CONS-IND-021, folding into a lens for `solution-architect`.
+- **Acceptance criteria:**
+  - Given a fixture workspace with a node publishing to a command topic with no rate limit parameter, When `/foundry-robotics:review-robot-package` runs, Then a finding names the file and the topic.
+
+#### REQ-CONS-IND-045 · Agent `embedded-engineer`
+
+- **Kind / priority:** functional / could.
+- **Requirement:** `plugins/foundry-robotics/agents/embedded-engineer.md`. *When to use:* firmware and microcontroller code — build configuration, memory and timing budgets stated by the user, interrupt and concurrency structure, static-analysis and coding-rule tool output, host-side unit tests. *Model class:* `sonnet` / `medium`. *Contracts:* `review.v1`, `finding.v1`. *Does not:* flash a device without the actuation prompt; state conformance to a coding guideline (it reports the tool's findings and their count). *Reason to exist:* firmware review has no owner in `foundry-dev`. *Usage signal:* reviews per project where a firmware manifest is detected; same retire rule.
+- **Acceptance criteria:**
+  - Given a fixture where the configured static-analysis tool is absent, When `/foundry-robotics:review-firmware` runs, Then it announces the absence, continues with the checks that need no tool, and marks the tool-based ones `could-not-measure`.
+
+#### REQ-CONS-IND-046 · Skills of `foundry-robotics`
+
+- **Kind / priority:** functional / should.
+- **Requirement:**
+
+  | Invocation | Returns |
+  |---|---|
+  | `/foundry-robotics:assess-robot-use-case` | `plan.v1` with four waves — assessment, digital proof of concept, physical proof of concept, rollout — each with an exit gate (REQ-CONS-IND-050) |
+  | `/foundry-robotics:review-robot-package [path]` | `review.v1` with `finding.v1` entries |
+  | `/foundry-robotics:gate-simulation [--scenarios <dir>]` | `check-result.v1` (REQ-CONS-IND-052) |
+  | `/foundry-robotics:review-firmware [path]` | `review.v1` with `finding.v1` entries |
+
+- **Acceptance criteria:**
+  - Given `/foundry-robotics:assess-robot-use-case` on a use case with no stated success measure, When it runs, Then the plan's first gate is open with the question and no later wave is marked ready.
+
+#### REQ-CONS-IND-047 · Configuration surface of `foundry-robotics`
+
+- **Kind / priority:** functional / could.
+- **Requirement:** Block `robotics` in `.foundry/config.json`: `simulation.command` (how the user runs scenarios), `simulation.scenarios` (directory), `simulation.resultGlob` (where results land), `hardwarePaths[]` (paths whose change requires a fresh simulation result), `staticAnalysis.command`. No default command is assumed; unset means the related check is `could-not-measure`.
+- **Acceptance criteria:**
+  - Given `simulation.command` unset, When `/foundry-robotics:gate-simulation` runs, Then it exits 2 naming the key.
+
+#### REQ-CONS-IND-048 · How `foundry-robotics` communicates
+
+- **Kind / priority:** functional / should.
+- **Requirement:** It receives `requirement.v1` (from `foundry-pmo`) and expected records (`evidence-index.v1` from `foundry-industry`); it hands `review.v1` and simulation `check-result.v1` to `foundry-industry` for the traces, interface `adr.v1` to `foundry-dev` (`integration-architect`, `protocol-engineer`), test scope to `foundry-quality` (`test-strategist`), build and release needs to `foundry-ops` (`pipeline-engineer`, `release-engineer`), and perception-model evaluation requests to `foundry-data` (`model-evaluator`).
+- **Acceptance criteria:**
+  - Given a simulation gate result, When the handoff to `foundry-industry` is written, Then it validates as `handoff.v2` and references the `check-result.v1` path.
+
+#### REQ-CONS-IND-049 · Usage signals for the `foundry-robotics` agents
+
+- **Kind / priority:** functional / must (if the plugin is built).
+- **Requirement:** As REQ-CONS-IND-029, in `plugins/foundry-robotics/data/role-usage.json`.
+- **Acceptance criteria:**
+  - Given either agent file without a usage row, When the validator runs, Then it fails.
+  - Given both rows present and both agents present, When it runs, Then it passes.
+  - Given the plugin with zero agents, When it runs, Then an empty usage file passes.
+
+### 7.D Totals of the department design
+
+| Department | Plugin | Agents | Skills | Hooks registered | Kernel gates and checks it relies on | New contracts |
+|---|---|--:|--:|--:|---|---|
+| Industry practice and regulated-product assurance | `foundry-industry` (new) | 3 | 6 | 0 | write guard on record states (-008); `industry-claims` (-009, -018); `human-decision` (-010); protected-data read rule (-011) | `evidence-index.v1`; `pack.v3` (kernel) |
+| Robot and embedded software engineering | `foundry-robotics` (new) | 2 | 4 | 0 | `physical-actuation` rule class (-012); simulation gate check (-052) | none |
+| Thirteen further industries | none (pack only) | 0 | 0 | 0 | the same kernel gates, with each pack's data | none |
+
+Five kernel mechanisms are added to `foundry-core` (one write-guard rule, one read rule, one
+`guard-bash` rule class, two checks). They are counted here as gates, not as plugin hooks.
