@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -19,6 +19,7 @@ import {
 } from '../lib/scales.mjs';
 import { loadRegistry, loadClasses, ADVERSARIAL_CLASS } from '../lib/models.mjs';
 import { readConfig } from '../lib/foundry.mjs';
+import { SUPPORTED_AI_AGENT } from './runtime-fixture.mjs';
 
 // A temporary HOME, never the real one and never the project: the CLI refuses to apply a
 // profile to the home directory (re-review of 03a6e37, F1d).
@@ -55,7 +56,7 @@ function makeProject() {
 }
 function runCli(cwd, args, extraEnv = {}) {
   try {
-    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME, ...extraEnv };
+    const env = { ...withoutClaudeCode(process.env), AI_AGENT: SUPPORTED_AI_AGENT, FOUNDRY_PROJECT_DIR: cwd, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME, ...extraEnv };
     delete env.CLAUDE_PROJECT_DIR;
     const stdout = execFileSync('node', [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, stdout, stderr: '' };
@@ -394,6 +395,28 @@ describe('foundry doctor: the active scale and model overrides', () => {
     return dir;
   };
 
+  // doctor reports the matrix the gates use: in an initialised project that is the one shipped
+  // with the installation, never FOUNDRY_PROFILES_DIR (lib/profiles-dir.mjs, issue #161). A
+  // different matrix therefore means a different installation: a copy of the plugin with its own
+  // bundled profiles/.
+  const doctorOfInstallation = (profiles, dir) => {
+    const plugin = path.join(tmp('foundry-scales-install-'), 'foundry-core');
+    fs.cpSync(path.join(REPO, 'plugins', 'foundry-core'), plugin, { recursive: true, filter: (src) => path.basename(src) !== 'test' });
+    fs.cpSync(profiles, path.join(plugin, 'profiles'), { recursive: true });
+    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: dir, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME };
+    delete env.CLAUDE_PROJECT_DIR;
+    delete env.FOUNDRY_PROFILES_DIR;
+    const r = spawnSync('node', [path.join(plugin, 'bin', 'foundry.mjs'), 'doctor'], { cwd: dir, env, encoding: 'utf8' });
+    return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+  };
+
+  test('FOUNDRY_PROFILES_DIR does not change what doctor reports in an initialised project', () => {
+    const profiles = profilesFixture((s) => { s.scales.solo.models = { architecture: { model: 'sonnet', effort: 'high', why: 'fixture: cost under solo' } }; return s; });
+    const r = runCli(applied('solo'), ['doctor'], { FOUNDRY_PROFILES_DIR: profiles });
+    assert.doesNotMatch(r.stdout, /model override.*architecture/);
+    assert.match(r.stdout, /scale: solo \(set in config\.json\)/);
+  });
+
   test('with no scale set, doctor says so as a note and still shows the adversarial class', () => {
     const dir = applied(null);
     const r = runCli(dir, ['doctor']);
@@ -411,9 +434,7 @@ describe('foundry doctor: the active scale and model overrides', () => {
 
   test('under scale: solo with a fixture override, prints the override and the profile that set it, and the adversarial class at opus/xhigh', () => {
     const profiles = profilesFixture((s) => { s.scales.solo.models = { architecture: { model: 'sonnet', effort: 'high', why: 'fixture: cost under solo' } }; return s; });
-    const env = { FOUNDRY_PROFILES_DIR: profiles };
-    const dir = applied('solo', env);
-    const r = runCli(dir, ['doctor'], env);
+    const r = doctorOfInstallation(profiles, applied('solo'));
     assert.match(r.stdout, /model override.*architecture: opus\/high -> sonnet\/high.*scale profile "solo"/);
     assert.match(r.stdout, /adversarial-verification: opus\/xhigh/);
     assert.match(r.stdout, /declarative/);
@@ -421,9 +442,7 @@ describe('foundry doctor: the active scale and model overrides', () => {
 
   test('an override that touches the adversarial class FAILs and is not shown as in effect', () => {
     const profiles = profilesFixture((s) => { s.scales.solo.models = { 'adversarial-verification': { model: 'sonnet', effort: 'medium', why: 'x' } }; return s; });
-    const env = { FOUNDRY_PROFILES_DIR: profiles };
-    const dir = applied('solo', env);
-    const r = runCli(dir, ['doctor'], env);
+    const r = doctorOfInstallation(profiles, applied('solo'));
     assert.equal(r.status, 1);
     assert.match(r.stdout, /FAIL.*adversarial-verification/);
     assert.match(r.stdout, /adversarial-verification: opus\/xhigh/);

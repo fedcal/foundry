@@ -1,6 +1,6 @@
 ---
 title: Why Foundry
-description: Why Foundry enforces rules with hooks and schemas instead of prompts, how that relates to superpowers and ECC, and what is and is not measured.
+description: Why Foundry enforces rules with hooks and schemas instead of prompts, how that relates to other plugins, and what is and is not measured.
 sidebar:
   order: 4
 last_reviewed: "2026-12-08"
@@ -29,8 +29,7 @@ A prompt or a methodology is enough when you have watched the agent follow the r
 
 ## How it relates to superpowers and ECC
 
-[superpowers](https://github.com/obra/superpowers) is a development methodology delivered as
-skills. It asks the model to brainstorm, plan, test first and verify. Today Foundry's skills and agents name superpowers skills for test-driven development, debugging discipline and completion verification, delegate to them when superpowers is installed, and fall back to their own references when it is not. The maintainer decided on 2026-12-08 to remove this dependency completely. The code still has it, and no version is promised.
+Foundry has adopted the capabilities of superpowers as its own requirements, and most are not built yet; the requirement-by-requirement comparison is on [Foundry and superpowers](/foundry/en/project/foundry-and-superpowers/).
 
 [ECC](https://github.com/affaan-m/ECC) is a larger harness pack with a bigger catalogue and
 adapters for other tools. If you need Cursor, Codex or Gemini CLI, or a catalogue to copy from,
@@ -43,7 +42,7 @@ Measured:
 
 - Asset counts and review dates on this site. `node scripts/validate-assets.mjs` fails when a
   figure drifts.
-- The machinery. The repository's test suite held 2312 passing tests and 0 failures on 2026-12-08
+- The machinery. The repository's test suite held 2657 passing tests and 0 failures on 2026-12-08
   (`node --test 'plugins/*/test/*.test.mjs'`, macOS). That says the gates do what they are coded to
   do. It says nothing about whether they help.
 - CI runs on Linux, Windows and macOS (`.github/workflows/validate.yml`).

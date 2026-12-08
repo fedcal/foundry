@@ -22,7 +22,7 @@ const T = {
   },
   it: {
     title: 'Agenti',
-    description: 'Ogni agente Foundry: modello, effort, limite di turni, restrizioni sugli strumenti, contratto di output e percorso sulla blackboard, generati dai file degli agenti.',
+    description: 'Ogni agente Foundry: modello, effort, limite di turni, strumenti, contratto di output e percorso sulla blackboard, generati dai file degli agenti.',
     intro: (n) => `${n} agenti sono distribuiti nei tredici plugin. Questa pagina è generata dal frontmatter e dalla sezione "Output contract" di ogni \`plugins/<plugin>/agents/*.md\`; non modificarla a mano. Rigenerala con \`node site/scripts/gen-agents.mjs\`; la CI la esegue con \`--check\`.`,
     how: 'Gli agenti scrivono l\'artefatto con lo strumento `blackboard_write` del server MCP `foundry`, che lo valida contro il contratto prima che il file arrivi in `.foundry/blackboard/<wave>/<agent>.json`. I contratti sono elencati in [Contratti](/foundry/it/reference/contracts/). "Turni max" è il valore `maxTurns` del file al momento della generazione.',
     count: (n) => `${n} agent${n === 1 ? 'e' : 'i'}.`, plug: 'Pagina del plugin',

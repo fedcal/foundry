@@ -1,7 +1,7 @@
 {
   "session-start.mjs": {
-    "en": "Injects the memory index, the runbook list, the count of pending correction candidates, the active model overrides and the branch, dirty-file count and last commit.",
-    "it": "Inietta l'indice di memoria, l'elenco dei runbook, il numero di candidati di correzione in attesa, gli override di modello attivi e branch, file modificati e ultimo commit."
+    "en": "Injects the memory index, the runbook list, the count of pending correction candidates, the active model overrides and the branch, dirty-file count and last commit. Runs the compatibility preflight first: when a protection that is on is not active or not measured on the running Claude Code version, or the version cannot be read, it says so to the user once per session and to Claude on every start; it never blocks.",
+    "it": "Inietta l'indice di memoria, l'elenco dei runbook, il numero di candidati di correzione in attesa, gli override di modello attivi e branch, file modificati e ultimo commit. Esegue prima il preflight di compatibilità: quando una protezione attiva non è in funzione o non è stata misurata sulla versione di Claude Code in esecuzione, o la versione non può essere letta, lo dice all'utente una volta per sessione e a Claude a ogni avvio; non blocca mai."
   },
   "prompt-context.mjs": {
     "en": "Retrieves only the facts that match the prompt and flags a runbook whose trigger matches; keyword-based and offline.",

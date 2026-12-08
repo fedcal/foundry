@@ -101,3 +101,30 @@ export function planSpawn(cmd, prompt, flags, { platform = process.platform, env
     options: { windowsVerbatimArguments: true },
   };
 }
+
+/**
+ * As planSpawn, for a fixed argument list and no prompt: the command line is `cmd ...args`.
+ * Used for `claude --version` (lib/runtime-version.mjs). Same lookup and the same refusals.
+ * @returns {{command: string, args: string[], stdin: null, options: object}}
+ * @throws ENOENT when the command is not on Path; an Error when an argument is not cmd-safe.
+ */
+export function planCommand(cmd, args, { platform = process.platform, env = process.env, exists } = {}) {
+  const plain = { command: cmd, args: [...args], stdin: null, options: {} };
+  if (platform !== 'win32') return plain;
+
+  const resolved = resolveWindowsCommand(cmd, env, exists);
+  if (!resolved) throw notFound(cmd);
+  if (!SHIM.test(resolved)) return { ...plain, command: resolved };
+
+  for (const arg of [resolved, ...args]) {
+    const why = cmdUnsafe(arg);
+    if (why) throw new Error(`argument cannot be passed safely through cmd.exe (${why}): ${JSON.stringify(arg)}`);
+  }
+  const line = [resolved, ...args].map((s) => `"${s}"`).join(' ');
+  return {
+    command: commandInterpreter(env),
+    args: ['/d', '/v:off', '/s', '/c', `"${line}"`],
+    stdin: null,
+    options: { windowsVerbatimArguments: true },
+  };
+}

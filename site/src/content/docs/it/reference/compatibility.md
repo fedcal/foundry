@@ -11,14 +11,80 @@ last_reviewed: "2026-12-08"
 | Requisito | Versione | Cosa succede sotto |
 |---|---|---|
 | Claude Code, verificato | **2.1.332** | Ogni hook, manifest e campo di agente usato da Foundry è stato controllato su questo binario. La CI lo fissa |
-| Claude Code, `onFailure: "block"` | **2.1.295** | Ogni voce di gate in `hooks.json` lo imposta, così un crash o un timeout nega la chiamata. Il comportamento sotto 2.1.295 non è verificato: se il runtime ignora la chiave, un gate che va in crash o supera il timeout lascia passare la chiamata |
-| Claude Code, `PreSkillShellCommand` | **2.1.332** | Sotto questa versione la voce viene ignorata con un avviso, gli altri hook si caricano comunque e un comando di shell iniettato da una skill durante il caricamento gira senza alcun hook (tracciato su 2.1.330; le versioni precedenti non sono state tracciate) |
-| Claude Code, `ask` in headless | misurato su **2.1.337** | In `claude -p` con modalità di permessi `default` o `dontAsk`, ogni `ask` di un hook (percorso protetto, read-before-write, gate dei connettori) diventa un rifiuto. `bypassPermissions` non è stato misurato |
 | Node.js | **22 o successiva**, sul `node` che il PATH risolve | Ogni voce di hook esegue `node` dal PATH. Se non parte, ogni chiamata soggetta a gate (Bash, PowerShell, Write, Edit, NotebookEdit, `mcp__*`) è bloccata in ogni progetto, inizializzato o no; per recuperare disabilita il plugin con `/plugin`. `foundry doctor` controlla prima il runtime |
 | `superpowers` | facoltativo | Oggi Foundry delega alcune skill a `superpowers` quando è installato e degrada se manca. Questa dipendenza sta per essere rimossa |
 
 Non ci sono altre dipendenze a runtime. `npm install` non è mai necessario per usare Foundry: ogni
 file eseguibile usa soltanto la libreria standard di Node.js.
+
+### Minimi di Claude Code
+
+Alcune protezioni richiedono una versione minima di Claude Code. Foundry tiene i minimi in un solo
+file di dati, li controlla da sé (vedi [il preflight](#il-preflight)), e questa tabella è generata
+da quel file.
+
+<!-- gen:floors -->
+| Protezione | Richiede Claude Code | Come è noto il minimo | Cosa riporta il preflight sotto il minimo | Dettaglio |
+|---|---|---|---|---|
+| un gate che supera il timeout o non riesce ad avviarsi nega la chiamata (`onFailure: "block"`) | **2.1.295** o successiva | versione minima nel riferimento degli hook | **INACTIVE**: `foundry doctor` fallisce (exit 1) | Ogni voce di gate in `hooks.json` lo imposta, così un crash o un timeout nega la chiamata. Il riferimento degli hook indica la 2.1.295 come prima versione con la chiave; il comportamento sotto quella versione non è stato misurato, quindi il preflight lo considera assente: un gate che supera il timeout o non riesce ad avviarsi lascia passare la chiamata |
+| i comandi shell che una skill inietta durante il caricamento sono controllati da guard-bash (`PreSkillShellCommand`) | **2.1.332** o successiva | tracciato nel binario | **INACTIVE**: `foundry doctor` fallisce (exit 1) | Sotto il minimo la voce è ignorata con un avviso, gli altri hook si caricano comunque e un comando shell che una skill inietta durante il caricamento viene eseguito senza alcun hook (tracciato sulla 2.1.330; le versioni precedenti non sono state tracciate) |
+| in modalità headless (`claude -p`) un gate che chiede conferma riceve un diniego | misurato su **2.1.337** | una sola misura, su quella versione | **could-not-measure**: `foundry doctor` esce con 2 | Sulla 2.1.337, in `claude -p` con modalità di permesso `default` o `dontAsk`, ogni `ask` di un hook (percorso protetto, read-before-write, connector gate) diventa un diniego. `bypassPermissions` non è stato misurato, e nemmeno alcuna versione precedente: sotto la 2.1.337 il preflight riporta could-not-measure, non inactive |
+
+Fonte: `plugins/foundry-core/data/runtime-support.json`, rivisto il 2026-12-08; ogni minimo è quello dichiarato in `AUTHORING.md`, e un test fallisce se differiscono. La versione più recente su cui è stato verificato qualcosa è la 2.1.339: su una più recente `foundry doctor` aggiunge una nota, perché un minimo non è un test di quella versione.
+<!-- /gen:floors -->
+
+### Il preflight
+
+Una protezione che la tua versione di Claude Code non esegue non è mai assente in silenzio. Lo
+dicono tre punti:
+
+- **`foundry doctor`** stampa la versione di Claude Code che ha letto e una riga per protezione:
+  `protection active`, `protection INACTIVE on Claude Code <versione>` oppure
+  `protection could-not-measure`. Esce con `1` quando una protezione il cui flag è attivo è
+  inattiva, e con `2` quando nulla è fallito ma la versione non è stata letta, o una protezione
+  non è mai stata misurata su quella versione. Una protezione che il progetto ha spento
+  (`enforcement: "off"`) è una `note`.
+- **All'avvio della sessione** l'hook `session-start` restituisce un messaggio per te, una volta
+  per sessione, quando una protezione attiva non è in funzione o non è stata misurata sulla tua
+  versione, o quando la versione non è stata letta. Dice che cosa non viene controllato e che cosa
+  fare: aggiornare Claude Code (`claude update`). Claude riceve lo stesso testo in cima al suo
+  contesto a ogni avvio. L'hook non blocca mai la sessione. Quando ogni protezione è in funzione
+  non dice nulla, e quando la versione non è stata letta dice esattamente questo: non riporta mai
+  una protezione come attiva su una versione che non ha letto.
+- **`runtime.unsupported`** in `.foundry/config.json` decide che cos'altro succede. `"warn"`, il
+  valore predefinito, si limita a dirlo. `"block"` in più nega ogni chiamata Bash, PowerShell, di
+  scrittura file e MCP, con il motivo, quando una protezione attiva non è in funzione o la
+  versione non può essere letta. Un hook `SessionStart` non può fermare una sessione, quindi il
+  blocco agisce sulla prima chiamata sottoposta a gate, non sull'avvio. `enforcement: "warn"` non
+  trasforma il diniego in una richiesta; `enforcement: "off"` lo spegne insieme a ogni altro gate.
+  Una persona può accettare la lacuna per un periodo con un override con scadenza per
+  `runtime-unsupported` in `.foundry/overrides.json`. Vedi
+  [Configurazione](/foundry/it/reference/configuration/).
+
+**Come viene letta la versione.** L'input degli hook non ha un campo versione e la documentazione
+di Claude Code non nomina alcuna variabile per questo (riferimento degli hook e riferimento delle
+variabili d'ambiente, letti il 2026-12-08). Misurato sulla 2.1.339 lo stesso giorno, gli hook e gli
+strumenti avviati da Claude Code ricevono `AI_AGENT=claude-code_2-1-339_harness` (il suffisso
+cambia tra hook e strumenti). Foundry legge prima quella. Quando manca o ha un'altra forma, Foundry
+esegue `claude --version` con un limite di 3 secondi e indica la risposta come "the `claude` on
+PATH", perché può essere un'installazione diversa dalla sessione in esecuzione. Quando nessuna
+delle due risponde, il risultato è could-not-measure.
+
+**Che cosa il preflight non stabilisce:**
+
+- `AI_AGENT` non è documentata ed è stata misurata solo sulla 2.1.339. Non è stato misurato se una
+  versione più vecchia la imposta, e le versioni più vecchie sono proprio quelle a cui si
+  riferiscono i minimi. Su una versione che non la imposta, senza `claude` nel PATH, ottieni
+  could-not-measure, non una lacuna con un nome.
+- Un minimo non è un test su un intervallo. Nulla qui verifica una versione più recente
+  dell'ultima controllata; su una versione simile `foundry doctor` stampa una nota.
+- Sotto l'unica misura in headless (2.1.337) lo stato è could-not-measure, quindi
+  `foundry doctor` esce con `2` dalla 2.1.332 alla 2.1.336 anche se quell'intervallo esegue le
+  altre due protezioni. Una protezione non misurata viene segnalata, e non attiva il `block`.
+- Che Claude Code mostri all'utente il `systemMessage` di un hook è tratto dal riferimento degli
+  hook ("Warning message shown to the user"); qui non è stato osservato in un terminale
+  interattivo. Per questo lo stesso testo va anche a Claude, con l'istruzione di dirtelo.
+- Il file di dati non è coperto dal manifest di integrità degli hook, che elenca script, non dati.
 
 ### Linee di Node.js supportate
 
@@ -43,9 +109,11 @@ Queste versioni di Claude Code sono state controllate. I minimi indicati sopra v
 | 2.1.330 | Come il loader dei plugin tratta la chiave sconosciuta `PreSkillShellCommand`, tracciato nel binario | Registrato nel changelog della 0.2.1 |
 | 2.1.332 | I 34 eventi degli hook, sul binario e sul riferimento degli hook | 2026-11-29 |
 | 2.1.332 | §1 di `AUTHORING.md` riverificato sul binario: l'enumerazione degli eventi, gli schemi di input e di output degli hook (`decision: "block"` e `updatedToolOutput` su `PostToolUse`), la funzione del budget di `SessionEnd`, l'insieme degli strumenti negati ai subagent (`TaskOutput` rimosso; aggiunti `propose_skills` e `WaitForMcpServers`) e i campi di agenti, skill e manifest aggiunti dopo la 2.1.250. `claude plugin validate --strict` è passato su ogni plugin e sul marketplace | 2026-11-30 |
+| 2.1.337 | In modalità headless (`claude -p`) l'`ask` di un hook diventa un diniego; un matcher a espressione regolare su `PreToolUse` scatta | 2026-12-05 |
+| 2.1.339 | Che cosa riceve un hook: l'input di `SessionStart` e `UserPromptSubmit` non ha un campo versione; l'ambiente dell'hook contiene `AI_AGENT=claude-code_2-1-339_harness` | 2026-12-08 |
 
 L'intestazione di `AUTHORING.md` riporta la data e il metodo di verifica della 2.1.332; la 2.1.250 è la base precedente. Le
-versioni intermedie e quelle precedenti a queste quattro non sono state controllate.
+versioni intermedie e quelle precedenti a queste sei non sono state controllate.
 
 Il gate `PreSkillShellCommand`, che applica `guard-bash` ai comandi che le skill iniettano mentre si
 caricano, richiede Claude Code **2.1.332 o successivo**. Sui runtime più vecchi la voce viene
@@ -89,7 +157,7 @@ sottoscrizioni.
 /help
 ```
 
-La versione è mostrata nell'intestazione. Foundry è verificato sulla 2.1.332.
+La versione è mostrata nell'intestazione. Foundry è verificato sulla 2.1.332. `foundry doctor` stampa la versione che ha letto e lo stato di ogni protezione su di essa (vedi [il preflight](#il-preflight)).
 
 ### Node.js
 

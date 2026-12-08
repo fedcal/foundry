@@ -314,6 +314,61 @@ describe('prompt-context', () => {
     assert.match(out.hookSpecificOutput.additionalContext, /frobnicator/i);
   });
 
+  // Issue #163: the hook passed a fixed `minScore: 3` and nothing could change it. It now reads
+  // its own key, `memoryRetrieval.promptMinScore` (default 3). It does NOT read `minScore`: that
+  // key filters memory_search, defaults to 1, and `foundry profile` writes it into config.json,
+  // so a project that never chose a threshold would have had its hook lowered from 3 to 1.
+  describe('memoryRetrieval.promptMinScore (#163)', () => {
+    const WEAK = 'zebracorn configuration question here'; // one body term: score 1
+    const STRONG = 'How does quuxflow behave under load now'; // one title term: score 3
+    const seeded = (cfg) => {
+      const root = initRoot();
+      writeFact(root, { title: 'Billing ledger overview', body: 'Invoices are reconciled by a zebracorn.', type: 'domain' }, '2026-08-28');
+      writeFact(root, { title: 'Quuxflow retries use backoff', body: 'Exponential, capped at one minute.', type: 'domain' }, '2026-08-28');
+      if (cfg !== undefined) fs.writeFileSync(path.join(root, '.foundry', 'config.json'), JSON.stringify(cfg));
+      return root;
+    };
+    const recalled = (root, prompt) => runHook('prompt-context.mjs', { prompt }, root)?.hookSpecificOutput.additionalContext ?? '';
+
+    for (const [label, cfg] of [
+      ['no config.json', undefined],
+      ['a config.json without memoryRetrieval', { enforcement: 'gate' }],
+      ['the memoryRetrieval block `foundry profile` wrote before this key existed', { memoryRetrieval: { maxFacts: 8, minScore: 1 } }],
+      ['minScore: 0, which is the memory_search threshold and not the hook\'s', { memoryRetrieval: { minScore: 0 } }],
+      ['an invalid promptMinScore (-1), which is refused', { memoryRetrieval: { promptMinScore: -1 } }],
+    ]) {
+      test(`${label}: the hook keeps its threshold of 3`, () => {
+        const root = seeded(cfg);
+        assert.equal(recalled(root, WEAK), '', 'a score-1 match must stay below the hook threshold');
+        assert.match(recalled(root, STRONG), /Quuxflow/);
+      });
+    }
+
+    test('a project configured with `foundry profile` keeps the threshold of 3', () => {
+      const root = seeded();
+      const cli = path.join(HOOKS, '..', 'bin', 'foundry.mjs');
+      const home = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-163-home-'));
+      tmpRoots.push(home);
+      const env = { ...process.env, FOUNDRY_PROJECT_DIR: root, HOME: home, USERPROFILE: home };
+      delete env.CLAUDE_PROJECT_DIR; delete env.CLAUDECODE; delete env.FOUNDRY_PROFILES_DIR;
+      fs.mkdirSync(path.join(root, '.git'), { recursive: true });
+      const r = spawnSync('node', [cli, 'profile', 'startup-mvp'], { cwd: root, env, encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      const written = JSON.parse(fs.readFileSync(path.join(root, '.foundry', 'config.json'), 'utf8')).memoryRetrieval;
+      assert.equal(written.promptMinScore, 3, JSON.stringify(written));
+      assert.equal(recalled(root, WEAK), '');
+      assert.match(recalled(root, STRONG), /Quuxflow/);
+    });
+
+    test('promptMinScore below 3 lets weaker matches through', () => {
+      assert.match(recalled(seeded({ memoryRetrieval: { promptMinScore: 1 } }), WEAK), /Billing ledger/);
+    });
+
+    test('promptMinScore above 3 holds stronger matches back', () => {
+      assert.equal(recalled(seeded({ memoryRetrieval: { promptMinScore: 6 } }), STRONG), '');
+    });
+  });
+
   test('a short prompt (<12 chars) produces no output even when a fact would match', () => {
     const root = initRoot();
     writeFact(root, { title: 'Widget frobnicator uses an async queue', body: 'Async queue processing.', type: 'decision' }, '2026-08-28');
@@ -530,7 +585,7 @@ describe('guard-write: field coverage across Write, Edit and NotebookEdit', () =
     assert.equal(out?.hookSpecificOutput?.permissionDecision, 'deny', 'NotebookEdit content arrives as new_source, not content');
   });
 
-  test('the plugin-hooks exemption does not apply when the substring appears elsewhere in the path', () => {
+  test('a path that merely resembles the kernel hooks directory is scanned', () => {
     const out = runHook('guard-write.mjs', {
       tool_name: 'Write',
       tool_input: { file_path: path.join(root, 'vendor/foundry-core/hooks/x.ts'), content: `const key = "${fakeKey}";` },
@@ -538,12 +593,14 @@ describe('guard-write: field coverage across Write, Edit and NotebookEdit', () =
     assert.equal(out?.hookSpecificOutput?.permissionDecision, 'deny', 'vendor/foundry-core/hooks/x.ts is not plugins/foundry-core/hooks/ and must be scanned');
   });
 
-  test('sanity: the exemption does apply to the real plugin hooks path', () => {
+  // Issue #180: the scan used to skip `plugins/foundry-core/hooks/` by path, in every project, so
+  // a directory anyone can create was a place where a credential was never looked at.
+  test('a credential under plugins/foundry-core/hooks/ is denied like anywhere else', () => {
     const out = runHook('guard-write.mjs', {
       tool_name: 'Write',
       tool_input: { file_path: path.join(root, 'plugins/foundry-core/hooks/x.mjs'), content: `const key = "${fakeKey}";` },
     }, root);
-    assert.equal(out, null);
+    assert.equal(out?.hookSpecificOutput?.permissionDecision, 'deny', 'no path is exempt from the secret scan but .example, .sample and .template files');
   });
 });
 

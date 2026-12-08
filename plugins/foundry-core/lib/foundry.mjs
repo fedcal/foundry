@@ -28,6 +28,26 @@ export function projectRoot(cwd) {
 }
 
 /**
+ * The project root of a process that has no hook payload: the CLI and the MCP server (issue #159).
+ * One function, so one variable means one directory in both.
+ *
+ *  - FOUNDRY_PROJECT_DIR is Foundry's own explicit override and PINS the root: the value is the
+ *    answer, not the start of a search. An operator who names a package of a monorepo gets that
+ *    package, not the checkout around it.
+ *  - CLAUDE_PROJECT_DIR is set by the runtime on every session to the directory it was started
+ *    in, so it is WALKED UP from, like a hook's `cwd`: a session opened in a subdirectory still
+ *    finds the governing `.foundry/`. The plugin's .mcp.json passes this variable to the server.
+ *  - With neither, the working directory is walked up from.
+ *
+ * The MCP server used to walk up from FOUNDRY_PROJECT_DIR while the CLI pinned it, so the same
+ * value could name two different directories.
+ */
+export function resolveProjectRoot({ env = process.env, cwd = process.cwd() } = {}) {
+  if (env.FOUNDRY_PROJECT_DIR) return path.resolve(env.FOUNDRY_PROJECT_DIR);
+  return projectRoot(env.CLAUDE_PROJECT_DIR || cwd);
+}
+
+/**
  * The `.foundry/` directories that govern a gate at `cwd`, nearest first.
  *
  * projectRoot() stops at the first `.git`, so `mkdir x/.git && cd x` — or any submodule, or a
@@ -75,6 +95,7 @@ const stricter = (a, b) => ((STRICTNESS[a] ?? 2) >= (STRICTNESS[b] ?? 2) ? a : b
  *    the same pattern.
  *  - `scale`: the one value set, or, when two configs set different scales, an id no scale has,
  *    which lib/scales.mjs resolves to the strictest.
+ *  - `runtime.unsupported`: `block` when ANY vote is `block` (lib/preflight.mjs).
  *  - overrides and approvals: see policyOverride() and policyApproval(): an entry counts only when
  *    EVERY governing `.foundry/` has it active.
  * `root` (where metrics go) is the nearest `.foundry/` with a config.json; `top` is the outermost.
@@ -103,6 +124,7 @@ export function gatePolicy(cwd) {
     secretScan: onSomewhere((c) => c.secretScan),
     readBeforeWrite: onSomewhere((c) => c.readBeforeWrite),
     connectors: { gate: onSomewhere((c) => c.connectors?.gate), toolClasses },
+    runtime: { unsupported: cfgs.some((c) => c.runtime?.unsupported === 'block') ? 'block' : 'warn' },
   };
   if (scales.length === 1) merged.scale = scales[0];
   else if (scales.length > 1) merged.scale = 'conflicting-scales';
@@ -182,12 +204,16 @@ function configDefaults() {
     readBeforeWrite: true,
     secretScan: true,
     verifyOnStop: true,
-    memoryRetrieval: { maxFacts: 8, minScore: 1 },
+    memoryRetrieval: { maxFacts: 8, minScore: 1, promptMinScore: PROMPT_CONTEXT_MIN_SCORE },
     tokenBudgets: {},
     // "Scan wide, strike narrow" (ROADMAP §4.1): the protocol is opt-in (decision D3) and its
     // trace check ships switched off. Neither may change without the M13 eval.
     lateral: { enabled: false },
     lateralStrike: 'off', // 'off' | 'warn' | 'block'
+    // M95: what the gates do when the running Claude Code does not run a protection that is
+    // switched on (lib/preflight.mjs). 'warn' tells the user at session start and in doctor;
+    // 'block' also denies every gated call. The default is 'warn'.
+    runtime: { unsupported: 'warn' }, // 'warn' | 'block'
   };
 }
 
@@ -230,12 +256,32 @@ const CONFIG_RULES = {
   // M17: the Tier 2 connector gate. Absent means on; only `gate: false` (or enforcement "off")
   // switches it off (fact-0009). toolClasses maps a class to expressions over full mcp__ names.
   connectors: { check: validConnectors, expected: 'an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }' },
+  // M95: the compatibility preflight. An unknown sub-key is refused, as for `lateral`: a typo
+  // beside `unsupported` must not look like a setting that is in force.
+  runtime: {
+    check: (v) => isPlainObject(v) && Object.keys(v).every((k) => k === 'unsupported') && ['warn', 'block'].includes(v.unsupported),
+    expected: 'an object of the form { "unsupported": "warn" } or { "unsupported": "block" }',
+  },
 };
 
+/** The top-level settings the kernel owns. A plugin declaration cannot claim one (lib/plugin-config.mjs). */
+export const KERNEL_CONFIG_KEYS = Object.freeze(Object.keys(CONFIG_RULES));
+
+/**
+ * The score a fact needs before the UserPromptSubmit hook injects it: the default of
+ * `memoryRetrieval.promptMinScore`. Higher than `memoryRetrieval.minScore` (1), which filters the
+ * `memory_search` tool, on purpose: the tool answers a question the model asked, the hook adds
+ * context nobody asked for on every prompt. The hook has its own key rather than sharing
+ * `minScore` because `foundry profile` writes the effective configuration back to disk, so most
+ * config.json files already carry `"minScore": 1` without anyone having chosen it; reading that
+ * key in the hook would have lowered its threshold from 3 to 1 in every such project (issue #163).
+ */
+export const PROMPT_CONTEXT_MIN_SCORE = 3;
 
 const MEMORY_RETRIEVAL_RULES = {
   maxFacts: positiveNumber,
   minScore: { check: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0, expected: 'a number >= 0' },
+  promptMinScore: { check: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0, expected: 'a number >= 0' },
 };
 
 /**
@@ -243,8 +289,13 @@ const MEMORY_RETRIEVAL_RULES = {
  * Unknown keys are kept — dropping them would lose data on the next `foundry profile`
  * write — but they are reported, because a misspelled `protectedPath` is a gate that
  * quietly does nothing.
+ *
+ * `pluginIssues(key, value)` answers for the keys a plugin owns: null when no enabled plugin
+ * declares `key` (it is then an unknown setting), otherwise the issues with its value. The gates
+ * never pass it: it only changes what is REPORTED, so it stays off the hook path, and the kernel
+ * knows no plugin's keys. `foundry doctor` builds it with loadPluginConfigKeys() (issue #164).
  */
-export function readConfig(root) {
+export function readConfig(root, { pluginIssues = null } = {}) {
   const defaults = configDefaults();
   const issues = [];
   let raw;
@@ -276,7 +327,9 @@ export function readConfig(root) {
     const rule = CONFIG_RULES[key];
     if (!rule) {
       merged[key] = value;
-      issues.push(`config.json: unknown setting "${key}" — Foundry reads none of it`);
+      const owned = pluginIssues ? pluginIssues(key, value) : null;
+      if (owned) issues.push(...owned);
+      else issues.push(`config.json: unknown setting "${key}" — Foundry reads none of it`);
       continue;
     }
     if (!rule.check(value)) {
@@ -316,8 +369,8 @@ export function config(root) {
 }
 
 /** Every setting in `.foundry/config.json` that is being ignored, and why. */
-export function configIssues(root) {
-  return readConfig(root).issues;
+export function configIssues(root, opts = {}) {
+  return readConfig(root, opts).issues;
 }
 
 /**
@@ -486,11 +539,16 @@ export function activeFacts(root, today = null) {
   return all.filter((f) => !superseded.has(f.id) && (!f.expires || f.expires >= now));
 }
 
-export function nextFactId(root) {
+/**
+ * The next free fact id. `floor` is a number the id must exceed whatever this root holds: the MCP
+ * server passes the highest fact number found in the other checkouts of the same repository, so
+ * a fact written here does not reuse an id another branch already gave away (issue #160).
+ */
+export function nextFactId(root, floor = 0) {
   const ids = listFacts(root)
     .map((f) => Number(String(f.id).replace('fact-', '')))
     .filter((n) => Number.isFinite(n));
-  const next = (ids.length ? Math.max(...ids) : 0) + 1;
+  const next = Math.max(ids.length ? Math.max(...ids) : 0, Number.isFinite(floor) ? floor : 0) + 1;
   return `fact-${String(next).padStart(4, '0')}`;
 }
 
@@ -550,12 +608,12 @@ function withFactLock(p, fn) {
   }
 }
 
-export function writeFact(root, fact, today = null, schemaDir = null) {
+export function writeFact(root, fact, today = null, schemaDir = null, { idFloor = 0 } = {}) {
   const p = ensureDirs(root);
-  return withFactLock(p, () => writeFactLocked(root, fact, today, schemaDir, p));
+  return withFactLock(p, () => writeFactLocked(root, fact, today, schemaDir, p, idFloor));
 }
 
-function writeFactLocked(root, fact, today, schemaDir, p) {
+function writeFactLocked(root, fact, today, schemaDir, p, idFloor = 0) {
   const created = today || new Date().toISOString().slice(0, 10);
   const existing = activeFacts(root);
   const fp = factFingerprint(fact.title, fact.body);
@@ -564,7 +622,7 @@ function writeFactLocked(root, fact, today, schemaDir, p) {
   if (identical) return { action: 'unchanged', id: identical.id, file: identical.file };
 
   const sameTitle = existing.find((f) => normalize(f.title) === normalize(fact.title));
-  const id = sameTitle ? nextFactId(root) : fact.id || nextFactId(root);
+  const id = sameTitle ? nextFactId(root, idFloor) : fact.id || nextFactId(root, idFloor);
 
   const data = {
     // A fact must validate against fact.v1 like any other artifact. Omitting these two
@@ -623,7 +681,7 @@ function writeFactLocked(root, fact, today, schemaDir, p) {
         break;
       } catch (err) {
         if (err.code !== 'EEXIST' || attempt >= 50) throw err;
-        data.id = nextFactId(root);
+        data.id = nextFactId(root, idFloor);
         file = path.join(p.facts, `${data.id}.md`);
       }
     }

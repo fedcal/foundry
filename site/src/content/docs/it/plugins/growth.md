@@ -1,6 +1,6 @@
 ---
 title: foundry-growth
-description: Tutto ciò che sta attorno al progetto invece che dentro — posizionamento, lancio, pubblico, narrativa per i finanziatori, reputazione personale e ricerca di collaboratori nel proprio settore.
+description: "Tutto ciò che sta attorno al progetto: posizionamento, lancio, pubblico, narrativa per i finanziatori, reputazione personale e ricerca di collaboratori."
 sidebar:
   order: 7.5
 last_reviewed: "2026-12-08"
@@ -171,8 +171,8 @@ un'affermazione dalla sua citazione. Un'esecuzione silenziosa significa "niente 
 
 ## Limiti
 
-- `foundry doctor` segnala `growth` in `config.json` come `unknown setting "growth" — Foundry reads none of it`, anche se
-  `guard-claims.mjs` legge `growth.claimGuard`. La chiave funziona; il messaggio di doctor è sbagliato per essa.
+- `foundry doctor` controlla il tipo di `growth.claimGuard` (dichiarata in `data/config-keys.json`) solo finché
+  `foundry-growth` è abilitato. Con il plugin disabilitato segnala `growth` come impostazione sconosciuta, perché nessuno la legge.
 - I risultati di ricerca sono personalizzati e variabili nel tempo. Un conteggio di affollamento
   registrato è un'osservazione datata, non una misura che una seconda esecuzione riproduce.
 - Stimare quanto in fretta un concorrente potrebbe copiare una funzionalità è lavoro dentro il

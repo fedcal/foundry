@@ -22,83 +22,84 @@ Questa pagina è generata da `site/scripts/gen-authoring.mjs`. La sezione [Il co
 
 ## Ogni controllo di validate-assets.mjs
 
-Lo script ha 58 controlli di errore e 15 di avviso. I numeri di riga si riferiscono a `scripts/validate-assets.mjs`; un messaggio con `${...}` è completato a runtime. Le skill sono limitate a 500 righe (errore).
+Lo script ha 59 controlli di errore e 15 di avviso. I numeri di riga si riferiscono a `scripts/validate-assets.mjs`; un messaggio con `${...}` è completato a runtime. Le skill sono limitate a 500 righe (errore).
 
 | Riga | Gravità | Messaggio |
 |---|---|---|
-| 71 | errore | missing or unparseable |
-| 74 | errore | missing required field "${field}" |
-| 86 | errore | metadata.pluginRoot "${declaredRoot}" must be a relative path inside the marketplace (e.g. "./plugins") |
-| 89 | errore | plugin entry needs name and source |
-| 97 | errore | plugin "${entry.name}": bare source name "${entry.source}" requires metadata.pluginRoot. Use a "./relative/path" source, or set metadata.pluginRoot... |
-| 99 | errore | plugin "${entry.name}": source "${entry.source}" does not resolve (${rel(dir)}) |
-| 101 | errore | plugin "${entry.name}": ${rel(dir)} has no .claude-plugin/plugin.json |
-| 169 | errore | agent: "${ref}" is a bare name; a plugin agent is registered as "<plugin>:<agent>" and a bare name resolves elsewhere or not at all |
-| 172 | errore | agent: "${ref}" does not match any agent shipped by this marketplace |
-| 177 | errore | names the MCP tool prefix "mcp__foundry__", which does not exist; a plugin server is addressed as "mcp__plugin_foundry-core_foundry__<tool>" |
-| 215 | errore | body calls "${tool}" but "${field}" is an explicit allowlist that does not admit it (omit "${field}" to inherit every tool, or add "${tool}") |
-| 243 | errore | missing or unparseable plugin.json |
-| 246 | errore | name "${manifest.name}" does not match directory "${name}" |
-| 248 | errore | missing "${field}" |
-| 250 | errore | license must be Apache-2.0, found "${manifest.license}" |
-| 254 | errore | every vertical plugin must declare a dependency on foundry-core |
-| 257 | errore | plugin exists on disk but is not listed in marketplace.json |
-| 305 | errore | contains a raw NUL byte at offset ${nul} — write it as the escape \\x00 so the file stays text to git, grep and file(1) |
-| 323 | errore | no YAML frontmatter |
-| 324 | errore | missing required frontmatter field "name" |
-| 326 | errore | name "${data.name}" must be lowercase letters, digits and hyphens |
-| 327 | errore | name "${data.name}" does not match filename |
-| 329 | errore | missing required frontmatter field "description" |
-| 330 | avviso | description is very short; it is the routing key Claude uses to pick this agent |
-| 332 | errore | missing "model" — every Foundry agent declares its model (AUTHORING.md §2) |
-| 333 | errore | missing "effort" — every Foundry agent declares its effort (AUTHORING.md §2) |
-| 341 | errore | isolation "${data.isolation}" is not one of ${ISOLATIONS.join(', ')} |
-| 347 | errore | color "${data.color}" is not a subagent colour; Claude Code silently drops anything outside ${COLORS.join(', ')} |
-| 354 | errore | "${dead}" is ignored for plugin agents and makes the loader warn on every load; remove it (AUTHORING.md §1.3) |
-| 358 | errore | missing "## Input contract" section (AUTHORING.md §4) |
-| 359 | errore | missing "## Output contract" section (AUTHORING.md §4) |
-| 362 | avviso | does not state what it deliberately does NOT cover (AUTHORING.md §5) |
-| 364 | avviso | body is thin — likely generic filler rather than a specific agent |
-| 381 | errore | skill directory has no SKILL.md |
-| 386 | errore | no YAML frontmatter |
-| 387 | errore | missing "name" |
-| 388 | errore | name "${data.name}" does not match directory "${entry.name}" |
-| 389 | errore | missing "description" — it is how Claude decides to invoke the skill |
-| 391 | avviso | description says what the skill does but not WHEN to use it |
-| 399 | errore | ${lines} lines exceeds the ${SKILL_MAX_LINES}-line limit; move depth into references/ |
-| 400 | avviso | body is thin — likely filler |
-| 434 | errore | references "${ref}", which exists neither in the skill nor at the plugin root |
-| 452 | errore | unparseable hooks.json |
-| 466 | errore | "${event}" is not a Claude Code hook event |
-| 471 | errore | ${event}: command hooks must use exec form (command + args) for cross-platform safety |
-| 485 | avviso | SessionEnd timeout ${hook.timeout}s exceeds 60s; a plugin-declared timeout never raises the shared SessionEnd budget (1.5s unless CLAUDE_CODE_SESSI... |
-| 512 | avviso | hook integrity: manifest changed in working tree — ${cmp.changed.length} pin(s) differ from HEAD (${cmp.changed.join(', ')}); a match against a reg... |
-| 514 | avviso | hook integrity: manifest not committed at HEAD — nothing anchors it yet, so a match proves only that it was regenerated |
-| 516 | avviso | hook integrity: the manifest at HEAD or in the working tree does not parse; cannot compare them |
-| 518 | avviso | hook integrity: no git repository, so the manifest could not be compared with HEAD; a match is against the working-tree manifest only |
-| 539 | errore | ${event}: hook script "${arg}" must be written as "\${CLAUDE_PLUGIN_ROOT}/..."; a bare or relative path resolves against the user's working directo... |
-| 543 | errore | ${event}: hook script not found at ${rel(script)} |
-| 555 | errore | workflow must begin with `export const meta = {` |
-| 556 | errore | meta.name is required |
-| 557 | errore | meta.description is required |
-| 559 | errore | Date.now(), new Date() and Math.random() throw inside workflows; pass values through args instead |
-| 572 | errore | output style needs a "name" |
-| 573 | errore | output style needs a "description" |
-| 584 | errore | unparseable JSON |
-| 589 | errore | missing "pack" header |
-| 591 | errore | pack header missing "${field}" |
-| 593 | errore | pack header must carry "lastReviewed" (null until a human confirms it) |
-| 594 | errore | pack header must carry a "sources" array, even when empty |
-| 596 | errore | pack header must state that law changes and controls must be confirmed against the current official text |
-| 599 | errore | pack has no controls |
-| 603 | errore | ${where}: control missing "${field}" |
-| 605 | avviso | ${where}: no appliesWhen — the control will be assessed for every project |
-| 606 | avviso | ${where}: no evidenceHints — the engine has nothing to look for |
-| 611 | avviso | ${where}: cites a specific article, but the pack lists no official source. Add one to pack.sources, or set unverifiedCitation:true |
-| 622 | errore | unparseable JSON |
-| 630 | avviso | looks like it contains Italian; plugin assets must be English (AUTHORING.md §0) |
-| 658 | errore | foundry-core', 'data', 'models.json |
-| 661 | avviso | foundry-core', 'data', 'models.json |
+| 73 | errore | missing or unparseable |
+| 76 | errore | missing required field "${field}" |
+| 88 | errore | metadata.pluginRoot "${declaredRoot}" must be a relative path inside the marketplace (e.g. "./plugins") |
+| 91 | errore | plugin entry needs name and source |
+| 99 | errore | plugin "${entry.name}": bare source name "${entry.source}" requires metadata.pluginRoot. Use a "./relative/path" source, or set metadata.pluginRoot... |
+| 101 | errore | plugin "${entry.name}": source "${entry.source}" does not resolve (${rel(dir)}) |
+| 103 | errore | plugin "${entry.name}": ${rel(dir)} has no .claude-plugin/plugin.json |
+| 171 | errore | agent: "${ref}" is a bare name; a plugin agent is registered as "<plugin>:<agent>" and a bare name resolves elsewhere or not at all |
+| 174 | errore | agent: "${ref}" does not match any agent shipped by this marketplace |
+| 179 | errore | names the MCP tool prefix "mcp__foundry__", which does not exist; a plugin server is addressed as "mcp__plugin_foundry-core_foundry__<tool>" |
+| 217 | errore | body calls "${tool}" but "${field}" is an explicit allowlist that does not admit it (omit "${field}" to inherit every tool, or add "${tool}") |
+| 245 | errore | missing or unparseable plugin.json |
+| 248 | errore | name "${manifest.name}" does not match directory "${name}" |
+| 250 | errore | missing "${field}" |
+| 252 | errore | license must be Apache-2.0, found "${manifest.license}" |
+| 256 | errore | every vertical plugin must declare a dependency on foundry-core |
+| 259 | errore | plugin exists on disk but is not listed in marketplace.json |
+| 307 | errore | contains a raw NUL byte at offset ${nul} — write it as the escape \\x00 so the file stays text to git, grep and file(1) |
+| 325 | errore | no YAML frontmatter |
+| 326 | errore | missing required frontmatter field "name" |
+| 328 | errore | name "${data.name}" must be lowercase letters, digits and hyphens |
+| 329 | errore | name "${data.name}" does not match filename |
+| 331 | errore | missing required frontmatter field "description" |
+| 332 | avviso | description is very short; it is the routing key Claude uses to pick this agent |
+| 334 | errore | missing "model" — every Foundry agent declares its model (AUTHORING.md §2) |
+| 335 | errore | missing "effort" — every Foundry agent declares its effort (AUTHORING.md §2) |
+| 343 | errore | isolation "${data.isolation}" is not one of ${ISOLATIONS.join(', ')} |
+| 349 | errore | color "${data.color}" is not a subagent colour; Claude Code silently drops anything outside ${COLORS.join(', ')} |
+| 356 | errore | "${dead}" is ignored for plugin agents and makes the loader warn on every load; remove it (AUTHORING.md §1.3) |
+| 360 | errore | missing "## Input contract" section (AUTHORING.md §4) |
+| 361 | errore | missing "## Output contract" section (AUTHORING.md §4) |
+| 364 | avviso | does not state what it deliberately does NOT cover (AUTHORING.md §5) |
+| 366 | avviso | body is thin — likely generic filler rather than a specific agent |
+| 383 | errore | skill directory has no SKILL.md |
+| 388 | errore | no YAML frontmatter |
+| 389 | errore | missing "name" |
+| 390 | errore | name "${data.name}" does not match directory "${entry.name}" |
+| 391 | errore | missing "description" — it is how Claude decides to invoke the skill |
+| 393 | avviso | description says what the skill does but not WHEN to use it |
+| 401 | errore | ${lines} lines exceeds the ${SKILL_MAX_LINES}-line limit; move depth into references/ |
+| 402 | avviso | body is thin — likely filler |
+| 436 | errore | references "${ref}", which exists neither in the skill nor at the plugin root |
+| 454 | errore | unparseable hooks.json |
+| 468 | errore | "${event}" is not a Claude Code hook event |
+| 473 | errore | ${event}: command hooks must use exec form (command + args) for cross-platform safety |
+| 487 | avviso | SessionEnd timeout ${hook.timeout}s exceeds 60s; a plugin-declared timeout never raises the shared SessionEnd budget (1.5s unless CLAUDE_CODE_SESSI... |
+| 514 | avviso | hook integrity: manifest changed in working tree — ${cmp.changed.length} pin(s) differ from HEAD (${cmp.changed.join(', ')}); a match against a reg... |
+| 516 | avviso | hook integrity: manifest not committed at HEAD — nothing anchors it yet, so a match proves only that it was regenerated |
+| 518 | avviso | hook integrity: the manifest at HEAD or in the working tree does not parse; cannot compare them |
+| 520 | avviso | hook integrity: no git repository, so the manifest could not be compared with HEAD; a match is against the working-tree manifest only |
+| 541 | errore | ${event}: hook script "${arg}" must be written as "\${CLAUDE_PLUGIN_ROOT}/..."; a bare or relative path resolves against the user's working directo... |
+| 545 | errore | ${event}: hook script not found at ${rel(script)} |
+| 557 | errore | workflow must begin with `export const meta = {` |
+| 558 | errore | meta.name is required |
+| 559 | errore | meta.description is required |
+| 561 | errore | Date.now(), new Date() and Math.random() throw inside workflows; pass values through args instead |
+| 574 | errore | output style needs a "name" |
+| 575 | errore | output style needs a "description" |
+| 586 | errore | unparseable JSON |
+| 591 | errore | missing "pack" header |
+| 593 | errore | pack header missing "${field}" |
+| 595 | errore | pack header must carry "lastReviewed" (null until a human confirms it) |
+| 596 | errore | pack header must carry a "sources" array, even when empty |
+| 598 | errore | pack header must state that law changes and controls must be confirmed against the current official text |
+| 601 | errore | pack has no controls |
+| 605 | errore | ${where}: control missing "${field}" |
+| 607 | avviso | ${where}: no appliesWhen — the control will be assessed for every project |
+| 608 | avviso | ${where}: no evidenceHints — the engine has nothing to look for |
+| 613 | avviso | ${where}: cites a specific article, but the pack lists no official source. Add one to pack.sources, or set unverifiedCitation:true |
+| 624 | errore | unparseable JSON |
+| 632 | avviso | looks like it contains Italian; plugin assets must be English (AUTHORING.md §0) |
+| 652 | errore | plugin config keys: ${p.message} |
+| 664 | errore | foundry-core', 'data', 'models.json |
+| 667 | avviso | foundry-core', 'data', 'models.json |
 
 ## Il contratto
 
@@ -512,6 +513,18 @@ on Write/Edit, and guard-bash rule `foundry-config-write` resolves shell write t
 every gated call is blocked machine-wide; the documented recovery is disabling the plugin, and
 `foundry doctor` checks the node runtime first. Note the 2.1.329 change it compensates for: a `PreToolUse` hook that errors no longer
 refuses a Code Mode script's call.
+
+**The running version is not given to a hook** (measured on Claude Code 2.1.339, 2026-12-08, with a
+`SessionStart` and a `UserPromptSubmit` hook in `claude -p` started from an emptied environment). The
+hook input has no version field, and neither the hooks reference nor the environment-variable
+reference names one. The hook environment does carry `AI_AGENT=claude-code_2-1-339_harness` (the
+Bash tool's has the suffix `_agent`): an **undocumented** variable, measured on that one version
+only. `lib/runtime-version.mjs` reads it first, then `claude --version` (3 s budget, labelled "the
+`claude` on PATH"), then reports could-not-measure. The version floors themselves live in
+`plugins/foundry-core/data/runtime-support.json`, which the preflight (`lib/preflight.mjs`) and the
+compatibility page read; `test/preflight.test.mjs` fails when a floor there differs from this
+section. `systemMessage` on `SessionStart` is documented as "Warning message shown to the user" and
+was not observed in an interactive terminal.
 
 Payload notes (2.1.332 input schemas). Fields Foundry gates read are unchanged: `Stop` and
 `SubagentStop` carry `last_assistant_message` (and `agent_transcript_path` and `agent_type`

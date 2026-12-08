@@ -1,45 +1,30 @@
 ---
 title: FAQ
-description: Straight answers about superpowers, cost, language, affiliation, partial installs and turning gates off.
+description: Straight answers about production readiness, the maintainer, data, paid versions, cost, language, affiliation, partial installs and turning gates off.
 sidebar:
   order: 4
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-08"
 ---
 
-## Does Foundry replace superpowers?
+## Is Foundry ready for production?
 
-No. Today Foundry delegates the capabilities below to `superpowers` when it is installed; the maintainer has decided to remove that dependency, so treat the table as the current behaviour, not a permanent one.
+Not yet. Foundry is at 0.2.11, which is pre-1.0, and its interfaces can change between releases. One maintainer builds it, no external users are evidenced, and the outcome evaluation has not run, so nothing shows that it improves the work. The gates are a seatbelt, not a sandbox or a certified control. Read [Limits](/foundry/en/start/limits/) and [About Foundry](/foundry/en/project/) before you rely on it.
 
-Rule 3 of the authoring contract is *never duplicate `superpowers`*. Where a capability exists
-there, Foundry invokes it rather than reimplementing it:
+## What happens if the maintainer stops?
 
-| Need | Delegated to |
-|---|---|
-| Test-first discipline | `superpowers:test-driven-development` |
-| Root-causing a failure | `superpowers:systematic-debugging` |
-| Turning an idea into a spec | `superpowers:brainstorming` |
-| Turning a spec into a plan | `superpowers:writing-plans` |
-| Reviewing and receiving review | `superpowers:requesting-code-review`, `superpowers:receiving-code-review` |
-| Claiming completion | `superpowers:verification-before-completion` |
+There is no succession plan. Foundry has one maintainer, and the roadmap rates the loss of that person as risk R1, "existential": every milestone stops and nobody can review a gate. The licence is Apache-2.0, so anyone may fork the repository. A human-in-the-loop decision plan is not defined yet, and no date is promised. See [Governance](/foundry/en/project/governance/).
 
-Foundry adds what is not there: governed memory, contracts between agents, guard hooks, model and
-effort routing, and the verticals.
+## Does Foundry send any data?
 
-## Does it work without superpowers?
+No. Foundry has no telemetry. On 2026-12-08 a search of the hooks, CLI, MCP server and scripts for `node:http`, `node:https`, `node:net` and `fetch(` found no network client. What Foundry records stays on your machine, in `.foundry/metrics/events.jsonl`. This covers Foundry's own code only: Claude Code, and any tool or connector you ask an agent to use, have their own network behaviour.
 
-Yes, degraded.
+## Is there a paid version?
 
-The dependency is soft and detected at runtime, never assumed. When `superpowers` is absent,
-Foundry falls back to reduced checklists — `plugins/foundry-quality/references/tdd-fallback.md` is
-the clearest example, and it names which superpowers skill each item would otherwise have used, so
-the degradation is visible rather than silent.
+No paid version exists and none is planned.
 
-You lose the depth of the TDD and debugging methodology. You keep memory, contracts, gates and
-every vertical.
+## How does Foundry relate to superpowers?
 
-Graceful degradation is a rule, not an accident: the quality bar requires every asset to detect a
-missing optional dependency, announce it, and continue. The same applies to a missing MCP server or
-a missing `gh`.
+The comparison, requirement by requirement, is on [Foundry and superpowers](/foundry/en/project/foundry-and-superpowers/).
 
 ## Why are the assets in English when the docs are bilingual?
 

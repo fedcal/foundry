@@ -1,6 +1,6 @@
 ---
 title: Eseguire un fan-out headless
-description: Esegui un processo Claude Code separato per ogni voce di un elenco con plugins/foundry-core/scripts/fanout.mjs e leggi il file dei risultati e il codice di uscita.
+description: "Esegui un processo Claude Code per ogni voce di un elenco con plugins/foundry-core/scripts/fanout.mjs e leggi il file dei risultati e il codice di uscita."
 last_reviewed: "2026-12-08"
 ---
 

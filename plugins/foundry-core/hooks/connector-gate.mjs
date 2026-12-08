@@ -52,7 +52,9 @@ import { fileURLToPath } from 'node:url';
 import {
   readGateInput, failClosedOnCrash, setGateCwd, payloadCwd, failClosed, gatePolicy, projectRoot, decide, noOpinion, recordMetric, paths,
 } from '../lib/foundry.mjs';
+import { gateRuntimeBlock } from '../lib/preflight.mjs';
 import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals } from '../lib/outward-tools.mjs';
+import { profilesDirs } from '../lib/profiles-dir.mjs';
 import { SCALES_FILENAME, loadScales, resolveScale, tier2Requirements, evaluateTier2Action } from '../lib/scales.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -60,16 +62,14 @@ const TABLE_FILE = path.join(HERE, '..', 'data', 'outward-tools.json');
 const APPROVALS = 'approvals.json';
 
 /**
- * The scale matrix the kernel ships: FOUNDRY_PROFILES_DIR, then the plugin's bundled profiles/,
- * then the repository clone's. Deliberately NOT the project's own profiles/: a scales.json
- * dropped into the project being worked on must not be able to relax the two-person rule.
+ * The scale matrix the kernel ships: the plugin's bundled profiles/, then the repository clone's
+ * (lib/profiles-dir.mjs, the rule `foundry profile` follows too). This gate only decides in an
+ * initialised project, so never FOUNDRY_PROFILES_DIR and never the project's own profiles/: a
+ * scales.json a caller chose, through the environment or by dropping it into the project, must
+ * not be able to relax the two-person rule (issue #161).
  */
 function scalesFile() {
-  const dirs = [
-    process.env.FOUNDRY_PROFILES_DIR && path.resolve(process.env.FOUNDRY_PROFILES_DIR),
-    path.join(HERE, '..', 'profiles'),
-    path.join(HERE, '..', '..', '..', 'profiles'),
-  ].filter(Boolean);
+  const dirs = profilesDirs({ initialised: true });
   const dir = dirs.find((d) => fs.existsSync(path.join(d, SCALES_FILENAME))) || dirs[dirs.length - 1];
   return path.join(dir, SCALES_FILENAME);
 }
@@ -147,6 +147,15 @@ if (!policy) noOpinion();
 const { root } = policy;
 const cfg = policy.cfg || {};
 if (cfg.enforcement === 'off') noOpinion();
+// M95: at `runtime.unsupported: "block"` a Claude Code version that does not run a protection
+// this project switched on denies every gated call (lib/preflight.mjs). `enforcement: "warn"`
+// does not soften it (fact-0009); at the default "warn" this line does nothing and starts nothing.
+// Before the connector gate's own switch: `connectors.gate: false` switches that gate off, not this one.
+const runtimeBlock = gateRuntimeBlock(policy);
+if (runtimeBlock) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'runtime-unsupported', tool: String(input.tool_name || 'mcp').slice(0, 200) });
+  decide('PreToolUse', 'deny', runtimeBlock.reason);
+}
 if (cfg.connectors && cfg.connectors.gate === false) noOpinion();
 // Fail closed (Hazard H1, 2026-12-05): a call whose tool name cannot be read cannot be
 // classified, and this hook only runs for mcp__ calls. Deny, not ask: an `ask` needs the JSON

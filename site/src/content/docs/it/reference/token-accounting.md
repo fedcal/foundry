@@ -1,6 +1,6 @@
 ---
 title: Contabilità dei token e budget
-description: Come Foundry registra l'uso misurato dei token, etichetta ogni cifra stimata o misurata, riporta il rapporto di cache-read e avvisa quando un'ondata supera il suo budget di token.
+description: "Come Foundry registra l'uso misurato dei token, etichetta ogni cifra stimata o misurata, riporta il rapporto di cache-read e avvisa se si supera il budget."
 sidebar:
   order: 10
 last_reviewed: "2026-12-08"

@@ -1,6 +1,6 @@
 ---
 title: Orchestrazione
-description: Tre meccanismi di esecuzione e quando ciascuno è quello giusto, ondate e gate, il limite di annidamento a tre livelli, SendMessage, il context firewall e l'isolamento in worktree.
+description: "Tre meccanismi di esecuzione e quando usarli, ondate e gate, limite di annidamento a tre livelli, SendMessage, context firewall e isolamento in worktree."
 sidebar:
   order: 5
 last_reviewed: "2026-12-08"

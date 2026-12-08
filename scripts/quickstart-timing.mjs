@@ -24,6 +24,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CLI = path.join(REPO, 'plugins', 'foundry-core', 'bin', 'foundry.mjs');
 const LIB = path.join(REPO, 'plugins', 'foundry-core', 'lib', 'foundry.mjs');
+const FLOORS = JSON.parse(fs.readFileSync(path.join(REPO, 'plugins', 'foundry-core', 'data', 'runtime-support.json'), 'utf8')).protections.map((p) => p.floor);
+const byTriple = (a, b) => { const [x, y] = [a, b].map((v) => v.split('.').map(Number)); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+const SESSION_AI_AGENT = `claude-code_${[...FLOORS].sort(byTriple).pop().replace(/\./g, '-')}_harness`;
 
 // The memory_write call from the quickstart, as the library function the MCP tool wraps. Root and library
 // location arrive through the environment, so no path is ever interpolated into source code.
@@ -54,7 +57,10 @@ export function runOnce({ steps = STEPS, execPath = process.execPath } = {}) {
   // 8.3 short name. The CLI canonicalises its root, so the directory we pin must be the canonical one.
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-quickstart-')));
   try {
-    const env = { ...process.env, FOUNDRY_PROJECT_DIR: dir, FOUNDRY_LIB_URL: pathToFileURL(LIB).href };
+    // `foundry doctor` exits 2 when it cannot read the Claude Code version (M95 preflight). A person
+    // following the quickstart runs it inside Claude Code, which sets AI_AGENT; a CI runner has no
+    // Claude Code at all, so this states the version a session would: the highest floor in the data.
+    const env = { ...process.env, AI_AGENT: SESSION_AI_AGENT, FOUNDRY_PROJECT_DIR: dir, FOUNDRY_LIB_URL: pathToFileURL(LIB).href };
     return steps.map((step) => {
       const t0 = performance.now();
       const r = spawnSync(execPath, step.args, { cwd: dir, env, encoding: 'utf8' });

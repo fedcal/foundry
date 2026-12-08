@@ -1,6 +1,6 @@
 ---
 title: Token accounting and budgets
-description: How Foundry records measured token usage, labels every figure estimated or measured, reports the cache-read ratio, and warns when a wave exceeds its token budget.
+description: "How Foundry records measured token usage, labels each figure estimated or measured, reports the cache-read ratio and warns when a wave exceeds budget."
 sidebar:
   order: 10
 last_reviewed: "2026-12-08"

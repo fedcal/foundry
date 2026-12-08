@@ -1,6 +1,6 @@
 ---
 title: Aggirare o disattivare un gate
-description: Consentire un solo comando, percorso o scrittura bloccati con un override a scadenza, oppure spegnere un gate con la sua impostazione, e che cosa resta non protetto.
+description: "Consentire un solo comando, percorso o scrittura bloccati con un override a scadenza, o spegnere un gate con la sua impostazione, e cosa resta non protetto."
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"
@@ -31,9 +31,11 @@ passa come richiesta una Edit su questi file.
 
 ## Aggiungi un override a scadenza
 
-Gli id sovrascrivibili sono le nove regole Bash (`foundry-config-write`, `rm-recursive-force`,
+Gli id sovrascrivibili sono otto delle nove regole Bash (`rm-recursive-force`,
 `git-push-force`, `git-reset-hard-remote`, `git-clean-force`, `db-drop`, `chmod-777`,
-`curl-pipe-shell`, `history-rewrite`) più `protected-path` e `read-before-write`. Il rilevamento dei
+`curl-pipe-shell`, `history-rewrite`) più `protected-path` e `read-before-write`. La nona,
+`foundry-config-write`, non ha override: protegge lo stesso `overrides.json`, quindi una voce che
+la nomina non ha alcun effetto. Il rilevamento dei
 segreti, il controllo di completamento, il firewall dei subagent e il gate dei connettori non hanno
 un id di override.
 

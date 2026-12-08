@@ -1,6 +1,6 @@
 ---
 title: Make your first gated change
-description: Install core, dev and quality, record an architecture decision with a dev skill, watch the stop-verify gate refuse an unproven "all tests pass", then pass it by running the tests, validate the artifact and read the gate count.
+description: "Install core, dev and quality, record a decision, watch the stop-verify gate refuse an unproven \"all tests pass\", then pass it by running the tests."
 sidebar:
   order: 1
 last_reviewed: "2026-12-08"
@@ -196,7 +196,7 @@ VALID against adr.v1
 0
 ```
 
-`foundry validate` exits `0` when the file satisfies the contract and `1` when it does not or cannot be
+`foundry validate` exits `0` when the file satisfies the contract, `1` when it does not, and `2` when it cannot be
 read. The `PostToolUse` hook `validate-contract.mjs` runs the same check each time an agent writes under
 `.foundry/blackboard/`.
 

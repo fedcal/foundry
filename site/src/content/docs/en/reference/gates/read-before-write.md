@@ -3,7 +3,7 @@ title: read-before-write
 description: "Asks you to confirm the first write to an existing file this session has not read."
 sidebar:
   order: 16
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Asks you to confirm the first write to an existing file this session has not read.
@@ -13,7 +13,7 @@ Asks you to confirm the first write to an existing file this session has not rea
 | | |
 |---|---|
 | Hook script | `guard-write.mjs (ledger: track-read.mjs)` |
-| Registered on | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registered on | `PreToolUse` (matcher `Write\|Edit\|NotebookEdit`, 15 s) |
 | Decision | ask at `gate` and at `warn` |
 | Override id | `read-before-write` in `.foundry/overrides.json`, with a reason and an expiry date |
 | Config switch | `readBeforeWrite: false` |

@@ -1,25 +1,31 @@
-# Parity requirements register (revision 2e, 2026-12-08)
+# Parity requirements register (revisions 2e and 2f, 2026-12-08)
 
 This register lists every requirement id raised on 2026-12-08 by the parity analyses, the competitor
 analysis, the measurement benchmark, the external review and the docs and orchestration findings.
 Each id is deduplicated into a cluster and given exactly one home in [`ROADMAP.md`](../../ROADMAP.md):
-an existing milestone that is extended, a new milestone (M92–M108, §5.14 of the roadmap), or an
+an existing milestone that is extended, a new milestone (M92–M109, §5.14 of the roadmap), or an
 explicit decline in §9 with an allowed reason and a revisit condition. It is written by roadmap
 revision **2e** (`ROADMAP.md` §11) and is the traceability table behind it.
 
-**What is decided and what is not.** The maintainer decided on 2026-12-08 (`ROADMAP.md` §7.2):
-**D26**, the P0 parity work (superpowers independence, verification receipts, the Claude Code version
-preflight, gate fixes including false-block fixes and telemetry) starts now alongside Track V, and
-catalogue breadth waits for the Track V gate; **D27**, the paid outcome-eval pilot is approved
-(B0 against B1, Foundry only); **D28**, superpowers is removed totally, every one of its capabilities
-is absorbed and improved, and there is no coexistence testing and no optional interop with it; and
-the configuration-layer requirement REQ-EXT-CFG-001 (P0). The same day the maintainer asked for
-graphify to be integrated as a project plugin with all its functionality; whether its first slice
-starts now is not decided (`ROADMAP.md` §7.2, Q107). The home of each row and every
-placeholder threshold in the source documents remain proposals. The milestones that carry the D26
-and D28 work (M92, M93, M94, M95, M100, M101) are P0 as milestones, whatever the source priority of
-an individual row says; row priorities are kept verbatim from their sources. Nothing here is a
-commitment to a date.
+**What is decided.** The maintainer's decisions of 2026-12-08 are in `ROADMAP.md` §7.2:
+**D26** (the P0 parity work starts now, alongside Track V; catalogue breadth waits for the Track V
+gate), **D27** and **D35** (the paid outcome-eval pilot is approved, and waits for M82 and six
+security preconditions), **D28** and **D33** (superpowers is removed totally; no Foundry asset may
+invoke or require it; the name appears only on comparison pages, as the comparison arm of the
+outcome eval and in the `NOTICE` attribution), **D29** and **D34** (configuration in global, team
+and local layers; local wins except for keys the team locks), **D31** (M96, M97, M98, M99, M101,
+M102, M103 and M107 start now, in parallel with the P0 set; M108 after M107's token measurement),
+**D39** (research and construction of all departments start now: Phases 2–5, M104 and M106 no
+longer wait for the Track V gate) and **D32** (all 29 graphify capabilities the analysis declined are
+requirements; the ten that send content off the machine must make the sending explicit and
+consented). The home of each row is the home written here. A threshold that a source left without
+a value is an open question in `ROADMAP.md` §7.2, never a value assumed in this file. Row
+priorities are kept verbatim from their sources; a milestone that D26 or D31 starts now is current
+work whatever the priority of one of its rows says. Nothing here is a commitment to a date.
+
+**The consulting-department requirements (D38)** are not in this register. Their research merged
+in revision 2g, and the 276 `REQ-CONS-…` requirements are in
+[`consulting-register.md`](consulting-register.md), with homes on M110 to M134.
 
 ## 0. Sources and method
 
@@ -35,7 +41,7 @@ commitment to a date.
 | REQ-MKT | `parity/competitors-and-communication.md` §6 and §11 | 15 |
 | REQ-BENCH-E | `benchmarks/2026-12-08-measurement-quality.md` §7 | 18 |
 | REQ-BENCH-P | `benchmarks/2026-12-08-performance.md` §Requirements (merged as `867f7d3`) | 8 |
-| REQ-GRAPH | `parity/graphify.md` §4 (merged as `55b21d4`): the project-graph plugin, proposed name `foundry-graph` | 33 |
+| REQ-GRAPH | `parity/graphify.md` §4: the project-graph plugin `foundry-graph` (ids 001–033). Ids 034–062 were issued by this register on 2026-12-08, one for each of the 29 capabilities that analysis declined (its Appendix A, verdict DECLINE) and the maintainer accepted as requirements (D32) | 62 |
 | REQ-EXT | the external LLM review supplied by the maintainer (a digest kept outside the repository, in the session scratchpad); its claims about third parties are the reviewer's and unverified unless `competitors-and-communication.md` §11.2 verified them. REQ-EXT-CFG-001 is the maintainer's configuration-for-teams requirement of 2026-12-08 (amended the same day to three user-facing layers) | 14 |
 | REQ-DOC | the 2026-12-08 docs audit; each defect was verified in code by this revision (file and line in the row) | 3 |
 | REQ-ORCH | the 2026-12-08 orchestration finding (turn limits, ignored worktrees, network errors); branch `chore/agent-turn-limits`, commit `f32385c`, not merged | 3 |
@@ -60,20 +66,19 @@ Home types:
 
 - **existing milestone extended**: the milestone's section in `ROADMAP.md` gains boxes marked
   "Added by revision 2e". Milestones where work has started (M82, M87) were not extended (trigger T2);
-- **new milestone**: M92–M108, in `ROADMAP.md` §5.14. Their targets read "unassigned"; D26 decides
-  which of them start now (M92–M95, M100), and §5.14.1 says what is still not placed. M107 and M108
-  are the project-graph plugin: its P0 slice (M107) is proposed to start now and is **not decided**;
+- **new milestone**: M92–M109, in `ROADMAP.md` §5.14. Which of them are current work is the
+  start-now table of `ROADMAP.md` §5.14.1 (D26, D31); M109's order is an open question there (Q121);
 - **declined (§9)**: a row in `ROADMAP.md` §9 with one of the allowed reasons and a revisit
   condition. A decline is never silent.
 
 ## 1. Counts (computed by the generator; re-check with the commands in §6)
 
-- Requirement rows: **295** (234 from the eight parity and competitor documents and the measurement benchmark, 8 from the performance benchmark, 33 from the graphify analysis, 14 REQ-EXT including REQ-EXT-CFG-001, 3 REQ-DOC and 3 REQ-ORCH).
-- Clusters after deduplication: **63**.
-- By home type: new milestone **205**, existing milestone extended **72**, declined (§9) **18**.
-- By priority: P0 54, P1 139, P2 102 (source priorities kept verbatim; "planner-assigned" marks the ones this revision set).
-- By id family: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27, REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-GRAPH 33, REQ-EXT 13, REQ-DOC 3, REQ-ORCH 3, REQ-BENCH-P 8, REQ-EXT-CFG 1.
-- By home: M93 26, M103 20, M96 19, M108 19, §9 18, M101 17, M100 16, M107 14, M94 12, M95 11, M97 11, M84 10, M66 9, M25 9, M105 8, M98 8, M102 7, M88 7, M89 6, M104 6, M92 5, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M85 2, M26 1, M33 1, M39 1, M71 1, M29 1, E1 1, E2 1.
+- Requirement rows: **324** (234 from the eight parity and competitor documents and the measurement benchmark, 8 from the performance benchmark, 33 from the graphify analysis and 29 issued by this register for the capabilities that analysis declined and the maintainer accepted (D32), 14 REQ-EXT including REQ-EXT-CFG-001, 3 REQ-DOC and 3 REQ-ORCH).
+- Clusters after deduplication: **67**.
+- By home type: new milestone **234**, existing milestone extended **72**, declined (§9) **18**.
+- By priority: P0 54, P1 139, P2 131 (source priorities kept verbatim; "planner-assigned" marks the ones the roadmap revisions set).
+- By id family: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27, REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-GRAPH 62, REQ-EXT 13, REQ-DOC 3, REQ-ORCH 3, REQ-BENCH-P 8, REQ-EXT-CFG 1.
+- By home: M109 29, M93 26, M103 20, M96 19, M108 19, §9 18, M101 17, M100 16, M107 14, M94 12, M95 11, M97 11, M84 10, M66 9, M25 9, M105 8, M98 8, M102 7, M88 7, M89 6, M104 6, M92 5, M32 4, M24 4, M99 3, M106 3, M90 3, M91 3, M27 2, M31 2, M28 2, M83 2, M85 2, M26 1, M33 1, M39 1, M71 1, M29 1, E1 1, E2 1.
 
 ## 2. Clusters
 
@@ -144,6 +149,10 @@ A cluster groups requirements that state the same need, or interlocking parts of
 | CL-61 | Project graph, consumers: MCP tools, impact of a change, the kernel blast-radius gate, the lateral probe, review scope, tests and traceability | M108 | 6 | GRAPH-008, GRAPH-013, GRAPH-014, GRAPH-015, GRAPH-016, GRAPH-017 | GRAPH-013 is the structural half of ECCS-012 (declined in CL-52); GRAPH-014 is a kernel gate and depends on M82; GRAPH-015 extends the lateral eval (M13, M14) |
 | CL-62 | Project graph, outputs for people: a local viewer, a report and a token-bounded map, text exports | M108 | 3 | GRAPH-018, GRAPH-019, GRAPH-021 | GRAPH-019 implements the token-bounded map of ECCA-015(b) (CL-09); GRAPH-018 adds one panel to CL-38 (M66) |
 | CL-63 | Project graph, operating it: freshness without a daemon, settings in the three layers, measured size and time | M108 | 3 | GRAPH-026, GRAPH-027, GRAPH-030 | GRAPH-027 places its keys in the layers of EXT-CFG-001 (CL-55) and adds nothing to the layer model; GRAPH-030 uses the bench surface of CL-53 |
+| CL-64 | Project graph, capabilities that send content or a request off the machine, each explicit and consented (D32): URL fetcher and its guard, model backends and their settings, graph-database push and export, workspace export, live database introspection, update check, hosted graphs | M109 | 11 | GRAPH-034, GRAPH-035, GRAPH-036, GRAPH-037, GRAPH-038, GRAPH-039, GRAPH-040, GRAPH-042, GRAPH-043, GRAPH-044, GRAPH-045 | the ten capabilities the analysis declined because they send content or a request off the machine, plus the fetch guard that exists only with a fetcher; D32 accepts them on the condition that the sending is explicit and consented, which amends GRAPH-029 to cover the default path |
+| CL-65 | Project graph, memory and activation channels of the source: saved answers and lessons, a query log, a CLAUDE.md section, a read guard, a compatibility no-op, installers for other assistants | M109 | 7 | GRAPH-046, GRAPH-047, GRAPH-048, GRAPH-049, GRAPH-050, GRAPH-051, GRAPH-052 | GRAPH-046 and -047 meet the source's capability through CL-25's candidates, not a fifth memory tier; GRAPH-052 depends on CL-31 (pilot harness) |
+| CL-66 | Project graph, the source's formats, scores and inputs: Cypher file, numeric confidence, note vault, merge driver, non-Latin tokenisation, the no-op flag, transcription model choice, branch selection | M109 | 8 | GRAPH-041, GRAPH-053, GRAPH-054, GRAPH-055, GRAPH-056, GRAPH-057, GRAPH-058, GRAPH-059 | GRAPH-041 and -054 are additional formats beside GRAPH-021's neutral exports; GRAPH-053 is added beside, not instead of, GRAPH-006's basis and evidence; GRAPH-055 complements GRAPH-028 |
+| CL-67 | Project graph, external tools: consented installation, discovery and persistence, a support link | M109 | 3 | GRAPH-060, GRAPH-061, GRAPH-062 | GRAPH-060 and -061 concern only the external tools of GRAPH-022 and GRAPH-024; the plugin itself stays Node standard library |
 
 ## 3. Rows
 
@@ -446,6 +455,35 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 | REQ-BENCH-P-007 | MCP tool latency is visible (p50/p95 per tool, measured) | benchmarks/2026-12-08-performance.md (G5) | P2 (planner-assigned) | CL-53 | M100 |
 | REQ-BENCH-P-008 | Cold start measured on Windows, apart from warm figures | benchmarks/2026-12-08-performance.md (G7) | P2 (planner-assigned) | CL-53 | M85 |
 | REQ-EXT-CFG-001 | Configuration for teams: framework defaults < global (per machine) < team (per project, tracked) < local (per user, untracked); team locks that no personal layer loosens; loosening is a human action; foundry config show --origin; an ADR, and migration of today's single project config file to the team layer | maintainer decision 2026-12-08, amended the same day (relayed by the coordinator) | P0 (planner-assigned) | CL-55 | M95 |
+| REQ-GRAPH-034 | Add a URL to the corpus: fetch a web page, post, abstract, PDF, image or video. Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G011; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-035 | A fetch guard that refuses private addresses and file redirects, shipped with every fetcher | parity/graphify.md Appendix A row G127; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-036 | Semantic extraction through a model backend chosen by API key (the source names Gemini). Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G033; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-037 | Other model backends and a provider registry. Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G034; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-038 | Prompt-caching and model-selection settings of those backends. Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G143; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-039 | Direct push of the graph to a running graph database (the source names Neo4j). Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G074; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-040 | Export to a second graph database (the source names FalkorDB). Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G075; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-041 | A Cypher file export | parity/graphify.md Appendix A row G073; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-66 | M109 |
+| REQ-GRAPH-042 | Workspace shortcut files exported through an external command-line tool (the source names Google Workspace). Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G014; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-043 | Live database schema introspection (the source names PostgreSQL). Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G017; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-044 | An update check. Sends content or a request off the machine: off by default, and every send is explicit and consented (D32) | parity/graphify.md Appendix A row G116; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-045 | Continuous multi-repository graphs as a hosted product. Sends content or a request off the machine: off by default, and every send is explicit and consented (D32); whether Foundry operates a service is Q124 | parity/graphify.md Appendix A row G129; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-64 | M109 |
+| REQ-GRAPH-046 | save-result: answers written back into the corpus, through Foundry's one memory model (Q125) | parity/graphify.md Appendix A row G084; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-65 | M109 |
+| REQ-GRAPH-047 | reflect: a lessons file built from saved answers, through Foundry's one memory model (Q125) | parity/graphify.md Appendix A row G085; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-65 | M109 |
+| REQ-GRAPH-048 | A query log, disclosed when the plugin is enabled (the source keeps it under the user's cache directory, on by default) | parity/graphify.md Appendix A row G092; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-65 | M109 |
+| REQ-GRAPH-049 | A section written into CLAUDE.md on install, as a human action with the diff shown | parity/graphify.md Appendix A row G107; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-65 | M109 |
+| REQ-GRAPH-050 | hook-guard: a reminder, and an opt-in one-time block, before raw reads, registered in the hook registry | parity/graphify.md Appendix A row G108; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-65 | M109 |
+| REQ-GRAPH-051 | hook-check: a compatibility no-op that says it does nothing | parity/graphify.md Appendix A row G133; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-65 | M109 |
+| REQ-GRAPH-052 | Installers for other assistants (the source names sixteen); D24 and M105 govern the harness work (Q126) | parity/graphify.md Appendix A row G109; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-65 | M109 |
+| REQ-GRAPH-053 | A numeric confidence score on every edge, labelled as model-assigned where a model assigned it | parity/graphify.md Appendix A row G046; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-66 | M109 |
+| REQ-GRAPH-054 | A note-vault export with one file per node (the source names Obsidian) | parity/graphify.md Appendix A row G071; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-66 | M109 |
+| REQ-GRAPH-055 | A git merge driver for a committed graph, installed only by the user's own command | parity/graphify.md Appendix A row G105; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-66 | M109 |
+| REQ-GRAPH-056 | Non-Latin tokenisation for queries (Q127: the zero-dependency rule) | parity/graphify.md Appendix A row G130; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-66 | M109 |
+| REQ-GRAPH-057 | The --html flag, accepted and documented as a no-op | parity/graphify.md Appendix A row G138; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-66 | M109 |
+| REQ-GRAPH-058 | Transcription model size selection, passed to the external transcription tool | parity/graphify.md Appendix A row G006; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-66 | M109 |
+| REQ-GRAPH-059 | Branch selection for a cloned repository | parity/graphify.md Appendix A row G008; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-66 | M109 |
+| REQ-GRAPH-060 | Installation of the external tools the plugin uses, on consent, with the command shown first (the source also overrides the system package manager's protection: a second, separate consent) | parity/graphify.md Appendix A row G110; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-67 | M109 |
+| REQ-GRAPH-061 | Discovery and persistence of the external interpreter and tools | parity/graphify.md Appendix A row G111; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-67 | M109 |
+| REQ-GRAPH-062 | A support link (the source appends a sponsorship link to the final message) | parity/graphify.md Appendix A row G114; declined there, accepted by the maintainer as a requirement (D32); id issued by this register | P2 (planner-assigned) | CL-67 | M109 |
 
 ## 4. Id gaps (not missing rows)
 
@@ -453,11 +491,11 @@ Source paths are under `docs/research/` unless stated. "§9" homes carry the all
 - REQ-ECCS-009, -013, -027 and -028 were never issued by `ecc-skills.md`.
 - REQ-BENCH-E-017 is listed after -018 in the benchmark; both exist.
 
-## 5. The performance benchmark (formerly a placeholder)
+## 5. The performance benchmark
 
 The performance benchmark (`docs/research/benchmarks/2026-12-08-performance.md`) was merged into this
 branch as `867f7d3` while the revision was being written. Its eight requirements REQ-BENCH-P-001…008
-are rows above. It proposed a new milestone **"M92 · Runtime cost, measured and gated"**; in revision
+are rows above. That benchmark named its work **"M92 · Runtime cost, measured and gated"**; in revision
 2e the id M92 is the independence milestone, so its content lands in **M100** (cluster CL-53), with
 REQ-BENCH-P-005 in M102, REQ-BENCH-P-006 in M88 and REQ-BENCH-P-008 in M85. No requirement of that
 benchmark was dropped.
@@ -465,8 +503,8 @@ benchmark was dropped.
 ## 6. Re-checking the counts
 
 ```bash
-grep -c '^| REQ-[A-Z0-9-]*[0-9] |' docs/requirements/parity-register.md          # 295 rows
+grep -c '^| REQ-[A-Z0-9-]*[0-9] |' docs/requirements/parity-register.md          # 324 rows
 grep '^| REQ-' docs/requirements/parity-register.md | awk -F'|' '{print $6}' | sort | uniq -c   # rows per cluster
 grep '^| REQ-' docs/requirements/parity-register.md | awk -F'|' '{print $7}' | sed 's/:.*//' | sort | uniq -c   # rows per home
-grep '^| CL-' docs/requirements/parity-register.md | wc -l                                         # 63 clusters
+grep '^| CL-' docs/requirements/parity-register.md | wc -l                                         # 67 clusters
 ```

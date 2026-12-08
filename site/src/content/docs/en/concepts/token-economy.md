@@ -1,6 +1,6 @@
 ---
 title: Token economy
-description: Seven mechanisms that reduce what a session costs, in order of impact, each with the code that implements it — and an honest account of how the estimate is computed.
+description: "Seven mechanisms that reduce what a session costs, in order of impact, each with the code behind it, and how the estimate is computed."
 sidebar:
   order: 3
 last_reviewed: "2026-12-08"

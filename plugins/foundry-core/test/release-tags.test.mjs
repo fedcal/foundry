@@ -15,7 +15,9 @@ import { parseArgs, findViolations, tagNames, MeasureError } from '../../../scri
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.resolve(HERE, '..', '..', '..', 'scripts', 'release-tags.mjs');
-const BUDGET_MS = 3000;
+// 3 s was exceeded on a loaded Windows runner by a test that pushes tags (two git processes per
+// step); the budget only bounds a hung process, so it is generous.
+const BUDGET_MS = 15000;
 
 // An empty file, not os.devNull: on Windows git cannot read its configuration from the null
 // device and fails every command with "unable to access".

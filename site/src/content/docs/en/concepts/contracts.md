@@ -1,6 +1,6 @@
 ---
 title: Contracts between agents
-description: The fifteen versioned schemas agents hand each other, how a validation failure reaches the agent that caused it, how to read a JSON-pointer error, and why a published version is never edited.
+description: "The fifteen versioned schemas agents hand each other, how a validation failure reaches its author, how to read a JSON-pointer error, why versions stay fixed."
 sidebar:
   order: 4
 last_reviewed: "2026-12-08"

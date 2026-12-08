@@ -1,0 +1,139 @@
+{
+  "version": "0.2.11",
+  "releaseDate": "2026-12-08",
+  "preRelease": true,
+  "roadmap": {
+    "ticked": 81,
+    "total": 730,
+    "revised": "2026-12-08"
+  },
+  "tests": {
+    "passed": 2657,
+    "failed": 0,
+    "date": "2026-12-08",
+    "platform": "macOS",
+    "node": "v26.13.1",
+    "seconds": 18
+  },
+  "gates": 20,
+  "pluginCount": 13,
+  "plugins": [
+    {
+      "id": "foundry-ai",
+      "slug": "ai",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 4,
+      "skills": 4
+    },
+    {
+      "id": "foundry-business",
+      "slug": "business",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 3,
+      "skills": 4
+    },
+    {
+      "id": "foundry-core",
+      "slug": "core",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": true,
+      "agents": 4,
+      "skills": 8
+    },
+    {
+      "id": "foundry-data",
+      "slug": "data",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 4,
+      "skills": 4
+    },
+    {
+      "id": "foundry-dev",
+      "slug": "dev",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 19,
+      "skills": 17
+    },
+    {
+      "id": "foundry-economics",
+      "slug": "economics",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 5,
+      "skills": 5
+    },
+    {
+      "id": "foundry-growth",
+      "slug": "growth",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 6,
+      "skills": 6
+    },
+    {
+      "id": "foundry-legal",
+      "slug": "legal",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 5,
+      "skills": 4
+    },
+    {
+      "id": "foundry-ops",
+      "slug": "ops",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 6,
+      "skills": 5
+    },
+    {
+      "id": "foundry-oss",
+      "slug": "oss",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 4,
+      "skills": 5
+    },
+    {
+      "id": "foundry-pmo",
+      "slug": "pmo",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 10,
+      "skills": 12
+    },
+    {
+      "id": "foundry-quality",
+      "slug": "quality",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 6,
+      "skills": 5
+    },
+    {
+      "id": "foundry-research",
+      "slug": "research",
+      "version": "0.2.11",
+      "status": "stable",
+      "defaultEnabled": false,
+      "agents": 5,
+      "skills": 5
+    }
+  ]
+}

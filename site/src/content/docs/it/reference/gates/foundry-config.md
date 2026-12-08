@@ -3,7 +3,7 @@ title: foundry-config
 description: "Chiede sempre conferma prima che una Write, Edit o NotebookEdit tocchi .foundry/config.json, overrides.json o approvals.json."
 sidebar:
   order: 17
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Chiede sempre conferma prima che una Write, Edit o NotebookEdit tocchi `.foundry/config.json`, `overrides.json` o `approvals.json`.
@@ -13,7 +13,7 @@ Chiede sempre conferma prima che una Write, Edit o NotebookEdit tocchi `.foundry
 | | |
 |---|---|
 | Script dell'hook | `guard-write.mjs` |
-| Registrato su | `PreToolUse` (matcher `Write|Edit|NotebookEdit`, 15 s) |
+| Registrato su | `PreToolUse` (matcher `Write\|Edit\|NotebookEdit`, 15 s) |
 | Decisione | ask con `gate` e con `warn` |
 | Id di override | nessuno |
 | Chiave di configurazione | `enforcement: "off"` |

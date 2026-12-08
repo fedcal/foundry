@@ -1,0 +1,82 @@
+---
+title: Il progetto Foundry
+description: Che cosa è Foundry, per chi è e per chi no, i tredici dipartimenti che esistono oggi e uno stato onesto con cifre datate 2026-12-08.
+sidebar:
+  order: 1
+last_reviewed: "2026-12-08"
+---
+
+import status from '../../../../data/project-status.json';
+
+Foundry è un framework per Claude Code che riproduce i dipartimenti di una grande società di consulenza informatica e li fa comunicare tra loro, così che una persona sola possa sviluppare e rafforzare un progetto personale con tutti. È costruito su Claude e integra idee di altri plugin. Non è [foundry-rs](https://github.com/foundry-rs/foundry), il toolkit per Ethereum.
+
+Le ragioni e lo scopo sono in [Missione e visione](/foundry/it/project/mission/). Questa pagina dice che cosa esiste oggi e a che punto è.
+
+## Per chi è e per chi no
+
+**Per:** sviluppatori che usano Claude Code su un repository con test, oggi rivedono a mano il lavoro dell'agente e vogliono un hook che neghi un «fatto» non verificato.
+
+**Non per:**
+
+- Chi ha bisogno di Cursor, Codex, Gemini CLI o Copilot. Foundry punta solo a Claude Code.
+- Chi ha bisogno di una sandbox o di un controllo certificato. Gli hook sono una cintura di sicurezza: usa un container o una VM.
+- Chi ha bisogno di più di un maintainer dietro a uno strumento. Foundry ne ha uno.
+- Chi vuole la prova che le sessioni producano un lavoro migliore. La valutazione dei risultati è progettata e non è stata eseguita.
+
+L'elenco viene dal [README](https://github.com/fedcal/foundry/blob/main/README.md). La pagina [Limiti](/foundry/it/start/limits/) dice che cosa ogni gate non vede.
+
+## Che cosa esiste oggi
+
+Sono distribuiti tredici plugin, ciascuno un dipartimento con i propri agenti e le proprie skill. Ogni plugin dipende dal kernel, `foundry-core`, che contiene i gate, i contratti tra agenti e la memoria governata. Conteggio del 2026-12-08, dalla radice del repository:
+
+```bash
+ls plugins | wc -l                # 13
+ls -d plugins/*/agents/* | wc -l  # 81
+ls -d plugins/*/skills/* | wc -l  # 84
+```
+
+| Plugin | Dipartimento | Agenti | Skill |
+|---|---|---|---|
+| `foundry-core` | Kernel: memoria governata, contratti, gate, orchestrazione | 4 | 8 |
+| `foundry-dev` | Ingegneria: architettura, revisione di sicurezza, Angular, Spring Boot, database, API | 19 | 17 |
+| `foundry-quality` | Qualità: strategia di test, test di contratto e end-to-end, prestazioni, osservabilità, SRE | 6 | 5 |
+| `foundry-research` | Ricerca e documentazione: ricerca di dominio, scouting tecnico, ingegneria della documentazione | 5 | 5 |
+| `foundry-ai` | Ingegneria dell'IA: retrieval, valutazione, prompt, progettazione di agenti | 4 | 4 |
+| `foundry-data` | Data science: analisi, addestramento, valutazione, operazioni ML | 4 | 4 |
+| `foundry-ops` | Consegna: pipeline, container, Kubernetes, infrastructure as code, rilasci | 6 | 5 |
+| `foundry-pmo` | PMO e consegna agile: roadmap, backlog, requisiti, rischio, previsioni | 10 | 12 |
+| `foundry-economics` | Economia: ingegneria dei costi, business case, costo dell'IA, finanziamenti pubblici | 5 | 5 |
+| `foundry-legal` | Legale: motore di conformità con pacchetti per giurisdizione, licenze, proprietà intellettuale | 5 | 4 |
+| `foundry-oss` | Open source: flusso dei contributi, RFC, triage, rilasci | 4 | 5 |
+| `foundry-growth` | Crescita: posizionamento, lancio, pubblico, raccolta fondi, reputazione | 6 | 6 |
+| `foundry-business` | Governance per un'azienda gestita come flotta di agenti | 3 | 4 |
+
+La tabella conta i file per directory; la pagina di ogni plugin sotto [Plugin](/foundry/it/plugins/extensions/) li elenca. Altri dieci dipartimenti sono pianificati e non costruiti: contabilità, marketing, vendite, supporto, persone, acquisti, sicurezza, infrastruttura, mobile e standard. Aspettano il gate della Track V e sono descritti nella sezione 3.3 della [roadmap](https://github.com/fedcal/foundry/blob/main/ROADMAP.md).
+
+## Stato
+
+Le cifre seguenti sono del 2026-12-08.
+
+| Fatto | Stato | Fonte |
+|---|---|---|
+| Versione | 0.2.11, taggata il 2026-12-08 | `plugins/foundry-core/.claude-plugin/plugin.json`, `git tag` |
+| Stabilità | Pre-1.0. Le interfacce possono cambiare tra un rilascio e l'altro. | README |
+| Maintainer | Uno. La roadmap classifica la perdita del maintainer come rischio R1, «esistenziale». | `ROADMAP.md` sezione 7 |
+| Utenti esterni | Nessuno documentato. Il 2026-12-05 la roadmap registrava 0 stelle, 0 fork e ogni issue aperta dal maintainer. | `ROADMAP.md` sezione 5.13 |
+| Valutazione dei risultati | Progettata, non eseguita. La milestone M84 ne pianifica l'esecuzione. | `ROADMAP.md` M84 |
+| Avanzamento della roadmap | {status.roadmap.ticked} caselle di criteri di uscita su {status.roadmap.total} spuntate, vedi la [roadmap](/foundry/it/project/roadmap/) | riconteggio sotto |
+
+La tabella della roadmap viene confrontata con questo riconteggio a ogni build. Per riprodurre la cifra, conta le righe che iniziano, dopo spazi opzionali, con `- [x]` o `- [ ]` sotto ogni titolo `### 5.n` di `ROADMAP.md`, come dice la sua regola:
+
+```bash
+awk '/^### 5\.[0-9]/{s=1} /^## [0-9]/&&!/^## 5/{s=0} s&&/^ *- \[x\]/{x++} s&&/^ *- \[ \]/{o++} END{print x, o, x+o}' ROADMAP.md
+```
+
+Eseguito sul repository alla revisione {status.roadmap.revised} della roadmap, stampa <code>{status.roadmap.ticked} {status.roadmap.total - status.roadmap.ticked} {status.roadmap.total}</code>.
+
+## Da leggere dopo
+
+- [Missione e visione](/foundry/it/project/mission/): perché Foundry esiste e che cosa mostrerebbe che funziona.
+- [Storia del progetto](/foundry/it/project/story/): la cronologia datata.
+- [Governance](/foundry/it/project/governance/): chi decide.
+- [Comunità e supporto](/foundry/it/project/community/): dove chiedere.
