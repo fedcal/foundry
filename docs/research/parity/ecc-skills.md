@@ -614,7 +614,7 @@ Phases 2 to 5.
      `pass` for the configured phases.
 
   This improves on the source and on Foundry today in three ways:
-  - it is data-driven and extensible;
+  - it is data-driven: a new stack is added as a profile file, with no code change;
   - pass is judged by the exit code, not by the presence of a command;
   - unknown stacks are reported as `could-not-measure` rather than silently passing.
 - **Configuration.**
@@ -762,7 +762,7 @@ Phases 2 to 5.
 - **Depends on:** M11, M17.
 - **Priority: P2.**
 
-#### REQ-ECCS-026 · Defects and requirements linked to stable test ids
+#### REQ-ECCS-026 · Defects and requirements linked to fixed test ids
 
 - **Derives from:** `test-collaboration` (test registry, TEST-IDs, evidence state);
   `ai-regression-testing` (the same model writes and reviews, so blind spots need executable
@@ -1094,11 +1094,120 @@ Phases 2 to 5.
 - **Priority: P0.** M89 is on Track V, and publishing limits is the honest form of "no weak
   points".
 
-_Section 5 pending._
+## 5 Puzzle fit: how these requirements interlock
 
-_Section 6 pending._
+### 5.1 With Foundry's kernel
 
-_Section 7 pending._
+| Kernel piece | Requirements that plug into it | How |
+|---|---|---|
+| **Gates** (`guard-write`, `guard-bash`, `stop-verify`, `connector-gate`) | 011, 014, 023, 010 | 011 replaces `stop-verify`'s runner regex with verify profiles and `check-result.v1`, so the Stop gate judges an exit code instead of a mention. 014 adds user `rules.v1` evaluated by the guards Foundry already has. No second hook path is created. 023 extends `connector-gate`'s Tier 2 ledger with text-hash epochs. 010's commit gate reads the results of 011 and 026 |
+| **Check runner and `check-result.v1`** (M11) | 002, 011, 017, 018, 019 | Every new check exits 0, 1 or 2 and counts toward real-task coverage (§2.2 of the roadmap). `could-not-measure` is exit 2 everywhere, so honesty about missing evidence is uniform |
+| **Contracts** | 012 (`change-impact` extension), 014 (`rules.v1`), 015 (`loop.v1`), 018 (`pack.v2` `kind: stack`), 022 (`voice.v1`) | New nouns become versioned schemas. Published schemas are never edited (repository rule). 012 must therefore be `change-impact.v2` if it changes a field |
+| **Pack loader** (M12) | 018, 002 | A stack pack is a pack. Lifecycle data with `expires` is the M44 shape. The freshness check (002) reads the same fields |
+| **Memory** | 014, 005 | Principles that recur across assets, and corrections, become `memory-curator` candidates, never automatic memory (M09, roadmap §9). Compliance results (005) are metric facts |
+| **Runbooks** | 002 | Runbooks get anchors and a `lastVerified` that the freshness check enforces. The repository's own runbook commits (`lastVerified reflects…`) show the field already exists by hand |
+| **Orchestration** | 010, 015, 016, 008 | Playbooks are workflows. Loops inside them carry a `loop.v1`. Reuse search is a recorded field of the plan gate |
+| **Budgets and models** (M68, M69, M88) | 004, 005, 015 | Selection (004) is measured by M88's overhead method. Compliance runs (005) and loops (015) spend through M69 budgets |
+| **Doctor and coexistence** (M07) | 001, 006, 007 | Collision, hygiene and dependency reports over third-party assets are `doctor` outputs. They never modify other plugins |
+| **Limits** (M89) | 025, 018 | Every declined domain and every stack without a pack is a published limit with a revisit condition |
+
+### 5.2 Between requirements
+
+```
+REQ-006 lint ──► REQ-001 collisions ──► REQ-008 reuse search ──► REQ-010 playbooks
+                                                                  │   │
+REQ-018 stack packs ──► REQ-011 verify runner ◄────────────────────┘   ├─► REQ-026 defect ↔ test ids
+        │                   │                                         └─► REQ-012 impact + regression ledger
+        └─► REQ-002 freshness          └─► stop-verify (D22 headline)
+REQ-015 loop contract ──► REQ-016 measured improvement
+REQ-014 conventions → rules.v1 ──► guards ──► REQ-005 compliance proof (M83 per asset)
+REQ-007 dependency declaration ──► REQ-004 selection, REQ-020 research adapters, REQ-029 visual review
+REQ-023 approval ledger ◄── REQ-022 voice lint (blocks a Tier 2 publish)
+REQ-025 limits ◄── every DECLINE row; REQ-018 unknown stacks
+```
+
+The walking skeleton is the thinnest slice that delivers the headline end to end:
+
+- **REQ-011** makes "done" mean "a declared verify command exited 0".
+- **REQ-025** states what is not covered.
+- **REQ-006** prevents new catalogue debt.
+
+Everything else layers on these. 010 and 026 depend on 011. 018 extends 011 to more stacks. 014
+extends the gates from Foundry's rules to the user's. 005 proves that each of them changes
+behaviour.
+
+### 5.3 Story map (user time order)
+
+| Activity → | Install and select | Start a change | Implement | Prove done | Ship and watch | Maintain the catalogue |
+|---|---|---|---|---|---|---|
+| **Walking skeleton** | (existing `foundry-init`) | (existing `orchestrate`) | (existing agents) | **011** verify runner and Stop gate | (existing `deploy-strategy`) | **006** lint, **025** limits |
+| **Next** | 004 selection, 007 dependencies | 010 playbooks, 008 reuse | 014 conventions to rules, 015 loops | 026 defect tests, 012 regression ledger | 017 post-deploy check | 001 collisions, 002 freshness, 005 compliance |
+| **Later** | — | 024 failure report | 016 measured improvement, 018 non-mission stacks, 019 locale check, 029 visual review | — | 023 approval ledger | 003 lifecycle |
+| **Outside engineering** | — | 020 research, 021 competitors | 022 voice lint | — | — | — |
+
+## 6 Weaknesses register ("no weak points")
+
+Each weakness is answered by a requirement (R) or a published limit (L). Counts come from the stdlib
+scan described in §1.2 unless another source is stated.
+
+### 6.1 Weaknesses of the source (ECC skills)
+
+| Id | Weakness | Evidence | Answer |
+|---|---|---|---|
+| W-01 | **Trigger collisions are unmeasured.** Lexical similarity misses them. Over all 53,628 skill pairs, description Jaccard similarity is ≥ 0.50 for 2 pairs, 0.40–0.49 for 3, 0.30–0.39 for 4, 0.20–0.29 for 36, and < 0.20 for 53,583. The top pairs are template twins across stacks (`golang-patterns`/`kotlin-patterns` 0.50, `ito-inference`/`ito-training` 0.61), which do not collide in practice. The semantic collisions do not show lexically. Examples: `deep-research` / `research-ops` / `market-research` / `exa-search`; `council` / `dev-team` / `santa-method`; `tdd-workflow` versus each `*-tdd` and `*-testing`; `verification-loop` versus each `*-verification`; `security-review` versus five framework `*-security` skills; `content-engine` / `crosspost`; `benchmark` (web performance) versus `benchmark-methodology` (competitor scoring), two unrelated meanings of one word | pairwise scan; §3.3 | R: REQ-ECCS-001 (trigger phrases plus a routing corpus, not lexical similarity) |
+| W-02 | **Size cap not enforced.** 42 `SKILL.md` files exceed 500 lines and 6 exceed 800; the largest is 950 (`laravel-security`). The source's own 500/800 caps only warn | line counts; `validate-skill-host-compat.js` | R: REQ-ECCS-006 |
+| W-03 | **Language mix.** 5 descriptions contain CJK text (`generating-python-installer`, `living-docs-governance`, `loop-design-check`, `openclaw-persona-forge`, `prompt-optimizer`). Two bodies are largely non-English: `generating-python-installer` with 287 CJK lines and `openclaw-persona-forge` with 163 | CJK line scan | R: REQ-ECCS-006 (Foundry assets English only) |
+| W-04 | **Generic trigger phrases.** "use when writing" appears in 33 descriptions, "use when building" in 29, "use when a" in 22, "when building or" in 19 and "writing or reviewing" in 16. These phrases match almost any coding request | trigram document frequency | R: REQ-ECCS-001 (generic-phrase rule) |
+| W-05 | **Namespace collisions.** 13 skill names equal ECC command names (`ecc-guide`, `issue-review`, `marketing-campaign`, five `orch-*`, `plan-canvas`, `security-scan`, `skill-host-compat`, `token-card`, `ui-canvas`). `security-review` equals both a Claude Code built-in command and a Foundry skill | name join across `skills/`, `commands/`, built-ins and `foundry-assets.txt` | R: REQ-ECCS-001; for Foundry, `doctor` reports it |
+| W-06 | **Undated, version-bound claims.** 42 skills mention a year from 2023 to 2027. A "Pricing Reference (2026)" table lists per-token prices for model names (`cost-aware-llm-pipeline`), and a pinned model id appears as a code constant (`cost-aware-llm-pipeline`, `regex-vs-llm-structured-text`). CI examples use runtimes the roadmap records as past end of life: `node-version: 20` (`e2e-testing:240`, `healthcare-eval-harness:113`, Node 20 EOL 2026-04-30 per M44) and "Python 3.10+" as the floor (`jira-integration:28`, CPython 3.10 EOL 2026-10-01 per M44). The prices and model names were **not verified** here, and are reported only as undated | grep; roadmap M44 | R: REQ-ECCS-002 |
+| W-07 | **Dangling references.** 5 skills name related assets that exist nowhere in the repository: `delivery-gate`→`self-audit`; `inherit-legacy-style`→`init` and `simplify`, which are host built-ins and not ECC assets; `mailtrap-email-integration`→3 names; `story-lifecycle`→`implement` and `review`; `vue-patterns`→`typescript` | "Related"/"See also" sections resolved against skills, commands and agents | R: REQ-ECCS-006 |
+| W-08 | **Provenance without review state.** 27 skills carry no `origin`. 52 are `community`, and 3 are "salvaged" from stale pull requests. No field says whether a skill was reviewed, by whom, or when | frontmatter scan | R: REQ-ECCS-003 (lifecycle), REQ-ECCS-002 (`lastVerified`) |
+| W-09 | **Duplicated activation headings.** 15 skills carry both "When to Activate" and "When to Use". 18 descriptions fail Foundry's own when-to-use regex (`validate-assets.mjs:390`); some use a "TRIGGER when:" form the regex does not read | heading and regex scan | R: REQ-ECCS-006 |
+| W-10 | **No negative triggers.** 256 of 328 skills never state when not to use them. That is the main input a router needs to separate neighbouring skills | regex scan | R: REQ-ECCS-001 (near-miss corpus), REQ-ECCS-006 |
+| W-11 | **Deprecated assets still shipped and loaded.** `continuous-learning` is marked deprecated, and `autonomous-loops` is "retained for compatibility only". Both remain in the plugin listing, because the plugin loads `./skills/` wholesale | descriptions; `plugin.json` | R: REQ-ECCS-003 |
+| W-12 | **Block-scalar descriptions break flat inventories.** 6 skills use the `>-` folded scalar. The shared parity inventory recorded `>-` as their description, and ECC's own validator rejects only literal `|` scalars | inventory rows 26, 38, 56, 193, 194, 238 | R: REQ-ECCS-006 (descriptions as single-line scalars) |
+| W-13 | **Hidden external dependencies.** 31 skills require or reference an MCP server, 57 mention API keys, and 42 contain network calls. These dependencies are not declared in machine-readable form | content scan | R: REQ-ECCS-007 |
+| W-14 | **Profiles do not reach the plugin path.** All 328 skills load on a Claude Code plugin install. The `lean@1` trimming profile is "proposed", and trigger data covers 43 of 328 | §2.1 | R: REQ-ECCS-004 |
+| W-15 | **Quality machinery is not enforcing.** Frontmatter validation warns by default, the checklist warns, the reference report exits 0, and the routing gate is not in CI | §2.4 | R: REQ-ECCS-001, -005 and -006 (fail, not warn) |
+| W-16 | **Advisory core.** 303 of 328 skills are prose only. The skills that describe gates depend on a separate hook runtime that users can switch off with `hooks_enabled` | §2.4 | Foundry's principle "mechanisms over prompts". R: REQ-ECCS-011 and -014 |
+| W-17 | **Unsafe authority in shipped skills.** Several skills give an agent payment authority (`agent-payment-x402`, `roundhouse-x402`), read personal one-time codes (`messages-ops`), or scrape and enrich people (`lead-intelligence`, `data-scraper-agent`) | descriptions and skims | L: declined (Appendix A), and published under REQ-ECCS-025 |
+| W-18 | **Self-grading presented as evaluation.** `agent-self-evaluation` rates the producing model's own output, and `dev-team` simulates independent reviewers inside one context | skims | Declined. The evidence-based subset is REQ-ECCS-024. Independence is required by REQ-ECCS-015 |
+
+### 6.2 Weaknesses of Foundry in this area
+
+| Id | Weakness | Evidence | Answer |
+|---|---|---|---|
+| F-01 | **The Stop gate knows a fixed runner list.** It does not judge whether the run passed, and its own comments name bazel, tox, rspec and `swift test` as unrecognised | `plugins/foundry-core/hooks/stop-verify.mjs` header | R: REQ-ECCS-011 (P0) |
+| F-02 | **No trigger-collision or freshness gate for Foundry's own assets.** `validate-assets` checks that a description carries a "when" clause and that packs carry `lastReviewed`. Nothing checks overlap between skills or expiry of facts inside a skill | `validate-assets.mjs` lines 389–391 and 593 | R: REQ-ECCS-001, -002 |
+| F-03 | **Stack breadth is checks without idioms or verify profiles.** M47 and M48 name no stack agent, M52 and M53 ship checks only, and nothing covers stacks outside the eleven, without saying so | roadmap M44–M54 | R: REQ-ECCS-018, -025 |
+| F-04 | **The user's own rules are not first-class.** `protectedPaths` and the built-in rules are enforced. A user convention ("no `console.log` in `src/`") can only be written in prose | `.foundry/config.json` keys | R: REQ-ECCS-014 |
+| F-05 | **No per-asset proof that a skill changes behaviour.** M83 measures rule enforcement overall; no measurement exists per skill | roadmap M83 | R: REQ-ECCS-005 |
+| F-06 | **Change types share one flow.** `feature-delivery.js` is the only delivery workflow, and fix, refactor and change have no first-move rule | `plugins/foundry-core/workflows/` | R: REQ-ECCS-010 |
+| F-07 | **Defect regression evidence is not linked.** Traceability tags exist for requirements (`@REQ-NNNN`), not for defects | `write-requirements` Step 7 | R: REQ-ECCS-026 |
+| F-08 | **Nothing checks a deployed target.** `deploy-strategy` plans rollouts, but no check reads a live URL after deploy | asset list | R: REQ-ECCS-017 |
+| F-09 | **AUTHORING.md §7 still encodes the superpowers dependency** that the maintainer reversed on 2026-12-08. REQ-ECCS-010 and -024 assume the reversal | `AUTHORING.md` §7 | Flagged as a dependency; owned by `research/parity-superpowers` |
+| F-10 | **Declined breadth is not yet published.** M89 lists 10 known limits about mechanisms. None names an uncovered domain | roadmap M89 | R: REQ-ECCS-025 (P0) |
+
+## 7 Open questions for the maintainer
+
+No number below was supplied by the maintainer. Each one stays open until answered, and no
+requirement treats a placeholder as decided.
+
+| # | Blocks | Question | Awaiting | Since |
+|---|---|---|---|---|
+| Q1 | REQ-ECCS-001 | How many shared trigger phrases make two descriptions a collision? At what document frequency does a phrase count as "generic"? Should the routing gate require top-1 or top-3 placement for each positive prompt? | maintainer (F. Calò) | 2026-12-08 |
+| Q2 | REQ-ECCS-002 | What is the maximum age in days of `lastVerified` for skills, runbooks and data entries? Should an expired fact fail CI or warn at first? | maintainer | 2026-12-08 |
+| Q3 | REQ-ECCS-005 | Below what compliance rate under competing prompts must a skill be promoted to a hook or labelled advisory? How many scenarios per strictness level, and what token budget per run? | maintainer | 2026-12-08 |
+| Q4 | REQ-ECCS-010 | What file-count and contract signals mark the small, standard and large tiers? May `scale: solo` disable both human gates? | maintainer | 2026-12-08 |
+| Q5 | REQ-ECCS-015 | What are the default `maxIterations` and `budgetTokens` per scale profile? | maintainer | 2026-12-08 |
+| Q6 | REQ-ECCS-016 | How many runs per variant, and what noise rule decides promotion? | maintainer | 2026-12-08 |
+| Q7 | REQ-ECCS-017 | Which latency percentile and watch window apply by default, or must every project state its own? | maintainer | 2026-12-08 |
+| Q8 | REQ-ECCS-014 | Which source-file counts bound the sampling tiers? What split counts as a weak signal that needs no question? | maintainer | 2026-12-08 |
+| Q9 | REQ-ECCS-019 | Which Unicode normalisation form is the default (NFC is the common choice; not decided)? | maintainer | 2026-12-08 |
+| Q10 | REQ-ECCS-011 | Should REQ-ECCS-011 join Track V beside M82 and M83, because M83 measures the very rule it hardens? Or should it wait for the Phase 1 check runner (M11)? | maintainer | 2026-12-08 |
+| Q11 | REQ-ECCS-018 | Is "stacks as packs" acceptable, letting community packs cover Rust, PHP, Ruby, C++ and Vue without first-party agents? Or should non-mission stacks stay declined and only be published as limits? | maintainer | 2026-12-08 |
+| Q12 | REQ-ECCS-025 | Should HIPAA be a published limit, or a research task for the US pack? It was declined here because no US healthcare research exists | maintainer, with `foundry-legal` | 2026-12-08 |
+| Q13 | Appendix A | Are the PLANNED verdicts on M35 (`osint-investigation`, `security-bounty-hunter`, `web-perimeter-owasp-2025-audit`) acceptable? The security sibling (REQ-ECCX) decides offensive breadth, and these rows should be reconciled with it before either document is decided | maintainer | 2026-12-08 |
 
 ## Appendix A — Per-skill verdicts (328 rows)
 
