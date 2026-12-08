@@ -54,7 +54,12 @@ export function run(pages, argv = process.argv.slice(2)) {
       for (const [name, md] of Object.entries(gen(locale))) {
         const re = blockRe(name);
         if (!re.test(text)) { console.error(`${path.relative(REPO, file)}: no <!-- gen:${name} --> block`); stale += 1; continue; }
-        text = text.replace(re, (_m, a, _old, c) => `${a}\n${md.trimEnd()}\n${c}`);
+        // The closing marker keeps the opening marker's indentation, so a block inside a list item stays in it.
+        text = text.replace(re, (_m, a, _old, c, offset) => {
+          const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
+          const lead = text.slice(lineStart, offset);
+          return `${a}\n${md.trimEnd()}\n${/^[ \t]*$/.test(lead) ? lead : ''}${c}`;
+        });
       }
       if (text !== before) {
         if (check) { console.error(`out of date: ${path.relative(REPO, file)} (run: node site/scripts/${path.basename(process.argv[1])})`); stale += 1; }

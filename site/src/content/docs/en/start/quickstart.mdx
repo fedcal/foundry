@@ -117,7 +117,7 @@ commands run in well under a second, so the time you spend here is reading and c
    1/1 facts listed, ~76 tokens, 0 omitted.
    [exit 0]
    ```
-{/* /gen:index */}
+   {/* /gen:index */}
 
    The line reads `<listed>/<active> facts listed, ~<tokens> tokens, <omitted> omitted.` With no facts it prints `0/0 facts listed, ~49 tokens, 0 omitted.` Tokens are an estimate of 4 characters per token. `omitted` counts facts dropped to stay under `indexTokenBudget`, which defaults to 4000 and is between 2500 and 6000 in the profiles. A non-zero `omitted` means facts are being left out of every session; see [Memory](/foundry/en/concepts/memory/).
 
@@ -131,7 +131,7 @@ commands run in well under a second, so the time you spend here is reading and c
    {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"## Relevant project memory\n- **fact-0001** (decision, high): PostgreSQL 16 is the only supported database\n  **Why:** we depend on MERGE and partition-wise joins; MySQL 8 has neither. **How to apply:** write migrations as plain SQL under src/main/resources/db/migration and test against postgres:16-alpine.\nThese are recorded project facts. If the request contradicts one, say so before acting."}}
    [exit 0]
    ```
-{/* /gen:prompt */}
+   {/* /gen:prompt */}
 
    The hook has fixed parameters in code. It skips prompts shorter than 12 characters, injects at most `min(5, memoryRetrieval.maxFacts)` facts and keeps only facts that score 3 or more. `memoryRetrieval.minScore` in `config.json` does **not** change this hook; the `memory_search` tool reads it, the hook ignores it. Retrieval is keyword scoring, not embeddings.
 
@@ -147,7 +147,7 @@ commands run in well under a second, so the time you spend here is reading and c
    fact-0001  [decision/high]  PostgreSQL 16 is the only supported database
    [exit 0]
    ```
-{/* /gen:search */}
+   {/* /gen:search */}
 
 
 5. ### Watch a gate fire
@@ -226,7 +226,7 @@ commands run in well under a second, so the time you spend here is reading and c
      docs/reference/token-accounting, then run: foundry usage ingest <file>
    [exit 0]
    ```
-{/* /gen:tokens */}
+   {/* /gen:tokens */}
 
    With one fact the index costs more than loading the fact, so the saving is negative (`-25%`). The ratio turns positive as facts accumulate, because the index stays capped. Every figure is an estimate from a character count: use it to compare configurations. `/cost` and `/usage` give billed figures. The `Measured usage` block stays empty until you run `foundry usage ingest`; see [`foundry usage ingest`](/foundry/en/reference/cli/#foundry-usage-ingest).
 
@@ -268,7 +268,7 @@ commands run in well under a second, so the time you spend here is reading and c
    $ echo $?
    0
    ```
-{/* /gen:doctor */}
+   {/* /gen:doctor */}
 
    Exit code `0` means every check passed. `1` means a check failed and `2` means one could not measure. A `note` line never changes the exit code. The check count depends on scale, MCP servers and installed plugins. For each failure, see [Troubleshoot a Foundry error](/foundry/en/how-to/troubleshooting/).
 

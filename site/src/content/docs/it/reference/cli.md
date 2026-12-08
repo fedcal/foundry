@@ -6,9 +6,14 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry` è uno script Node.js distribuito in `plugins/foundry-core/bin/foundry.mjs`. Claude Code
-aggiunge la directory `bin/` di un plugin al PATH, quindi il comando è disponibile appena
-`foundry-core` è installato. Ha zero dipendenze a runtime e ogni sottocomando è sicuro da rieseguire.
+`foundry` è uno script Node.js distribuito in `plugins/foundry-core/bin/foundry.mjs`. Claude Code aggiunge la directory `bin/` di un plugin al PATH, ma non crea alias e non toglie l'estensione: sul PATH c'è `foundry.mjs`, mai `foundry`. L'invocazione che funziona sempre è quella esplicita:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" doctor   # da un asset del plugin
+node plugins/foundry-core/bin/foundry.mjs doctor      # da un checkout del repository
+```
+
+Ha zero dipendenze a runtime e ogni sottocomando è sicuro da rieseguire. Nel resto della pagina `foundry` è l'abbreviazione di quel comando.
 
 ## Risoluzione della radice di progetto
 

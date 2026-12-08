@@ -120,7 +120,7 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
    1/1 facts listed, ~76 tokens, 0 omitted.
    [exit 0]
    ```
-{/* /gen:index */}
+   {/* /gen:index */}
 
    La riga ha la forma `<elencati>/<attivi> facts listed, ~<token> tokens, <omessi> omitted.` Senza fatti stampa `0/0 facts listed, ~49 tokens, 0 omitted.` I token sono una stima di 4 caratteri per token. `omitted` conta i fatti scartati per restare sotto `indexTokenBudget`, che vale 4000 di default e tra 2500 e 6000 nei profili. Un valore diverso da zero significa che dei fatti restano fuori da ogni sessione; vedi [Memoria](/foundry/it/concepts/memory/).
 
@@ -134,7 +134,7 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
    {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"## Relevant project memory\n- **fact-0001** (decision, high): PostgreSQL 16 is the only supported database\n  **Why:** we depend on MERGE and partition-wise joins; MySQL 8 has neither. **How to apply:** write migrations as plain SQL under src/main/resources/db/migration and test against postgres:16-alpine.\nThese are recorded project facts. If the request contradicts one, say so before acting."}}
    [exit 0]
    ```
-{/* /gen:prompt */}
+   {/* /gen:prompt */}
 
    I parametri dell'hook sono fissi nel codice. Salta i prompt sotto i 12 caratteri, inietta al massimo `min(5, memoryRetrieval.maxFacts)` fatti e tiene solo quelli con punteggio 3 o superiore. `memoryRetrieval.minScore` in `config.json` **non** cambia questo hook: lo legge il tool `memory_search`, l'hook lo ignora. Il recupero è per parole chiave, non per embedding.
 
@@ -150,7 +150,7 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
    fact-0001  [decision/high]  PostgreSQL 16 is the only supported database
    [exit 0]
    ```
-{/* /gen:search */}
+   {/* /gen:search */}
 
 
 5. ### Vedere scattare un gate
@@ -230,7 +230,7 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
      docs/reference/token-accounting, then run: foundry usage ingest <file>
    [exit 0]
    ```
-{/* /gen:tokens */}
+   {/* /gen:tokens */}
 
    Con un solo fatto l'indice costa più del fatto stesso, quindi il risparmio è negativo (`-25%`). Il rapporto diventa positivo con l'accumularsi dei fatti, perché l'indice resta limitato. Ogni cifra è una stima da un conteggio di caratteri: usala per confrontare configurazioni. `/cost` e `/usage` danno le cifre fatturate. Il blocco `Measured usage` resta vuoto finché non esegui `foundry usage ingest`; vedi [`foundry usage ingest`](/foundry/it/reference/cli/#foundry-usage-ingest).
 
@@ -272,7 +272,7 @@ impieghi qui è quello di leggere e di scegliere i tuoi fatti.
    $ echo $?
    0
    ```
-{/* /gen:doctor */}
+   {/* /gen:doctor */}
 
    Il codice di uscita `0` significa che ogni controllo è passato. `1` significa che un controllo è fallito, `2` che uno non ha potuto misurare. Una riga `note` non cambia mai il codice di uscita. Il numero di controlli dipende da scala, server MCP e plugin installati. Per ogni errore vedi [Risolvere un errore di Foundry](/foundry/it/how-to/troubleshooting/).
 

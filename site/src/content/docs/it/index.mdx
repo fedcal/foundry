@@ -17,7 +17,7 @@ hero:
       link: https://github.com/fedcal/foundry
       icon: external
       variant: minimal
-last_reviewed: "2026-12-05"
+last_reviewed: "2026-12-08"
 ---
 
 import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
@@ -44,25 +44,25 @@ del prompt.
 
 <CardGrid>
   <Card title="Verificare prima di dichiarare">
-    Il gate `Stop` nega un messaggio finale che dichiara il lavoro completo («all tests pass»,
-    «fixed the bug», «ready to ship» e un elenco fisso di frasi simili) quando nel turno nessun
-    comando di test, build o lint è andato a buon fine. Un semplice «Done.» non lo attiva, e non
-    può sapere se i test eseguiti coprono la modifica.
+    L'hook `Stop` `stop-verify.mjs` ([`verify-before-claiming`](/foundry/it/reference/gates/verify-before-claiming/)) nega un messaggio finale che corrisponde al pattern inglese `/\b(all tests pass|tests are passing|everything works|it works now|fixed the (bug|issue)|build (is )?(green|passing)|verified (and (working|passing)|that (it|they|everything) (works|pass(es)?))|ready to (merge|ship|deploy)|fully working|done and tested)\b/i` a meno che, nelle ultime 400 righe della trascrizione dello stesso turno, un comando Bash con la forma di un test, di una build o di un lint sia terminato senza errore. Un semplice "Done." non corrisponde, e il gate non sa se i test eseguiti coprono la modifica.
   </Card>
-  <Card title="I passaggi di consegne rispettano un contratto">
-    `blackboard_write` valida un artefatto contro il suo JSON Schema versionato prima di scriverlo
-    e rimanda l'errore all'autore. Un hook `PostToolUse` segnala le violazioni nei file scritti
-    direttamente.
+  <Card title="I passaggi rispettano un contratto">
+    `blackboard_write` valida un artefatto contro il suo JSON Schema versionato prima di scriverlo e restituisce l'errore all'autore. Un hook `PostToolUse` segnala le violazioni nei file scritti direttamente.
   </Card>
-  <Card title="Risposte dei subagenti limitate">
-    Il gate `SubagentStop` rifiuta la risposta di un subagente oltre il budget di token di handoff e
-    chiede invece il percorso di un artefatto e un riepilogo breve.
+  <Card title="Risposte dei subagent limitate">
+    L'hook `SubagentStop` rifiuta la risposta di un subagent oltre tre volte `handoffSummaryTokenBudget` (default 300, quindi oltre 900 token stimati). Vedi [`subagent-firewall`](/foundry/it/reference/gates/subagent-firewall/).
   </Card>
-  <Card title="Comandi distruttivi e segreti">
-    Regole Bash nominate cercano pattern nel testo del comando. Dieci formati di segreto sono
-    rilevati su Write ed Edit. Le regole Bash hanno un override documentato e a scadenza; segreti e
-    dichiarazioni di completamento non ne hanno. È la prova di sicurezza, e resta una cintura di
-    sicurezza, non una sandbox.
+  <Card title="Nove regole Bash">
+    `guard-bash.mjs` confronta il testo del comando con [`foundry-config-write`](/foundry/it/reference/gates/foundry-config-write/), [`rm-recursive-force`](/foundry/it/reference/gates/rm-recursive-force/), [`git-push-force`](/foundry/it/reference/gates/git-push-force/), [`git-reset-hard-remote`](/foundry/it/reference/gates/git-reset-hard-remote/), [`git-clean-force`](/foundry/it/reference/gates/git-clean-force/), [`db-drop`](/foundry/it/reference/gates/db-drop/), [`chmod-777`](/foundry/it/reference/gates/chmod-777/), [`curl-pipe-shell`](/foundry/it/reference/gates/curl-pipe-shell/), [`history-rewrite`](/foundry/it/reference/gates/history-rewrite/). Ognuna ha una deroga documentata in `.foundry/overrides.json` con motivo e data di scadenza. Giudica anche i comandi iniettati da una skill e nega un comando oltre 100000 caratteri ([`command-too-long`](/foundry/it/reference/gates/command-too-long/)).
+  </Card>
+  <Card title="Segreti">
+    `guard-write.mjs` rifiuta un Write, Edit o NotebookEdit il cui contenuto corrisponde a uno di dieci formati di segreto, senza deroga. Vedi [`secrets`](/foundry/it/reference/gates/secrets/).
+  </Card>
+  <Card title="Percorsi protetti e lettura prima della scrittura">
+    Lo stesso hook chiede conferma per una scrittura su workflow CI, lockfile, migrazioni applicate e configurazioni di lint, formatter e coverage ([`protected-path`](/foundry/it/reference/gates/protected-path/)), e per la prima scrittura su un file esistente che la sessione non ha letto ([`read-before-write`](/foundry/it/reference/gates/read-before-write/)).
+  </Card>
+  <Card title="Connettori">
+    `connector-gate.mjs` chiede conferma prima di una chiamata a un tool MCP classificato outward o irreversibile, e la nega in modalità headless. Vedi [`connector`](/foundry/it/reference/gates/connector/).
   </Card>
 </CardGrid>
 
@@ -100,7 +100,7 @@ installato.
 /plugin enable  foundry-quality@foundry
 ```
 
-Poi esegui `foundry init` nel tuo progetto. La [Guida rapida](/foundry/it/start/quickstart/) lo
+Poi esegui `node /path/to/plugins/foundry-core/bin/foundry.mjs init` nel tuo progetto. La [Guida rapida](/foundry/it/start/quickstart/) lo
 percorre passo per passo.
 
 ## Estensioni
