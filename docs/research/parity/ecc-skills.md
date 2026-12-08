@@ -58,7 +58,117 @@ instead of a description: `benchmark-optimization-loop`, `change-impact`, `conte
 `module-governance`, `module-regression` and `prompt-caching-strategy`. Their real descriptions were
 read from source. The shared TSV was left unchanged, and the defect is logged in §6 (W-12).
 
-_Section 2 pending._
+## 2 How the source works
+
+### 2.1 Architecture: one flat directory, many installers
+
+ECC's skills live in one flat directory, `skills/<name>/SKILL.md`. There are 328 of them, and 47 of
+the directories hold more than the `SKILL.md`: 18 have `scripts/`, 17 `references/`, 7 bundled
+`agents/`, 5 `templates/`, 3 `hooks/` and 3 `tests/`, with some overlap. There is no sub-grouping
+on disk, so domain, maturity and provenance are not visible from the tree. The only grouping lives
+in the installer manifests.
+
+| Mechanism | What it does | What it governs |
+|---|---|---|
+| `.claude-plugin/plugin.json` `skills: ["./skills/"]` | the Claude Code plugin path | **all 328 skills**. A plugin install does not consult the install profiles |
+| `manifests/install-profiles.json` | 7 profiles (`minimal`, `opencode`, `core`, `developer`, `security`, `research`, `full`) built from 49 modules in `install-modules.json` | only the manual installers (`install.sh`, `install.ps1`) and other harness ports |
+| `manifests/context-profiles/lean@1.json` | a 3-skill "discovery kernel" (`configure-ecc`, `context-budget`, `ecc-guide`) loaded eagerly, with the rest "routed" under an 8,000-token blocking budget | self-described as **proposed**. It "does not activate or modify a harness" |
+| `manifests/context-packs/skill-triggers@1.json` | trigger phrases per skill, for routing | covers **43 of 328** skills. Its own metadata says `hand-seeded`, `manual-curation-pending-regeneration` |
+| `userConfig.hooks_enabled`, `userConfig.hook_profile` | turn hook automation on or off; `minimal` / `standard` / `strict` | hooks only. They do not decide which skills load |
+
+Consequence: a Claude Code user who installs ECC as a plugin gets all 328 skill descriptions in the
+skill listing. The profile system that would trim them applies only to the other install routes.
+This is the root of most weaknesses in §6.
+
+### 2.2 Activation and triggering
+
+A skill is activated in one of three ways:
+
+- **By the model matching the `description`.** This is the dominant path. Descriptions run from 98
+  to 567 characters (median 292). None exceeds the 1,536-character listing truncation that
+  `AUTHORING.md` §1.4 records.
+- **By the user typing `/name`.** 13 skill names are also ECC command names (§6, W-05).
+- **By another asset naming it.** The `orch-*` wrappers, the "Related Skills" sections, and agents
+  that say "use the X skill".
+
+Each skill teaches its own trigger in prose. 291 use a "When to Activate" or "When to Use"
+heading, and 15 carry both headings. 256 of 328 never say when *not* to use the skill (by a
+regex for "when not to use", "do not use", "do not trigger" and their variants). Many descriptions
+share generic trigger phrases: "use when writing" appears in 33 descriptions, "use when building"
+in 29, and "writing or reviewing" in 16. Those phrases carry no routing information; §6 has the
+distribution.
+
+ECC does have a routing-quality evaluator, `scripts/ci/evaluate-context-routing.js`. It checks a
+prompt corpus of 52 direct and 25 paraphrased prompts, with thresholds of top-1 ≥ 0.80 and
+top-3 ≥ 0.88. It is exposed as `npm run routing:check`, but no workflow under `.github/` invokes it
+(grep). It is therefore not a CI gate, and 77 prompts cannot cover 328 skills.
+
+### 2.3 Families and composition
+
+Most skills stand alone. A few form families:
+
+- **The `orch-*` family.** Five thin operation skills (`add-feature`, `change-feature`,
+  `fix-defect`, `refine-code`, `build-mvp`) delegate to one engine, `orch-pipeline`. The engine
+  runs a size classifier (trivial, small, standard or large, scored on files touched,
+  new-dependency or contract changes, and design ambiguity). It then runs phases (intake,
+  research and reuse, plan, scaffold, implement under TDD, review, commit) with **two human
+  gates**: after the plan and before the commit. A security trigger or a public-contract change
+  raises the tier to at least standard.
+- **Governance documents.** `change-impact`, `module-regression`, `test-collaboration`,
+  `contract-first`, `context-and-decisions` and `living-docs-governance` each own one artefact
+  (impact analysis, `REGRESSION.md`, `TESTS.md`, contract, `CONTEXT.md`, and the
+  constitution/map/status/history roles). They define boundaries between those artefacts, so
+  that no fact lives in two places.
+- **Per-stack quartets.** For Django, Laravel, Spring Boot and Quarkus: `*-patterns`,
+  `*-security`, `*-tdd` and `*-verification`. Go, Kotlin, Rust, Perl, C++ and Python get
+  `*-patterns` plus `*-testing`. These are template twins. Their description similarity is the
+  highest in the catalogue (§6).
+- **Catalogue self-management.** `skill-stocktake` (LLM-judged quality audit), `skill-comply`
+  (behavioural compliance runs), `skill-scout` (search before you create), `rules-distill`
+  (promote cross-skill principles to rules), `agent-sort` (DAILY vs LIBRARY per repo),
+  `workspace-surface-audit`, `config-gc` and `config-health`.
+- **Vertical packs.** Logistics, manufacturing and energy skills share one template ("Role and
+  Context", "Decision Frameworks", "Escalation Protocols", "Performance Indicators"). So do the
+  four healthcare skills, which come from a hospital contributor, the crypto and prediction-market
+  skills, the creative-video stack (`taste*`, `video-editing`, `remotion`) and the scientific
+  database adapters.
+
+### 2.4 Enforced versus advisory
+
+| Layer | Enforced? | Evidence |
+|---|---|---|
+| A skill's own text | **Advisory.** A `SKILL.md` is a prompt. Nothing checks that the model followed it | 303 of 328 skills ship no executable file: no `scripts/`, `hooks/`, `tests/` or `agents/` directory and no `.sh`, `.py` or `.js` file |
+| Hooks bundled with a skill (`ck`, `continuous-learning-v2`, `delivery-gate`) | **Enforced while installed and wired.** Analysed by the platform branch | `hooks/` directories |
+| `delivery-gate`, `gateguard`, `safety-guard`, `plankton-code-quality`, `config-health` | **Enforced only through ECC's hook runtime**, and only when `hooks_enabled` is true. The skill describes the gate; the runtime is elsewhere | `hooks/` and `scripts/hooks/` in the repository root |
+| `scripts/ci/validate-skills.js` in CI | **Structural only.** A missing or empty `SKILL.md` fails. Frontmatter defects (missing name or description, block-scalar description, reserved words) only **warn** unless `--strict` or `CI_STRICT_SKILLS=1`. CI runs it without either flag (`.github/workflows/ci.yml`) | file header (cites issue #1663); `ci.yml` |
+| `validate-skill-host-compat.js` | Fails on Claude-only substitutions in Codex/Cursor copies. Checklist items (When to Activate, Anti-Patterns, name matching the directory, 500/800-line caps) **warn** unless `--strict-checklist`, which CI does not pass | file header; `ci.yml` |
+| `skill-references.js` | **Report only.** Exits 0 whatever it finds: "removal stays a maintainer decision" | file header |
+| `check-spec-freshness.js` | **Enforced for OpenSpec files, not skills.** A spec anchored to target files is FRESH, STALE, ORPHANED, UNVERIFIED or UNKNOWN, decided from git history after its `Last verified` date. The idea is reusable for skills (REQ-ECCS-002) | file header |
+| `evaluate-context-routing.js` | **Not wired into CI** | §2.2 |
+| `skill-comply` | **On demand, costs model calls.** Generates a behavioural spec and scenarios at three prompt-strictness levels, runs `claude -p`, and classifies tool-call traces **with an LLM**, ordering them deterministically | `skill-comply/SKILL.md` |
+
+In short, ECC's skill catalogue is almost entirely advisory. Its quality machinery exists, but it
+warns rather than fails, or it is not wired in. The strongest ideas Foundry can take are
+mechanisms ECC already prototyped and left unenforced:
+
+- trigger and routing evaluation;
+- anchored freshness;
+- behavioural compliance measurement;
+- per-repository selection.
+
+### 2.5 Provenance
+
+`metadata.origin` is present on 301 skills:
+
+- 230 `ECC`;
+- 52 `community`;
+- 8 `ECC direct-port adaptation`;
+- 4 from a named hospital contributor;
+- 7 other single values.
+
+27 skills have no origin at all. Three skills say they were "salvaged" from stale community pull
+requests (`frontend-design-direction`, `make-interfaces-feel-better`, `skill-scout`). Provenance is not tied to a review state, so a reader cannot tell a maintained
+skill from a one-off contribution (§6, W-08).
 
 ## 3 Inventory, clustering and verdicts
 
@@ -94,10 +204,10 @@ pattern skill in idioms.
 | D12 | Frontend, UI, accessibility and i18n | 16 | 3 | 2 | 5 | 6 |
 | D13 | Content, marketing, social and growth | 18 | 4 | 6 | 5 | 3 |
 | D14 | Media and video generation | 13 | 0 | 0 | 0 | 13 |
-| D15 | Business operations and connectors | 21 | 8 | 3 | 3 | 7 |
+| D15 | Business operations and connectors | 21 | 8 | 1 | 3 | 9 |
 | D16 | Industry verticals | 27 | 0 | 0 | 0 | 27 |
 | D17 | Research and search | 10 | 1 | 0 | 7 | 2 |
-| | **Total** | **328** | **77** | **33** | **103** | **115** |
+| | **Total** | **328** | **77** | **31** | **103** | **117** |
 
 ### 3.3 Domain membership
 
@@ -287,7 +397,7 @@ _Section 7 pending._
 | 128 | `godot-testing` | D02 | DECLINE | — | game engine; outside the mission's stacks |
 | 129 | `golang-patterns` | D01 | GAP | REQ-ECCS-018 | M47 ships Go checks and names no Go agent |
 | 130 | `golang-testing` | D02 | GAP | REQ-ECCS-018 | Go test verify profile and idioms |
-| 131 | `google-workspace-ops` | D15 | PLANNED | M70 | connector catalogue lists what each platform connector reads and writes |
+| 131 | `google-workspace-ops` | D15 | DECLINE | — | operating a personal Drive/Docs/Sheets estate is not a project check; M70 names no Workspace connector, exports are read at Tier 0 |
 | 132 | `growth-log` | D06 | PLANNED | M09 | lessons become reviewed memory candidates, never automatic |
 | 133 | `healthcare-cdss-patterns` | D16 | DECLINE | — | clinical decision support; sector-specific (roadmap §9) and safety-critical |
 | 134 | `healthcare-emr-patterns` | D16 | DECLINE | — | EMR development; sector-specific (roadmap §9) |
@@ -343,7 +453,7 @@ _Section 7 pending._
 | 184 | `manim-video` | D14 | DECLINE | — | animated explainers; outside mission |
 | 185 | `market-research` | D17 | GAP | REQ-ECCS-020 | market sizing with source attribution; competitor part in REQ-ECCS-021 |
 | 186 | `marketing-campaign` | D13 | PLANNED | M25 | campaign files, UTM lint, consent basis per segment |
-| 187 | `master-agreement-generator` | D15 | PLANNED | M30 | contract and obligation registers under legal and contracts |
+| 187 | `master-agreement-generator` | D15 | DECLINE | — | drafting agreements is legal drafting; M30 builds registers and foundry-legal declines to draft contracts |
 | 188 | `mcp-dependency-review` | D08 | EXISTS | `plugins/foundry-core/skills/audit-agent-surface/SKILL.md` | MCP servers as executable configuration; mutable package references detailed in sibling REQ-ECCX |
 | 189 | `mcp-server-patterns` | D05 | EXISTS | `plugins/foundry-ai/skills/design-agent-tools/SKILL.md` | tool contracts, side-effect classes, validation |
 | 190 | `messages-ops` | D15 | DECLINE | — | reads personal texts and one-time codes; unsafe |
@@ -483,5 +593,5 @@ _Section 7 pending._
 | 324 | `web-perimeter-owasp-2025-audit` | D08 | PLANNED | M35 | probing a live perimeter is red-team work behind the M34 engagement gate; sibling REQ-ECCX |
 | 325 | `windows-desktop-e2e` | D02 | DECLINE | — | native Windows desktop UI automation; no desktop stack in mission |
 | 326 | `workspace-surface-audit` | D07 | GAP | REQ-ECCS-004 | recommend which assets fit this workspace from evidence |
-| 327 | `x-api` | D13 | PLANNED | M70 | X/Twitter connector entry with read and write classes; publishing in M26 |
+| 327 | `x-api` | D13 | PLANNED | M26 | publishing only through Tier 2 with confirmation and a ledger row; per-channel limits from config |
 | 328 | `yoruba-localization-testing` | D12 | GAP | REQ-ECCS-019 | diacritics, normalisation and fallback checks in locale testing |
