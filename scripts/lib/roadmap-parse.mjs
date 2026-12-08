@@ -13,6 +13,7 @@ export class RoadmapError extends Error {}
 
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const FENCE = /^\s*(```|~~~)/;
+const LABEL_NAME = /^[A-Za-z0-9][A-Za-z0-9:._-]*$/;
 const ID = /^[MEV]\d+$/;
 
 /* ------------------------------------------------------------------ headings */
@@ -247,13 +248,15 @@ function parseTargetTable(lines, headings) {
   const section = lines.slice(h.line + 1, sectionEnd(headings, at, lines.length));
   const headerAt = section.findIndex((l) => /^\|\s*GitHub milestone title\b/i.test(l));
   if (headerAt < 0) throw new RoadmapError('the §5.12 table has no "GitHub milestone title" header row');
-  const rows = section.slice(headerAt + 2).filter((l) => l.startsWith('|')).map((row) => {
+  const firstRow = h.line + 1 + headerAt + 2;
+  const rows = section.slice(headerAt + 2).map((row, k) => ({ row, line: firstRow + k + 1 })).filter((x) => x.row.startsWith('|')).map(({ row, line }) => {
     const [titleCell, actionCell = '', issuesCell = ''] = splitRow(row);
     const title = /`([^`]+)`/.exec(titleCell)?.[1];
     const old = /retitle the existing\s+["“]([^"”]+)["”]/.exec(actionCell.replace(/`/g, ''))?.[1] ?? null;
     const issues = issuesCell.replace(/`/g, '');
     const closes = /^close\b/i.test(actionCell.trim());
     return {
+      line,
       title,
       action: actionCell.replace(/`/g, '').trim(),
       oldTitle: old,
@@ -271,6 +274,10 @@ function parseTargetTable(lines, headings) {
     };
   }).filter((r) => r.title);
   if (rows.length === 0) throw new RoadmapError('the §5.12 table has no rows');
+  // A label name becomes an argument of `gh label create`: one that starts with `-` would be read as a flag.
+  rows.forEach((r) => r.labelled.forEach((l) => {
+    if (!LABEL_NAME.test(l.label)) throw new RoadmapError(`line ${r.line}: label "${l.label}" for ${l.id} does not match ${LABEL_NAME}`);
+  }));
   return rows;
 }
 

@@ -23,6 +23,11 @@ on:
       - scripts/lib/roadmap-parse.mjs
       - scripts/lib/roadmap-plan.mjs
   workflow_dispatch:
+    inputs:
+      max_writes:
+        description: 'Ceiling on writes in one run (the apply refuses a larger plan; read the dry run first)'
+        required: false
+        default: '60'
 
 permissions:
   contents: read
@@ -32,6 +37,7 @@ jobs:
     name: Dry run (no writes)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # A pull request, including one from a fork, only reads: the token is read-only for forks anyway.
     permissions:
       contents: read
@@ -53,22 +59,28 @@ jobs:
           node scripts/github-roadmap-sync.mjs ROADMAP.md --repo "$GITHUB_REPOSITORY" > plan.txt 2> plan.err
           code=$?
           set -e
+          # Issue titles are untrusted text: fence the plan with more backticks than any run inside it.
+          longest=$(cat plan.txt plan.err | grep -o '`\+' | awk '{ if (length($0) > m) m = length($0) } END { print m + 0 }')
+          n=$(( longest > 2 ? longest + 1 : 3 ))
+          fence=$(printf '`%.0s' $(seq 1 "$n"))
           {
             echo '### Roadmap sync: dry run (nothing was written)'
             echo
             echo "exit code: $code (0 ok, 1 drift, 2 could not measure)"
             echo
-            echo '```text'
+            echo "${fence}text"
             cat plan.txt plan.err
-            echo '```'
+            echo "$fence"
           } >> "$GITHUB_STEP_SUMMARY"
           cat plan.txt plan.err
           exit "$code"
 
   apply:
     name: Apply the roadmap to GitHub
-    if: github.event_name != 'pull_request'
+    # Only the default branch is applied: a dispatch on another ref must not run that ref's script or roadmap with write access.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Least privilege: issues covers issues, labels and milestones; the contents read is only for checkout.
     permissions:
       contents: read
@@ -86,4 +98,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: node scripts/github-roadmap-sync.mjs ROADMAP.md --repo "$GITHUB_REPOSITORY" --apply
+          # A push uses the default ceiling; a dispatch can pass another. Over it, the run refuses and writes nothing (exit 2).
+          MAX_WRITES: ${{ inputs.max_writes || '60' }}
+        run: node scripts/github-roadmap-sync.mjs ROADMAP.md --repo "$GITHUB_REPOSITORY" --apply --max-writes "$MAX_WRITES"

@@ -342,3 +342,108 @@ describe('arguments and CLI', () => {
     assert.equal(out.plan.issues.filter((i) => i.action === 'create').length, out.plan.issues.length);
   });
 });
+
+/* ------------------------------------------------------------------ hardening (security review R1-R5) */
+
+import { writeCount, trustedAuthors, isTrustedAuthor } from '../../../scripts/lib/roadmap-plan.mjs';
+
+describe('R1 trusted authors', () => {
+  const trusted = ['fedcal', 'github-actions'];
+  const mk = (issues) => ({ ...normaliseExisting({ milestones: [], labels: [], issues }), trusted });
+  const own = (n, title, extra = {}) => ({ number: n, title, state: 'OPEN', body: '', labels: [], author: { login: 'fedcal' }, ...extra });
+  const out = (n, title, extra = {}) => ({ number: n, title, state: 'OPEN', body: '', labels: [], author: { login: 'mallory' }, ...extra });
+
+  test('author names are normalised: app/github-actions, github-actions[bot] and case', () => {
+    assert.equal(isTrustedAuthor('app/github-actions', ['github-actions']), true);
+    assert.equal(isTrustedAuthor('GitHub-Actions[bot]', ['github-actions']), true);
+    assert.equal(isTrustedAuthor('mallory', ['github-actions']), false);
+    assert.equal(isTrustedAuthor(undefined, ['fedcal']), false);
+    assert.deepEqual(trustedAuthors('Owner', ['x']), ['owner', 'github-actions', 'x']);
+  });
+  test('an outsider issue with an existing id is ignored and the real one still syncs', () => {
+    const real = planSync(desired, mk([own(1, 'M01 · Truthful surface', { state: 'CLOSED' })]));
+    const hijack = planSync(desired, mk([out(2, 'M01 · anything'), own(1, 'M01 · Truthful surface', { state: 'CLOSED' })]));
+    assert.equal(hijack.issues.find((i) => i.id === 'M01').number, 1);
+    assert.deepEqual(hijack.drift, []);
+    assert.deepEqual(hijack.foreign.map((f) => f.number), [2]);
+    assert.equal(real.foreign.length, 0);
+  });
+  test('an outsider alone does not suppress creation of the roadmap issue', () => {
+    const p = planSync(desired, mk([out(2, 'M01 · anything')]));
+    assert.equal(p.issues.find((i) => i.id === 'M01').action, 'create');
+  });
+  test('a duplicate by an outsider does not block; a duplicate by a trusted author still reports drift', () => {
+    const base = [own(1, 'M02 · Drift gates')];
+    assert.deepEqual(planSync(desired, mk([...base, out(2, 'M02 · Drift gates')])).drift, []);
+    const dup = planSync(desired, mk([...base, own(3, 'M02 · Drift gates')]));
+    assert.deepEqual(dup.drift.map((d) => d.kind), ['duplicate-id']);
+  });
+  test('an outsider orphan does not fail the run; a trusted orphan does', () => {
+    assert.deepEqual(planSync(desired, mk([out(9, 'M9999 · x', { state: 'CLOSED' })])).drift, []);
+    assert.deepEqual(planSync(desired, mk([own(9, 'M9999 · x')])).drift.map((d) => d.kind), ['orphan']);
+  });
+  test('the hand-made hinted issue (#11, by the maintainer) is matched; by an outsider it is not', () => {
+    const mine = planSync(desired, mk([own(11, 'Install Foundry on three projects')]));
+    assert.equal(mine.issues.find((i) => i.id === 'E1').number, 11);
+    const theirs = planSync(desired, mk([out(11, 'Install Foundry on three projects')]));
+    assert.equal(theirs.issues.find((i) => i.id === 'E1').action, 'create');
+  });
+  test('a marker in an outsider body is not proof', () => {
+    const p = planSync(desired, mk([out(5, 'whatever', { body: '<!-- roadmap-sync:M01 -->', labels: [{ name: 'roadmap' }] })]));
+    assert.equal(p.issues.find((i) => i.id === 'M01').action, 'create');
+  });
+  test('a close row never closes an outsider issue', () => {
+    assert.deepEqual(planSync(desired, mk([out(8, 'x')])).closeIssues, []);
+  });
+  test('CLI: foreign issues are listed under their own non-failing heading', () => {
+    const f = path.join(tmp, 'rf.md'); fs.writeFileSync(f, ROADMAP);
+    const e = path.join(tmp, 'ef.json');
+    fs.writeFileSync(e, JSON.stringify({ issues: [{ number: 5, title: 'M77 · Gone', state: 'OPEN', author: { login: 'mallory' } }] }));
+    const r = spawnSync(process.execPath, [SCRIPT, f, '--existing', e, '--trusted-author', 'fedcal'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /FOREIGN ISSUES USING A ROADMAP ID \(ignored\): 1/);
+    assert.match(r.stdout, /#5 M77/);
+  });
+});
+
+describe('R2 write ceiling', () => {
+  test('writeCount adds every planned write', () => {
+    const p = planSync(desired, FRESH);
+    assert.ok(writeCount(p) > 10);
+    assert.equal(writeCount(planSync(desired, applied(p))), 0);
+  });
+  test('parseArgs: --max-writes default 25, --allow-bulk, validation', () => {
+    assert.equal(parseArgs([]).maxWrites, 25);
+    assert.equal(parseArgs(['--max-writes', '60']).maxWrites, 60);
+    assert.equal(parseArgs(['--allow-bulk']).allowBulk, true);
+    assert.throws(() => parseArgs(['--max-writes', 'x']), MeasureError);
+    assert.deepEqual(parseArgs(['--trusted-author', 'a,b', '--trusted-author', 'c']).trustedAuthors, ['a', 'b', 'c']);
+  });
+  test('--apply refuses a plan over the ceiling with exit 2 before any gh call', () => {
+    const f = path.join(tmp, 'rc.md'); fs.writeFileSync(f, ROADMAP);
+    const bin = path.join(tmp, 'bin'); fs.mkdirSync(bin, { recursive: true });
+    const ghLog = path.join(tmp, 'gh.log');
+    fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\necho "$@" >> ${ghLog}\ncase "$*" in\n"auth status") exit 0;;\n"repo view"*) echo '{"nameWithOwner":"o/r","defaultBranchRef":{"name":"main"},"isArchived":false,"isFork":false,"viewerPermission":"ADMIN","owner":{"login":"o"}}';;\n"api repos/o/r/milestones"*) echo '[]';;\n"label list"*) echo '[]';;\n"issue list"*) echo '[]';;\nesac\n`, { mode: 0o755 });
+    const r = spawnSync(process.execPath, [SCRIPT, f, '--apply', '--max-writes', '3'], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stderr, /exceeds --max-writes 3/);
+    assert.ok(!/create|edit|close|POST|PATCH/.test(fs.readFileSync(ghLog, 'utf8')), 'no write call was made');
+  });
+});
+
+describe('R3 workflow and R4/R5', () => {
+  const wf = fs.readFileSync(path.resolve(HERE, '../../../.github/workflows/roadmap-sync.yml'), 'utf8');
+  test('apply runs only on main and both jobs have a timeout', () => {
+    assert.match(wf, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
+    assert.equal((wf.match(/timeout-minutes: 15/g) ?? []).length, 2);
+    assert.match(wf, /--max-writes/);
+  });
+  test('the job summary fence is longer than any backtick run in the text', () => {
+    assert.match(wf, /fence=/);
+    assert.ok(!/echo '```text'/.test(wf));
+  });
+  test('a label name that gh would read as a flag is rejected with its line', () => {
+    const bad = ROADMAP.replace('M05 labelled `sev:1`', 'M05 labelled `--force`');
+    assert.throws(() => parseRoadmap(bad), (e) => e instanceof RoadmapError && /label "--force"/.test(e.message) && /line \d+/.test(e.message));
+  });
+});
