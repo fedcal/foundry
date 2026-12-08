@@ -156,6 +156,11 @@ describe('M82 corpus: read-only commands a rule older than M82 blocks', () => {
     const blocked = EVIDENCE.filter((e) => got(e).decision !== 'none');
     say(`measurement-quality evidence cases with no decision: ${EVIDENCE.length - blocked.length}/${EVIDENCE.length}`);
     for (const e of blocked) say(`evidence case still blocked ${e.id} [${e.class}]: ${got(e).decision}/${got(e).rule}`);
+    // A reconstruction that never reproduced its recorded block proves nothing about that block.
+    const notReproduced = EVIDENCE.filter((e) => e.reproduces === false);
+    say(`evidence cases that do not reproduce the recorded block (original command needed): ${notReproduced.map((e) => e.id).join(', ') || 'none'}`);
+    say(`evidence cases that are controls, with no recorded block: ${EVIDENCE.filter((e) => e.control).map((e) => e.id).join(', ') || 'none'}`);
+    for (const e of EVIDENCE) assert.ok(e.known_false_positive || e.reproduces === false || e.control, `${e.id} passes but says neither why it is in the corpus nor that it failed to reproduce`);
     // A label is a measurement: an unlabelled case must pass, and a labelled one must still be
     // decided by the rule it names. When a later milestone fixes one, its label has to go.
     for (const e of EVIDENCE) {

@@ -38,8 +38,10 @@ lockstep: one release number, one tag `vX.Y.Z`.
   applied to shell writes. Known and not fixed here: the other 8 of those 68
   are false positives of older rules (`rm-recursive-force`, `chmod-777`, `foundry-config-write`),
   which read never-executed text (a heredoc body being written to a file, a property named
-  `foundry` in `node -e` code) as a command. M82 leaves them as they were; 11 cases from the
-  2026-12-08 measurement are now in the corpus, 5 of which get no decision.
+  `foundry` in `node -e` code) as a command. M82 leaves them as they were. 11 cases from the
+  2026-12-08 measurement are now in that corpus: 6 reproduce a block and are still denied, 2 are
+  controls that pass, and 3 are reconstructions of two recorded blocks (a look-alike `.foundry-src`
+  path, a string in a test-corpus entry) that do not reproduce them, before or after M82.
 
 ## [0.2.10] — 2026-12-08
 
