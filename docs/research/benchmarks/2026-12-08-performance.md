@@ -119,3 +119,67 @@ waits for, and it adds across events:
 - The showcase set (core) adds 23.6 ms p50 to a Bash call and 46.7 ms p50 (51.5 p95) to a Write call.
 - With business and growth also enabled, a Write call costs 48.2 ms p50. If the hooks ran
   serially, it would cost 107 ms.
+
+## 3. CLI wall time, and 5. scaling
+
+Workload: each command was spawned 30 times, one at a time, after one cold run. The project was a
+fresh `foundry init` seeded with 19 facts, matching this repository's own memory size on
+2026-12-08. The timing runs from spawn to exit.
+
+Four rows exited 2 (could-not-measure) in a bare project: `gates report` (no metrics log),
+`models audit` (no agents directory), `packs list` and `packs check` (no enabled plugin). Those
+rows time the discovery path only. §3b times them again with real inputs.
+
+### CLI (N = 30; ms)
+
+| command | exit | cold | p50 | p95 | p99 | max |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node (empty script, floor)` | 0 | 19.14 | 17.16 | 18.98 | 19.18 | 19.18 |
+| `foundry --help` | 0 | 24.11 | 24.88 | 26.47 | 26.54 | 26.54 |
+| `foundry doctor` | 0 | 101.16 | 80.48 | 83.97 | 85.46 | 85.46 |
+| `foundry tokens` | 0 | 32.52 | 27.23 | 29.38 | 30.34 | 30.34 |
+| `foundry gates report` | 2 | 24.42 | 24.88 | 25.55 | 26.16 | 26.16 |
+| `foundry memory index` | 0 | 29.95 | 30.09 | 32.03 | 32.54 | 32.54 |
+| `foundry memory search database` | 0 | 26.77 | 26.14 | 27.4 | 27.4 | 27.4 |
+| `foundry models audit` | 2 | 27.18 | 25.89 | 27.11 | 28.44 | 28.44 |
+| `foundry packs list` | 2 | 25.15 | 25.09 | 26.2 | 26.49 | 26.49 |
+| `foundry packs check jurisdiction/global-baseline` | 2 | 26.01 | 25.45 | 26.95 | 27.24 | 27.24 |
+| `foundry runbooks` | 0 | 25.71 | 24.6 | 27.19 | 27.85 | 27.85 |
+
+### Memory scaling (ms)
+
+| facts | seed s | writeFact last-50 p50 | p95 | memory index p50 | p95 | INDEX.md B | search 1% p50 | p95 | search none p50 | prompt-context hit p50 | p95 | prompt-context none p50 | p95 | tokens p50 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 19 | 0.01 | 0.49 | 0.77 | 29.57 | 31.17 | 2030 | 25.99 | 27.96 | 25.98 | 23.48 | 25.8 | 24.11 | 25.15 | 26.99 |
+| 200 | 0.61 | 5.07 | 5.71 | 33.66 | 35.58 | 16289 | 29.95 | 31.24 | 30.01 | 26.71 | 28.27 | 28.17 | 32.19 | 30.26 |
+| 2000 | 57.62 | 56.63 | 60.91 | 111.01 | 120.55 | 16226 | 56.82 | 58.8 | 56.58 | 53.36 | 55.75 | 54.03 | 55.05 | 55.73 |
+
+### `foundry gates report` vs metrics log size (ms)
+
+| log | lines | exit | p50 | p95 | p99 | max |
+| --- | --- | --- | --- | --- | --- | --- |
+| empty | 0 | 0 | 25.17 | 26.09 | 28.34 | 28.34 |
+| 100KB | 1202 | 0 | 26.14 | 27.64 | 27.98 | 27.98 |
+| 1MB | 12301 | 0 | 30.38 | 33.17 | 36.33 | 36.33 |
+| 5MB | 61501 | 0 | 48.19 | 49.96 | 53.16 | 53.16 |
+| 5MB+rolled 5MB | 123002 | 0 | 68.2 | 69.96 | 70.09 | 70.09 |
+
+
+**Reading.**
+
+- **Every CLI command runs in 25–31 ms p50, except `doctor` at 80 ms p50 (84 ms p95).** Its work
+  above the Node floor is about 63 ms.
+- **`writeFact`, the library call behind `memory_write`, is O(n) in the number of facts.** One call
+  costs 0.49 ms at 19 facts, 5.07 ms at 200 and 56.6 ms at 2,000. That is about 28 µs per existing
+  fact, so building a memory one fact at a time is O(n²): seeding 2,000 facts took 57.6 s.
+- **The `prompt-context` hook runs on every user prompt and is also O(n).** It reads and parses
+  every fact file each time (`searchFacts` → `activeFacts`). It costs 23.5 ms p50 at 19 facts,
+  26.7 ms at 200 and 53.4 ms at 2,000, which is about +15 µs per fact. A linear extrapolation,
+  not measured, puts it near 100 ms p50 at about 5,000 facts.
+- **`memory search` follows the same curve:** 26 → 30 → 57 ms. It costs the same whether the
+  query matches 1% of the facts or none, which confirms that the scan, not the ranking, dominates.
+- **`memory index` costs 111 ms p50 at 2,000 facts.** `INDEX.md` stays at about 16 KB from 200
+  facts upward because the token budget truncates it.
+- **`gates report` is linear in log size: about 4 ms per MB plus a 25 ms floor.** The log rolls at
+  5 MB and the report reads two generations, so the worst case is bounded. At 10 MB (123,002
+  events) it costs 68 ms p50.
