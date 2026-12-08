@@ -28,6 +28,7 @@
 | Root agents in this slice | `wc -l k410-agents.tsv` | **35** rows (31 agent files plus `CLAUDE.md`, `personas/README.md` and `personas/TEMPLATE.md`, which are not agents and are declined as such) |
 | Root commands in this slice | `wc -l k410-commands.tsv` | **39** |
 | Target harnesses besides Claude Code | `TOOLS=` in `scripts/convert.sh` (7: antigravity, cursor, aider, kilocode, windsurf, opencode, augment) plus the dedicated scripts for Codex, Gemini CLI, OpenClaw, Hermes and Mistral Vibe (5) | **12**, as the README says. A 13th (Codebuff, `scripts/sync-codebuff-skills.py`) has tooling but is not advertised |
+| Items given a verdict in this document | Appendix A, recounted by the command in §3 | **328** (164 skills, 35 agent rows, 39 commands, 90 machinery and harness rows) |
 | Skills with a published trigger measurement | `audit/verified-tier/trigger_results.json`, `len(skills)` | **389** measured: 152 FIRES, 204 FLAKY, 20 SILENT, 9 PLUGIN_ONLY, 4 COMMAND_ONLY |
 | Of which in this slice | same file, filtered to `engineering*` | **148** measured: 51 FIRES, 82 FLAKY, 12 SILENT, 2 COMMAND_ONLY, 1 PLUGIN_ONLY |
 
@@ -130,8 +131,8 @@ answered from its own knowledge. The authors concluded wording was not the lever
 prompt-hint hook of §2.2. Offline (router alone), hinted positive prompts rose from 22/42 to 36/42
 on the tuning set but only 20/42 to 21/42 on the held-out set. Live, with the real CLI, the skill
 loaded in 2/84 positive trials with the hook off and 24/84 with it on, with 0/21 near-miss loads in
-both arms; when a hint fired the skill loaded 24 of 34 times. Changing the hint wording from "load
-it before answering" to "first, before you answer or ask for missing input" moved 19/84 to 24/84.
+both arms; when a hint fired the skill loaded 24 of 34 times. Rewording the hint so that it asked the model to load the skill before answering **and before asking
+the user for missing input** moved 19/84 to 24/84.
 
 **What the method gets right**, and what Foundry should take from it:
 
@@ -156,8 +157,8 @@ it before answering" to "first, before you answer or ask for missing input" move
   trigger gate and the other "blocking" gates fail their job but do not by themselves stop a merge,
   and the gate passes when no token is set and has an override label.
 - Other harnesses are tested only for *listing* the skills, never for loading them, while the
-  README's headline promise ("we test whether each skill loads when you ask in plain words") reads
-  as if it covered them.
+  README's headline, which says loading from plain-words requests is tested, reads as if it covered
+  them.
 - The live silent-skill numbers come from raw data under `audits/` that is not in the repository.
 
 ### 2.4 Validation machinery other than triggers
@@ -260,11 +261,13 @@ script, not typed.
 
 | Inventory | Items | EXISTS | PLANNED | GAP | DECLINE |
 |---|---|---|---|---|---|
-| Engineering skills | 164 | 71 | 6 | 42 | 45 |
-| Root agents | 35 | 11 | 1 | 1 | 22 |
-| Root commands | 39 | 18 | 2 | 7 | 12 |
-| Machinery and harnesses | 87 | 21 | 0 | 33 | 33 |
-| **Total** | **325** | **121** | **9** | **83** | **112** |
+| Engineering skills | 164 | 71 | 5 | 42 | 46 |
+| Root agents | 35 | 11 | 0 | 1 | 23 |
+| Root commands | 39 | 18 | 1 | 7 | 13 |
+| Machinery and harnesses | 90 | 21 | 0 | 37 | 32 |
+| **Total** | **328** | **121** | **6** | **87** | **114** |
+
+Recount from this file: `for v in EXISTS PLANNED GAP DECLINE; do printf "$v "; grep -c "| \*\*$v\*\* |" docs/research/parity/claude-skills-engineering.md; done`
 
 
 ### 3.1 How the verdicts were decided
@@ -272,7 +275,8 @@ script, not typed.
 - **EXISTS** cites the Foundry file that does the job today. Where the Foundry asset covers the
   intent but not every feature of the source item, the residual is named in the Reason column or
   in §6, and is not silently treated as covered.
-- **PLANNED** cites a milestone whose scope or outcome text was read for this document (M25, M32, M35, M36, M38, M39, M54 in `ROADMAP.integration.md`). Business-slice items whose
+- **PLANNED** cites a milestone whose scope or outcome text was read for this document (M16, M25,
+  M28, M32, M35, M36, M38, M39, M54 in `ROADMAP.integration.md`). Business-slice items whose
   milestone only plans a lint check, not the source's workflow, were moved to DECLINE with a
   pointer to the sibling document.
 - **GAP** references one requirement in §4. Several rows reference the same requirement: the brief
@@ -485,7 +489,7 @@ named under each proposed home build it.
   2. Given a fixture skill named like a built-in in the data file, when validation runs, then it exits 1.
   3. Given a plugin whose listing grows past its baseline line, when validation runs without a
      matching `decision` fact, then it exits 1; with the fact, it passes and prints the fact id.
-  4. Given the showcase set, when `node bin/foundry.mjs tokens --budget` runs (M88), then the listing
+  4. Given the showcase set, when `node plugins/foundry-core/bin/foundry.mjs tokens --budget` runs (M88), then the listing
      figure is printed beside the measured figure.
 - **Proposed home:** `scripts/validate-assets.mjs` and `scripts/lib/`; M88 extension.
 - **Dependencies:** M88.
@@ -515,12 +519,12 @@ named under each proposed home build it.
   2. Given a script whose `--sample` output violates its declared schema, when the test runs, then it
      fails with the schema error.
   3. Given an exception list longer than on the base branch, when validation runs in CI, then it exits 1.
-  4. Given `node bin/foundry.mjs assets audit plugins/foundry-quality/skills/define-slo`, when run,
+  4. Given `node plugins/foundry-core/bin/foundry.mjs assets audit plugins/foundry-quality/skills/define-slo`, when run,
      then it writes a `review.v1` that `contract_validate` accepts.
 - **Proposed home:** `foundry-core` test and CLI; owner `foundry-quality:test-strategist`.
 - **Dependencies:** REQ-007 for the security phase.
 - **Overlaps:** ECC `skill-health`, `skill-comply`, `skill-stocktake`; superpowers `writing-skills`.
-- **Priority:** P1.
+- **Priority:** P1: a broken bundled script breaks its skill for every user, and nothing says so.
 
 #### REQ-K410E-007 · Pre-install audit of third-party skills and plugins
 
@@ -576,15 +580,16 @@ named under each proposed home build it.
 - **Overlaps:** superpowers `writing-skills`; ECC `skill-create`. This REQ owns only the
   activation-first criterion; the authoring discipline itself belongs to whichever parity document
   the roadmap assigns it to.
-- **Priority:** P1.
+- **Priority:** P1: an asset that never loads is pure listing cost; authoring is where that is cheapest to prevent.
 
 #### REQ-K410E-009 · Local asset usage ledger and evidence-backed retro
 
 - **Derives from:** `skill-retro`, the evidence half of `skillopt-sleep`, `memory-status`.
 - **User problem:** a user cannot tell which installed Foundry assets they actually use, which were
   followed by passing verification, and which only cost listing tokens.
-- **Requirement:** `foundry assets usage` reads the local metrics log (already written by Foundry's
-  hooks) and session transcripts as files, and prints per asset: loads in the window, sessions,
+- **Requirement:** `foundry assets usage` reads, as files, the usage data M69 ingests (OTLP metrics whose
+  attributes include `skill.name` and `agent.name`, parsed in `plugins/foundry-core/lib/usage.mjs`) and
+  session transcripts, and prints per asset: loads in the window, sessions,
   how often a load was followed by a passing verification command in the same turn (the
   `stop-verify` evidence), and assets never loaded. Output is built from an allow-list as
   `gates-report.mjs` does, so it can be pasted publicly. It may propose description edits, which go
@@ -593,7 +598,7 @@ named under each proposed home build it.
   with a model); nothing leaves the machine; automatic self-editing is declined (§9).
 - **Configuration surface:** window (days), plugin filter, `--json`.
 - **Acceptance criteria:**
-  1. Given a fixture metrics log with three loads of one skill, when `node bin/foundry.mjs assets usage --window 30`
+  1. Given a fixture metrics file with three loads of one skill, when `node plugins/foundry-core/bin/foundry.mjs assets usage --window 30`
      runs, then that skill shows 3 loads and every other shipped asset with 0 is listed as never loaded.
   2. Given a log line carrying a prompt or file path, when the report is built, then neither appears
      in the output (allow-list test as in `gates-report`).
@@ -602,7 +607,7 @@ named under each proposed home build it.
   asset) with `memory-curator` for follow-up.
 - **Dependencies:** M69 (usage events).
 - **Overlaps:** ECC `skill-health`, `continuous-learning-v2` (the automatic part is declined).
-- **Priority:** P2.
+- **Priority:** P2: useful once REQ-001 exists; no user is blocked without it.
 
 ### 4.C Proof of done
 
@@ -657,7 +662,7 @@ named under each proposed home build it.
 - **Proposed home:** `foundry-core` CLI; owner `foundry-research:evidence-verifier`.
 - **Dependencies:** REQ-010 shares the parser.
 - **Overlaps:** superpowers `diagnosing-superpowers`; ECC `agent-introspection-debugging`.
-- **Priority:** P1.
+- **Priority:** P1: lets a user check the end-of-session summary; REQ-010 covers the blocking part.
 
 #### REQ-K410E-012 · Diff-discipline measurements for change review
 
@@ -683,7 +688,7 @@ named under each proposed home build it.
 - **Overlaps:** ECC `code-reviewer`, `code-simplifier` agents; superpowers `requesting-code-review`.
   The reviewer agent itself is owned by the ECC or superpowers parity analysis; this REQ supplies
   its deterministic inputs. Foundry today has no general-purpose change reviewer (§6 W-F3).
-- **Priority:** P1.
+- **Priority:** P1: scope creep in diffs is a frequent review complaint, and Foundry has no general reviewer (W-F3).
 
 #### REQ-K410E-013 · External API claims backed by the installed version
 
@@ -706,7 +711,7 @@ named under each proposed home build it.
   per-stack commands.
 - **Dependencies:** REQ-010 (same gate).
 - **Overlaps:** ECC `documentation-lookup`, `search-first`.
-- **Priority:** P1.
+- **Priority:** P1: invented APIs fail at the user's first run; compile evidence is cheap where a compiler exists.
 
 #### REQ-K410E-014 · Plans checked against accepted decisions and the glossary
 
@@ -729,7 +734,7 @@ named under each proposed home build it.
 - **Proposed home:** `foundry-pmo` (write-requirements step) and `foundry-dev` (write-adr index).
 - **Dependencies:** `docs/adr/` (exists since M02), glossary facts.
 - **Overlaps:** superpowers `brainstorming` (elicitation, not consistency).
-- **Priority:** P2.
+- **Priority:** P2: review usually catches the contradiction; this catches it earlier and cites it.
 
 #### REQ-K410E-025 · Enforced human sign-off record
 
@@ -747,13 +752,13 @@ named under each proposed home build it.
 - **Configuration surface:** round cap (§7 Q4), which actions require a sign-off.
 - **Acceptance criteria:**
   1. Given a sign-off whose artefact file changed after review, when
-     `node bin/foundry.mjs signoff close <id>` runs, then it exits non-zero and names the hash mismatch.
+     `node plugins/foundry-core/bin/foundry.mjs signoff close <id>` runs, then it exits non-zero and names the hash mismatch.
   2. Given an open blocker, then close fails.
   3. Given a valid close, then a `decision` fact referencing the sign-off id exists.
 - **Proposed home:** `foundry-core` (contract, CLI); coordinates with M17's approver ledger.
 - **Dependencies:** M17 for connector actions.
 - **Overlaps:** ECC `operator-approval-loop`.
-- **Priority:** P1.
+- **Priority:** P1: M83 and M84 already require recorded approvals; a contract makes them checkable.
 
 #### REQ-K410E-027 · Release-readiness verdict from the checks that already exist
 
@@ -768,14 +773,14 @@ named under each proposed home build it.
   separate scanner with its own rule set; could-not-measure is never a pass (M11 rule).
 - **Configuration surface:** which checks are required per scale profile (M16).
 - **Acceptance criteria:**
-  1. Given a fixture catalogue with one failing check, when `node bin/foundry.mjs ready` runs, then it
+  1. Given a fixture catalogue with one failing check, when `node plugins/foundry-core/bin/foundry.mjs ready` runs, then it
      prints NOT READY and exits 1.
   2. Given a required check that exits 2, then NOT READY.
   3. Given all checks passing on the current commit, then READY and exit 0.
 - **Proposed home:** `foundry-core` CLI, `foundry-ops/skills/release`.
 - **Dependencies:** M11 (shipped), M16.
 - **Overlaps:** ECC `delivery-gate`, `production-audit`.
-- **Priority:** P2.
+- **Priority:** P2: the checks it aggregates must exist first.
 
 ### 4.D Memory that becomes enforcement
 
@@ -799,7 +804,7 @@ named under each proposed home build it.
   1. Given a correction candidate "never run `git push --force`" promoted to a fact, when the curator
      runs, then it proposes a `guard-bash` rule and a fixture test, and writes nothing to the hook
      configuration until adoption.
-  2. Given an adopted rule, when `node bin/foundry.mjs rules trace <id>` runs, then it prints the fact id
+  2. Given an adopted rule, when `node plugins/foundry-core/bin/foundry.mjs rules trace <id>` runs, then it prints the fact id
      and the candidate id.
   3. Given an adopted rule's fixture test, when `node --test` runs, then the hook denies the command.
 - **Proposed home:** `foundry-core` (memory, hooks); owner `foundry-core:memory-curator`.
@@ -832,7 +837,7 @@ named under each proposed home build it.
 - **Proposed home:** `foundry-core` orchestrator and a playbook; M66 may render progress.
 - **Dependencies:** M69, lateral protocol (M13/M14).
 - **Overlaps:** ECC `santa-method`, `gan-style-harness`, `council`, `devfleet`.
-- **Priority:** P2.
+- **Priority:** P2: it is valuable only for tasks with a measurable goal, and it multiplies spend.
 
 #### REQ-K410E-017 · Measured keep/revert loop with named end states
 
@@ -847,7 +852,8 @@ named under each proposed home build it.
   stagnated) and never reports exhausted or errored as success. It resumes from its results log.
   Scheduling is allowed only with a budget. `foundry-dev:optimise-query` becomes one instance.
 - **How it improves on the source:** noise-aware keep rule instead of a single comparison; evaluator
-  protection enforced by `guard-write`; end state recorded in `strike.v1`.
+  protection enforced by `guard-write`; end state recorded in a new loop-result contract (published schemas are never edited, and
+  `strike.v1` has no end-state field).
 - **Configuration surface:** all fields of the loop file; schedule.
 - **Acceptance criteria:**
   1. Given an evaluator that errors, when the loop runs, then it ends `blocked` and exits non-zero.
@@ -881,7 +887,7 @@ named under each proposed home build it.
 - **Configuration surface:** harness id; which plugins to export.
 - **Acceptance criteria:**
   1. Given the capability file for a harness marking hooks `absent`, when
-     `node scripts/guard-claims` (or the M89 claims test) runs over the generated page, then no
+     the M89 claims test or `plugins/foundry-growth/hooks/guard-claims.mjs` runs over the generated page, then no
      sentence claims a Foundry gate for that harness.
   2. Given a committed export that differs from a fresh `foundry export`, when CI runs, then it fails.
   3. Given the pinned CLI, when the install smoke runs in a temporary `HOME`, then the harness lists
@@ -890,7 +896,7 @@ named under each proposed home build it.
   added with its own research); owner `foundry-ops:release-engineer`.
 - **Dependencies:** Track V gate (D24); REQ-001.
 - **Overlaps:** ECC `skill-host-compat`.
-- **Priority:** P1, gated by D24.
+- **Priority:** P1, gated by D24: the honest capability matrix is the precondition of any second harness.
 
 ### 4.G Engineering domain gaps
 
@@ -918,101 +924,160 @@ named under each proposed home build it.
 - **Proposed home:** `foundry-core/hooks/guard-write.mjs`; owner `foundry-dev:appsec-reviewer`.
 - **Dependencies:** M82 (shell writes judged by the same rules).
 - **Overlaps:** ECC `gateguard`, `safety-guard`, `security-scan`.
-- **Priority:** P1.
+- **Priority:** P1: insecure writes are cheapest to stop at the moment they are written.
 
 #### REQ-K410E-020 · Feature-flag lifecycle check
 
 - **Derives from:** `feature-flags-architect` (both copies), `/flag-cleanup`.
 - **User problem:** flags pile up, nobody owns them, and an old flag's dead branch hides a bug.
 - **Requirement:** given a project's flag register file, a check reports flags with no owner, flags
-  past their removal date, flags in the register with no code reference, code references with no
-  register entry, and kill switches without a tested off path. Type is one of release, operational,
-  experiment, permission, kill switch; kill switches are exempt from expiry.
-- **Configuration surface:** register path, flag-reference pattern per SDK.
-- **Acceptance criteria:** given fixtures for each of the five cases, `node <check>` emits one
-  `check-result.v1` failure per case and exits 1; a clean fixture exits 0.
+  past their removal date, register entries with no code reference, code references with no
+  register entry, and kill switches with no tested off path. Each flag has a type: release,
+  operational, experiment, permission or kill switch. Kill switches are exempt from expiry.
+- **How it improves on the source:** the source runs a quarterly clean-up workflow by hand. Here
+  the check runs on every change and emits `check-result.v1`, so `foundry ready` (REQ-027) can include it.
+- **Configuration surface:** the register path, the flag-reference pattern for each SDK, and whether an expired
+  flag is a failure or a warning.
+- **Acceptance criteria:**
+  1. Given a fixture register with a flag that has no owner, when
+     `node plugins/foundry-ops/skills/release/scripts/flag-check.mjs --register <fixture>` runs, then it
+     emits one failing `check-result.v1` that names the flag and exits 1.
+  2. Given a flag whose removal date is before today, then the result names it as expired.
+  3. Given a code reference to a flag missing from the register, then the result names the file and line.
+  4. Given a kill switch with no test that references its off path, then the result names it.
+  5. Given a clean fixture, then the check exits 0.
 - **Proposed home:** `foundry-ops` (`release-engineer`, `deploy-strategy`).
-- **Dependencies:** M11 check runner.
-- **Overlaps:** none found by name.
-- **Priority:** P2.
+- **Dependencies:** M11 check runner (shipped).
+- **Overlaps:** none found by name in ECC or superpowers.
+- **Priority:** P2. Flag debt costs time slowly; nothing blocks a user today without this check.
 
 #### REQ-K410E-021 · Resilience experiments with abort criteria and authorisation
 
 - **Derives from:** `chaos-engineering` (both copies), `/chaos-experiment`.
-- **User problem:** a fault-injection test with no stated steady state or abort rule becomes an
+- **User problem:** a fault-injection test with no stated steady state or abort rule can turn into an
   outage.
-- **Requirement:** a skill that produces an experiment plan whose steady state is an SLI with a
-  numeric bound taken from `define-slo`, a named fault, a blast radius, automatic abort criteria and an
-  environment; running a destructive fault in a shared or production environment requires a
-  sign-off (REQ-025); the write-up follows the `postmortem` shape.
-- **Configuration surface:** environments that require sign-off.
-- **Acceptance criteria:** given a plan without a numeric steady-state bound, the plan validator exits 1;
-  given a production target without a closed sign-off, the run step refuses.
+- **Requirement:** a skill writes an experiment plan with these parts: a steady state, stated as an SLI with a
+  numeric bound taken from `define-slo`; a named fault; a blast radius; abort criteria that are checked
+  automatically; and the target environment. A destructive fault in a shared or production
+  environment needs a closed sign-off (REQ-025) before it runs. The write-up follows the
+  `postmortem` shape.
+- **How it improves on the source:** the source designs the experiment in a script and leaves running it to
+  the user. Here a run against production is gated by a recorded sign-off, and the steady state reuses
+  the project's own SLOs instead of new numbers.
+- **Configuration surface:** which environments need a sign-off, and the plan schema location.
+- **Acceptance criteria:**
+  1. Given a plan with no numeric steady-state bound, when the plan validator runs
+     (`node plugins/foundry-quality/skills/<skill>/scripts/validate-plan.mjs <plan>`), then it exits 1.
+  2. Given a production target and no closed sign-off, when the run step starts, then it refuses and
+     names the missing sign-off.
+  3. Given a valid plan for a non-production environment, then the validator exits 0.
 - **Proposed home:** `foundry-quality` (`sre-planner`).
 - **Dependencies:** REQ-025, `define-slo`.
 - **Overlaps:** none found by name.
-- **Priority:** P2.
+- **Priority:** P2. Few Foundry users run fault injection, but the harm when it goes wrong is large,
+  so the gate comes before the skill does.
 
 #### REQ-K410E-022 · Internationalisation completeness checks
 
 - **Derives from:** `i18n-localization` (both copies).
 - **User problem:** a release ships with missing keys, mismatched placeholders or wrong plural forms
   in one locale, and users of that locale see broken text.
-- **Requirement:** a deterministic check over resource files reports keys missing against the source
-  locale, placeholder sets that differ (ICU argument names), plural categories missing for a locale
-  per a pinned CLDR release (version and `checkedOn` recorded), and strings identical to the source
-  (possible untranslated). JSON, ARB and PO are parsed with the standard library; XML formats
-  (XLIFF) are a published limit while Node has no XML parser (roadmap §9 row on XML).
-- **Configuration surface:** source locale, file globs, CLDR data file.
-- **Acceptance criteria:** fixtures for each defect produce one finding each and exit 1; an XLIFF file
-  produces a `could-not-measure` result, never a pass.
+- **Requirement:** a deterministic check over resource files reports four things:
+  - keys missing compared with the source locale;
+  - placeholder sets that differ (ICU argument names);
+  - plural categories a locale requires but lacks, per a pinned CLDR release with its version and `checkedOn` recorded;
+  - strings identical to the source string, which may be untranslated.
+
+  JSON, ARB and PO files are parsed with the standard library. XML formats such as XLIFF are a published
+  limit for as long as Node ships no XML parser (roadmap §9, XML row).
+- **How it improves on the source:** an unparseable format returns could-not-measure and never a pass. The CLDR
+  data is pinned and dated rather than assumed.
+- **Configuration surface:** the source locale, file globs, the CLDR data file, and an allow-list of strings that are
+  meant to be identical.
+- **Acceptance criteria:**
+  1. Given a fixture with a key missing in `it.json`, when the check runs, then it names the key and exits 1.
+  2. Given `{count}` in the source and `{n}` in the target, then it names the placeholder mismatch.
+  3. Given an `ar` locale without the `few` plural category, then it names the missing category.
+  4. Given an XLIFF file, then the result is could-not-measure (exit 2), never a pass.
 - **Proposed home:** `foundry-dev`.
 - **Dependencies:** M11.
 - **Overlaps:** ECC `i18n-sync`, `yoruba-localization-testing`.
-- **Priority:** P2.
+- **Priority:** P2. It matters only to projects with more than one locale, and Foundry's own site already
+  builds two.
 
 #### REQ-K410E-023 · Technical-debt register from code signals
 
 - **Derives from:** `tech-debt-tracker`, `/tech-debt`.
-- **User problem:** debt is argued about by feeling, so it never competes for backlog slots.
-- **Requirement:** a scan producing register entries from signals (TODO and FIXME with age from
-  `git blame`, change frequency multiplied by size for hot spots, suppressed lint rules, deprecated
-  API use), each with a cost-of-delay field left for a human, handed to `groom-backlog`; it never files
-  issues itself.
-- **Acceptance criteria:** given a fixture repository, the scan lists each planted signal with file and
-  age; no `gh` mutation is executed (test).
-- **Proposed home:** `foundry-pmo` with `foundry-dev`.
-- **Overlaps:** none by name in ECC; the Anthropic `engineering:tech-debt` skill is outside all three
+- **User problem:** debt is argued about by feel, so it never competes for backlog slots.
+- **Requirement:** a scan builds register entries from four signals:
+  - TODO and FIXME comments, with their age from `git blame`;
+  - hot spots, scored as change frequency multiplied by file size;
+  - suppressed lint rules;
+  - use of deprecated APIs.
+
+  Each entry has a cost-of-delay field that a person fills in, and the register goes to `groom-backlog`.
+  The scan never files issues itself.
+- **How it improves on the source:** the source ranks debt with its own score. Here the cost of delay comes from
+  a person, and ordering uses the backlog's value-density rule, so debt competes for slots on the same
+  terms as features.
+- **Configuration surface:** which signals are on, the age threshold, and path exclusions.
+- **Acceptance criteria:**
+  1. Given a fixture repository with a planted TODO from a known commit date, when
+     `node plugins/foundry-pmo/skills/groom-backlog/scripts/debt-scan.mjs <repo>` runs, then the entry
+     shows that file, that line and an age in days.
+  2. Given any run, then no `gh` command is executed (the test stubs the spawn API).
+- **Proposed home:** `foundry-pmo`, with `foundry-dev`.
+- **Dependencies:** `groom-backlog`.
+- **Overlaps:** no ECC skill by this name. The Anthropic `engineering:tech-debt` skill is outside all three
   inventories.
-- **Priority:** P2.
+- **Priority:** P2. This is backlog hygiene; the absence harms no release directly.
 
 #### REQ-K410E-024 · Data-pipeline engineering: research first, then an owner
 
-- **Derives from:** `senior-data-engineer`, `snowflake-development` (as a vendor instance).
+- **Derives from:** `senior-data-engineer`, and `snowflake-development` as one vendor instance.
 - **User problem:** a team running scheduled data pipelines finds no Foundry owner for freshness,
   data contracts or backfills.
-- **Requirement:** a `research-domain` brief on data engineering (users, workflows, failure record),
-  then a decision under the coherence rule (roadmap §3.1) on whether it joins `foundry-data` or is a
-  new plugin. Until then, it is a published limit (M89).
-- **Acceptance criteria:** a brief exists with sources and dates; a `decision` fact records the home;
-  the limits page names the gap until then.
-- **Proposed home:** `foundry-research` now; Phase 2 or later for the capability.
+- **Requirement:** first, a `research-domain` brief on data engineering, covering users, workflows and the
+  record of failures. Then a decision under the coherence rule (roadmap §3.1) on whether this joins
+  `foundry-data` or becomes a new plugin. Until the decision is made, the gap is a published limit (M89).
+- **How it improves on the source:** the source offers a persona with generic tooling. Here an owner is
+  decided on evidence before any asset is written.
+- **Configuration surface:** none until an owner is decided.
+- **Acceptance criteria:**
+  1. Given the research is done, when `ls docs/research/data-engineering*.md` runs, then the brief is
+     listed, with every source carrying a tier and two dates (the `research-domain` rule).
+  2. Given the decision, when `memory_search` runs for `data-engineering home` with type `decision`,
+     then it returns one fact.
+  3. Until then, when the M89 limits page is grepped for `data pipeline`, it has one match.
+- **Proposed home:** `foundry-research` for the brief; Phase 2 or later for the capability.
+- **Dependencies:** M89; the Track V gate (D24) for any new plugin.
 - **Overlaps:** none by name.
-- **Priority:** P2.
+- **Priority:** P2. Nobody has asked for it yet; the honest step now is a published limit.
 
 #### REQ-K410E-026 · Behaviour inventory from existing code, never presented as intent
 
 - **Derives from:** `/code-to-prd`.
 - **User problem:** "make it work like the old system" cannot be specified, because nobody has listed
   what the old system does.
-- **Requirement:** a scan lists observable behaviours (HTTP routes, CLI commands, UI routes, user-facing
-  messages) as candidate statements marked `origin: code, status: observed`; `write-requirements` may
-  turn one into a requirement only after an owner confirms it is wanted.
-- **Acceptance criteria:** given a fixture service, every route appears once; no candidate becomes a
-  `requirement.v1` without an `owner` and a confirmation reference.
-- **Proposed home:** `foundry-pmo` (`requirements-analyst` step 2).
+- **Requirement:** a scan lists the observable behaviours of a system as candidate statements marked
+  `origin: code, status: observed`. Behaviours include HTTP routes, CLI commands, UI routes and
+  user-facing messages. `write-requirements` may turn a candidate into a requirement only after an owner
+  confirms the behaviour is wanted.
+- **How it improves on the source:** the source writes a PRD from code, which presents what exists as if it
+  were what is wanted. Here the output is a list of questions for an owner, which matches the
+  requirements analyst's rule that it never fills in silence.
+- **Configuration surface:** which surfaces are scanned, and the stack detectors.
+- **Acceptance criteria:**
+  1. Given a fixture service with three routes, when the scan runs, then each route appears exactly once
+     with `status: observed`.
+  2. Given a candidate with no owner confirmation, when it is passed to `contract_validate` as a
+     `requirement.v1`, then the analyst's procedure refuses to emit it (a test on the emitter asserts that
+     the `owner` and confirmation reference are both present).
+- **Proposed home:** `foundry-pmo` (`requirements-analyst`, step 2).
+- **Dependencies:** none.
 - **Overlaps:** ECC `spec-miner` agent.
-- **Priority:** P2.
+- **Priority:** P2. Brownfield requirements are rarer than new ones, and the analyst can already ask
+  the owner by hand.
 
 ## 5. Puzzle fit
 
@@ -1022,7 +1087,7 @@ How the requirements lock into what Foundry already has, and into each other.
 |---|---|---|
 | **Gates** (`stop-verify`, `guard-write`, `guard-bash`, `prompt-context`) | REQ-010, 013 (new evidence classes in `stop-verify`); REQ-019, 017 (patterns and protected paths in `guard-write`); REQ-015 (adopted rules land in `guard-bash`/`guard-write`); REQ-004 (routes in `prompt-context`) | No new hook processes. Every new rule inherits the existing opt-in, `off/warn/block`, measured-false-block discipline that `strike-check` set |
 | **Memory** (`fact.v1`, M09 candidates, `memory-curator`) | REQ-015 (the ladder), REQ-025 (sign-off as `decision` fact), REQ-002 (override as `decision` fact), REQ-014 (glossary facts) | Every human choice becomes queryable later; nothing is promoted automatically (§9) |
-| **Contracts** | `review.v1` (006, 011), `finding.v1` (007, 012, 019), `check-result.v1` (020, 022, 027), `strike.v1` (017 end states), a **new** sign-off contract (025) | Outputs compose: a readiness verdict (027) can read any check; a review can carry any finding |
+| **Contracts** | `review.v1` (006, 011), `finding.v1` (007, 012, 019), `check-result.v1` (020, 022, 027), a new loop-result contract (017 end states), a **new** sign-off contract (025) | Outputs compose: a readiness verdict (027) can read any check; a review can carry any finding |
 | **Evals** (`evals/outcome`, M83, M84) | REQ-001 (activation), 004 (hook-on arm), 010 (corpus item) | Same dry-run, priced, approval-gated runner pattern; activation answers "was it used", M84 answers "did it help" |
 | **Published claims** (M88, M89, `guard-claims`) | REQ-003 (activation register), 005 (listing figure), 018 (capability matrix) | A claim exists only where a run or a test does |
 | **Orchestration and worktrees** | REQ-016 (attempts), 017 (loops) | Uses `isolation: worktree`, the lateral protocol's "different on a named variable", and the M69 budget |
@@ -1093,6 +1158,7 @@ published. None of them is a claim that the weakness is gone.
 | W-F13 | Foundry runs on one harness; every gate is Claude Code-specific | REQ-018 within D24; the limits page states single-harness today |
 | W-F14 | Stacks absent from the roadmap (C++, embedded, game engines, computer vision) | Published limit, already in the spirit of §9 "beyond planning horizon" |
 | W-F15 | Activation measurement costs money and depends on the vendor CLI's behaviour (T14) | REQ-001 dry run and priced envelope; results carry the CLI version, so a CLI change invalidates them visibly |
+| W-F17 | AI-security findings are not mapped to MITRE ATLAS technique ids (`harden-prompt`, `ai-governance-analyst`) | Publish as a limit; add the mapping with `foundry-security`, after verifying the ATLAS release in use |
 | W-F16 | Hints (REQ-004) may still be ignored by the model; the source saw 10 of 34 hinted trials ignore the hint | Report the hinted-but-not-loaded share; never claim the hint guarantees use |
 
 ## 7. Open questions for the maintainer
@@ -1127,7 +1193,7 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | # | Item | Path | Trigger (source) | Verdict | Foundry reference / REQ | Reason |
 |---|---|---|---|---|---|---|
 | 1 | `a11y-audit` | `engineering-team/a11y-audit/skills/a11y-audit/SKILL.md` | FIRES | **EXISTS** | foundry-dev/skills/audit-accessibility; agents/accessibility-engineer | WCAG 2.2 AA audit with axe pass plus manual checks; Foundry adds the manual SCs automation cannot do |
-| 2 | `google-workspace-cli` | `engineering-team/google-workspace-cli/skills/google-workspace-cli/SKILL.md` | FIRES | **DECLINE** | — | Workspace tenant administration is IT operations, not the engineering owner; vendor CLI wrapper; no Foundry owner in the plugin map (§3) |
+| 2 | `google-workspace-cli` | `engineering-team/google-workspace-cli/skills/google-workspace-cli/SKILL.md` | FIRES | **DECLINE** | — | Workspace tenant administration is IT operations, not the engineering owner; vendor CLI wrapper; no Foundry owner in the plugin map (roadmap §3) |
 | 3 | `browserstack` | `engineering-team/playwright-pro/skills/browserstack/SKILL.md` | FIRES | **DECLINE** | — | Vendor grid (BrowserStack) wrapper; cross-browser matrix is a pipeline parameter owned by e2e-engineer |
 | 4 | `coverage` | `engineering-team/playwright-pro/skills/coverage/SKILL.md` | FLAKY | **EXISTS** | foundry-quality/agents/test-strategist; skills/test-plan | Coverage treated as a diagnostic, risk-driven; overlaps ECC e2e-testing |
 | 5 | `fix` | `engineering-team/playwright-pro/skills/fix/SKILL.md` | FLAKY | **EXISTS** | foundry-quality/skills/quarantine-flaky; agents/e2e-engineer | Flaky protocol with owner and deadline |
@@ -1143,12 +1209,12 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 15 | `memory-status` | `engineering-team/self-improving-agent/skills/memory-status/SKILL.md` | FLAKY | **EXISTS** | foundry-core/skills/memory; mcp memory_index | Index token budget and fact counts |
 | 16 | `promote` | `engineering-team/self-improving-agent/skills/promote/SKILL.md` | FIRES | **GAP** | REQ-K410E-015 | Promotion from a remembered fact to an enforced rule needs a ladder that ends in a hook rule plus a test, not a CLAUDE.md line |
 | 17 | `remember` | `engineering-team/self-improving-agent/skills/remember/SKILL.md` | SILENT | **EXISTS** | foundry-core/skills/memory; hooks/prompt-context.mjs (M09 correction candidates) | Foundry stores corrections as reviewable candidates, never automatic facts |
-| 18 | `self-improving-agent` | `engineering-team/self-improving-agent/skills/self-improving-agent/SKILL.md` | COMMAND_ONLY | **EXISTS** | foundry-core/skills/memory; agents/memory-curator | Curation; Foundry declines auto-promotion (§9 instincts row) |
-| 19 | `adversarial-reviewer` | `engineering-team/skills/adversarial-reviewer/SKILL.md` | FLAKY | **DECLINE** | — | Hostile reviewer personas: Foundry's evidence review discards personas and unanchored self-critique (§4.1); adversarial verification of findings already exists in foundry-audit-sweep |
-| 20 | `ai-security` | `engineering-team/skills/ai-security/SKILL.md` | FLAKY | **EXISTS** | foundry-ai/skills/harden-prompt; foundry-legal/agents/ai-governance-analyst | Injection resistance and governance; MITRE ATLAS mapping is not cited — noted in §6 |
+| 18 | `self-improving-agent` | `engineering-team/self-improving-agent/skills/self-improving-agent/SKILL.md` | COMMAND_ONLY | **EXISTS** | foundry-core/skills/memory; agents/memory-curator | Curation; Foundry declines auto-promotion (roadmap §9 instincts row) |
+| 19 | `adversarial-reviewer` | `engineering-team/skills/adversarial-reviewer/SKILL.md` | FLAKY | **DECLINE** | — | Hostile reviewer personas: Foundry's evidence review discards personas and unanchored self-critique (roadmap §4.1); adversarial verification of findings already exists in foundry-audit-sweep |
+| 20 | `ai-security` | `engineering-team/skills/ai-security/SKILL.md` | FLAKY | **EXISTS** | foundry-ai/skills/harden-prompt; foundry-legal/agents/ai-governance-analyst | Injection resistance and governance exist; findings are not mapped to MITRE ATLAS (§6 W-F17) |
 | 21 | `aws-solution-architect` | `engineering-team/skills/aws-solution-architect/SKILL.md` | FLAKY | **EXISTS** | foundry-ops/agents/cloud-architect | Provider-neutral target choice with exit cost |
 | 22 | `azure-cloud-architect` | `engineering-team/skills/azure-cloud-architect/SKILL.md` | FLAKY | **EXISTS** | foundry-ops/agents/cloud-architect | As above |
-| 23 | `cloud-security` | `engineering-team/skills/cloud-security/SKILL.md` | FLAKY | **DECLINE** | — | Live cloud-tenant posture scanning needs tenant credentials and a connector tier; IaC-side misconfiguration is covered by foundry-ops iac-engineer (policy-as-code). M36 is offensive testing, not posture. Residual recorded in §6 (W-E9) |
+| 23 | `cloud-security` | `engineering-team/skills/cloud-security/SKILL.md` | FLAKY | **DECLINE** | — | Live cloud-tenant posture scanning needs tenant credentials and a connector tier; IaC-side misconfiguration is covered by foundry-ops iac-engineer (policy-as-code). M36 is offensive testing, not posture. Residual in §6 W-F9 |
 | 24 | `code-reviewer` | `engineering-team/skills/code-reviewer/SKILL.md` | FLAKY | **GAP** | REQ-K410E-012 | No general-purpose change reviewer in Foundry; overlaps ECC code-reviewer and superpowers requesting-code-review |
 | 25 | `email-template-builder` | `engineering-team/skills/email-template-builder/SKILL.md` | FIRES | **DECLINE** | — | Transactional e-mail templating is product feature work for one vendor set; no recurring check |
 | 26 | `embedded-iot-mentor` | `engineering-team/skills/embedded-iot-mentor/SKILL.md` | FIRES | **DECLINE** | — | Embedded/IoT is beyond the planning horizon (no stack milestone) |
@@ -1156,12 +1222,12 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 28 | `epic-design` | `engineering-team/skills/epic-design/SKILL.md` | FIRES | **DECLINE** | — | Visual/cinematic landing design is out of mission (Foundry critiques interaction, not decoration: ux-architect) |
 | 29 | `gcp-cloud-architect` | `engineering-team/skills/gcp-cloud-architect/SKILL.md` | FLAKY | **EXISTS** | foundry-ops/agents/cloud-architect | As 21 |
 | 30 | `incident-commander` | `engineering-team/skills/incident-commander/SKILL.md` | FLAKY | **EXISTS** | foundry-quality/skills/postmortem; agents/sre-planner | Operational incident roles, severity, blameless review |
-| 31 | `incident-response` | `engineering-team/skills/incident-response/SKILL.md` | FLAKY | **PLANNED** | M39 Incident response and DFIR | Security breach response with evidence preservation (RFC 3227 order) |
+| 31 | `incident-response` | `engineering-team/skills/incident-response/SKILL.md` | FLAKY | **PLANNED** | M39 Incident response and DFIR (roadmap line 3344): Check A9, an evidence-preservation preflight on IR runbooks in RFC 3227 order | Security breach response with evidence preserved before destructive action |
 | 32 | `ms365-tenant-manager` | `engineering-team/skills/ms365-tenant-manager/SKILL.md` | FLAKY | **DECLINE** | — | Microsoft 365 tenant administration: IT operations, no Foundry owner; AD hosts are M41 |
-| 33 | `named-persona-adversarial-review` | `engineering-team/skills/named-persona-adversarial-review/SKILL.md` | FLAKY | **DECLINE** | — | Named-person personas (§4.1 evidence: personas are a strong negative for accuracy) |
+| 33 | `named-persona-adversarial-review` | `engineering-team/skills/named-persona-adversarial-review/SKILL.md` | FLAKY | **DECLINE** | — | Named-person personas (roadmap §4.1 evidence: personas are a strong negative for accuracy) |
 | 34 | `red-green-proof` | `engineering-team/skills/red-green-proof/SKILL.md` | FIRES | **GAP** | REQ-K410E-010 | Fail-first evidence for a bug fix; overlaps superpowers test-driven-development / systematic-debugging |
-| 35 | `red-team` | `engineering-team/skills/red-team/SKILL.md` | FIRES | **PLANNED** | M35 Red-team process; M36 Red-team depth | Behind engagement.v1 authorization gate in foundry-core |
-| 36 | `security-pen-testing` | `engineering-team/skills/security-pen-testing/SKILL.md` | FLAKY | **PLANNED** | M36 Red-team depth | Web/API phase at method level, gated |
+| 35 | `red-team` | `engineering-team/skills/red-team/SKILL.md` | FIRES | **PLANNED** | M35 (roadmap line 3233): ROE skill emitting engagement.v1; M36 (line 3258) exit criterion: every phase skill refuses to proceed without an active engagement | Behind the engagement.v1 authorisation gate in foundry-core |
+| 36 | `security-pen-testing` | `engineering-team/skills/security-pen-testing/SKILL.md` | FLAKY | **PLANNED** | M36 Red-team depth (roadmap line 3258): web/API phase at method level referencing OWASP WSTG; exit criterion as row 35 | Gated by engagement.v1 |
 | 37 | `senior-architect` | `engineering-team/skills/senior-architect/SKILL.md` | FLAKY | **EXISTS** | foundry-dev/agents/solution-architect; skills/write-adr | Two-option minimum, weighted attributes, adr.v1 |
 | 38 | `senior-backend` | `engineering-team/skills/senior-backend/SKILL.md` | SILENT | **EXISTS** | foundry-dev/agents/spring-engineer, fastapi-engineer, python-engineer; PLANNED M46 | Node/TS backend is M46 |
 | 39 | `senior-computer-vision` | `engineering-team/skills/senior-computer-vision/SKILL.md` | FLAKY | **DECLINE** | — | Computer vision training is beyond horizon; foundry-data ml-engineer covers classical ML discipline only |
@@ -1178,7 +1244,7 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 50 | `stripe-integration-expert` | `engineering-team/skills/stripe-integration-expert/SKILL.md` | FIRES | **DECLINE** | — | Single payment vendor integration; money movement is a Tier 2 connector action (M17) |
 | 51 | `tdd-guide` | `engineering-team/skills/tdd-guide/SKILL.md` | SILENT | **GAP** | REQ-K410E-010 | Test-first workflow is the superpowers dependency being removed; the fail-first proof requirement lives here, the TDD discipline in the superpowers parity document |
 | 52 | `tech-stack-evaluator` | `engineering-team/skills/tech-stack-evaluator/SKILL.md` | FLAKY | **EXISTS** | foundry-research/skills/evaluate-technology; agents/tech-scout | Fixed weights, maintenance signals, exit cost |
-| 53 | `threat-detection` | `engineering-team/skills/threat-detection/SKILL.md` | FIRES | **PLANNED** | M38 Detection engineering | Sigma/ATT&CK linting; IOC sweeping is M39 territory |
+| 53 | `threat-detection` | `engineering-team/skills/threat-detection/SKILL.md` | FIRES | **DECLINE** | — | Threat hunting and IOC sweeps over telemetry are SOC operations; M38 (roadmap line 3316) only lints Sigma rules and ATT&CK tags (Check A8). Revisit with foundry-security after the Track V gate |
 | 54 | `snowflake-development` | `engineering-team/snowflake-development/skills/snowflake-development/SKILL.md` | FLAKY | **DECLINE** | — | Single data-warehouse vendor; folded into the research question of REQ-K410E-024 |
 | 55 | `agent-harness` | `engineering/agent-harness/skills/agent-harness/SKILL.md` | FIRES | **EXISTS** | foundry-core/skills/orchestrate; agents/foundry-orchestrator; hooks/stop-verify.mjs | Goal to waves with gates and verification before done |
 | 56 | `agent-memory` | `engineering/agent-memory/skills/agent-memory/SKILL.md` | FIRES | **GAP** | REQ-K410E-015 | Provenance trace from an enforced rule back to the correction that created it |
@@ -1227,12 +1293,12 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 99 | `llm-wiki` | `engineering/llm-wiki/skills/llm-wiki/SKILL.md` | FIRES | **DECLINE** | — | Personal knowledge vault; Foundry memory is project-scoped by design |
 | 100 | `memory-engineering` | `engineering/memory-engineering/skills/memory-engineering/SKILL.md` | FIRES | **EXISTS** | foundry-ai/agents/agent-architect | State object and memory design for the user's agents |
 | 101 | `minimalist` | `engineering/minimalist/SKILL.md` | SILENT | **GAP** | REQ-K410E-012 | Overbuild as a measured diff property, not a style instruction |
-| 102 | `mobile-release` | `engineering/mobile-release/skills/mobile-release/SKILL.md` | not measured | **PLANNED** | M54 Store release | Store release with hotfix lane and kill switch |
+| 102 | `mobile-release` | `engineering/mobile-release/skills/mobile-release/SKILL.md` | not measured | **PLANNED** | M52 iOS (roadmap line 3724): catches privacy-manifest, purpose-string and export-compliance issues before upload (K-I1–K-I6); M54 Store release (line 3772): hotfix lane, exit criterion "a release plan with a rollback step for a store build exits 1" | Store rejections are prevented before upload rather than triaged after |
 | 103 | `prompt-governance` | `engineering/prompt-governance/skills/prompt-governance/SKILL.md` | FIRES | **EXISTS** | foundry-ai/skills/harden-prompt; agents/prompt-engineer | Prompt versioning with eval diff before ship |
 | 104 | `readme-polish` | `engineering/readme-polish/SKILL.md` | not measured | **EXISTS** | foundry-research/skills/write-readme | First-success gate; Foundry rejects badge walls |
 | 105 | `security-guidance` | `engineering/security-guidance/skills/security-guidance/SKILL.md` | FIRES | **GAP** | REQ-K410E-019 | Write-time insecure-pattern warning hook |
 | 106 | `skill-retro` | `engineering/skill-retro/skills/skill-retro/SKILL.md` | FIRES | **GAP** | REQ-K410E-009 | Evidence-backed asset retro from local session history |
-| 107 | `skillopt-sleep` | `engineering/skillopt-sleep/skills/skillopt-sleep/SKILL.md` | FIRES | **DECLINE** | — | Automatic self-modification from logged sessions: §9 declines automatic instincts (privacy and injection); REQ-K410E-009 keeps the evidence half |
+| 107 | `skillopt-sleep` | `engineering/skillopt-sleep/skills/skillopt-sleep/SKILL.md` | FIRES | **DECLINE** | — | Automatic self-modification from logged sessions: roadmap §9 declines automatic instincts (privacy and injection); REQ-K410E-009 keeps the evidence half |
 | 108 | `agent-designer` | `engineering/skills/agent-designer/SKILL.md` | FLAKY | **EXISTS** | foundry-ai/agents/agent-architect; skills/design-agent-tools | Topology choice and safety envelope |
 | 109 | `agent-regression-evals` | `engineering/skills/agent-regression-evals/SKILL.md` | not measured | **EXISTS** | foundry-ai/skills/build-eval-suite | Duplicate copy of row 57 |
 | 110 | `agent-run-forensics` | `engineering/skills/agent-run-forensics/SKILL.md` | not measured | **GAP** | REQ-K410E-011 | Duplicate copy of row 58 |
@@ -1261,9 +1327,9 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 133 | `interview-system-designer` | `engineering/skills/interview-system-designer/SKILL.md` | FIRES | **DECLINE** | — | Hiring-loop design is an HR workflow outside the engineering slice; M28 covers job ads, onboarding/offboarding and AI-screening flags only. Business-slice document carries the analysis |
 | 134 | `kubernetes-operator` | `engineering/skills/kubernetes-operator/SKILL.md` | not measured | **DECLINE** | — | Duplicate copy of row 97 |
 | 135 | `mcp-oauth-triage` | `engineering/skills/mcp-oauth-triage/SKILL.md` | FIRES | **EXISTS** | foundry-dev/agents/identity-engineer | OAuth 2.1, refresh rotation and reuse detection; M17 covers connector gating |
-| 136 | `mcp-server-builder` | `engineering/skills/mcp-server-builder/SKILL.md` | FIRES | **EXISTS** | foundry-ai/skills/design-agent-tools | Tool contracts and side-effect classes; Foundry-authored platform servers are declined in §9 |
+| 136 | `mcp-server-builder` | `engineering/skills/mcp-server-builder/SKILL.md` | FIRES | **EXISTS** | foundry-ai/skills/design-agent-tools | Tool contracts and side-effect classes; Foundry-authored platform servers are declined in roadmap §9 |
 | 137 | `migration-architect` | `engineering/skills/migration-architect/SKILL.md` | FLAKY | **EXISTS** | foundry-dev/skills/write-migration; agents/migration-engineer | Expand/contract, lock avoidance |
-| 138 | `mobile-release` | `engineering/skills/mobile-release/SKILL.md` | not measured | **PLANNED** | M54 Store release | Duplicate copy of row 102 |
+| 138 | `mobile-release` | `engineering/skills/mobile-release/SKILL.md` | not measured | **PLANNED** | M52 and M54 (as row 102) | Duplicate copy of row 102 |
 | 139 | `monorepo-navigator` | `engineering/skills/monorepo-navigator/SKILL.md` | FLAKY | **DECLINE** | — | Monorepo tool set-up is low value for Foundry's owners; affected-only CI is a pipeline-engineer concern |
 | 140 | `observability-designer` | `engineering/skills/observability-designer/SKILL.md` | FLAKY | **EXISTS** | foundry-quality/agents/observability-engineer | OTel, RED/USE, actionable alerts |
 | 141 | `performance-profiler` | `engineering/skills/performance-profiler/SKILL.md` | FLAKY | **EXISTS** | foundry-quality/agents/performance-engineer; foundry-dev/agents/frontend-performance-engineer | Measure before optimising |
@@ -1271,7 +1337,7 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 143 | `rag-architect` | `engineering/skills/rag-architect/SKILL.md` | FLAKY | **EXISTS** | foundry-ai/agents/rag-engineer; skills/build-rag-pipeline | Retrieval metrics before prompts |
 | 144 | `runbook-generator` | `engineering/skills/runbook-generator/SKILL.md` | FLAKY | **EXISTS** | foundry-core/agents/runbook-author; skills/runbook | Runbooks from commands actually run |
 | 145 | `secrets-vault-manager` | `engineering/skills/secrets-vault-manager/SKILL.md` | FLAKY | **EXISTS** | foundry-dev/skills/secret-hygiene | Secret-manager migration and short-lived identity |
-| 146 | `self-eval` | `engineering/skills/self-eval/SKILL.md` | SILENT | **DECLINE** | — | Self-grading without an external signal is a strong negative in Foundry's evidence review (§4.1); stop-verify demands a command instead |
+| 146 | `self-eval` | `engineering/skills/self-eval/SKILL.md` | SILENT | **DECLINE** | — | Self-grading without an external signal is a strong negative in Foundry's evidence review (roadmap §4.1); stop-verify demands a command instead |
 | 147 | `ship-gate` | `engineering/skills/ship-gate/SKILL.md` | FLAKY | **GAP** | REQ-K410E-027 | Release-readiness verdict aggregated from check-result.v1 (lib/checks.mjs exists since M11); foundry-ops release has no preflight verdict |
 | 148 | `skill-security-auditor` | `engineering/skills/skill-security-auditor/SKILL.md` | FLAKY | **GAP** | REQ-K410E-007 | Pre-install audit of third-party skills and plugins |
 | 149 | `sample-text-processor` | `engineering/skills/skill-tester/assets/sample-skill/SKILL.md` | not measured | **DECLINE** | — | Test fixture for skill-tester, not a capability |
@@ -1296,7 +1362,7 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | # | Item | Path | Verdict | Foundry reference / REQ | Reason |
 |---|---|---|---|---|---|
 | 1 | `cs-growth-strategist` | `business-growth/cs-growth-strategist.md` | **DECLINE** | — | Business-growth orchestrator persona; outside the engineering slice; M24 plans pipeline-export lint only. The business-slice document carries the analysis |
-| 2 | `cs-ceo-advisor` | `c-level/cs-ceo-advisor.md` | **EXISTS** | foundry-business/agents/decision-steward | Strategic decisions driven to a measured outcome; persona framing not adopted (§4.1) |
+| 2 | `cs-ceo-advisor` | `c-level/cs-ceo-advisor.md` | **EXISTS** | foundry-business/agents/decision-steward | Strategic decisions driven to a measured outcome; persona framing not adopted (roadmap §4.1) |
 | 3 | `cs-cto-advisor` | `c-level/cs-cto-advisor.md` | **EXISTS** | foundry-dev/agents/solution-architect; foundry-research/agents/tech-scout | Technology strategy as ADRs with fitness functions; CTO persona not adopted |
 | 4 | `CLAUDE.md` | `CLAUDE.md` | **DECLINE** | — | Not an agent (directory instructions file) |
 | 5 | `cs-engineering-lead` | `engineering-team/cs-engineering-lead.md` | **EXISTS** | foundry-core/agents/foundry-orchestrator | Coordination of specialists in waves with contracts between them |
@@ -1305,7 +1371,7 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 8 | `cs-frontend-engineer` | `engineering/cs-frontend-engineer.md` | **EXISTS** | foundry-dev/agents/frontend-performance-engineer, accessibility-engineer, angular-engineer | LCP/bundle budgets and WCAG targets as numbers; React profile is M45 |
 | 9 | `cs-fullstack-engineer` | `engineering/cs-fullstack-engineer.md` | **EXISTS** | foundry-core/agents/foundry-orchestrator | Fork into specialists after the grill; same pattern as feature-delivery playbook |
 | 10 | `cs-karpathy-reviewer` | `engineering/cs-karpathy-reviewer.md` | **GAP** | REQ-K410E-012 | Diff-discipline review as a measured check |
-| 11 | `cs-senior-engineer` | `engineering/cs-senior-engineer.md` | **DECLINE** | — | Umbrella senior-engineer persona (§4.1 personas); its parts map to specialists listed in the skills appendix |
+| 11 | `cs-senior-engineer` | `engineering/cs-senior-engineer.md` | **DECLINE** | — | Umbrella senior-engineer persona (roadmap §4.1 personas); its parts map to specialists listed in the skills appendix |
 | 12 | `cs-wiki-ingestor` | `engineering/cs-wiki-ingestor.md` | **DECLINE** | — | LLM wiki ingestion; personal knowledge vault out of mission (skill row 99) |
 | 13 | `cs-wiki-librarian` | `engineering/cs-wiki-librarian.md` | **DECLINE** | — | As row 12 |
 | 14 | `cs-wiki-linter` | `engineering/cs-wiki-linter.md` | **DECLINE** | — | As row 12; Foundry's memory linting is memory-curator |
@@ -1314,7 +1380,7 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 17 | `cs-content-creator` | `marketing/cs-content-creator.md` | **DECLINE** | — | Content production; as row 16 |
 | 18 | `cs-demand-gen-specialist` | `marketing/cs-demand-gen-specialist.md` | **DECLINE** | — | Demand generation; as row 16 |
 | 19 | `cs-webinar-marketer` | `marketing/cs-webinar-marketer.md` | **DECLINE** | — | Webinar marketing; as row 16 |
-| 20 | `Content Strategist` | `personas/content-strategist.md` | **DECLINE** | — | Persona agent; personas discarded by Foundry's evidence review (§4.1) |
+| 20 | `Content Strategist` | `personas/content-strategist.md` | **DECLINE** | — | Persona agent; personas discarded by Foundry's evidence review (roadmap §4.1) |
 | 21 | `DevOps Engineer` | `personas/devops-engineer.md` | **DECLINE** | — | Persona agent; foundry-ops specialists cover the work |
 | 22 | `Finance Lead` | `personas/finance-lead.md` | **DECLINE** | — | Persona agent; foundry-economics covers the work |
 | 23 | `Growth Marketer` | `personas/growth-marketer.md` | **DECLINE** | — | Persona agent; foundry-growth covers the work |
@@ -1326,10 +1392,10 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 29 | `cs-agile-product-owner` | `product/cs-agile-product-owner.md` | **EXISTS** | foundry-pmo/agents/backlog-manager; skills/groom-backlog, run-sprint | SPIDR splitting, DoR, sprint mechanics |
 | 30 | `cs-product-analyst` | `product/cs-product-analyst.md` | **DECLINE** | — | Product analytics persona; experiment reading is foundry-data data-analyst (effect size, CI); business-slice document carries the analysis |
 | 31 | `cs-product-manager` | `product/cs-product-manager.md` | **EXISTS** | foundry-pmo/agents/requirements-analyst, roadmap-planner | PRD as requirement.v1; roadmap as plan.v1 |
-| 32 | `cs-product-strategist` | `product/cs-product-strategist.md` | **PLANNED** | M32 Strategy and OKRs (business slice) | Cross-reference |
+| 32 | `cs-product-strategist` | `product/cs-product-strategist.md` | **DECLINE** | — | Strategy persona (vision, competitive landscape) outside the engineering slice; M32 (roadmap line 3101) only lints OKRs and board packs. Business-slice document carries the analysis |
 | 33 | `cs-ux-researcher` | `product/cs-ux-researcher.md` | **EXISTS** | foundry-dev/agents/ux-architect; skills/ux-review | Task-based usability review; persona generation is not adopted |
 | 34 | `cs-project-manager` | `project-management/cs-project-manager.md` | **EXISTS** | foundry-pmo/agents/delivery-reporter, scrum-facilitator, tracker-operator; skills/jira-setup | Jira/Confluence via tracker-operator |
-| 35 | `cs-quality-regulatory` | `ra-qm-team/cs-quality-regulatory.md` | **DECLINE** | — | ISO 13485/MDR/FDA are sector standards declined in §9 (medical-device row); GDPR is foundry-legal privacy-review (EXISTS); business-slice document carries the analysis |
+| 35 | `cs-quality-regulatory` | `ra-qm-team/cs-quality-regulatory.md` | **DECLINE** | — | ISO 13485/MDR/FDA are sector standards declined in roadmap §9 (medical-device row); GDPR is foundry-legal privacy-review (EXISTS); business-slice document carries the analysis |
 
 ### A.3 Root commands (39)
 
@@ -1351,7 +1417,7 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 14 | `focused-fix` | `focused-fix.md` | **EXISTS** | foundry-core/agents/context-broker; hooks/guard-write.mjs | As skill row 128 |
 | 15 | `google-workspace` | `google-workspace.md` | **DECLINE** | — | As skill row 2 |
 | 16 | `karpathy-check` | `karpathy-check.md` | **GAP** | REQ-K410E-012 | As skill row 96 |
-| 17 | `okr` | `okr.md` | **PLANNED** | M32 Strategy and OKRs (business slice) | Cross-reference |
+| 17 | `okr` | `okr.md` | **DECLINE** | — | OKR generation is not adopted; M32 (roadmap line 3101) plans the lint that would check generated OKRs (exit criterion: a key result with no number exits 1). Business-slice document carries the analysis |
 | 18 | `operator-audit` | `operator-audit.md` | **DECLINE** | — | As skill row 97 |
 | 19 | `persona` | `persona.md` | **DECLINE** | — | Persona generation; Foundry does user research through ux-review and research-domain evidence, not synthetic personas |
 | 20 | `pipeline` | `pipeline.md` | **EXISTS** | foundry-ops/skills/scaffold-pipeline | Stack detection then pipeline |
@@ -1361,7 +1427,7 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 24 | `retro` | `retro.md` | **EXISTS** | foundry-pmo/skills/run-retrospective | Commitment to one change |
 | 25 | `rice` | `rice.md` | **EXISTS** | foundry-pmo/skills/groom-backlog (step 7, density = value/effort) | Ordering by value density with a stated proxy; RICE is one value proxy |
 | 26 | `saas-health` | `saas-health.md` | **EXISTS** | foundry-economics/agents/business-case-analyst | Unit economics (CAC, LTV, payback); benchmark tables are not adopted (unverified figures) |
-| 27 | `seo-auditor` | `seo-auditor.md` | **PLANNED** | M25 Marketing (business slice) | Cross-reference (SEO lint on built HTML) |
+| 27 | `seo-auditor` | `seo-auditor.md` | **PLANNED** | M25 Marketing (roadmap line 2900): outcome "lint ... built pages"; plugin map §3.3 assigns SEO lint on built HTML to foundry-marketing | Cross-reference business slice |
 | 28 | `slo-design` | `slo-design.md` | **EXISTS** | foundry-quality/skills/define-slo | As skill row 151 |
 | 29 | `sprint-health` | `sprint-health.md` | **EXISTS** | foundry-pmo/skills/run-sprint; agents/flow-analyst | Velocity is replaced by throughput and Monte Carlo |
 | 30 | `sprint-plan` | `sprint-plan.md` | **EXISTS** | foundry-pmo/skills/run-sprint; groom-backlog | Capacity and DoR gate before commitment |
@@ -1375,94 +1441,97 @@ The "Trigger (source)" column is the source's own latest measurement from `audit
 | 38 | `wiki-log` | `wiki-log.md` | **DECLINE** | — | As skill row 99 |
 | 39 | `wiki-query` | `wiki-query.md` | **DECLINE** | — | As skill row 99 |
 
-### A.4 Repository machinery and harness targets (87)
+### A.4 Repository machinery and harness targets (90)
 
 | # | Item | Path | Verdict | Foundry reference / REQ | Reason |
 |---|---|---|---|---|---|
 | 1 | `agent-launcher` | `agent-launcher/` | **DECLINE** | — | Scaffolds hosted agents in the vendor's cloud with bring-your-own-key curl scripts; Foundry designs agents (foundry-ai agent-architect) but does not provision hosted ones. Its six skills are verdicted in the business slice. The leaked-key payload scan idea is kept in REQ-K410E-007 |
-| 2 | `orchestration` | `orchestration/ORCHESTRATION.md` | **EXISTS** | foundry-core/skills/orchestrate; playbooks/*.yaml; handoff.v2 | Foundry's waves are contract-validated; the source's persona layer is declined (§4.1) |
+| 2 | `orchestration` | `orchestration/ORCHESTRATION.md` | **EXISTS** | foundry-core/skills/orchestrate; playbooks/*.yaml; handoff.v2 | Foundry's waves are contract-validated; the source's persona layer is declined (roadmap §4.1) |
 | 3 | `loop-library` | `loop-library/` | **GAP** | REQ-K410E-017 | The named end-state contract for loops (success, no-op, blocked, approval required, exhausted, stagnated; never report error or exhaustion as success) becomes acceptance criteria of REQ-K410E-017; the live external catalogue is declined |
 | 4 | `standards/communication` | `standards/communication/communication-standards.md` | **EXISTS** | foundry-core/output-styles; AUTHORING.md | Tone rules; Foundry states them in AUTHORING and output styles |
 | 5 | `standards/documentation` | `standards/documentation/documentation-standards.md` | **EXISTS** | AUTHORING.md; M02 page review dates | Foundry enforces docs rules through validate-assets and the site build |
 | 6 | `standards/git` | `standards/git/git-workflow-standards.md` | **EXISTS** | foundry-core/hooks/guard-bash.mjs; foundry-dev/skills/secret-hygiene | Destructive git commands are blocked by hook; the source's rules are unenforced prose |
 | 7 | `standards/quality` | `standards/quality/quality-standards.md` | **EXISTS** | scripts/validate-assets.mjs | Foundry's quality rules are mechanised; tool-execution rule maps to REQ-K410E-006 |
 | 8 | `standards/security` | `standards/security/security-standards.md` | **EXISTS** | foundry-dev/skills/security-review, secret-hygiene | Write-time pattern warnings are REQ-K410E-019 |
-| 9 | `templates/agent-template` | `templates/agent-template.md` | **EXISTS** | AUTHORING.md §1.3; scripts/validate-assets.mjs | Foundry's agent contract is validated; the source template is not followed by its own newer agents |
-| 10 | `templates/CLAUDE` | `templates/CLAUDE.md` | **DECLINE** | — | Directory note; no behaviour |
-| 11 | `audit/newgen-2026-06` | `audit/newgen-2026-06/` | **GAP** | REQ-K410E-006 | A periodic whole-catalogue audit that executes each skill's claims found eleven correctness defects; Foundry has no equivalent sweep of its own assets |
-| 12 | `audit/engineering-agentic-2026-07` | `audit/engineering-agentic-2026-07/` | **GAP** | REQ-K410E-017 | Agentic-readiness rubric (verification and loop discipline must both be present); loop discipline becomes REQ-K410E-017 criteria |
-| 13 | `audit/pm-product-agentic-2026-07` | `audit/pm-product-agentic-2026-07/` | **DECLINE** | — | Same rubric on the business slice; cross-reference only |
-| 14 | `audit/productivity-2026-07` | `audit/productivity-2026-07/` | **DECLINE** | — | Business slice; cross-reference only |
-| 15 | `audit/human-review-2026-08` | `audit/human-review-2026-08/` | **GAP** | REQ-K410E-025 | Adopt the idea (human review rounds with a hard cap), not the package; feeds REQ-K410E-025 |
-| 16 | `audit/pr-stream-2026-08` | `audit/pr-stream-2026-08/` | **EXISTS** | foundry-oss/skills/triage-inbox; agents/issue-triager | Pull-request triage with stated reasons |
-| 17 | `audit/silent-skill-triggers-2026-11` | `audit/silent-skill-triggers-2026-11/README.md` | **GAP** | REQ-K410E-004 | Prompt-time hint for measured-silent assets, measured with a hook-off control arm |
-| 18 | `audit/verified-tier` | `audit/verified-tier/trigger_results.json` | **GAP** | REQ-K410E-003 | Machine-readable latest measurement per asset |
-| 19 | `VERIFIED.md` | `VERIFIED.md` | **GAP** | REQ-K410E-003 | Generated activation register with staleness check |
-| 20 | `audit_skills.py` | `scripts/audit_skills.py` | **DECLINE** | — | Always exits 0; a report nobody gates on. REQ-K410E-006 replaces it with a failing check |
-| 21 | `build_verified_tier.py` | `scripts/build_verified_tier.py` | **GAP** | REQ-K410E-003 | Generator plus --check |
-| 22 | `bump_plugin_versions.py` | `scripts/bump_plugin_versions.py` | **EXISTS** | foundry-oss/skills/version-bump; scripts/release-tags.mjs | Lockstep versioning |
-| 23 | `check_command_refs.py` | `scripts/check_command_refs.py` | **EXISTS** | scripts/validate-assets.mjs (checkAgentRef, checkReferences) | Reference integrity |
-| 24 | `check_docs_site.py` | `scripts/check_docs_site.py` | **EXISTS** | site build (npm run build) and M02 counts gate | Docs build strictly; counts checked |
-| 25 | `check_dual_publish.py` | `scripts/check_dual_publish.py` | **DECLINE** | — | Foundry does not publish assets twice; the duplication it polices is a weakness to avoid (§6) |
-| 26 | `check_frontmatter.py` | `scripts/check_frontmatter.py` | **EXISTS** | scripts/validate-assets.mjs | Frontmatter keys and loader-ignored keys rejected |
-| 27 | `check_harness_installs.py` | `scripts/check_harness_installs.py` | **GAP** | REQ-K410E-018 | Install smoke per pilot harness in a temporary home |
-| 28 | `check_harness_mirrors.py` | `scripts/check_harness_mirrors.py` | **GAP** | REQ-K410E-018 | Generated exports compared with a fresh regeneration |
-| 29 | `check_listing_budget.py` | `scripts/check_listing_budget.py` | **GAP** | REQ-K410E-005 | Per-plugin listing budget with a baseline; Foundry's M88 budgets session tokens, not listing characters |
-| 30 | `check_model_freshness.py` | `scripts/check_model_freshness.py` | **EXISTS** | foundry-core/data/models.json; lib/models.mjs (M68) | Sourced model registry with expiry |
-| 31 | `check_model_freshness_allowlist.txt` | `scripts/check_model_freshness_allowlist.txt` | **DECLINE** | — | Data file of the script above |
-| 32 | `check_paths.py` | `scripts/check_paths.py` | **EXISTS** | scripts/validate-assets.mjs (checkReferences) | Referenced files must exist |
-| 33 | `check_paths_allowlist.txt` | `scripts/check_paths_allowlist.txt` | **DECLINE** | — | Data file of the script above |
-| 34 | `check_plugin_json.py` | `scripts/check_plugin_json.py` | **EXISTS** | scripts/validate-assets.mjs | Manifest shape and marketplace agreement |
-| 35 | `check_plugin_versions.py` | `scripts/check_plugin_versions.py` | **EXISTS** | scripts/release-tags.mjs; publish-release runbook | Lockstep versions |
-| 36 | `check_skill_names.py` | `scripts/check_skill_names.py` | **GAP** | REQ-K410E-005 | Built-in name collision check folds into the listing gate |
-| 37 | `check_skill_router.py` | `scripts/check_skill_router.py` | **GAP** | REQ-K410E-004 | Route integrity and offline precision/recall |
-| 38 | `codex-install.bat` | `scripts/codex-install.bat` | **DECLINE** | — | Harness installer outside the 1–2 pilot harnesses (D24) |
-| 39 | `codex-install.sh` | `scripts/codex-install.sh` | **GAP** | REQ-K410E-018 | Only if Codex is chosen as a pilot harness |
-| 40 | `convert.sh` | `scripts/convert.sh` | **GAP** | REQ-K410E-018 | Conversion with a declared capability-loss matrix; the source's lossy, untested conversion is the anti-pattern |
-| 41 | `derive_counters.py` | `scripts/derive_counters.py` | **EXISTS** | scripts/lib/counts-gate.mjs (M02) | Counts derived from the tree and checked |
-| 42 | `docs_hooks.py` | `scripts/docs_hooks.py` | **DECLINE** | — | MkDocs build plumbing; Foundry's site uses its own build |
-| 43 | `docs_nav_labels.json` | `scripts/docs_nav_labels.json` | **DECLINE** | — | Docs data |
-| 44 | `docs_start_here.json` | `scripts/docs_start_here.json` | **DECLINE** | — | Docs data |
-| 45 | `export_hero.py` | `scripts/export_hero.py` | **DECLINE** | — | Marketing image export |
-| 46 | `extract_release_notes.py` | `scripts/extract_release_notes.py` | **EXISTS** | publish-release runbook (notes cut from the CHANGELOG section) | Same rule |
-| 47 | `gemini-install.sh` | `scripts/gemini-install.sh` | **GAP** | REQ-K410E-018 | Only if Gemini CLI is chosen as a pilot harness |
-| 48 | `generate-docs.py` | `scripts/generate-docs.py` | **EXISTS** | site/ build | Generated docs pages |
-| 49 | `install.sh` | `scripts/install.sh` | **GAP** | REQ-K410E-018 | Installer for converted harnesses; untested in the source |
-| 50 | `listing_budget_baseline.txt` | `scripts/listing_budget_baseline.txt` | **GAP** | REQ-K410E-005 | Baseline data |
-| 51 | `openclaw-install.sh` | `scripts/openclaw-install.sh` | **DECLINE** | — | Outside the pilot harnesses |
-| 52 | `review-new-skills.sh` | `scripts/review-new-skills.sh` | **DECLINE** | — | Manual, calls paths that no longer exist; REQ-K410E-006 is the enforced version |
-| 53 | `smoke_exceptions.txt` | `scripts/smoke_exceptions.txt` | **GAP** | REQ-K410E-006 | Exception list that may only shrink |
-| 54 | `smoke_json_baseline.txt` | `scripts/smoke_json_baseline.txt` | **GAP** | REQ-K410E-006 | Grandfather list that may only shrink |
-| 55 | `smoke_json_output.py` | `scripts/smoke_json_output.py` | **GAP** | REQ-K410E-006 | Declared JSON output must validate |
-| 56 | `smoke_scripts.py` | `scripts/smoke_scripts.py` | **GAP** | REQ-K410E-006 | Every bundled script runs on --help within a time limit |
-| 57 | `sync-codebuff-skills.py` | `scripts/sync-codebuff-skills.py` | **DECLINE** | — | Unadvertised, untested harness |
-| 58 | `sync-codex-skills.py` | `scripts/sync-codex-skills.py` | **GAP** | REQ-K410E-018 | Pilot-harness only |
-| 59 | `sync-gemini-skills.py` | `scripts/sync-gemini-skills.py` | **GAP** | REQ-K410E-018 | Pilot-harness only; the source's mapping of agents and commands into skills is declined |
-| 60 | `sync-hermes-skills.py` | `scripts/sync-hermes-skills.py` | **DECLINE** | — | Outside the pilot harnesses |
-| 61 | `sync-vibe-skills.py` | `scripts/sync-vibe-skills.py` | **DECLINE** | — | Outside the pilot harnesses |
-| 62 | `sync_agents_marketplace.py` | `scripts/sync_agents_marketplace.py` | **DECLINE** | — | Codex plugin catalogue; outside the pilot harnesses |
-| 63 | `sync_skill_bundles.py` | `scripts/sync_skill_bundles.py` | **DECLINE** | — | Maintains duplicate publication; avoided by design |
-| 64 | `tessl_review_parse.py` | `scripts/tessl_review_parse.py` | **DECLINE** | — | Third-party scoring service; Foundry measures activation and outcomes directly |
-| 65 | `test_derive_counters.py` | `scripts/test_derive_counters.py` | **EXISTS** | plugins/*/test (counts-gate fixture test, M02) | Tested counts gate |
-| 66 | `triage_snapshot.py` | `scripts/triage_snapshot.py` | **EXISTS** | foundry-oss/skills/triage-inbox | Treats issue text as untrusted |
-| 67 | `vibe-install.sh` | `scripts/vibe-install.sh` | **DECLINE** | — | Outside the pilot harnesses |
-| 68 | `evals/run_evals.py` | `scripts/evals/run_evals.py` | **GAP** | REQ-K410E-001 | Isolated real-harness trigger trials and behaviour pairs |
-| 69 | `evals/trigger_gate.py` | `scripts/evals/trigger_gate.py` | **GAP** | REQ-K410E-002 | Held-out, same-job base arm, NOT_MEASURED fails |
-| 70 | `evals/generate_trigger_cases.py` | `scripts/evals/generate_trigger_cases.py` | **GAP** | REQ-K410E-001 | Drafted cases are allowed only as `origin: generated` and never count as reviewed |
-| 71 | `evals/report.py` | `scripts/evals/report.py` | **GAP** | REQ-K410E-003 | Scoreboard with regression flags |
-| 72 | `evals/inventory.py` | `scripts/evals/inventory.py` | **GAP** | REQ-K410E-001 | Coverage of assets by cases |
-| 73 | `evals/common.py` | `scripts/evals/common.py` | **GAP** | REQ-K410E-001 | Shared runner (transcript parsing of Skill calls) |
-| 74 | `evals/cases` | `scripts/evals/cases/ (trigger, heldout, behaviour)` | **GAP** | REQ-K410E-001 | Case sets; behaviour cases overlap M84 outcome eval (PLANNED) |
-| 75 | `harness:antigravity` | `convert.sh target` | **DECLINE** | — | Not a pilot harness (D24) |
-| 76 | `harness:cursor` | `convert.sh target` | **DECLINE** | — | Not chosen here; candidate for the pilot decision (§7 Q5) |
-| 77 | `harness:aider` | `convert.sh target` | **DECLINE** | — | Always-loaded concatenation contradicts M88 token budgets |
-| 78 | `harness:kilocode` | `convert.sh target` | **DECLINE** | — | Rules without descriptions cannot be routed |
-| 79 | `harness:windsurf` | `convert.sh target` | **DECLINE** | — | Not a pilot harness |
-| 80 | `harness:opencode` | `convert.sh target` | **DECLINE** | — | Not chosen here; candidate for the pilot decision (§7 Q5) |
-| 81 | `harness:augment` | `convert.sh target` | **DECLINE** | — | Not a pilot harness; source docs and script disagree |
-| 82 | `harness:codex` | `codex-install.sh, sync-codex-skills.py` | **GAP** | REQ-K410E-018 | Candidate pilot harness (§7 Q5) |
-| 83 | `harness:gemini` | `gemini-install.sh, sync-gemini-skills.py` | **GAP** | REQ-K410E-018 | Candidate pilot harness (§7 Q5) |
-| 84 | `harness:openclaw` | `openclaw-install.sh` | **DECLINE** | — | Not a pilot harness |
-| 85 | `harness:hermes` | `sync-hermes-skills.py` | **DECLINE** | — | Not a pilot harness |
-| 86 | `harness:vibe` | `sync-vibe-skills.py, vibe-install.sh` | **DECLINE** | — | Not a pilot harness |
-| 87 | `harness:codebuff` | `sync-codebuff-skills.py` | **DECLINE** | — | Unadvertised and untested in the source |
+| 9 | `standards/CLAUDE` | `standards/CLAUDE.md` | **DECLINE** | — | Claims "Required" enforcement with nothing behind it; the anti-pattern recorded in §6 W-S7 |
+| 10 | `templates/agent-template` | `templates/agent-template.md` | **EXISTS** | AUTHORING.md §1.3; scripts/validate-assets.mjs | Foundry's agent contract is validated; the source template is not followed by its own newer agents |
+| 11 | `templates/CLAUDE` | `templates/CLAUDE.md` | **DECLINE** | — | Directory note; no behaviour |
+| 12 | `audit/newgen-2026-06` | `audit/newgen-2026-06/` | **GAP** | REQ-K410E-006 | A periodic whole-catalogue audit that executes each skill's claims found eleven correctness defects; Foundry has no equivalent sweep of its own assets |
+| 13 | `audit/engineering-agentic-2026-07` | `audit/engineering-agentic-2026-07/` | **GAP** | REQ-K410E-017 | Agentic-readiness rubric (verification and loop discipline must both be present); loop discipline becomes REQ-K410E-017 criteria |
+| 14 | `audit/pm-product-agentic-2026-07` | `audit/pm-product-agentic-2026-07/` | **DECLINE** | — | Same rubric on the business slice; cross-reference only |
+| 15 | `audit/productivity-2026-07` | `audit/productivity-2026-07/` | **DECLINE** | — | Business slice; cross-reference only |
+| 16 | `audit/human-review-2026-08` | `audit/human-review-2026-08/` | **GAP** | REQ-K410E-025 | Adopt the idea (human review rounds with a hard cap), not the package; feeds REQ-K410E-025 |
+| 17 | `audit/pr-stream-2026-08` | `audit/pr-stream-2026-08/` | **EXISTS** | foundry-oss/skills/triage-inbox; agents/issue-triager | Pull-request triage with stated reasons |
+| 18 | `audit/silent-skill-triggers-2026-11` | `audit/silent-skill-triggers-2026-11/README.md` | **GAP** | REQ-K410E-004 | Prompt-time hint for measured-silent assets, measured with a hook-off control arm |
+| 19 | `audit/verified-tier` | `audit/verified-tier/trigger_results.json` | **GAP** | REQ-K410E-003 | Machine-readable latest measurement per asset |
+| 20 | `VERIFIED.md` | `VERIFIED.md` | **GAP** | REQ-K410E-003 | Generated activation register with staleness check |
+| 21 | `audit_skills.py` | `scripts/audit_skills.py` | **DECLINE** | — | Always exits 0; a report nobody gates on. REQ-K410E-006 replaces it with a failing check |
+| 22 | `build_verified_tier.py` | `scripts/build_verified_tier.py` | **GAP** | REQ-K410E-003 | Generator plus --check |
+| 23 | `bump_plugin_versions.py` | `scripts/bump_plugin_versions.py` | **EXISTS** | foundry-oss/skills/version-bump; scripts/release-tags.mjs | Lockstep versioning |
+| 24 | `check_command_refs.py` | `scripts/check_command_refs.py` | **EXISTS** | scripts/validate-assets.mjs (checkAgentRef, checkReferences) | Reference integrity |
+| 25 | `check_docs_site.py` | `scripts/check_docs_site.py` | **EXISTS** | site build (npm run build) and M02 counts gate | Docs build strictly; counts checked |
+| 26 | `check_dual_publish.py` | `scripts/check_dual_publish.py` | **DECLINE** | — | Foundry does not publish assets twice; the duplication it polices is a weakness to avoid (§6) |
+| 27 | `check_frontmatter.py` | `scripts/check_frontmatter.py` | **EXISTS** | scripts/validate-assets.mjs | Frontmatter keys and loader-ignored keys rejected |
+| 28 | `check_harness_installs.py` | `scripts/check_harness_installs.py` | **GAP** | REQ-K410E-018 | Install smoke per pilot harness in a temporary home |
+| 29 | `check_harness_mirrors.py` | `scripts/check_harness_mirrors.py` | **GAP** | REQ-K410E-018 | Generated exports compared with a fresh regeneration |
+| 30 | `check_listing_budget.py` | `scripts/check_listing_budget.py` | **GAP** | REQ-K410E-005 | Per-plugin listing budget with a baseline; Foundry's M88 budgets session tokens, not listing characters |
+| 31 | `check_model_freshness.py` | `scripts/check_model_freshness.py` | **EXISTS** | foundry-core/data/models.json; lib/models.mjs (M68) | Sourced model registry with expiry |
+| 32 | `check_model_freshness_allowlist.txt` | `scripts/check_model_freshness_allowlist.txt` | **DECLINE** | — | Data file of the script above |
+| 33 | `check_paths.py` | `scripts/check_paths.py` | **EXISTS** | scripts/validate-assets.mjs (checkReferences) | Referenced files must exist |
+| 34 | `check_paths_allowlist.txt` | `scripts/check_paths_allowlist.txt` | **DECLINE** | — | Data file of the script above |
+| 35 | `check_plugin_json.py` | `scripts/check_plugin_json.py` | **EXISTS** | scripts/validate-assets.mjs | Manifest shape and marketplace agreement |
+| 36 | `check_plugin_versions.py` | `scripts/check_plugin_versions.py` | **EXISTS** | scripts/release-tags.mjs; publish-release runbook | Lockstep versions |
+| 37 | `check_skill_names.py` | `scripts/check_skill_names.py` | **GAP** | REQ-K410E-005 | Built-in name collision check folds into the listing gate |
+| 38 | `check_skill_router.py` | `scripts/check_skill_router.py` | **GAP** | REQ-K410E-004 | Route integrity and offline precision/recall |
+| 39 | `codex-install.bat` | `scripts/codex-install.bat` | **DECLINE** | — | Harness installer outside the 1–2 pilot harnesses (D24) |
+| 40 | `codex-install.sh` | `scripts/codex-install.sh` | **GAP** | REQ-K410E-018 | Only if Codex is chosen as a pilot harness |
+| 41 | `convert.sh` | `scripts/convert.sh` | **GAP** | REQ-K410E-018 | Conversion with a declared capability-loss matrix; the source's lossy, untested conversion is the anti-pattern |
+| 42 | `derive_counters.py` | `scripts/derive_counters.py` | **EXISTS** | scripts/lib/counts-gate.mjs (M02) | Counts derived from the tree and checked |
+| 43 | `docs_hooks.py` | `scripts/docs_hooks.py` | **DECLINE** | — | MkDocs build plumbing; Foundry's site uses its own build |
+| 44 | `docs_nav_labels.json` | `scripts/docs_nav_labels.json` | **DECLINE** | — | Docs data |
+| 45 | `docs_start_here.json` | `scripts/docs_start_here.json` | **DECLINE** | — | Docs data |
+| 46 | `export_hero.py` | `scripts/export_hero.py` | **DECLINE** | — | Marketing image export |
+| 47 | `extract_release_notes.py` | `scripts/extract_release_notes.py` | **EXISTS** | publish-release runbook (notes cut from the CHANGELOG section) | Same rule |
+| 48 | `gemini-install.sh` | `scripts/gemini-install.sh` | **GAP** | REQ-K410E-018 | Only if Gemini CLI is chosen as a pilot harness |
+| 49 | `generate-docs.py` | `scripts/generate-docs.py` | **EXISTS** | site/ build | Generated docs pages |
+| 50 | `install.sh` | `scripts/install.sh` | **GAP** | REQ-K410E-018 | Installer for converted harnesses; untested in the source |
+| 51 | `listing_budget_baseline.txt` | `scripts/listing_budget_baseline.txt` | **GAP** | REQ-K410E-005 | Baseline data |
+| 52 | `openclaw-install.sh` | `scripts/openclaw-install.sh` | **DECLINE** | — | Outside the pilot harnesses |
+| 53 | `review-new-skills.sh` | `scripts/review-new-skills.sh` | **DECLINE** | — | Manual, calls paths that no longer exist; REQ-K410E-006 is the enforced version |
+| 54 | `smoke_exceptions.txt` | `scripts/smoke_exceptions.txt` | **GAP** | REQ-K410E-006 | Exception list that may only shrink |
+| 55 | `smoke_json_baseline.txt` | `scripts/smoke_json_baseline.txt` | **GAP** | REQ-K410E-006 | Grandfather list that may only shrink |
+| 56 | `smoke_json_output.py` | `scripts/smoke_json_output.py` | **GAP** | REQ-K410E-006 | Declared JSON output must validate |
+| 57 | `smoke_scripts.py` | `scripts/smoke_scripts.py` | **GAP** | REQ-K410E-006 | Every bundled script runs on --help within a time limit |
+| 58 | `sync-codebuff-skills.py` | `scripts/sync-codebuff-skills.py` | **DECLINE** | — | Unadvertised, untested harness |
+| 59 | `sync-codex-skills.py` | `scripts/sync-codex-skills.py` | **GAP** | REQ-K410E-018 | Pilot-harness only |
+| 60 | `sync-gemini-skills.py` | `scripts/sync-gemini-skills.py` | **GAP** | REQ-K410E-018 | Pilot-harness only; the source's mapping of agents and commands into skills is declined |
+| 61 | `sync-hermes-skills.py` | `scripts/sync-hermes-skills.py` | **DECLINE** | — | Outside the pilot harnesses |
+| 62 | `sync-vibe-skills.py` | `scripts/sync-vibe-skills.py` | **DECLINE** | — | Outside the pilot harnesses |
+| 63 | `sync_agents_marketplace.py` | `scripts/sync_agents_marketplace.py` | **DECLINE** | — | Codex plugin catalogue; outside the pilot harnesses |
+| 64 | `sync_skill_bundles.py` | `scripts/sync_skill_bundles.py` | **DECLINE** | — | Maintains duplicate publication; avoided by design |
+| 65 | `tessl_review_parse.py` | `scripts/tessl_review_parse.py` | **DECLINE** | — | Third-party scoring service; Foundry measures activation and outcomes directly |
+| 66 | `test_derive_counters.py` | `scripts/test_derive_counters.py` | **EXISTS** | plugins/*/test (counts-gate fixture test, M02) | Tested counts gate |
+| 67 | `triage_snapshot.py` | `scripts/triage_snapshot.py` | **EXISTS** | foundry-oss/skills/triage-inbox | Treats issue text as untrusted |
+| 68 | `vibe-install.sh` | `scripts/vibe-install.sh` | **DECLINE** | — | Outside the pilot harnesses |
+| 69 | `evals/run_evals.py` | `scripts/evals/run_evals.py` | **GAP** | REQ-K410E-001 | Isolated real-harness trigger trials and behaviour pairs |
+| 70 | `evals/trigger_gate.py` | `scripts/evals/trigger_gate.py` | **GAP** | REQ-K410E-002 | Held-out, same-job base arm, NOT_MEASURED fails |
+| 71 | `evals/generate_trigger_cases.py` | `scripts/evals/generate_trigger_cases.py` | **GAP** | REQ-K410E-001 | Drafted cases are allowed only as `origin: generated` and never count as reviewed |
+| 72 | `evals/report.py` | `scripts/evals/report.py` | **GAP** | REQ-K410E-003 | Scoreboard with regression flags |
+| 73 | `evals/inventory.py` | `scripts/evals/inventory.py` | **GAP** | REQ-K410E-001 | Coverage of assets by cases |
+| 74 | `evals/common.py` | `scripts/evals/common.py` | **GAP** | REQ-K410E-001 | Shared runner (transcript parsing of Skill calls) |
+| 75 | `evals/cases` | `scripts/evals/cases/ (trigger, heldout, behaviour)` | **GAP** | REQ-K410E-001 | Case sets; behaviour cases overlap M84 outcome eval (PLANNED) |
+| 76 | `evals/fixtures` | `scripts/evals/fixtures/` | **GAP** | REQ-K410E-001 | Deliberately broken inputs for behaviour cases; Foundry's equivalent is the outcome eval dataset (M84) plus activation fixtures |
+| 77 | `evals/README` | `scripts/evals/README.md` | **GAP** | REQ-K410E-001 | Method, cost model and gate documentation; analysed in §2.3 |
+| 78 | `harness:antigravity` | `convert.sh target` | **DECLINE** | — | Not a pilot harness (D24) |
+| 79 | `harness:cursor` | `convert.sh target` | **GAP** | REQ-K410E-018 | Candidate pilot harness; the choice is open (§7 Q5) |
+| 80 | `harness:aider` | `convert.sh target` | **DECLINE** | — | Always-loaded concatenation contradicts M88 token budgets |
+| 81 | `harness:kilocode` | `convert.sh target` | **DECLINE** | — | Rules without descriptions cannot be routed |
+| 82 | `harness:windsurf` | `convert.sh target` | **DECLINE** | — | Not a pilot harness |
+| 83 | `harness:opencode` | `convert.sh target` | **GAP** | REQ-K410E-018 | Candidate pilot harness; the choice is open (§7 Q5) |
+| 84 | `harness:augment` | `convert.sh target` | **DECLINE** | — | Not a pilot harness; source docs and script disagree |
+| 85 | `harness:codex` | `codex-install.sh, sync-codex-skills.py` | **GAP** | REQ-K410E-018 | Candidate pilot harness; the choice is open (§7 Q5) |
+| 86 | `harness:gemini` | `gemini-install.sh, sync-gemini-skills.py` | **GAP** | REQ-K410E-018 | Candidate pilot harness; the choice is open (§7 Q5) |
+| 87 | `harness:openclaw` | `openclaw-install.sh` | **DECLINE** | — | Not a pilot harness |
+| 88 | `harness:hermes` | `sync-hermes-skills.py` | **DECLINE** | — | Not a pilot harness |
+| 89 | `harness:vibe` | `sync-vibe-skills.py, vibe-install.sh` | **DECLINE** | — | Not a pilot harness |
+| 90 | `harness:codebuff` | `sync-codebuff-skills.py` | **DECLINE** | — | Unadvertised and untested in the source |
