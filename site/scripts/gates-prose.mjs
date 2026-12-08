@@ -169,12 +169,12 @@ export const GATES = {
     en: {
       summary: 'Denies a tool call whose hook payload cannot be read.',
       fires: 'stdin is empty, is not valid JSON, is not a JSON object, or lacks the field the gate reads (`tool_input.command` for Bash, `tool_input.file_path` and the text field for Write, `tool_name` for connectors). A gate that throws is denied the same way, naming only the error type.',
-      miss: 'It never fires before `foundry init`, under `enforcement: "off"`, or (for the connector gate) under `connectors.gate: false`. `enforcement: "warn"` does not soften it. No override id exists. A payload from a tool that is not Claude Code is outside what the gates support.',
+      miss: 'It never fires before `foundry init`, under `enforcement: "off"`, or (for the connector gate) under `connectors.gate: false`. `enforcement: "warn"` does not soften it. No override id exists. A payload from a tool that is not Claude Code is outside what the gates support. An unreadable payload names no working directory, so the project is looked for at `CLAUDE_PROJECT_DIR` and then at the hook process\'s own working directory. When neither is inside an initialised project the gate stays silent, by design: no project is found whose rules could apply. Inside a project, or with `CLAUDE_PROJECT_DIR` naming one, every unreadable payload is denied.',
     },
     it: {
       summary: 'Nega una chiamata il cui payload dell\'hook non si può leggere.',
       fires: 'stdin è vuoto, non è JSON valido, non è un oggetto JSON, o manca il campo che il gate legge (`tool_input.command` per Bash, `tool_input.file_path` e il campo di testo per Write, `tool_name` per i connettori). Un gate che lancia un\'eccezione viene negato allo stesso modo, citando solo il tipo di errore.',
-      miss: 'Non scatta mai prima di `foundry init`, con `enforcement: "off"` o (per il gate dei connettori) con `connectors.gate: false`. `enforcement: "warn"` non lo ammorbidisce. Non esiste un id di override. Il payload di uno strumento diverso da Claude Code è fuori da ciò che i gate supportano.',
+      miss: 'Non scatta mai prima di `foundry init`, con `enforcement: "off"` o (per il gate dei connettori) con `connectors.gate: false`. `enforcement: "warn"` non lo ammorbidisce. Non esiste un id di override. Il payload di uno strumento diverso da Claude Code è fuori da ciò che i gate supportano. Un payload illeggibile non nomina alcuna directory di lavoro, quindi il progetto viene cercato in `CLAUDE_PROJECT_DIR` e poi nella directory di lavoro del processo dell\'hook. Quando nessuna delle due sta in un progetto inizializzato il gate resta in silenzio, per scelta: non si trova alcun progetto le cui regole possano valere. Dentro un progetto, o con `CLAUDE_PROJECT_DIR` che ne nomina uno, ogni payload illeggibile viene negato.',
     },
     input: '{"tool_name":"Bash","tool_input":{}}',
   },

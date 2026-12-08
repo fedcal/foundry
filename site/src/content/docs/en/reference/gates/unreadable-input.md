@@ -41,4 +41,4 @@ Claude Code sends a JSON object carrying every field this gate reads. If this se
 
 ## Does not catch
 
-It never fires before `foundry init`, under `enforcement: "off"`, or (for the connector gate) under `connectors.gate: false`. `enforcement: "warn"` does not soften it. No override id exists. A payload from a tool that is not Claude Code is outside what the gates support.
+It never fires before `foundry init`, under `enforcement: "off"`, or (for the connector gate) under `connectors.gate: false`. `enforcement: "warn"` does not soften it. No override id exists. A payload from a tool that is not Claude Code is outside what the gates support. An unreadable payload names no working directory, so the project is looked for at `CLAUDE_PROJECT_DIR` and then at the hook process's own working directory. When neither is inside an initialised project the gate stays silent, by design: no project is found whose rules could apply. Inside a project, or with `CLAUDE_PROJECT_DIR` naming one, every unreadable payload is denied.

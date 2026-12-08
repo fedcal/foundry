@@ -9,6 +9,10 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Fixed
 
+- **Documented, with tests: where an unreadable hook payload is denied.** Inside an initialised
+  project, or with `CLAUDE_PROJECT_DIR` naming one, it is denied; with no initialised project at
+  either place the gate stays silent, as every gate does before `foundry init`. The
+  `unreadable-input` page says so.
 - **The Bash rules no longer read a heredoc body as commands when the body is only written to a
   file** (#166). `cat > notes.md <<'EOF'` with a line that says `rm -rf build`, `chmod 777` or
   `DROP TABLE` writes that line; it runs nothing, and it was denied. The body is now left out of

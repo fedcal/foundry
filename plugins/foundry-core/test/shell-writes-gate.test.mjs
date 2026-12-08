@@ -12,6 +12,8 @@ import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import {
   loadCorpus, commandOf, makeRoot, overrideFor, runShell, runWrite, outcome, mapLimit, metricEvents, SECRET_FIXTURES,
@@ -493,4 +495,48 @@ describe('the secret scan skips no directory (issue #180)', () => {
     const documented = ['AKIA', 'IOSFODNN7', 'EXAMPLE'].join('');
     assert.equal((await write(dir, HOOKS_FILE, `// e.g. ${documented}`)).decision, 'none');
   });
+});
+
+describe('unreadable input: denied wherever a project can be found, silent where there is none (review F3)', () => {
+  // An unreadable payload names no `cwd`, so the project is looked for at CLAUDE_PROJECT_DIR and
+  // then at the hook's own working directory (lib/foundry.mjs, policyChain). AUTHORING.md: the
+  // off-switches run first, and before `foundry init` a gate stays silent.
+  const HOOKS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'hooks');
+  const raw = (script, stdin, cwd, projectDir) => {
+    const env = { ...process.env };
+    delete env.CLAUDE_PROJECT_DIR;
+    if (projectDir) env.CLAUDE_PROJECT_DIR = projectDir;
+    return spawnSync(process.execPath, [path.join(HOOKS_DIR, script)], { cwd, input: stdin, env, encoding: 'utf8', timeout: 3000 });
+  };
+  const UNREADABLE = ['not json', '', '[1,2]', '"text"'];
+
+  for (const script of ['guard-bash.mjs', 'guard-write.mjs']) {
+    test(`${script}: run inside an initialised project, every unreadable payload is denied`, () => {
+      const project = root();
+      for (const stdin of UNREADABLE) {
+        const r = raw(script, stdin, project, null);
+        assert.equal(r.status, 2, `${JSON.stringify(stdin)} -> exit ${r.status}`);
+        assert.match(r.stderr, /hook input was unreadable/);
+      }
+    });
+
+    test(`${script}: run from outside, CLAUDE_PROJECT_DIR naming an initialised project is enough to deny`, () => {
+      const project = root();
+      const outside = root({ init: false });
+      for (const stdin of UNREADABLE) {
+        const r = raw(script, stdin, outside, project);
+        assert.equal(r.status, 2, `${JSON.stringify(stdin)} -> exit ${r.status}`);
+      }
+    });
+
+    test(`${script}: with no initialised project at either place there is nothing to gate, and it stays silent`, () => {
+      const outside = root({ init: false });
+      for (const stdin of UNREADABLE) {
+        const r = raw(script, stdin, outside, null);
+        assert.equal(`${r.status}|${r.stdout}|${r.stderr}`, '0||', JSON.stringify(stdin));
+      }
+      const elsewhere = root({ init: false });
+      assert.equal(raw(script, 'not json', outside, elsewhere).status, 0);
+    });
+  }
 });
