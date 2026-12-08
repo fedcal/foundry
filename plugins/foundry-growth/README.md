@@ -102,7 +102,7 @@ foundry-growth has no configuration file of its own. It reads `growth.claimGuard
 
 - The claim gate is lexical. It flags a document that quotes "trusted by 10,000 developers" as an example of what not to write; approve it and move on.
 - Search results are personalised and time-varying. A recorded crowding count is a dated observation, not a repeatable measurement.
-- `foundry doctor` reports `growth` in `config.json` as an unknown setting although `guard-claims.mjs` reads `growth.claimGuard`; the key works.
+- `foundry doctor` type-checks `growth.claimGuard` only while this plugin is enabled; with it disabled, `growth` in `config.json` is reported as an unknown setting.
 
 ## Documentation
 

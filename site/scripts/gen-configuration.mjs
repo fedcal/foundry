@@ -15,7 +15,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CORE, code, fence, run, table } from './lib/b3.mjs';
-import { readConfig, DEFAULT_PROTECTED_PATHS } from '../../plugins/foundry-core/lib/foundry.mjs';
+import { readConfig, DEFAULT_PROTECTED_PATHS, KERNEL_CONFIG_KEYS } from '../../plugins/foundry-core/lib/foundry.mjs';
+import { loadPluginConfigKeys } from '../../plugins/foundry-core/lib/plugin-config.mjs';
 
 const read = (rel) => fs.readFileSync(path.join(CORE, rel), 'utf8');
 const foundrySrc = read('lib/foundry.mjs');
@@ -179,6 +180,23 @@ function messagesBlock(lang) {
   return table([t.situation, t.message], rows);
 }
 
+/** Every key a shipped plugin declares in data/config-keys.json, with the two messages doctor prints for it. */
+function pluginKeysBlock(lang) {
+  const it = lang === 'it';
+  const owned = loadPluginConfigKeys({ pluginsDir: path.dirname(CORE), enabled: null, reserved: KERNEL_CONFIG_KEYS });
+  if (owned.problems.length) throw new Error(`gen-configuration: ${owned.problems.map((p) => `${p.plugin}: ${p.message}`).join('; ')}`);
+  const rows = [];
+  for (const [ns, entry] of Object.entries(owned.namespaces)) {
+    for (const [key, decl] of Object.entries(entry.keys)) {
+      const wrong = owned.issuesFor(ns, { [key]: null })[0];
+      rows.push([`\`${ns}.${key}\``, `\`${decl.types.join(' or ')}\``, `\`${entry.plugin}\``, decl.readBy.map((f) => `\`${f}\``).join(', '), `\`${wrong}\``]);
+    }
+  }
+  return table(it
+    ? ['Chiave', 'Tipo', 'Dichiarata da', 'Letta da', 'Messaggio per un tipo sbagliato (valore di prova: `null`)']
+    : ['Key', 'Type', 'Declared by', 'Read by', 'Message for a wrong type (probe value: `null`)'], rows);
+}
+
 function protectedBlock() {
   return fence(DEFAULT_PROTECTED_PATHS.join('\n'));
 }
@@ -197,6 +215,7 @@ run({
   'reference/configuration.md': (lang) => ({
     keys: keysBlock(lang),
     messages: messagesBlock(lang),
+    pluginKeys: pluginKeysBlock(lang),
     protected: protectedBlock(),
     init: initBlock(),
   }),

@@ -99,6 +99,27 @@ inietti la scheda del protocollo negli agenti pilota. `lateralStrike` governa il
 risolve in `solo`. Un id che nessuna scala definisce si risolve nella scala più rigida, mai nel predefinito.
 Impostala con `foundry profile <id> --scale solo|sme|enterprise`, che abilita anche i plugin elencati da quella scala.
 
+## Chiavi di proprietà dei plugin
+
+Un plugin che legge le proprie impostazioni da `.foundry/config.json` le dichiara in
+`data/config-keys.json` nella propria radice: una chiave di primo livello (il suo namespace) e, per
+ogni chiave al suo interno, un tipo tra `boolean`, `string`, `number`, `object`, `array`.
+`foundry doctor` carica le dichiarazioni dei plugin abilitati e controlla quelle chiavi insieme a
+quelle del kernel. Il kernel si limita a segnalare: il valore resta nel file così com'è, perché è
+l'hook del plugin a leggerlo. Una dichiarazione non può appropriarsi di una chiave del kernel né di
+un namespace già dichiarato da un altro plugin; in quel caso doctor fallisce con `every enabled
+plugin declares its config keys correctly`. Una chiave che nessun plugin abilitato dichiara è
+un'impostazione sconosciuta, e lo è anche una chiave dichiarata il cui plugin è disabilitato.
+
+<!-- gen:pluginKeys -->
+| Chiave | Tipo | Dichiarata da | Letta da | Messaggio per un tipo sbagliato (valore di prova: `null`) |
+|---|---|---|---|---|
+| `business.actionLedger` | `boolean` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.actionLedger" must be true or false, got null — declared by foundry-business` |
+| `business.actionClasses` | `object` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.actionClasses" must be an object, got null — declared by foundry-business` |
+| `business.authorisation` | `string or object` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.authorisation" must be a string or an object, got null — declared by foundry-business` |
+| `growth.claimGuard` | `boolean` | `foundry-growth` | `hooks/guard-claims.mjs` | `config.json: "growth.claimGuard" must be true or false, got null — declared by foundry-growth` |
+<!-- /gen:pluginKeys -->
+
 ## Percorsi protetti predefiniti
 
 `protectedPaths` sostituisce questo elenco quando lo imposti, quindi copia le voci da mantenere. I tre file

@@ -187,10 +187,11 @@ The hook reads `.foundry/config.json`, the same file the kernel reads. It uses t
 }
 ```
 
-**`foundry doctor` reports these keys as unknown.** `business` is not in the kernel's list of settings, so
-`foundry doctor` prints `FAIL  every setting in config.json has the right type` with
-`config.json: unknown setting "business" — Foundry reads none of it`, although this hook does read it. The
-message is wrong for this plugin, the key does work, and the FAIL will make `foundry doctor` exit 1.
+**`foundry doctor` type-checks these keys.** The plugin declares them in `data/config-keys.json`, and
+`foundry doctor` checks them with the kernel's own settings while `foundry-business` is enabled: a wrong
+type prints `config.json: "business.actionLedger" must be true or false, got ... — declared by
+foundry-business`, a misspelled key prints `unknown setting "business.<key>" — foundry-business declares no
+such key`. With the plugin disabled nothing reads `business`, and doctor reports it as an unknown setting.
 
 ### When it is silent
 

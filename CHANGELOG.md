@@ -19,6 +19,16 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Fixed
 
+- **`foundry doctor` no longer calls plugin-owned settings unknown (#164).** `business.*` and
+  `growth.*` in `.foundry/config.json` failed the check `every setting in config.json has the right
+  type` although the `foundry-business` and `foundry-growth` hooks read them. A plugin now declares
+  the keys it reads in `data/config-keys.json` (one namespace; each key typed `boolean`, `string`,
+  `number`, `object` or `array`), and the kernel loads the declarations of the enabled plugins
+  (`lib/plugin-config.mjs`) and type-checks those keys in doctor. The kernel names no vertical
+  plugin, a declaration cannot claim a kernel key or another plugin's namespace, a key no enabled
+  plugin declares is still an unknown setting, and so is a declared key whose plugin is disabled.
+  `validate-assets` rejects a malformed declaration. Reference: `reference/configuration`,
+  "Plugin-owned keys".
 - **`foundry usage ingest` and `foundry validate` on an input they cannot read (#157).** `usage ingest
   <missing file>` printed a raw Node stack trace and exited 1. It now prints one `could-not-measure:`
   line naming the file and exits 2, and creates nothing under `.foundry/` first. `foundry validate

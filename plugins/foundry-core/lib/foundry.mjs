@@ -232,6 +232,8 @@ const CONFIG_RULES = {
   connectors: { check: validConnectors, expected: 'an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }' },
 };
 
+/** The top-level settings the kernel owns. A plugin declaration cannot claim one (lib/plugin-config.mjs). */
+export const KERNEL_CONFIG_KEYS = Object.freeze(Object.keys(CONFIG_RULES));
 
 /**
  * The score a fact needs before the UserPromptSubmit hook injects it, when the project sets no
@@ -250,8 +252,13 @@ const MEMORY_RETRIEVAL_RULES = {
  * Unknown keys are kept — dropping them would lose data on the next `foundry profile`
  * write — but they are reported, because a misspelled `protectedPath` is a gate that
  * quietly does nothing.
+ *
+ * `pluginIssues(key, value)` answers for the keys a plugin owns: null when no enabled plugin
+ * declares `key` (it is then an unknown setting), otherwise the issues with its value. The gates
+ * never pass it: it only changes what is REPORTED, so it stays off the hook path, and the kernel
+ * knows no plugin's keys. `foundry doctor` builds it with loadPluginConfigKeys() (issue #164).
  */
-export function readConfig(root) {
+export function readConfig(root, { pluginIssues = null } = {}) {
   const defaults = configDefaults();
   const issues = [];
   // The settings the file set AND that were accepted, as dotted keys. `config` cannot answer
@@ -286,7 +293,9 @@ export function readConfig(root) {
     const rule = CONFIG_RULES[key];
     if (!rule) {
       merged[key] = value;
-      issues.push(`config.json: unknown setting "${key}" — Foundry reads none of it`);
+      const owned = pluginIssues ? pluginIssues(key, value) : null;
+      if (owned) issues.push(...owned);
+      else issues.push(`config.json: unknown setting "${key}" — Foundry reads none of it`);
       continue;
     }
     if (!rule.check(value)) {
@@ -336,8 +345,8 @@ export function config(root) {
 }
 
 /** Every setting in `.foundry/config.json` that is being ignored, and why. */
-export function configIssues(root) {
-  return readConfig(root).issues;
+export function configIssues(root, opts = {}) {
+  return readConfig(root, opts).issues;
 }
 
 /**

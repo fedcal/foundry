@@ -14,8 +14,9 @@ import {
   projectRoot, paths, ensureDirs, config, configIssues,
   activeFacts, listFacts, searchFacts, buildIndex, listRunbooks,
   estimateTokens, validate, loadSchema, mergePermissions,
-  configState, DEFAULT_PROTECTED_PATHS, gatePolicy,
+  configState, DEFAULT_PROTECTED_PATHS, gatePolicy, KERNEL_CONFIG_KEYS,
 } from '../lib/foundry.mjs';
+import { loadPluginConfigKeys } from '../lib/plugin-config.mjs';
 import {
   STATE_REL, readState, inspectAll, inspectFile, sourceFor, sha256, toPosix, revertMerges, leftInPlace,
   pruneEmptyDirs, confined, mkdirConfined, unsafeSharedFiles,
@@ -179,8 +180,17 @@ async function doctor() {
   // A wrong type is not a parse error: `"protectedPaths": "**/*.lock"` parses, and used to
   // reach the write gate as a string and crash it. Rejected settings are named here rather
   // than left to be discovered as a broken gate.
+  // A key a vertical plugin reads is not an unknown setting (issue #164): every enabled plugin
+  // declares its keys in data/config-keys.json and they are type-checked like the kernel's own.
+  // A key no enabled plugin declares is still reported. A declaration the loader refused is a
+  // failure of its own, so a plugin cannot quietly lose (or claim) a namespace.
+  const owned = loadPluginConfigKeys({ enabled: enabledPluginNames(), reserved: KERNEL_CONFIG_KEYS });
+  if (owned.problems.length) {
+    add(false, 'every enabled plugin declares its config keys correctly',
+      owned.problems.map((p) => `${p.plugin}: ${p.file} ${p.message}`).join('\n         '));
+  }
   if (cfgState === 'ok') {
-    const issues = configIssues(ROOT);
+    const issues = configIssues(ROOT, { pluginIssues: owned.issuesFor });
     add(issues.length === 0, 'every setting in config.json has the right type', issues.join('\n         '));
   }
 
