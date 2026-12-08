@@ -1342,3 +1342,434 @@ Later: lenses, glossary, pack authoring, init proposal, limits page, robotics en
 
 Five kernel mechanisms are added to `foundry-core` (one write-guard rule, one read rule, one
 `guard-bash` rule class, two checks). They are counted here as gates, not as plugin hooks.
+
+## 8. The first packs
+
+Record titles in this section are Foundry's own labels. They are not the names or the text of any
+standard's deliverables; a pack maps each label to its references with a dated source
+(REQ-CONS-IND-013). Every list of records is a **proposal for the pack author to verify against
+the referenced texts** with a sector practitioner (Q12): the analyst read the texts cited in §4 and
+no licensed standard.
+
+### 8.1 Healthcare and life sciences pack (`industry/healthcare`) — in depth
+
+**Loads when** any of `sector.health`, `sector.life-sciences`, `sector.medical-device`,
+`data.health`, `product.medical-purpose` is `true` or `unknown`.
+
+**Facts and the questions that settle them.**
+
+| Fact | Question (who answers) | What changes |
+|---|---|---|
+| `product.medical-purpose` | "Do you, as the party placing this software on the market, intend it for a medical purpose — diagnosis, prevention, monitoring, prediction, prognosis, treatment or alleviation of disease?" (the product owner; the wording follows the purposes the MDR definition lists, STD-CELLAR-MDR, and must be re-read for other markets) | `true` or `unknown`: device-software records H04–H15 apply and the decisions D1–D3 open. `false` with a named decider: those records are `not-applicable` |
+| `data.health` | "Does the software process information about a person's physical or mental health?" (product owner, with the privacy owner) | loads the `sector.health` and `data.health` law references and H16–H17 |
+| `data.real-patient` | "Are records of identifiable patients present in this working tree or reachable from it?" (data owner) | protected-data rule of REQ-CONS-IND-011 |
+| `markets.eu`, `markets.us`, `markets.uk` (existing facts) | which markets | which reference rows and which interoperability version rows apply |
+| `product.learning-component` | "Does the behaviour of a shipped component change with data after release, or is a trained model part of the product?" (engineering lead) | H18 |
+| `org.gxp-system` **(new fact proposed in REQ-CONS-IND-042)** | "Is this software used to create, change or keep records that a medicines or device regulator requires?" (quality owner of the organisation using it) | H22 |
+
+**Decisions Foundry never takes** (`decisions[]`): D1 intended purpose; D2 whether the software is
+a device and its class; D3 the regulatory route per market; D4 acceptability of each residual
+risk; D5 release for use with patients; D6 adequacy of clinical evidence.
+
+**Records.** `obs` is `repoObservable`.
+
+| Id | Record (Foundry label) | Owner role | obs | Scale | References (§4.1) |
+|---|---|---|---|---|---|
+| H01 | Intended-purpose record (D1) | product owner | none → decision file | solo | MDR definition; MDCG software qualification guidance |
+| H02 | Qualification and class record (D2) | regulatory lead | none → decision file | solo | MDR classification rule for software; MDCG guidance |
+| H03 | Regulatory-route record per market (D3) | regulatory lead | none → decision file | solo | MDR; 21 CFR parts of §4.1; MHRA programme |
+| H04 | Software development plan | engineering lead | partial | solo | IEC 62304 |
+| H05 | Software requirements with stable identifiers | product owner | full (`requirement.v1`) | solo | IEC 62304; IEC 82304-1 |
+| H06 | Architecture and design decisions | engineering lead | full (`adr.v1`) | solo | IEC 62304 |
+| H07 | Third-party and off-the-shelf component list | engineering lead | full (SBOM) | solo | IEC 62304; IEC 81001-5-1 |
+| H08 | Risk file: hazards, controls, verification, residual-risk decisions (D4) | risk owner | partial | solo | ISO 14971; IEC TR 80002-1; AAMI CR34971 where H18 applies |
+| H09 | Verification records per requirement | test owner | full | solo | IEC 62304; ISO/IEC/IEEE 29119-1 |
+| H10 | Release record: version, artefact digest, known open problems | release owner | full | solo | IEC 62304 |
+| H11 | Change record per release | engineering lead | full (git range) | solo | IEC 62304 |
+| H12 | Problem-report log with resolution | support owner | partial (tracker) | solo | IEC 62304 |
+| H13 | Security records: threat model, vulnerability-handling process, update path | security owner | partial | solo | IEC 81001-5-1; AAMI TIR57; ISO/IEC 30111; ISO/IEC 29147; MDCG cybersecurity guidance |
+| H14 | Usability-engineering file | usability owner | none | sme | IEC 62366-1 |
+| H15 | Clinical-evaluation documents (D6) | clinical evaluator | none → attested | sme | MDR definition of clinical evaluation; MDCG clinical-evaluation guidance |
+| H16 | Data-protection records for health data | privacy owner | partial | solo | `law` references to `eu.json`, `it.json`, `north-america.json` controls keyed on `sector.health` and `data.health` |
+| H17 | Provenance of every test fixture holding health-like data: synthetic, or de-identified by a recorded method | data owner | full | solo | 45 CFR § 164.514(a)–(b) for the US method; GDPR for the EU |
+| H18 | Learning-component records: data version, evaluation report with subgroup results, change record | ML owner | partial | solo | AAMI CR34971; AI Act link (D21) |
+| H19 | Declared exchange standard and version per regulatory context, with validator output | integration owner | partial | solo | HL7 FHIR (publisher R5; 45 CFR § 170.215 Release 4.0.1); EHDS |
+| H20 | Code systems used, their versions and licence terms | integration owner | partial | solo | SNOMED CT; WHO ICD; LOINC |
+| H21 | Post-release monitoring plan and complaint intake | product owner | partial | sme | MDR definition of post-market surveillance |
+| H22 | Validation evidence for a regulated computerised system | quality owner | partial | sme | 21 CFR Part 11; EudraLex Volume 4 Annex 11; GAMP 5 Second Edition |
+| H23 | Information supplied to users and labelling | regulatory lead | none | sme | ISO 20417; ISO 15223-1 |
+| H24 | Quality-management-system records | quality owner | via M72 | sme | ISO 13485; 21 CFR Part 820 |
+
+**Lenses** (which existing role receives industry knowledge; no new agent):
+
+| Agent | Lens content |
+|---|---|
+| `requirements-analyst` | every requirement that touches diagnosis, dosing, alerts or clinical display is tagged as a candidate hazard source and linked to H08 |
+| `privacy-engineer` | health data is a special category in the EU text and protected health information under the US rule; fixtures must have H17 provenance; logs must be checked for health data |
+| `integration-architect`, `protocol-engineer` | the exchange standard version is a regulatory fact per market (H19), not a technology preference |
+| `security-architect`, `supply-chain-guardian` | H13 and H07 are release records; a vulnerability-handling process is part of the product |
+| `test-strategist` | H09 needs a test identifier per requirement; an untested requirement is a broken trace, whatever the coverage figure |
+| `model-evaluator`, `ai-governance-analyst` | H18; subgroup results are reported, their clinical meaning is not judged |
+| `release-engineer` | no release tag without H10 and H11; a hotfix is a release |
+| `launch-strategist`, `positioning-strategist` | copy passes `industry-claims`; a medical claim in copy can change D1 and D2, so new copy re-opens the question |
+| `business-case-analyst`, `cost-engineer` | external assessment, testing and professional review appear as cost lines with no price until the user supplies quotes |
+
+**What a personal project in health actually needs.** (a) An honest answer to D1 before any
+feature work: most personal health projects are wellness, logistics or data-exchange software and
+are not devices, but only the person placing them on the market can say so, and marketing copy can
+change the answer. (b) H16 and H17 from the first commit: no real patient data in the repository,
+and a stated provenance for every fixture. (c) If D1 is "yes" or unknown: the trace discipline of
+H05–H11 from the start, because it cannot be reconstructed later. (d) A professional — a
+regulatory consultant or a notified body, a privacy counsel — for D2, D3 and D6; Foundry's output
+is what that person reads first.
+
+#### REQ-CONS-IND-030 · The healthcare pack links the health-data law controls and adds fixture provenance
+
+- **Kind / priority:** functional / should. **tracesTo:** `plugins/foundry-legal/packs/eu.json`, `it.json`, `north-america.json` (`sector.health`); §4.1.
+- **Requirement:** The pack's `references[]` hold one `law` row per existing control keyed on `sector.health` or `data.health`. Record H17 has a check: each file under the user's fixture paths that a detector marks as health-like (a configurable list of field names) has an entry in `fixtures-provenance.json` **(new, in the user's project)** stating `synthetic` or `de-identified` with the method and who recorded it.
+- **Acceptance criteria:**
+  - Given a fixture file with a field `diagnosis` and no provenance entry, When the check runs, Then it exits 1 naming the file.
+  - Given the pack file, When the lint runs, Then the count of `law` rows equals the count of controls keyed on those two facts in the loaded legal packs, and the lint prints both counts.
+
+#### REQ-CONS-IND-031 · The exchange standard is recorded per regulatory context
+
+- **Kind / priority:** functional / could. **Requirement:** H19 holds, per market, the standard, the version the project implements, and the version the applicable rule names with its source and date. A mismatch is reported as a finding for the integration owner; no version is chosen by Foundry.
+- **Acceptance criteria:**
+  - Given a project declaring FHIR R5 for a US-certified context where the pack row cites Release 4.0.1 from 45 CFR § 170.215 (STD-ECFR-45-170), When the index is built, Then H19 is `present` with a finding that states both versions and both sources.
+
+#### REQ-CONS-IND-032 · Code systems carry version and licence provenance
+
+- **Kind / priority:** functional / could. **Requirement:** H20 lists each code system referenced in code or fixtures (by the detector patterns in the pack), its version and the licence under which the project uses it; an entry without licence information is handed to `licence-analyst`.
+- **Acceptance criteria:**
+  - Given a code-system URI found in source with no H20 entry, When the check runs, Then it exits 1 naming the URI and the file.
+
+#### REQ-CONS-IND-033 · Interface conformance evidence comes from the user's validator, recorded as-is
+
+- **Kind / priority:** functional / could. **tracesTo:** AUTHORING.md §0 rule 5; ROADMAP §4.7 ("Not possible under zero dependencies").
+- **Requirement:** Foundry ships no health-message validator (zero runtime dependencies). `industry.healthcare.validatorCommand` names the user's tool; the check runs it over the configured examples and stores its output and exit code as H19 evidence. Unset means `could-not-measure`.
+- **Acceptance criteria:**
+  - Given the key unset, When the check runs, Then it exits 2 naming the key.
+
+#### REQ-CONS-IND-034 · No release is prepared while the intended-purpose question is open
+
+- **Kind / priority:** functional / must. **tracesTo:** STD-CELLAR-MDR; STD-EC-MDCG; REQ-CONS-IND-010.
+- **User story:** As a person about to release health-related software, I want to be stopped until I have recorded what it is intended for so that I do not ship a device by accident.
+- **Requirement:** With the pack loaded, the release skills (`plugins/foundry-ops/skills/release`, `plugins/foundry-oss/skills/version-bump`) run the `human-decision` check on D1 first. An open D1 stops the skill with the question text. A D1 of "no medical purpose" lets it continue and prints which user-facing files `industry-claims` scanned for medical-claim patterns.
+- **Acceptance criteria:**
+  - Given `product.medical-purpose: unknown` and no D1 record, When the release skill starts, Then it stops before any tag command and prints the D1 question.
+  - Given D1 recorded as "no medical purpose" by a named person, and a README stating that the app "diagnoses" a condition, When the release skill starts, Then `industry-claims` exits 1 on that line and the skill stops, stating that the copy and the decision disagree.
+  - Given D1 recorded as "medical purpose" and D2 open, When the release skill starts, Then it stops and names D2 and its owner role.
+
+#### REQ-CONS-IND-035 · The software-lifecycle records are indexed for every release
+
+- **Kind / priority:** functional / must.
+- **Requirement:** With `product.medical-purpose` true or unknown, records H04–H13 are evaluated by `/foundry-industry:index-evidence` for the commit range of the release, and the index is stored with the release record H10.
+- **Acceptance criteria:**
+  - Given a release range in which a requirement file changed and H11 has no entry for the range, When the index is built, Then H11 is `stale`.
+  - Given a repository with no SBOM file and no configured SBOM command, When the index is built, Then H07 is `missing` and the row names `supply-chain-guardian` as the role that can produce it.
+  - Given a release range with zero commits, When the index is built, Then it exits 2 with the reason.
+
+#### REQ-CONS-IND-036 · Each hazard links to a control and each control to a verification
+
+- **Kind / priority:** functional / must. **tracesTo:** FDA-RCS (ISO 14971, IEC TR 80002-1); BER-MED (risk analyses offered as a service).
+- **Requirement:** The risk file H08 is a structured file **(format proposed in the pack: one entry per hazard with `id`, `description`, `source`, `controls[]`, each control with `verifiedBy[]` test identifiers, and `residualDecision` pointing at a D4 record)**. `/foundry-industry:trace-hazards` checks: every hazard has at least one control or a D4 record accepting it without one; every control has at least one `verifiedBy` that resolves to an existing test; every `residualDecision` passes `human-decision`. It never adds, removes, ranks or accepts a hazard.
+- **Acceptance criteria:**
+  - Given a hazard with a control whose `verifiedBy` is empty, When the trace runs, Then exit class is 1 and the control is named.
+  - Given a hazard list in which every link resolves and every D4 is signed, When the trace runs, Then exit class is 0 and the output states "links checked: N" and the REQ-CONS-IND-018 statement, with no wording about the adequacy of the list.
+  - Given an empty hazard list in a project with `product.medical-purpose: true`, When the trace runs, Then exit class is 1 with the message that an empty list is a record to be signed by the risk owner, not a result.
+
+#### REQ-CONS-IND-037 · Requirement, design, test and release are linked by identifiers that a command checks
+
+- **Kind / priority:** functional / must. **tracesTo:** BER-MED, CYI-HLS ("traceable DHF"); `plugins/foundry-pmo/skills/write-requirements` step 7.
+- **Requirement:** `/foundry-industry:trace-lifecycle` checks, for the release range: each requirement identifier appears in at least one test name or tag; each test tagged with an identifier points at a requirement that exists; each requirement changed in the range has a design decision or an explicit "no design change" note; the release record lists the requirement identifiers it contains. Results are `check-result.v1` with the counts of gaps and of orphan tests.
+- **Acceptance criteria:**
+  - Given a requirement with no tagged test, When the trace runs, Then exit class is 1 and the gap count is 1.
+  - Given a test tagged with an identifier that no requirement carries, When the trace runs, Then it is reported as an orphan test and exit class is 1.
+  - Given a release range in which no requirement changed, When the trace runs, Then the design-decision check reports "0 requirements changed" and does not fail.
+
+#### REQ-CONS-IND-038 · A learning component has dated data, evaluation and change records
+
+- **Kind / priority:** functional / should. **tracesTo:** FDA-RCS (AAMI CR34971:2022); `plugins/foundry-data/skills/evaluate-model`.
+- **Requirement:** With `product.learning-component` true, H18 requires: the dataset version identifier; an `evaluate-model` report for the released model version including per-subgroup results for the subgroups the user declared; a change record naming what changed since the previous released model. The index reports presence and dates only.
+- **Acceptance criteria:**
+  - Given a released model file whose digest differs from the digest in the latest evaluation report, When the index is built, Then H18 is `stale`.
+
+#### REQ-CONS-IND-039 · Security lifecycle records are part of the release index
+
+- **Kind / priority:** functional / should. **tracesTo:** FDA-RCS (IEC 81001-5-1, AAMI TIR57, ISO/IEC 30111, ISO/IEC 29147); STD-EC-MDCG; `plugins/foundry-dev/skills/threat-model`, `plugins/foundry-oss/skills/security-advisory`.
+- **Requirement:** H13 is `present` when a threat-model artefact newer than the last change to the paths it covers exists, a vulnerability-handling policy file exists (`SECURITY.md` or the configured path), and the SBOM of H07 belongs to the release digest.
+- **Acceptance criteria:**
+  - Given a threat model older than the latest commit touching its declared paths, When the index is built, Then H13 is `stale` with both dates.
+
+#### REQ-CONS-IND-040 · A route's expected documents are listed from dated data, and Foundry authors none of the regulated ones
+
+- **Kind / priority:** functional / should. **tracesTo:** IQV-REG, DXC-LS, BER-MED, LTTS-MED.
+- **Requirement:** The pack's `routes[]` hold, per route a human may record in D3, the list of expected documents as labels with references, each row dated per REQ-CONS-IND-013 and marked `author: human` or `author: derivable`. For `derivable` rows (for example the component list, the trace report, the change record) Foundry may generate a draft marked "draft for professional review". For `author: human` rows (intended purpose, clinical evaluation, risk acceptability, declarations) Foundry creates no content, only the index row. No route ships until a practitioner has read its rows (Q12).
+- **Acceptance criteria:**
+  - Given a route row with `author: human`, When any skill is asked to draft that document, Then it declines, names the owner role and offers the template of headings only.
+
+#### REQ-CONS-IND-041 · Device quality-system records reuse the management-system core
+
+- **Kind / priority:** functional / could. **tracesTo:** ROADMAP M72; STD-ECFR-820.
+- **Requirement:** H24 adds no mechanism: it maps the pack's quality-system labels to the nine shared elements of M72 (`.foundry/ims/`) and lists what the device context adds as `records[]` rows. It depends on M72 and is `undetermined` until M72 ships.
+- **Acceptance criteria:**
+  - Given M72 absent, When the index is built under `scale: sme`, Then H24 is `undetermined` with the reason "management-system core not installed".
+
+#### REQ-CONS-IND-042 · Validation evidence for a regulated computerised system is indexed
+
+- **Kind / priority:** functional / could. **tracesTo:** IQV-QUAL (CSV and CSA as a service); STD-ECFR-11; STD-EC-EUDRALEX4; STD-ISPE-GAMP5.
+- **Requirement:** A fact `org.gxp-system` **(new)** loads H22: user requirements, a risk assessment of the system's functions, test evidence per requirement, a release approval signed by a named person, and the record-integrity features the user declares (audit trail, access control, electronic signature) each linked to a test. Foundry reports presence and links; "validated" is a forbidden roll-up word (REQ-CONS-IND-009).
+- **Acceptance criteria:**
+  - Given a release approval file with `approvedBy` equal to an agent name, When `human-decision` runs, Then it exits 1.
+
+### 8.2 Robotics, industrial automation and embedded software pack (`industry/robotics`) — in depth
+
+**Loads when** any of `sector.robotics`, `sector.manufacturing`, `product.physical-actuation`,
+`product.embedded-firmware`, `product.autonomous-mobile`, `product.aerial` is `true` or `unknown`.
+
+**Facts and questions.**
+
+| Fact | Question (who answers) | What changes |
+|---|---|---|
+| `product.physical-actuation` | "Can this software cause motion, force, heat or electrical energy in the physical world?" (engineering lead) | actuation rule class (REQ-CONS-IND-012); records B02–B08 |
+| `product.safety-function` | "Has anyone relied on this software to keep a person from harm — a stop, a speed or force limit, a zone, an interlock?" (the person responsible for the machine's risk assessment) | B04–B05, decision D3 |
+| `users.near-machine` **(new fact)** | "Who is within reach of the machine while it runs: only you, trained operators, the public?" (the same person) | which reference rows apply; whether B15 applies |
+| `markets.eu`, `markets.us` | where the machine is placed on the market or put into service, including for own use | machinery-law references (two dated readings of the EU application date, §4.2) |
+| `product.learning-component` | as §8.1 | B14; the machinery text's provisions on self-evolving behaviour are linked |
+| `product.aerial` | "Does it fly?" | B16: a `law` reference only |
+
+**Decisions Foundry never takes:** D1 intended use and foreseeable misuse; D2 whether the product
+is machinery or a safety component in the legal sense, and the conformity route; D3 which functions
+are safety functions and their integrity targets; D4 acceptability of each residual risk; D5
+release to run near people; D6 any claim of conformity to a safety standard.
+
+**Records.**
+
+| Id | Record (Foundry label) | Owner role | obs | Scale | References (§4.2) |
+|---|---|---|---|---|---|
+| B01 | Use-case statement with a success measure the user wrote | product owner | partial | solo | — (BER-ROBO step 1) |
+| B02 | Operating-environment statement: space, people present, energy sources (D1) | risk owner | none → decision file | solo | machinery law; ISO 12100 as adopted in the US |
+| B03 | Legal-qualification and route record (D2) | risk owner | none → decision file | solo | Directive 2006/42/EC; Regulation (EU) 2023/1230; OSHA general-industry rules |
+| B04 | Hazard list with the safety functions that address each (D3, D4) | risk owner | partial | solo | ISO 12100; ISO 10218-1/-2; ISO/TS 15066; IEC 62061; IEC 61508 |
+| B05 | Safety-function requirements with verification | risk owner with test owner | partial | solo | IEC 62061; IEC 61508-3 |
+| B06 | Software requirements, interface and design decisions | engineering lead | full | solo | — |
+| B07 | Simulation scenarios and results for the commit range | robotics engineer | full | solo | — (BER-ROBO step 2) |
+| B08 | Physical test log: what ran, where, who was present, what stopped it | test owner | none → attested | solo | — (BER-ROBO step 3) |
+| B09 | Workspace manifest: distribution, packages, declared quality category per package | robotics engineer | full | solo | ROS 2 release list; REP-2004 |
+| B10 | Firmware build record: toolchain version, configuration, artefact digest | embedded engineer | full | solo | — |
+| B11 | Static-analysis and coding-rule tool report with finding counts | embedded engineer | full when the tool is configured | solo | MISRA guidelines (as the user's tool implements them) |
+| B12 | Security records for a networked machine: threat model, update path, credentials | security owner | partial | solo | IEC 62443-4-1; IEC 62443-3-3; CRA link (D21) |
+| B13 | Change record per release, including parameter files | engineering lead | full | solo | — |
+| B14 | Learning-component records (perception or control models) | ML owner | partial | solo | machinery text on self-evolving behaviour; AI Act link |
+| B15 | Instructions and warnings for the people near the machine | product owner | none | sme | machinery law |
+| B16 | Flight authorisation and operating category | operator | none → `ask:` | solo | aviation law — **not read**, link only |
+| B17 | Electrical-equipment and controller-program records | controls engineer | none / partial | sme | IEC 60204-1; IEC 61131-3 |
+
+**Lenses.**
+
+| Agent | Lens content |
+|---|---|
+| `requirements-analyst` | a requirement that bounds speed, force, zone or stop time is a safety-function candidate and is routed to the risk owner; the number in it is the risk owner's, never proposed |
+| `solution-architect`, `integration-architect` | separate the path that can stop the machine from the path that makes it clever; state which process, node or controller owns each stop |
+| `test-strategist`, `e2e-engineer` | simulation scenarios are tests with identifiers; a hardware test is a human-attested record |
+| `security-architect` | a robot on a network has remote actuation as its worst case; credentials and update paths are B12 |
+| `release-engineer`, `pipeline-engineer` | a firmware or robot-graph release is not reversible by redeploying; B10 and B13 precede the tag; flashing is never a pipeline step without the actuation prompt |
+| `model-evaluator` | B14: evaluation on recorded data; no statement about behaviour on the machine |
+| `cost-engineer`, `business-case-analyst` | hardware, safety components, third-party assessment and insurance are cost lines the user prices |
+| `launch-strategist` | a video of a robot near people is a claim about B02 and D5 |
+
+**What a personal robotics project actually needs.** (a) Simulation before hardware, every time
+the control path changes (B07): it is the only gate a coding agent can enforce. (b) A written
+answer to "who is near it" (B02) and a physical way to stop it that does not depend on the software
+under development — Foundry can record that the user says one exists; it cannot check it. (c) The
+actuation prompt on every flash and every launch against hardware. (d) If the machine leaves the
+maker's own bench — lent, sold, shown in public, used at work — machinery law questions D2 open and
+need a professional. (e) B09–B11 from the first commit, because toolchain and parameter drift is
+the common untraceable cause of changed behaviour.
+
+#### REQ-CONS-IND-050 · A robot use case is assessed in four gated steps
+
+- **Kind / priority:** functional / should. **tracesTo:** BER-ROBO ("1. Robotics Assessment", "2. Digital Robotics PoC", "3. Physical Robotics PoC", "4. Rollout & Scaling").
+- **Requirement:** `/foundry-robotics:assess-robot-use-case` emits `plan.v1` with four waves. Gate 1: B01 has a success measure written by the user and B02 exists. Gate 2: B07 results exist for every scenario listed in B01. Gate 3: a B08 record signed by a named person exists and D5 is recorded. Gate 4: B13 and the index are `evidence-complete`. A later wave is never marked ready while an earlier gate is open.
+- **Acceptance criteria:**
+  - Given B02 absent, When the plan is generated, Then wave 2 is not ready and the gate names B02.
+  - Given all four gates satisfied in a fixture, When the plan is generated, Then every wave is ready and the plan carries the REQ-CONS-IND-018 statement.
+
+#### REQ-CONS-IND-051 · The robot platform's release status is dated data
+
+- **Kind / priority:** functional / should. **tracesTo:** STD-ROS2-REL-GH; ROADMAP M44 (stack lifecycle data).
+- **Requirement:** B09 names the platform distribution. Whether a distribution is still maintained is read from a data file with `source` and `checkedOn` per row (the M44 mechanism when it exists), never from an agent's memory. A distribution with no row is `unknown`.
+- **Acceptance criteria:**
+  - Given a workspace declaring a distribution absent from the data file, When the check runs, Then the result is `undetermined` with the sources searched, not "supported" and not "end of life".
+
+#### REQ-CONS-IND-052 · A change to the control path needs a simulation result newer than the change before any hardware command
+
+- **Kind / priority:** functional / must. **tracesTo:** BER-ROBO steps 2–3; REQ-CONS-IND-012.
+- **User story:** As a person running a robot at home or in a workshop, I want hardware commands held back until the changed code has passed my simulation scenarios so that a regression shows up in simulation first.
+- **Requirement:** `/foundry-robotics:gate-simulation` runs `robotics.simulation.command` over `robotics.simulation.scenarios` and writes `check-result.v1` with the commit hash, the scenario count, passes and failures. When a command of class `physical-actuation` is attempted and files under `robotics.hardwarePaths` changed after the latest passing result, the actuation prompt states that no current simulation result exists and names the changed files. The user may still proceed; the action ledger records that choice. Passing simulation is reported as "scenarios passed: N of N at commit H", with no statement about behaviour on hardware.
+- **Acceptance criteria:**
+  - Given a change under `hardwarePaths` after the last passing result, When a flashing command is attempted, Then the prompt names the changed files and the date of the last result.
+  - Given a passing result at the current commit, When the same command is attempted, Then the prompt still appears (REQ-CONS-IND-012) and states "scenarios passed: N of N at commit H".
+  - Given a scenarios directory with zero scenarios, When the gate runs, Then exit class is 1 with "0 scenarios", not a pass.
+
+#### REQ-CONS-IND-053 · Safety functions are declared by a human and traced to verification
+
+- **Kind / priority:** functional / must. **tracesTo:** STD-CELLAR-MACH ("safety component … including software"); STD-IEC-62061; STD-IEC-61508-3; REQ-CONS-IND-010.
+- **Requirement:** B04–B05 use the hazard-file format of REQ-CONS-IND-036 with one more field per control: `safetyFunction: true|false` and, when true, a D3 record. `/foundry-industry:trace-hazards` then checks that each safety function has at least one requirement identifier and each of those a verification record; that code paths the user mapped to a safety function (`paths[]`) have a review record newer than their last change; and that no integrity target, performance level or response time appears in any file unless the same value is in a signed D3 record.
+- **Acceptance criteria:**
+  - Given a requirement stating a stop-time number that is absent from every D3 record, When the trace runs, Then exit class is 1 and the finding says the value has no human decision behind it.
+  - Given a safety function whose mapped path changed after its last review, When the trace runs, Then the link is `stale`.
+  - Given `product.safety-function: false` signed by a named person, When the trace runs, Then safety-function checks are `not-applicable` and the output cites the decision.
+
+#### REQ-CONS-IND-054 · Each robot package declares its quality category
+
+- **Kind / priority:** functional / could. **tracesTo:** STD-ROS-REP2004-GH.
+- **Requirement:** B09 lists, per package the project owns, the quality category the maintainer declares under the platform's own convention, and per dependency the category its maintainers declare where one is published. An undeclared package is listed as such.
+- **Acceptance criteria:**
+  - Given a package with no declaration, When the manifest check runs, Then it is listed as "undeclared" and the check exits 1 only if `robotics.requireQualityDeclaration` is true.
+
+#### REQ-CONS-IND-055 · The embedded profile records toolchain, configuration and tool findings
+
+- **Kind / priority:** functional / could. **tracesTo:** CAPE-BRAND; BER-MED; STD-MISRA.
+- **Requirement:** With `product.embedded-firmware` true, B10 and B11 are evaluated per release: the toolchain version read from the tool itself, the build configuration file digest, the artefact digest, and the static-analysis tool's finding counts by its own severity classes. Foundry states the tool's output; it makes no statement of conformity to a coding guideline.
+- **Acceptance criteria:**
+  - Given two builds of one commit with different artefact digests, When the index is built, Then B10 carries a finding "build not reproducible: digests differ".
+
+#### REQ-CONS-IND-056 · A machinery-safety evidence index exists for projects that leave the bench
+
+- **Kind / priority:** functional / should. **tracesTo:** STD-CELLAR-MACH; STD-EC-MACH; STD-OSHA-ROBOT-STD; LTTS-IND.
+- **Requirement:** When D2 is recorded as "machinery placed on the market or put into service", the pack's `routes[]` row for that jurisdiction lists the expected documents as labels with `author: human` or `derivable` (REQ-CONS-IND-040). The EU row carries **both** application-date readings of §4.2 with their sources until Q7 is closed, and the index header shows them.
+- **Acceptance criteria:**
+  - Given D2 open, When the index is built, Then the route rows are `undetermined` and D2 is listed as open with its owner role.
+
+#### REQ-CONS-IND-057 · Industrial-security references are linked, with no check until a control is repository-observable
+
+- **Kind / priority:** functional / could. **tracesTo:** STD-IEC-62443-4-1; STD-IEC-62443-3-3; ROADMAP §9; ATOS-MFG, REPLY-ROBO.
+- **Requirement:** B12 references the IEC 62443 parts as `pendingStandards[]` rows with the editions of §4.2. It reuses `threat-model` and `supply-chain-guardian` for what a repository shows. No control list from the standard is encoded until the catalogue row exists (M71) and Q2 is answered.
+- **Acceptance criteria:**
+  - Given the pack file, When the lint runs, Then both rows carry the edition and source of §4.2 and no `checks[]` entry cites a clause of the standard.
+
+#### REQ-CONS-IND-058 · The aerial profile is a link to law and an `ask:`
+
+- **Kind / priority:** functional / could. **tracesTo:** REPLY-ROBO, WIP-ENG; §4.2 (aviation sources not retrieved).
+- **Requirement:** With `product.aerial` true, B16 is an `ask:` record whose reference is a `law` link when a legal pack carries the control, and otherwise `unresolved`. The actuation class covers arming and flight commands. No aviation rule is paraphrased in the pack until a source is read.
+- **Acceptance criteria:**
+  - Given `product.aerial: true` and no legal control for flight rules, When the index is built, Then B16 is `undetermined` with "no legal pack covers this; consult the aviation authority".
+
+### 8.3 The other industries — outline packs
+
+Each outline is a requirement to ship a pack with the listed content, under the mechanism of §7.A.
+All are `could`. None adds an agent, a skill or a hook. "Standards rows" are `pendingStandards[]`
+entries taken from §4 with the status shown there; a row marked `[UNVERIFIED]` in §4 enters the
+pack as `edition: unknown` with `searched[]`.
+
+| Req | Pack and load facts | Law links that exist today | Standards rows (status in §4) | Records specific to the industry (labels) | Lenses | Personal-project scale | Never |
+|---|---|---|---|---|---|---|---|
+| REQ-CONS-IND-060 | `industry/media` — `sector.media`, `product.ad-tech` | DSA and AVMSD pages retrieved; controls: none found for media in the packs | C2PA specifications | content-rights register (who owns each asset, licence, expiry); provenance-manifest check when the user adopts C2PA; advertising-disclosure note | `licence-analyst`, `launch-strategist`, `audience-builder` | a creator or small publisher needs the rights register and disclosure; platform-scale duties do not apply | rule on a copyright question |
+| REQ-CONS-IND-061 | `industry/financial-services` — `sector.finance`, `sector.insurance`, `org.financial-entity`, `product.payments`, `product.credit-scoring` | controls keyed on those facts in `eu.json`, `north-america.json` (DORA among them, M62) | PCI DSS v4.0.1 (M57 pack); Basel Framework; MiFID II; Solvency II; IFRS 17; ISO 20022, FATF, PSD2 `unknown` | licensing-status decision (D: "does this activity need a licence or a licensed partner?"); payment-data boundary diagram (which component ever sees card data); provider-terms register; reconciliation check on ledger fixtures | `security-architect`, `integration-architect`, `privacy-engineer`, `business-case-analyst`, `positioning-strategist` | a personal fintech works **through** a licensed provider; the pack keeps card data out of the project's own systems and records the provider's obligations | give financial advice; say an activity needs no licence; state a threshold or rate |
+| REQ-CONS-IND-062 | `industry/public-sector` — `sector.public`, `org.public-body`, `org.sells-to-eu-public-sector`, `org.sells-to-us-federal` | NIS2 controls keyed on `sector.public`; accessibility (M62) | NIST SP 800-171 Rev. 3 (May 2024); FedRAMP; eIDAS; WCAG 2.2 and EN 301 549 (catalogue); CMMC `unknown` | tender-requirements register; accessibility conformance report (`accessibility-statement` skill); data-location statement; open-source licence report (`licence-audit`) | `accessibility-compliance-analyst`, `licence-analyst`, `cloud-architect`, `requirements-analyst` | a civic-tech or supplier project needs the accessibility report and the tender register; authorisation programmes are for vendors with a sponsor | handle classified or export-controlled material; claim an authorisation |
+| REQ-CONS-IND-063 | `industry/energy-utilities` — `sector.energy`, `sector.water` | NIS2 controls keyed on those facts | IEC 61850; IEC 62443 (editions of §4.2); ENTSO-E network codes; NERC Reliability Standards; ISO 50001 (catalogue) | interface inventory to operational systems (read-only or write); actuation class for any command that reaches plant equipment; data-source register for meter and market data | `security-architect`, `integration-architect`, `data-analyst` | home-energy and open-data projects: the data-source register and the read-only boundary | operate or command grid or plant equipment |
+| REQ-CONS-IND-064 | `industry/retail-consumer` — `sector.retail`, `sector.consumer-goods`, `users.consumer`, `product.payments` | consumer-law controls planned in M30 | PCI DSS (M57); GS1 standards; product-safety and product-passport rules `unknown` | product-identifier check on catalogue data (identifier present, format per the user's chosen scheme); price and promotion data provenance; returns and consumer-information checklist linked to law controls | `ux-architect`, `privacy-engineer`, `positioning-strategist`, `data-analyst` | a small shop needs the identifier and consumer-information checks and a hosted payment page | state a consumer-law deadline or right without the legal pack |
+| REQ-CONS-IND-065 | `industry/telecom` — `sector.telecom`, `sector.digital-infrastructure` | NIS2 controls keyed on those facts | 3GPP releases; ETSI standards; TM Forum and GSMA `unknown` | declared release or specification version per interface; numbering and lawful-processing note as `ask:` | `protocol-engineer`, `integration-architect`, `security-architect` | software that uses operator interfaces or builds on open telecom stacks: the version register | operate a public network; claim conformance to a specification |
+| REQ-CONS-IND-066 | `industry/automotive` — `sector.automotive`, `product.physical-actuation`, `product.safety-function` | CRA link (M62); type-approval rules `unresolved` | Automotive SPICE 4.1; AUTOSAR; TISAX; UL 4600; ISO 26262, ISO/SAE 21434, ISO 21448, IATF 16949, UNECE regulations `unknown` | everything in the robotics pack (it is loaded as `parent`); vehicle-interface register (which bus, read or write); bench-versus-vehicle statement | as §8.2 | hobby and aftermarket projects: read-only by default; any write to a vehicle bus is the actuation class and a D5 decision | support a claim of functional-safety or process-assessment level; write to a vehicle on a public road |
+| REQ-CONS-IND-067 | `industry/aerospace` — `sector.aerospace`, `product.aerial` | none | RTCA DO-178C and supplements; ECSS active standards; AS9100 and EASA material `unknown` | evidence index only: requirement–test trace, tool-version records, configuration index; B16 for anything that flies | as §8.2 | simulators, ground tools, hobby drones: the trace and B16 | any statement about airworthiness or a software level |
+| REQ-CONS-IND-068 | `industry/transport-logistics` — `sector.transport`, `sector.logistics` | NIS2 controls keyed on `sector.transport` | IATA ONE Record; GS1; IMO; rail safety standards and the EU freight-information rule `unknown` | message-format register per partner; identifier checks on shipment fixtures; safety-relevance question for anything that feeds a vehicle or signalling system | `integration-architect`, `data-analyst` | tracking, routing and marketplace software: the format register | touch signalling or vehicle control |
+| REQ-CONS-IND-069 | `industry/real-estate-construction` — `sector.real-estate`, `sector.construction` | none | UK BIM Framework standards; EPBD (page); buildingSMART IFC `unknown` | model-file inventory with schema version; data-provenance register for property data; valuation-disclaimer check through `industry-claims` | `data-analyst`, `licence-analyst` | listing, planning and building-data tools | give a valuation, structural or investment opinion |
+| REQ-CONS-IND-070 | `industry/education` — `sector.education`, `users.minors`, `data.children` | controls keyed on `users.minors` and `data.children` where the legal packs carry them; `sector.education` has 0 occurrences today | FERPA (page); 1EdTech standards; children's-privacy rule and xAPI `unknown` | learner-data map; age and consent path record; interoperability-version register; accessibility report | `privacy-engineer`, `accessibility-engineer`, `ux-architect` | a course tool or learning app: the learner-data map and accessibility | say a product may be used with children in a given jurisdiction |
+| REQ-CONS-IND-071 | `industry/agriculture-food` — `sector.agriculture`, `sector.food` | none | Codex codes of practice; EU General Food Law (page); 21 CFR Part 117 (title); ISO 22000, GLOBALG.A.P., ISO 11783 `unknown` | lot and batch traceability check on fixtures (each output lot links to input lots); sensor-data provenance; for machinery software, the robotics pack as `parent` | `data-analyst`, `integration-architect` | farm-data, traceability and recipe tools | state that food is safe, or that a hazard plan is adequate |
+
+Acceptance criterion shared by REQ-CONS-IND-060 to -071, checkable per pack:
+
+- Given the pack file, When `foundry packs lint` runs, Then it exits 0; every `law` row resolves
+  or is reported `unresolved`; every standards row carries the edition and source shown in §4 or
+  `edition: unknown` with `searched[]`; the pack has zero `controls`; and its "Never" entries
+  appear in `boundary.forbiddenClaims[]` or `decisions[]`.
+- Given the pack loaded under `scale: solo`, When an index is built, Then only rows marked `solo`
+  appear.
+
+### 8.4 Cross-department flows in three personal-project scenarios
+
+**Scenario A — one developer, a symptom-diary mobile app for EU users.**
+
+```
+maintainer ──facts──▶ industry-profiler (foundry-industry)
+                        │ sector.health=unknown→true (signed), product.medical-purpose=unknown
+                        ▼
+              D1 question ──▶ maintainer signs "no medical purpose: a diary, no advice"
+                        │
+   ┌────────────────────┼──────────────────────────────────────────────┐
+   ▼                    ▼                                              ▼
+foundry-pmo        foundry-legal                                  foundry-growth
+requirements-      privacy-engineer (lens: special category)      positioning-strategist
+analyst            compliance-engine: eu#sector.health controls   launch-strategist
+requirement.v1     compliance-check.v1                            copy ──▶ industry-claims
+   │                    │                                              │  "helps diagnose" → exit 1
+   ▼                    ▼                                              ▼
+foundry-dev ─adr.v1─▶ foundry-quality ─check-result.v1─▶ foundry-industry: index-evidence
+(mobile, API)         test-plan                           H16, H17 present; H04–H15 not-applicable (D1)
+   │                                                             │
+   ▼                                                             ▼
+foundry-ops: release skill ── runs human-decision(D1) + industry-claims ── tag
+                                                                 │
+                                         copy later changed to a medical claim ⇒ signal: D1 re-opened
+```
+
+What crosses: `requirement.v1` (pmo → dev, industry), `compliance-check.v1` (legal → industry),
+`check-result.v1` (quality → industry), `evidence-index.v1` (industry → ops, pmo), the claim rules
+(industry → growth). What a human does: signs D1; answers `data.real-patient`.
+
+**Scenario B — two people, a mobile robot for a shared workshop.**
+
+```
+maintainers ─▶ industry-profiler: product.physical-actuation=true, users.near-machine=trained operators
+                 │                         product.safety-function = unknown  ──▶ question to risk owner
+                 ▼
+foundry-robotics: assess-robot-use-case ──plan.v1 (4 gates)──▶ foundry-pmo (roadmap, risk-manager)
+                 │
+   gate 1: B01 success measure, B02 environment (signed)
+                 ▼
+foundry-pmo requirements-analyst ─requirement.v1─▶ robotics-engineer / embedded-engineer
+                 │   "stop within <value>" → no D3 record ⇒ trace-hazards exit 1 (REQ-053)
+                 ▼
+risk owner signs D3 (which functions are safety functions, their targets) and D4
+                 ▼
+robotics-engineer ─review.v1─▶ foundry-quality test-strategist (scenarios as tests)
+                 ▼
+gate-simulation ─check-result.v1─▶ foundry-industry product-assurance-engineer (trace-hazards, trace-lifecycle)
+                 ▼
+flash / launch on hardware ⇒ guard-bash class physical-actuation ⇒ ASK (always)
+                 │            prompt: "scenarios passed 12 of 12 at <commit>; Foundry cannot observe the machine"
+                 ▼
+B08 physical test log, signed by the person present ──▶ evidence-index.v1 ──▶ foundry-ops release
+                 │
+foundry-economics cost-engineer ◀── list of external services (assessment, safety components) with no price
+foundry-legal ◀── "the robot will be lent to another workshop" ⇒ D2 opens; route rows undetermined
+```
+
+What crosses: `plan.v1`, `requirement.v1`, `review.v1`, `check-result.v1`, `risk.v1`,
+`evidence-index.v1`, `handoff.v2`. What humans do: sign B02, D3, D4, D5 and B08; press the stop.
+
+**Scenario C — one developer, a budgeting app that reads bank accounts through a licensed
+aggregator. A pack with no department.**
+
+```
+maintainer ─▶ profile: sector.finance=true, product.payments=false, org.financial-entity=false (signed)
+                 │   industry/financial-services loads; foundry-industry may be disabled:
+                 │   the pack's law links, lenses and claim rules still reach the departments
+   ┌─────────────┼───────────────────────────────┬──────────────────────────────┐
+   ▼             ▼                               ▼                              ▼
+foundry-legal  foundry-dev                    foundry-economics             foundry-growth
+compliance-    security-architect (lens:      business-case-analyst         positioning-strategist
+engine         credentials of the aggregator; (provider fees as user-       copy ─▶ industry-claims:
+licensing-     no bank credentials stored)    supplied inputs; no rate      "we recommend investments"
+status D:      integration-architect          stated by Foundry)            → exit 1 (financial advice)
+"needs a       adr.v1
+licence?" ─▶ the maintainer asks a lawyer; record signed
+   │             │
+   └──────┬──────┘
+          ▼
+foundry-quality ─▶ foundry-ops release (human-decision on the licensing-status record)
+```
+
+What crosses: `compliance-check.v1`, `adr.v1`, `risk.v1`, the claim rules. The scenario shows the
+decision of §6: the industry changes what four departments know and may say, and adds no role.
