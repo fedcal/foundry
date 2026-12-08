@@ -51,9 +51,16 @@ than its docstring the row says so.
 
 Taken by command from the inventory file (Appendix A; the commands are in §3.4).
 
-<!-- counts:begin -->
-_Filled in by the final commit._
-<!-- counts:end -->
+| Quantity | Count |
+|---|---|
+| Capabilities inventoried | **130** (77 from the installed skill `0.8.25`, 53 only in package `0.9.128`) |
+| Verdict EXISTS | 3 |
+| Verdict PLANNED | 0 |
+| Verdict GAP | 101 |
+| Verdict DECLINE | 26 |
+| Requirements written | **33** (REQ-GRAPH-001 … 033) |
+| Priority P0 / P1 / P2 | 14 / 12 / 7 |
+| Open questions for the maintainer | 15 (§7) |
 
 ---
 
@@ -1585,6 +1592,249 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 Priority totals: **P0 14, P1 12, P2 7** (recount with the last command of §3.4). P0 is 42% of the
 requirements by count. That is a count, not an effort share: nobody has estimated these, and
 estimation belongs to `backlog-manager` and the implementing team.
+
+---
+
+## 5. Puzzle fit
+
+### 5.1 How the graph interlocks with the kernel that exists today
+
+| Kernel piece (file read for this analysis) | What the graph takes from it | What the graph gives it | Requirement |
+|---|---|---|---|
+| **Contracts** — `plugins/foundry-core/schemas/`, `foundry validate`, `fact-0015`, `fact-0003` | one more schema, validated by the existing validator; versioning by filename | a typed, citable structure that other contracts can point into (`review.v1` scope, `strike.v1` checks, a draft `change-impact.v1`) | 001, 006 |
+| **`context-broker`** — `agents/context-broker.md` (haiku, 12 turns, 300-token briefing) | its briefing shape and its caps, unchanged | lookups in place of a Glob and Grep round; a marked `CODE:` line | 010 |
+| **Memory** — four tiers, `fact.v1`, `memory_search`, the token-capped index | fact ids and the paths facts name | the reverse question "which facts govern this path", and a list of facts that point at paths which no longer exist, for `memory-curator` | 012 |
+| **Gates** — `hooks/guard-write.mjs`, `protectedPaths` in `.foundry/config.json` | the protected-path list and the escalation mechanism | reach: a write to a file that a protected path depends on is escalated too | 014 |
+| **Token accounting** — `lib/usage.mjs`, `foundry tokens`, `foundry usage ingest`, the `estimated` / `measured` labels (M69) | measured usage events and the labelling rule | the first consumer that uses those events to compare two ways of doing the same job | 011 |
+| **Token overhead budget** — M88, test V12 | the principle that eager context is budgeted and CI-checked | one more budgeted figure: MCP description size when the plugin is enabled | 008 |
+| **Checks and doctor** — `lib/doctor-checks.mjs`, `fact-0012` (clean is not could-not-measure) | the 0 / 1 / 2 exit convention | a doctor row for graph state | 007, 009 |
+| **Standard-library parsers** — `lib/parse/` (M10): YAML, XML, INI, CSV and others | YAML and XML parsing for manifests and workflows | a second consumer for those parsers, and a reason to add TOML | 002 |
+| **Credential shapes** — `lib/secrets.mjs` | the patterns | a third consumer (after the write gate and correction capture) | 005, 029 |
+| **Metrics log** — `.foundry/metrics/events.jsonl`, `foundry gates report` | the counts-only, allowlisted event pattern | three event kinds | 010, 029 |
+| **Install record and uninstall** — M06 | the list-and-remove mechanism | one more directory to list | 028 |
+| **Operating-system matrix** — M04 | the three legs | byte-equality of the graph across them, and measured build times | 028, 030 |
+| **Lateral protocol** — `references/lateral-strike.md`, `strike.v1`, the eval rule of roadmap §4.1 | the "at most one cheap probe" slot and the executable-check field | a probe that answers "what else does this touch" | 015 |
+| **Runbooks** — `.foundry/runbooks/author-new-plugin.md` | the procedure for adding the plugin | after the first measurement run, a runbook for repeating it (written by `runbook-author` from the commands actually run) | 032, 011 |
+| **Orchestration** — playbooks, waves, `handoff.v2` | nothing new | a bounded scope list a wave can hand to its reviewers; a way to check that two parallel lots do not depend on each other's files before dispatch | 016, 013 |
+| **Configuration** — `.foundry/config.json`, `fact-0026`, REQ-EXT-CFG-001 | the layer model and the "strictest wins" rule | nothing; the graph is a tenant | 027 |
+
+The last cell of the orchestration row is worth spelling out. The author-new-plugin runbook's
+step 2 demands a table of **disjoint write perimeters** before parallel agents are dispatched, and
+records that the one measured collision came from two agents sharing two files. `foundry graph
+impact` on each lot's paths shows whether one lot's files import another's — a check that today is
+done by reading.
+
+### 5.2 How the requirements interlock with each other
+
+```
+                         ┌── 005 scope ──┐
+033 clean-room           │               ▼
+032 plugin ──► 001 contract ──► 002 extractors ──► 004 incremental ──► 009 freshness
+                   │                 │                                      │
+                   └── 006 basis ────┤                                      ▼
+                                     │                            007 CLI ──► 008 MCP
+                                     │                               │
+                 003 symbols ◄───────┤                               ├──► 010 broker ──► 011 measurement
+                 012 records ◄───────┤                               ├──► 013 impact ──► 014 gate
+                 022 importers ◄─────┤                               │              ├──► 015 lateral probe
+                 020 grouping ◄──────┘                               │              └──► 016 review scope ◄── 017 tests
+                    │                                                └──► 019 report (serves REQ-ECCA-015)
+                    ├──► 018 viewer
+                    └──► 021 exports          023 reading pass ──► 024 sidecars      025 roots
+
+Across all of them: 028 artefact form · 029 privacy · 031 limits · 027 settings · 030 measured size · 026 freshness triggers
+```
+
+Three properties hold the pieces together.
+
+1. **One file, one basis vocabulary.** Every consumer reads `graph.v1`, and every consumer that
+   decides something (a gate, a measurement, a review scope) reads only edges whose basis is not
+   `inferred`. That single rule is what lets the opt-in model pass exist without weakening
+   anything deterministic.
+2. **Freshness is checked where the answer is produced.** Because the check is in the query path
+   (009), no consumer has to trust a trigger, and the dirty hook, the printed git snippet and the
+   watcher (026) are optimisations that can be absent.
+3. **A missing graph changes nothing.** The broker falls back to search, the gate records
+   could-not-measure and leaves the existing gate alone, the requirements skill keeps its grep
+   recipe. Disabling the plugin returns Foundry to today's behaviour, which is what "incubating,
+   opt-in" has to mean.
+
+### 5.3 The consumers the task named, one by one
+
+| Named consumer | Mechanism | State if the graph is absent | Requirement |
+|---|---|---|---|
+| `context-broker` retrieval at lower token cost | graph lookups replace the first Glob and Grep round | today's procedure | 010, measured by 011 |
+| Memory index linking facts to files | `constrains` edges from records to paths; the index itself and `fact.v1` are untouched | `memory_search` only | 012 |
+| Lateral-strike "scan wide" impact analysis | the impact command as the one permitted probe and as an inversion check | the scan runs without a probe | 015, 013 |
+| Gates: protected-path blast radius | the kernel write gate reads dependents of the written file | the protected-path gate as it is; a could-not-measure event | 014 |
+| M66 agent-office visualisation | the project map as a floor plan; no live file overlay without a privacy decision | the office as specified in M66 | 018 |
+| Review scoping | changed files, direct dependents, tests, records | the reviewer scopes by hand | 016, 017 |
+
+### 5.4 Team use and the three configuration layers
+
+| Layer (REQ-EXT-CFG-001) | What a graph user puts there |
+|---|---|
+| Framework defaults | plugin off; `artifact: ignored`; `semantic: off`; `gate: off`; no importer on |
+| Global (per machine) | which external tools this machine has; the machine-level list of roots; a personal query budget |
+| Team (per project, tracked) | `include` and `exclude`; roots; entry points; which importers may run; whether the artefact is tracked; the gate mode; locks on `semantic`, `importers`, `exclude`, `gate`, `artifact` |
+| Local (per user, untracked) | additional exclusions; a stricter gate; viewer limits |
+
+The artefact itself follows the same split: **untracked by default** (each machine builds its
+own; determinism makes them equal), **tracked by team choice** with a CI drift check (028).
+
+### 5.5 Milestones
+
+**No milestone in `ROADMAP.md` builds a project graph** (§3.1), so the plugin needs new ones. This
+document does not mint milestone ids: `ROADMAP.md` on `phase1/integration` ends at M91, and the
+parity register on branch `roadmap/parity-2026-12-08` (at `1e023b2`) names M92–M106 as proposed
+homes whose text is not yet in that branch's `ROADMAP.md`. The ids belong to `roadmap-planner`.
+
+| Proposed milestone | Requirements | Natural place | Depends on |
+|---|---|---|---|
+| **G-A · Graph walking skeleton** (new) | 001, 002, 004, 005, 006, 007, 009, 010, 011 (harness and claim rule; the paid run needs approval), 028, 029, 031, 032, 033 | beside the P0 parity milestones, in parallel with Track V | M04 (matrix), M06 (uninstall), M07 (doctor), M10 (parsers), M69 (usage ingest, present in `lib/usage.mjs`) |
+| **G-B · Graph consumers** (new) | 003, 008, 012, 013, 016, 017, 026 | after G-A; breadth, so after the Track V gate unless the maintainer says otherwise | G-A; M15 for the `change-impact` draft |
+| **G-C · Graph reach** (new) | 022 (other languages), 020, 021, 023, 024, 025 | breadth; after the Track V gate | G-A; an ADR from `tech-scout` for 022 |
+| Existing: the milestone that will carry REQ-ECCA-015 (register cluster CL-09) | 019 | wherever the register places CL-09 | G-A |
+| Existing: the milestone that will carry REQ-EXT-CFG-001 (CL-55) | 027 | with the layer model | G-A for the key list |
+| Existing: the bench milestone (CL-53) | 030 | with the bench command | G-A |
+| Existing: **M82** (shell writes judged like Write/Edit), then the gate work | 014 | after M82, and after G-A has a measured graph | G-A, M82 |
+| Existing: **M14 / M67** (lateral rollout) | 015 | as one more arm of the lateral eval | G-B (013), M13 |
+| Existing: **M66** (agent office; register cluster CL-38) | 018 | Phase 2, with M66 | G-A, 020 |
+| Existing: **M88** (token overhead) | the MCP description figure of 008 joins its budget table when the plugin is enabled | Track V | G-B |
+| Existing: **M89** (published limits) | one entry from 029, the list of 031 | Track V | G-A |
+
+"G-A", "G-B" and "G-C" are labels for this table only.
+
+#### Which part is P0, and why
+
+The maintainer's decision recorded as D26 in the parity register starts a named list of P0 parity
+work now (superpowers independence, verification receipts, the Claude Code version preflight, gate
+fixes and telemetry) and leaves catalogue breadth behind the Track V gate. The graph plugin was
+requested the same day and is **not on that list**. This document therefore proposes a split and
+flags it for confirmation (Q3):
+
+- **P0 — the walking skeleton (G-A, 14 requirements).** It is P0 for three reasons, each tied to
+  Track V rather than to breadth:
+  1. *It addresses pain cluster #3 with a mechanism and a measurement.* Track V's evidence ranks
+     the token cost of added layers third, and V12 gates the launch on a measured budget. The
+     skeleton adds nothing eager, and REQ-GRAPH-011 measures whether orientation costs fewer
+     tokens with it. If it does, that is a figure Foundry can publish with a run behind it; if it
+     does not, the plugin stays an unadvertised extension and the breadth work on it stops.
+  2. *It addresses pain cluster #1 by construction.* Local, deterministic, no model, no network,
+     and a test that proves the last point.
+  3. *It is the part that other P0 work can stand on.* The codemap of REQ-ECCA-015 and the
+     review and gate consumers all need the contract and the freshness rule first; getting
+     `graph.v1` wrong is expensive to reverse because a published schema is never edited.
+
+  Everything in the skeleton runs without a model, without a network, without an external tool
+  and without a renderer. That is the discriminator used to draw the line.
+
+- **Not P0 — everything that widens it.** Symbols, MCP tools, records, impact, review scope,
+  traceability, the gate, other languages, the reading pass, media, several roots, the viewer and
+  the exports are breadth in the sense of D24: more surface for users who have not yet been shown
+  to want the first slice. They wait for the Track V gate, or for the measurement of
+  REQ-GRAPH-011 to say the first slice earns its place — whichever the maintainer chooses.
+
+- **A caution about the P0 label.** Nothing in V1–V12 depends on the graph. A launch (M91) does
+  not need it, and the showcase stays at three plugins (D23). If maintainer time is the scarce
+  resource, the skeleton competes with M82–M91 for it. Inside the skeleton, the contract (001)
+  and the frozen question set of 011 come first: both have to be fixed before any data exists,
+  and they are where a late mistake costs most.
+
+---
+
+## 6. Weaknesses — of the source, and of Foundry in this area
+
+The maintainer asked for a product with "no weak points". The brief turns that into a register:
+each weakness gets a requirement or a published limit, never a claim.
+
+### 6.1 Weaknesses of graphify (each with where it was observed)
+
+| # | Weakness | Observed in | Foundry's answer |
+|---|---|---|---|
+| W1 | **The audit trail is a model's opinion of its own output.** Confidence classes and scores are assigned by the extracting subagent; a rubric of five fixed values was added because scores collapsed into two clusters | skill lines 376–388 | REQ-GRAPH-006: basis and evidence line; no score |
+| W2 | **The control flow is a prompt.** Nine steps and their order are instructions; the skill documents its own failure modes — a subagent of the wrong type "silently drops extraction results", token counts are placeholders unless the model copies them in | skill lines 58, 314, 404–409 | the deterministic tiers are one command; the opt-in pass uses a named agent with a write tool and measured usage (REQ-GRAPH-023) |
+| W3 | **Node ids are not unique by construction.** The id uses one parent directory level and the file stem, so `a/util/x` and `b/util/x` produce the same prefix; the skill warns of "ghost" duplicates when ids are built differently | skill line 390 (the format as stated there; no collision was reproduced, the package was not run) | REQ-GRAPH-001: ids from the full root-relative path |
+| W4 | **It installs software without asking**, falling back to a flag that overrides the system package manager's protection; and it needs 31 required packages | skill lines 124–133; PyPI `requires_dist` | nothing is installed (REQ-GRAPH-032); no dependency (§4.0.2) |
+| W5 | **Its token benchmark is an estimate against a baseline nobody uses.** Characters divided by four; the comparison is with reading the whole corpus; correctness is not checked | `graphify/benchmark.py` (`_CHARS_PER_TOKEN = 4`, module docstring) | REQ-GRAPH-011 |
+| W6 | **The privacy statement and the defaults disagree.** "No telemetry" stands beside a query log written under the user's cache directory by default; the model backend is chosen by whichever API key happens to be set | README "Privacy" (`0.9.128`) | REQ-GRAPH-029; backends declined |
+| W7 | **Communities are not stable.** Without an optional package the clustering silently uses another algorithm; the README says switching reshuffles every community | README "Labeling and rendering limits" | REQ-GRAPH-020 |
+| W8 | **The matcher is literal and leans on the model.** No stemming, synonyms or cross-language match in the package; the skill asks the model to bridge the gap and not to invent tokens | skill lines 968–1004 | REQ-GRAPH-007: matching and candidates in code; the limit is published (REQ-GRAPH-031, limit 8) |
+| W9 | **Answers are fed back into the corpus.** Each answer the model writes is saved and extracted as a node at the next update, so a wrong answer becomes source material. This is a risk read from the design, not an observed failure | skill lines 1017–1023 | declined (G084, G085); corrections go through Foundry's candidate path |
+| W10 | **It changes how the repository behaves.** Git hooks are appended to existing ones, a section is written into `CLAUDE.md`, a merge driver is configured | skill lines 1118–1146; `graphify/hooks.py` | REQ-GRAPH-026 prints, never installs; no merge driver (REQ-GRAPH-028) |
+| W11 | **Skill and package drift apart.** The skill on this machine is `0.8.25`; its first step runs an upgrade install, which today would fetch `0.9.128`. The prompt and the code it drives would then be one minor version apart, across a licence change | `.graphify_version`; skill line 126; PyPI | one repository, lockstep versions (ADR 0001) |
+| W12 | **A wrong language is parsed without an error.** For an ambiguous extension the README says the file "does not fail: it parses as the wrong language" and the graph "looks populated" | README "Project configuration" | REQ-GRAPH-002 blind-spot statements; `graph.languages` (REQ-GRAPH-027) |
+| W13 | **Scale is handled by asking.** Above 500 files or 2,000,000 words the model asks the user to pick a folder | skill lines 173–179 | REQ-GRAPH-030: measured limits, a labelled partial graph |
+| W14 | **Commercial prompts inside tool output.** The skill ends with a sponsorship link; the README's capability section links a hosted product | skill line 747; README | declined (G114, G129) |
+| W15 | **Published benchmark figures could not be checked here.** The README reports retrieval and question-answering figures and points to a `BENCHMARKS.md` that is not in the sdist | README "Benchmarks" | recorded as the source's claims; Foundry makes none (REQ-GRAPH-011) |
+
+### 6.2 Weaknesses of Foundry in this area (each with a requirement or a published limit)
+
+| # | Weakness | Evidence | Requirement or limit |
+|---|---|---|---|
+| F1 | **Foundry has no structural model of a project.** `context-broker` orients with Glob and Grep; the protected-path gate matches path patterns only; nothing computes what a change touches | `agents/context-broker.md`; `hooks/guard-write.mjs`; no roadmap milestone (§3.1) | REQ-GRAPH-001…010, 013, 014 |
+| F2 | **The zero-dependency rule rules out a real parser.** Tier-1 edges are pattern matches and can be wrong in both directions | `AUTHORING.md` §0.5; §4.0.2 | REQ-GRAPH-006 labels them; REQ-GRAPH-031 limit 6 publishes measured precision and recall; REQ-GRAPH-022; Q2 |
+| F3 | **The first slice serves JS/TS best, and Foundry's stated audience is wider** (Java, Python, Go, .NET, mobile). Those projects get a file graph and manifest edges only | roadmap §3.2, the `foundry-dev` row (Go, .NET, JVM, Python) and the mobile plugin; §4.0.2 | limit 11; REQ-GRAPH-022 (P1) |
+| F4 | **Measured token figures depend on a usage source Foundry does not control.** One source needs an OpenTelemetry file exporter; the other is a transcript shape the kernel's own comment calls undocumented | header of `lib/usage.mjs` | REQ-GRAPH-011: an item without usage is could-not-measure and is counted; the run verdict can itself be could-not-measure |
+| F5 | **Hooks do not see writes made through the shell**, so a dirty list fed by a Write/Edit hook is incomplete | `fact-0027` | REQ-GRAPH-009 checks at query time; REQ-GRAPH-026 treats the hook as an optimisation |
+| F6 | **The kernel CLI cannot dispatch a subcommand to a plugin.** `foundry graph …` does not exist as a route today | `foundry --help` lists no such route | Q5; the plugin's own entry point until then |
+| F7 | **Whether the broker actually uses the graph is behaviour, not enforcement.** It is a low-effort agent following a procedure; nothing forces the lookup | `agents/context-broker.md` front matter | REQ-GRAPH-010 counts lookups per briefing; published as a limit. A hook that blocked raw reads was considered and rejected (the source's strict mode, G108) |
+| F8 | **The gate fails open.** A missing or stale graph means no blast-radius decision; deleting the graph silences the gate | hooks fail open by design (M89 limit 5) | REQ-GRAPH-014 records the event; `foundry doctor` shows graph state; stated on the limits page |
+| F9 | **The plugin's headline benefit is unproven until a paid run happens.** Until then nothing may be said about tokens | REQ-GRAPH-011 claim rule | accepted: the plugin ships described by what it does, not by what it saves |
+| F10 | **Grouping by declared boundaries finds no cross-cutting subsystem** — the one thing the source's community detection is for | §4, REQ-GRAPH-020 | limit 9; the opt-in pass may add groups marked inferred |
+| F11 | **Name matching has no notion of meaning.** A question phrased in other words than the code's finds nothing | REQ-GRAPH-007 | limit 8; candidates from the graph are printed |
+| F12 | **Team locks do not exist yet.** Until the layer model ships, a project cannot lock the reading pass off | REQ-EXT-CFG-001 is a register row, not shipped code | REQ-GRAPH-027; the reading pass is P2 and off by default in the meantime |
+| F13 | **A fourteenth plugin for one maintainer.** The count is written in thirteen places and each plugin adds tests, pages and release surface | runbook trap 5; M89 limit 9 | incubating and opt-in (REQ-GRAPH-032); not in the showcase |
+| F14 | **Validation cost of a large graph is unknown.** The kernel validator has not been run on a file of this size | not measured | REQ-GRAPH-030 |
+| F15 | **Paths that differ only by case** exist on Linux and cannot exist on a default macOS or Windows checkout, so one tree can yield different graphs | filesystem behaviour; `guard-write.mjs` already folds case for protected paths | REQ-GRAPH-028's cross-OS equality test must include such a fixture and state the outcome as a limit |
+
+### 6.3 What neither does
+
+Neither graphify nor the proposed plugin knows what code **does**. Both describe structure. An
+impact list is a place to look, not proof that nothing else breaks; REQ-GRAPH-031 says so in each report.
+
+---
+
+## 7. Open questions for the maintainer
+
+Each question blocks the requirement named beside it. None has been answered on the maintainer's
+behalf; where this document had to proceed, it took the stricter reading and says which.
+
+| # | Question | Blocks | Taken for now |
+|---|---|---|---|
+| Q1 | You asked for **all** of graphify's functionality. 26 of 130 capabilities are declined (§3.3), nine of them because they send content or requests off the machine. Do you confirm the declines, or should any of them — model backends by API key, the URL fetcher, the Neo4j push, the Obsidian vault — become requirements? | the scope of the plugin | declined, each with the route that gives the same outcome |
+| Q2 | Should `foundry-graph` get an **exception to the zero-dependency rule** (for a parser library), through an `AUTHORING.md` change and an ADR? | REQ-GRAPH-002, 003, 022 | no exception; three tiers (§4.0.2) |
+| Q3 | Is the walking skeleton (14 requirements) **P0 parity work that starts now** under D26, or breadth that waits for the Track V gate? It is not on D26's list and no V-test depends on it | every schedule in §5.5 | proposed as P0, with the caution in §5.5 |
+| Q4 | For the token measurement: how many questions, on which repositories, and what paired difference — with what floor on correctness — may be described as "the graph reduces tokens"? Who approves the cost of the run? | REQ-GRAPH-011 | no wording is permitted until a run exists; no threshold assumed |
+| Q5 | May the kernel CLI gain a generic dispatch so an enabled plugin can serve `foundry <name> …`, or does the plugin keep its own entry point? | REQ-GRAPH-007 | the plugin's own entry point |
+| Q6 | Values for the keys that have none: `graph.maxFileBytes`, `graph.maxFiles`, `graph.maxGraphBytes`, `graph.queryBudget`, `graph.impactDepth`, `graph.mcpDescriptionBudget`, `graph.gateDependents`, `graph.viewNodeLimit`, `graph.reportTop`, `graph.watchDebounceMs`; the fixture sizes and the time and memory budgets of REQ-GRAPH-030; the time budget of the dirty hook and of the gate lookup | REQ-GRAPH-005, 007, 008, 009, 013, 014, 018, 019, 026, 030 | keys named, no values; criteria use test inputs |
+| Q7 | Should the graph artefact be **untracked by default**, with tracking a team choice? And for Foundry's own repository, tracked or not? | REQ-GRAPH-028 | untracked by default |
+| Q8 | M66's event allowlist records no file path. A live overlay of agents on the project map would need one. Is that acceptable, and under what allowlist? (`privacy-engineer` first.) | part of REQ-GRAPH-018 | no live overlay; a static floor plan only |
+| Q9 | Is `foundry-graph` the name? Plugin names are public surface and are not renamed (roadmap §3.1) | REQ-GRAPH-032 | `foundry-graph`, as proposed in the task |
+| Q10 | REQ-ECCA-015(b) (token-bounded map with a drift check) and REQ-GRAPH-019 / 028 are one need. Which requirement owns the box? | REQ-GRAPH-019 | REQ-GRAPH-019 implements; REQ-ECCA-015(b) points at it |
+| Q11 | Which languages first for external indexes, and which index formats may be read? (An ADR from `tech-scout`.) | REQ-GRAPH-022 | not chosen |
+| Q12 | Does the blast-radius gate become one of the categories of the security-levels ADR (register cluster CL-16), or does it keep its own key? | REQ-GRAPH-014 | its own key, default off |
+| Q13 | Below what measured precision or recall of `matched` edges should the symbol tier ship turned off by default? | REQ-GRAPH-003, limit 6 of REQ-GRAPH-031 | measured and published; no floor assumed |
+| Q14 | May a kernel agent (`context-broker`) name a command of an incubating plugin, or must the broker change wait until the plugin is `stable`? | REQ-GRAPH-010 | the broker names the command and works without it |
+| Q15 | Wording and place of the prior-art credit to graphify, and whether `licence-analyst` reviews this analysis given the MIT → Apache-2.0 change | REQ-GRAPH-033 | one credit on the plugin's page; review recommended |
+
+### 7.1 State of this analysis
+
+- **Not emitted as artifacts.** The brief asks for one Markdown file. No `requirement.v1` was
+  written to the blackboard and no file was rendered under `docs/requirements/`; that follows the
+  maintainer's answer to Q1–Q3, since ids and scope depend on it.
+- **Existing requirements and ADRs checked.** `docs/adr/0001`–`0004` exist and none concerns a
+  graph. The parity register on `roadmap/parity-2026-12-08` was checked for overlap (§4.0.6). No
+  contradiction with an existing requirement was found; one duplicate need was found (Q10).
+- **Traceability, measured.** `grep -rEo 'REQ-GRAPH-[0-9]{3}'` over test files under `plugins/` and
+  `scripts/` returns 0 matches: nothing is built, so the coverage gap is 33 of 33 and there are 0
+  orphan tests. Every `tracesTo` is one-directional for now.
+- **Issue tracker.** `gh` is authenticated on this machine but the backlog was not searched; this
+  document does not say whether any of this is already tracked as an issue.
+- **Not verified.** The release in which graphify's licence changed; graphify's benchmark
+  figures; any behaviour of the package at run time (it was read, not run); the availability, at
+  the Node 22 floor, of any specific API the implementation might use; the exact wiring of
+  `hook-guard` beyond the comment in `cli.py`.
 
 ---
 
