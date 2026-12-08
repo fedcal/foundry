@@ -8,12 +8,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { reviewDate } from './gen-util.mjs';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const PLUGINS_DIR = path.join(REPO, 'plugins');
 export const DOCS = path.join(REPO, 'site', 'src', 'content', 'docs');
 export const LOCALES = ['en', 'it'];
-export const TODAY = '2026-12-08';
+// last_reviewed of the plugin-derived pages: the newest commit touching the plugins or the marketplace.
+export const TODAY = reviewDate(['plugins', '.claude-plugin']);
 
 /** Plugin directory names in the order the marketplace lists them. */
 export function pluginNames() {

@@ -6,10 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GATES } from './gates-prose.mjs';
+import { reviewDate } from './lib/gen-util.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 const CORE = path.join(ROOT, 'plugins', 'foundry-core');
+const REVIEWED = reviewDate(['plugins/foundry-core/hooks', 'plugins/foundry-core/lib']);
 const DOCS = path.join(ROOT, 'site', 'src', 'content', 'docs');
 const check = process.argv.includes('--check');
 
@@ -96,7 +98,7 @@ function page(id, g, loc) {
     [t.override, ov],
     ...(SWITCH[id] ? [[t.sw, SWITCH[id]]] : []),
   ];
-  let body = `---\ntitle: ${id}\ndescription: ${q(firstSentence(p.summary).replace(/`/g, ''))}\nsidebar:\n  order: ${Object.keys(GATES).indexOf(id) + 2}\nlast_reviewed: "2026-12-08"\n---\n\n${p.summary}\n\n`;
+  let body = `---\ntitle: ${id}\ndescription: ${q(firstSentence(p.summary).replace(/`/g, ''))}\nsidebar:\n  order: ${Object.keys(GATES).indexOf(id) + 2}\nlast_reviewed: "${REVIEWED}"\n---\n\n${p.summary}\n\n`;
   body += `## ${t.summary}\n\n| | |\n|---|---|\n${rows.map(([a, b]) => `| ${a} | ${b} |`).join('\n')}\n\n`;
   body += `## ${t.fires}\n\n${p.fires}\n\n`;
   if (g.kind === 'secrets') {
@@ -110,7 +112,7 @@ function page(id, g, loc) {
 function index(loc) {
   const t = L[loc];
   const rows = Object.entries(GATES).map(([id, g]) => `| [\`${id}\`](/foundry/${loc}/reference/gates/${id}/) | \`${g.script.split(',')[0].trim().replace(/ \(.*/, '')}\` | ${DECISION[g.kind][loc]} |`);
-  return `---\ntitle: ${t.idx}\ndescription: ${q(t.idxDesc)}\nsidebar:\n  order: 1\nlast_reviewed: "2026-12-08"\n---\n\n${t.idxIntro}\n\n| ${t.gate} | ${t.kind} | ${t.decision} |\n|---|---|---|\n${rows.join('\n')}\n`;
+  return `---\ntitle: ${t.idx}\ndescription: ${q(t.idxDesc)}\nsidebar:\n  order: 1\nlast_reviewed: "${REVIEWED}"\n---\n\n${t.idxIntro}\n\n| ${t.gate} | ${t.kind} | ${t.decision} |\n|---|---|---|\n${rows.join('\n')}\n`;
 }
 
 let stale = 0;

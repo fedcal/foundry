@@ -6,9 +6,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { reviewDate } from './lib/gen-util.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const check = process.argv.includes('--check');
+const REVIEWED = reviewDate(['AUTHORING.md', 'scripts/validate-assets.mjs']);
 const authoring = fs.readFileSync(path.join(ROOT, 'AUTHORING.md'), 'utf8');
 const lines = fs.readFileSync(path.join(ROOT, 'scripts', 'validate-assets.mjs'), 'utf8').split('\n');
 const SKILL_MAX = lines.join('\n').match(/const SKILL_MAX_LINES = (\d+)/)[1];
@@ -73,7 +75,7 @@ function page(loc) {
   const t = T[loc];
   const rules = RULES.map(([n, name, enf, how]) => `| ${n} | ${name} | ${YES[enf][loc]} | ${loc === 'it' ? RULES_IT[n] : how} |`);
   const rows = checks.map((c) => `| ${c.line} | ${SEV[c.level][loc]} | ${c.msg} |`);
-  return `---\ntitle: ${t.title}\ndescription: "${t.desc}"\nsidebar:\n  order: 5\nlast_reviewed: "2026-12-08"\n---\n\n${t.intro}\n\n## ${t.h1}\n\n| ${t.c1.join(' | ')} |\n|---|---|---|---|\n${rules.join('\n')}\n\n## ${t.h2}\n\n${t.i2}\n\n| ${t.c2.join(' | ')} |\n|---|---|---|\n${rows.join('\n')}\n\n## ${t.h3}\n\n${demoted}`;
+  return `---\ntitle: ${t.title}\ndescription: "${t.desc}"\nsidebar:\n  order: 5\nlast_reviewed: "${REVIEWED}"\n---\n\n${t.intro}\n\n## ${t.h1}\n\n| ${t.c1.join(' | ')} |\n|---|---|---|---|\n${rules.join('\n')}\n\n## ${t.h2}\n\n${t.i2}\n\n| ${t.c2.join(' | ')} |\n|---|---|---|\n${rows.join('\n')}\n\n## ${t.h3}\n\n${demoted}`;
 }
 
 let stale = 0;
