@@ -7,14 +7,14 @@
 | Slice | Strategy and management consulting worldwide: corporate and business-unit strategy, growth and innovation, business transformation, operating-model and organisation design, people and change, operations excellence, supply chain and procurement, programme, portfolio and project offices and delivery assurance, sustainability, ESG and climate strategy, pricing and commercial strategy, post-merger integration from the management side, public-sector advisory |
 | Brief | `.foundry/scratch/2026-12-08/CONSULTING-BRIEF.md` (shared brief, read first) |
 | Date of every retrieval | 2026-12-08 |
-| Sources | 198 retrieved, 26 not retrieved (section 2.2; counted by command, section 2.4) |
+| Sources | 196 retrieved, 28 not retrieved (section 2.2; counted by command, section 2.4). Of the retrieved, 185 are firms' own pages and 11 are standards-body pages |
 | Firms with at least one retrieved source of their own | 24 organisations (26 labels: EY and EY-Parthenon are one network, Capgemini and Capgemini Invent one group) |
 | Named firms with no retrieved source | McKinsey (every request failed at transport level), TCS, Infosys, Tech Mahindra, HCLTech (403 or 404). Nothing about them appears in the inventory |
 | Offerings inventoried | **114** normalised rows, ids `SM-001` to `SM-114`, in 12 service lines |
 | Verdicts | EXISTS **17** · PLANNED **24** · GAP **58** · OUT OF REACH **15** |
 | Requirements raised | 40, `REQ-CONS-STRAT-001` to `REQ-CONS-STRAT-040` (section 6) |
-| Departments designed | 11 (section 6.3), hosted by 6 existing or already planned plugins; one new plugin is proposed and left as a question (QS-03) |
-| Foundry baseline | branch `research/consulting-strategy` at `0c23f71`; `ROADMAP.md` of that commit (section 3 plugin map, M15–M17, M23–M33, M59, M61, M71–M81, M106, section 6 link map, section 9); `AUTHORING.md`; the `author-new-plugin` runbook |
+| Departments designed | 11 (section 6.4), hosted by 6 existing or already planned plugins; one new plugin is proposed and left as a question (QS-03) |
+| Foundry baseline | branch `research/consulting-strategy` at `0c23f71`; `ROADMAP.md` of that commit (sections 2.2, 2.3, 3, 4.9 to 4.11, 6 and 9; milestones M15–M17, M23, M24, M27–M33, M59, M61, M72, M76, M78, M79 and M106 in full; of M25 only the line that places REQ-K410B-021; M26, M71, M73–M75, M77, M80 and M81 not read); `AUTHORING.md`; the `author-new-plugin` runbook |
 | Author role | `requirements-analyst` (foundry-pmo), following the `write-requirements` skill |
 | Status | proposed, not decided |
 
@@ -35,7 +35,7 @@ traced to the page that names the service.
 service; the source id follows the firm in square brackets. "Not stated in retrieved sources" means
 the pages read do not say it. It does not mean the firm does not do it. Marketing pages name
 services and seldom describe deliverables, staffing, steps, inputs or controls; those columns are
-therefore filled per service line in section 4.13 from careers pages and standards bodies, and the
+therefore filled once per subject in section 4.13 from careers pages and standards bodies, and the
 gaps are stated there.
 
 **Two conflicts this document does not resolve.** They are questions for the maintainer
@@ -94,7 +94,7 @@ Retrieval date for every row: 2026-12-08. "HTTP" is the status of the last attem
 | S-mond-cap | Monitor Deloitte | https://www.deloitte.com/global/en/services/consulting/services/monitor-deloitte.html | curl | 200 | retrieved |  |
 | S-eyp-cap | EY-Parthenon | https://www.ey.com/en_gl/services/strategy/parthenon | curl | 200 | retrieved |  |
 | S-kpmg-cap | KPMG | https://kpmg.com/xx/en/what-we-do/services/advisory.html | curl | 200 | retrieved |  |
-| S-acn-cap | Accenture Strategy | https://www.accenture.com/us-en/services/strategy | curl | 200 | retrieved | curl returned a script shell with no headings; read through WebFetch instead (see S-acn-cap-wf) |
+| S-acn-cap | Accenture Strategy | https://www.accenture.com/us-en/services/strategy | curl | 200-empty | not retrieved | curl returned a script shell with no headings; read through WebFetch instead (see S-acn-cap-wf) |
 | S-cap-cap | Capgemini Invent | https://www.capgemini.com/about-us/who-we-are/our-brands/capgemini-invent/ | curl | 200 | retrieved |  |
 | S-kf-cap | Korn Ferry | https://www.kornferry.com/capabilities | curl | 200 | retrieved |  |
 | S-mer-cap | Mercer | https://www.mercer.com/en-us/solutions/ | curl | 200 | retrieved | https://www.mercer.com/en-us/ (the en-us solutions URL redirected to the home page) |
@@ -287,7 +287,7 @@ Retrieval date for every row: 2026-12-08. "HTTP" is the status of the last attem
 | S-ghg | GHG Protocol | https://ghgprotocol.org/corporate-standard | curl | 200 | retrieved |  |
 | S-ifrs-s | IFRS | https://www.ifrs.org/issued-standards/ifrs-sustainability-standards-navigator/ | curl | 200 | retrieved |  |
 | S-gri | GRI | https://www.globalreporting.org/standards/ | curl | 200 | retrieved |  |
-| S-ascm | ASCM | https://www.ascm.org/corporate-solutions/standards-tools/scor-ds/ | curl | 200 | retrieved |  |
+| S-ascm | ASCM | https://www.ascm.org/corporate-solutions/standards-tools/scor-ds/ | curl | 200-empty | not retrieved | 212 bytes, no content |
 | S-cips | CIPS | https://www.cips.org/intelligence-hub/procurement/procurement-cycle | curl | 404 | not retrieved |  |
 | S-cipd | CIPD | https://www.cipd.org/en/the-people-profession/the-profession-map/ | curl | 200 | retrieved |  |
 | S-mca | MCA | https://www.mca.org.uk/consulting-excellence | curl | 200 | retrieved |  |
@@ -388,7 +388,7 @@ receives; most pages do not say.
 | SM-002 | Business-unit (single project or product) strategy | Bain [S-bain-str], BCG [S-bcg-cfs], L.E.K. [S-lek-cap], NRI [S-nri-ms], YCP [S-ycp-adv] | not stated in retrieved sources |
 | SM-003 | Growth strategy | L.E.K. [S-lek-cap], Kearney [S-kea-str], EY-Parthenon [S-eyp-cap], Accenture [S-acn-cap-wf], Simon-Kucher [S-sk-cpm], YCP [S-ycp-adv], Arthur D. Little [S-adl-str] | not stated in retrieved sources |
 | SM-004 | Market entry and international expansion | YCP [S-ycp-adv], BCG [S-bcg-cap-wf] | not stated in retrieved sources |
-| SM-005 | Scenario planning, foresight and geopolitical analysis | Arthur D. Little [S-adl-str], Kearney [S-kea-cap], Accenture [S-acn-cap-wf], EY-Parthenon [S-eyp-cap], Roland Berger [S-rb-cap] | not stated in retrieved sources |
+| SM-005 | Scenario planning, foresight and geopolitical analysis | Arthur D. Little [S-adl-str], Kearney [S-kea-cap], Accenture [S-acn-cap-wf], EY-Parthenon [S-eyp-cap] | not stated in retrieved sources |
 | SM-006 | Strategic planning cycle and goal deployment | BCG [S-bcg-cfs], L.E.K. [S-lek-se], Falconi [S-fal-desd] | Falconi: maturity diagnostic, mapping of context, strategy and culture, "arquitetura de KPIs e métricas"  [S-fal-desd] |
 | SM-007 | Innovation strategy and new business building | Bain [S-bain-str], BCG [S-bcg-cap-wf], Kearney [S-kea-str], L.E.K. [S-lek-cap], Oliver Wyman [S-ow-cig], Accenture [S-acn-cap-wf], NRI [S-nri-bm], ABeam [S-abeam-cap], Simon-Kucher [S-sk-cpm] | Accenture: "Ideate, build, deliver and scale new products and ventures"  [S-acn-cap-wf] |
 | SM-008 | Business model reinvention | Strategy& [S-sand-efs], EY-Parthenon [S-eyp-cap], Capgemini Invent [S-cap-inv-soc] | not stated in retrieved sources |
@@ -407,7 +407,7 @@ receives; most pages do not say.
 | SM-016 | Cost transformation and zero-based redesign | Bain [S-bain-cap], BCG [S-bcg-cap-wf], L.E.K. [S-lek-cap], Strategy& [S-sand-ffg], Accenture [S-acn-cpr], Roland Berger [S-rb-cp], Falconi [S-falconi-cap], Korn Ferry [S-kf-bt] | L.E.K.: costs "treated as a portfolio of investments"; "a delivery plan with implementation support"  [S-lek-perf] |
 | SM-017 | Performance improvement and performance management system | Bain [S-bain-cap], L.E.K. [S-lek-perf], Arthur D. Little [S-adl-ops], Deloitte [S-del-pir], Roland Berger [S-rb-cp] | L.E.K.: "The evidence base is collaboratively built and shared with the client"  [S-lek-perf] |
 | SM-018 | Turnaround, restructuring and interim management | Roland Berger [S-rb-cap], Oliver Wyman [S-ow-cap], BCG [S-bcg-bt], Arthur D. Little [S-adl-ops], EY-Parthenon [S-eyp-cap], Deloitte [S-del-pir] | not stated in retrieved sources |
-| SM-019 | AI value realisation | Bain [S-bain-tra], BCG [S-bcg-bt], Gartner [S-gar-cap], Strategy& [S-sand-ffg] | not stated in retrieved sources |
+| SM-019 | AI value realisation | Bain [S-bain-tra], BCG [S-bcg-bt], Gartner [S-gar-cap] | not stated in retrieved sources |
 | SM-020 | Agile enterprise and ways of working | Bain [S-bain-org], BCG [S-bcg-os], Accenture [S-acn-om], Arthur D. Little [S-adl-cul] | not stated in retrieved sources |
 
 ### 4.3 Organisation and operating model (`ORG`, 6 offerings)
@@ -443,7 +443,7 @@ receives; most pages do not say.
 | SM-042 | Pay equity and pay transparency | Mercer [S-mer-pe] | not stated in retrieved sources |
 | SM-043 | Compensation and benefits benchmarking data | Mercer [S-mer-cap], Korn Ferry [S-kf-tr] | Korn Ferry: "Benchmark Total Rewards with Success Profiles"  [S-kf-tr] |
 | SM-044 | Workforce analytics and human capital reporting | EY [S-eyp-wa], Korn Ferry [S-kf-os], Oliver Wyman [S-ow-pt] | not stated in retrieved sources |
-| SM-045 | Diversity and inclusion strategy | BCG [S-bcg-cap-wf], Korn Ferry [S-kf-bt] | not stated in retrieved sources |
+| SM-045 | Diversity and inclusion strategy | BCG [S-bcg-cap-wf] | not stated in retrieved sources |
 | SM-046 | Career transition and outplacement | Korn Ferry [S-kf-bt] | not stated in retrieved sources |
 | SM-047 | Work design and the split of work between people and AI | BCG [S-bcg-ps], Mercer [S-mer-wot], Deloitte [S-del-hc], Accenture [S-acn-tal] | not stated in retrieved sources |
 
@@ -492,7 +492,7 @@ receives; most pages do not say.
 | SM-071 | Decarbonisation and net-zero pathway | BCG [S-bcg-ccs], L.E.K. [S-lek-sus], Arthur D. Little [S-adl-sus], Accenture [S-acn-sus], NRI [S-nri-sus], Capgemini Invent [S-cap-inv-soc], Deloitte [S-del-sus] | not stated in retrieved sources |
 | SM-072 | Sustainability reporting and governance | KPMG [S-kpmg-sus], Deloitte [S-del-sus], YCP [S-ycp-sus], ABeam [S-abeam-cap], Arthur D. Little [S-adl-sus] | not stated in retrieved sources |
 | SM-073 | Climate risk, adaptation and resilience | Bain [S-bain-sus], BCG [S-bcg-ccs], Arthur D. Little [S-adl-sus], Deloitte [S-del-sus] | not stated in retrieved sources |
-| SM-074 | Circular economy | Bain [S-bain-sus], Arthur D. Little [S-adl-sus], NRI [S-nri-sus], BCG [S-bcg-ccs] | not stated in retrieved sources |
+| SM-074 | Circular economy | Bain [S-bain-sus], Arthur D. Little [S-adl-sus], NRI [S-nri-sus] | not stated in retrieved sources |
 | SM-075 | Sustainable finance and investing | BCG [S-bcg-ccs], NRI [S-nri-sus], Deloitte [S-del-sus], Mercer [S-mer-cap] | not stated in retrieved sources |
 | SM-076 | Carbon accounting and footprint measurement | BCG [S-bcg-ccs] | not stated in retrieved sources (a named solution, "CO2 AI", is listed without a description) |
 | SM-077 | Carbon credits and offsets | Arthur D. Little [S-adl-sus] | not stated in retrieved sources |
@@ -538,7 +538,7 @@ receives; most pages do not say.
 | SM-102 | Digital government and citizen service design | BCG [S-bcg-pub], Accenture [S-acn-pub], EY [S-eyp-gov] | Accenture: "Design services for people, not agencies"  [S-acn-pub] |
 | SM-103 | Public workforce capability | EY [S-eyp-gov], Accenture [S-acn-pub] | not stated in retrieved sources |
 | SM-104 | Public financial management | EY [S-eyp-gov], Accenture [S-acn-pub] | not stated in retrieved sources |
-| SM-105 | Policy and advocacy | Dalberg [S-dal-adv], Kearney [S-kea-cap] | not stated in retrieved sources |
+| SM-105 | Policy and advocacy | Dalberg [S-dal-adv] | not stated in retrieved sources |
 | SM-106 | Monitoring, evaluation and learning | Dalberg [S-dal-adv] | not stated in retrieved sources |
 | SM-107 | Government contract vehicles and tender participation | Gartner [S-gar-gov] | Gartner names contract vehicles, among them "Deliverables-Based Information Technology Services (DBITS)"  [S-gar-gov] |
 | SM-108 | Social impact and development advisory | Dalberg [S-dal-adv], BCG [S-bcg-cap-wf], Capgemini Invent [S-cap-inv-soc] | not stated in retrieved sources |
@@ -645,11 +645,11 @@ Read from the tree at `0c23f71`:
 | `foundry-growth` | `positioning-strategist`, `launch-strategist`, `collaborator-scout`, `fundraising-strategist`; hook `guard-claims.mjs` |
 | `foundry-research` | `domain-researcher`, `evidence-verifier`, `tech-scout`; `research-domain`, `evaluate-technology` |
 
-Planned and read: M24 (sales, with pricing through REQ-K410B-010), M25 (competitor register), M27
+Planned and read: M24 (sales, with pricing through REQ-K410B-010), M27
 (support), M28 (`foundry-people`), M29 (`foundry-procurement`), M30 (contracts), M31 (product),
 M32 (strategy and OKRs in `foundry-business`), M33 (business operations, home decided there), M61
 (ESG and integrity packs), M76, M78 and M79 (flows F22–F41), M106 (organisation profile and metric
-registry).
+registry). Of M25 only the line placing the competitor register (REQ-K410B-021) was read.
 
 ### 5.2 One verdict per offering
 
@@ -846,7 +846,7 @@ requirement are in `REQ-CONS-STRAT-009`.
 | REQ | Title | Kind | Host | Extends | Priority |
 |---|---|---|---|---|---|
 | 001 | Department registry as data | functional | `foundry-core` data | section 3 plugin map | must |
-| 002 | Advisory case file | functional | `foundry-business` | `decision-steward` | must |
+| 002 | Advisory case file | functional | `foundry-business` | `decision-steward`, `review-due.mjs` | must |
 | 003 | Evidence binding for numbers in a deliverable | functional | `foundry-business` | `grade-evidence` | must |
 | 004 | Professional-boundary gate | constraint | `foundry-core` hook | `fact-0006` rule | must |
 | 005 | Usage signal and dormancy contract per department agent | functional | `foundry-business` | `fleet-lint.mjs` | must |
@@ -869,13 +869,13 @@ requirement are in `REQ-CONS-STRAT-009`.
 | 022 | Issue tree with a hypothesis register | functional | dept 010 | new | should |
 | 023 | Market-entry assessment | functional | dept 010 | section 6 row 2 | could |
 | 024 | Scenario set with indicators | functional | dept 010 | REQ-K410B-004 | should |
-| 025 | Idea funnel with stop criteria | functional | dept 010 | new | could |
+| 025 | Idea funnel with stop criteria | functional | dept 010 | REQ-K410B-014 (M31) | could |
 | 026 | Project portfolio review | functional | dept 010 | `review-due.mjs` | should |
-| 027 | Initiative and benefit register | functional | dept 011 | `plan.v1` | must |
-| 028 | Programme health check | functional | dept 011 | `status-report` | should |
+| 027 | Initiative and benefit register | functional | dept 011 | `plan.v1`, M32 `okr-lint` | must |
+| 028 | Programme health check | functional | dept 011 | `status-report`, M79 F40 | should |
 | 029 | Cost-base review | functional | dept 011, `foundry-economics` | REQ-K410B-033 | should |
 | 030 | Decision-rights register | functional | dept 012 | new | should |
-| 031 | Skills and capacity register | functional | dept 013 | M28 | should |
+| 031 | Skills and capacity register | functional | dept 013 | M28, M72 I6 | should |
 | 032 | Learning plan bound to a skills gap | functional | dept 013 | new | could |
 | 033 | Process map with a waste check | functional | dept 014 | M33 | should |
 | 034 | Sourcing event record | functional | dept 015 | M29 | should |
@@ -886,7 +886,7 @@ requirement are in `REQ-CONS-STRAT-009`.
 | 039 | Combination and separation readiness | functional | dept 018 | new | could |
 | 040 | Policy and consultation-response brief | functional | dept 019 | `research-domain` | could |
 
-Counted from the table: must 7, should 16, could 16, wont 1.
+Counted from the table by command: must 7, should 18, could 14, wont 1.
 
 ### 6.3 The firm layer: what makes eleven departments one firm
 
@@ -899,17 +899,20 @@ Counted from the table: must 7, should 16, could 16, wont 1.
 - **Design.** `plugins/foundry-core/data/departments.json` (new; whether the kernel or
   `foundry-business` holds it is QS-04). One entry per department: `id`, `serviceLine` (one of the
   twelve codes of section 4), `hostPlugin`, `owner`, `status` (`active`, `incubating`, `planned`),
-  `agents[]`, `skills[]`, `checks[]`, `hooks[]`, `consumes[]`, `emits[]`, `handsTo[]`,
-  `receivesFrom[]`. `scripts/check-departments.mjs` (new) reads it.
+  `agents[]` (the agents the department owns), `borrows[]` (agents owned elsewhere that it calls),
+  `skills[]`, `checks[]`, `hooks[]`, `consumes[]`, `emits[]`, `handsTo[]`, `receivesFrom[]`. `scripts/check-departments.mjs` (new) reads it.
 - **Acceptance criteria:**
   - Given a registry in which each listed asset path exists, when
     `node scripts/check-departments.mjs` runs, then it exits 0 and prints one line per department
     with its counts of agents, skills, checks and hooks.
   - Given a registry entry with status `active` that lists `agents/strategy-analyst.md` and that
     file is absent, when the check runs, then it exits 1 and names the department and the path.
-  - Given an agent file under a host plugin that no registry entry lists, when the check runs,
-    then it exits 1 and names the unlisted agent (boundary: an agent belongs to exactly one
-    department or to none, never to two).
+  - Given an agent that two registry entries both list under `agents[]`, when the check runs, then
+    it exits 1 and names the agent and both departments; the same agent under `agents[]` of one
+    entry and `borrows[]` of another exits 0 (boundary: one owner, many borrowers).
+  - Given an agent file under a host plugin that no registry entry lists (today, for example,
+    `github-operator`), when the check runs, then it is printed as `unassigned` and the exit code
+    is unchanged.
   - Given no registry file, when the check runs, then it exits 2 with "could not measure: registry
     missing".
 - **Traces to:** `ROADMAP.md` section 3.1 (coherence rule); `plugins/foundry-business/scripts/fleet-lint.mjs` (roster against disk).
@@ -937,7 +940,10 @@ Counted from the table: must 7, should 16, could 16, wont 1.
   - Given a case with status `released` and a listed deliverable path that does not exist, when the
     check runs, then it exits 1 with reason `DELIVERABLE_MISSING`.
   - Given a case whose `reviewOn` equals the run date, when `review-due.mjs --on <that date>` runs,
-    then the case is listed as due (boundary: due on the day, not the day after).
+    then the case is not listed as overdue; with `--on` one day later it is (boundary: the
+    script's existing rule, a review due today is not yet late). This needs an extension:
+    `review-due.mjs` today scans the blackboard, `docs/adr`, memory facts and the action ledger,
+    and gains `.foundry/advisory/**` with the date keys `reviewOn`, `checkOn` and `measureOn`.
   - Given an `.foundry/advisory` directory that does not exist, when the check runs, then it exits
     2.
 - **Traces to:** `plugins/foundry-business/scripts/review-due.mjs`; ISO 20700:2017 as the named
@@ -975,8 +981,11 @@ Counted from the table: must 7, should 16, could 16, wont 1.
   section 5 ("output never asserts compliance or a professional opinion from absence of evidence");
   `ROADMAP.md` section 9, the row "Acting as, or replacing, the auditor or certification body".
 - **Design.** Hook `plugins/foundry-core/hooks/guard-deliverable.mjs` (new), `PreToolUse` on
-  `Write|Edit`, exec form, scoped to `.foundry/advisory/*/deliverables/**`; shell writes to the
-  same paths fall under the M82 rule. It reads `plugins/foundry-core/data/boundary-terms.json`
+  `Write|Edit`, exec form, scoped to `.foundry/advisory/*/deliverables/**` and to
+  `.foundry/advisory/*/case.json` (for the release rule of `-006`); shell writes to the same paths
+  fall under the M82 rule. It differs on purpose from `guard-claims.mjs` of `foundry-growth`,
+  which only ever returns `ask`: a professional conclusion is not a judgement the author settles
+  in one sentence. It reads `plugins/foundry-core/data/boundary-terms.json`
   (new): phrase patterns grouped by profession (`audit`, `legal`, `tax`, `investment`, `medical`,
   `safety-certification`, `people-assessment`), each group with `source`, `retrieved`, `expires`.
   It denies a write that states a professional conclusion as Foundry's own, and a write into a case
@@ -996,7 +1005,8 @@ Counted from the table: must 7, should 16, could 16, wont 1.
   - Given `boundary-terms.json` missing or past its `expires`, when
     `node plugins/foundry-core/scripts/boundary-lint.mjs <case-dir>` runs, then it exits 2, and the
     hook denies with "could not measure" instead of allowing.
-- **Traces to:** `AUTHORING.md` section 1.5 (hooks); `fact-0006` as cited in `ROADMAP.md` section
+- **Traces to:** `AUTHORING.md` section 1.5 (`PreToolUse` is blocking and matches on tool name);
+  `fact-0006` as cited in `ROADMAP.md` section
   2.3; M72 exit criterion on the words "compliant" and "certified".
 
 #### REQ-CONS-STRAT-005 · Usage signal and dormancy contract per department agent
@@ -1010,22 +1020,27 @@ Counted from the table: must 7, should 16, could 16, wont 1.
   the check it calls, and a usage signal expressed as a command. Check
   `plugins/foundry-business/scripts/agent-usage.mjs` (new) counts, per agent listed in the
   registry, the blackboard artifacts whose `producedBy` equals the agent and the `handoff.v2`
-  artifacts addressed `to` it, inside a window of `business.usage.windowDays` days. An agent with
+  artifacts addressed `to` it, inside a window of `business.usage.windowDays` days. The date of an
+  artifact is the modification time of its file: of the contracts involved only `adr.v1` carries
+  a date field. The blackboard is listed in `.gitignore`, so the signal is local to one machine;
+  an empty blackboard cannot tell an unused agent from a fresh clone. An agent with
   a zero count needs a dormancy contract in the form `design-role-fleet` already defines (a
   trigger with a `verify:` clause).
 - **Acceptance criteria:**
   - Given `business.usage.windowDays: 60` and a blackboard holding two artifacts produced by
-    `strategy-analyst` dated inside the window, when
+    `strategy-analyst` whose files were modified inside the window, when
     `node plugins/foundry-business/scripts/agent-usage.mjs` runs, then it exits 0 and prints
     `strategy-analyst 2`.
   - Given an active agent with zero artifacts in the window and no dormancy contract, when the
     check runs, then it exits 1 with `UNUSED_NO_TRIGGER` and the agent's name.
   - Given the same agent carrying `## Status: dormant` and a trigger with a `verify:` clause, when
     the check runs, then it exits 0 and lists the agent as dormant.
-  - Given an artifact dated exactly `windowDays` days before the run date, when the check runs,
+  - Given an artifact whose file was modified exactly `windowDays` days before the run date, when the check runs,
     then it is counted (boundary: the window is inclusive).
   - Given `business.usage.windowDays` unset, when the check runs, then it exits 2: the window is
     the maintainer's number (QS-05).
+  - Given a blackboard directory with no artifact at all, when the check runs, then it exits 2
+    with "could not measure: no local history", and no agent is reported unused.
 - **Traces to:** `plugins/foundry-business/skills/design-role-fleet/SKILL.md` and its
   `references/dormancy-contract.md`; `plugins/foundry-business/scripts/fleet-lint.mjs`.
 
@@ -1230,8 +1245,8 @@ No agent plays "partner": the accountable party is a person.
 - **Acceptance criteria:**
   - Given the registry entry `organisation`, when `check-departments.mjs --department organisation`
     runs, then it exits 0 and prints 0 new agents, 1 new skill, 1 new check.
-  - Given a project with `decision-rights.json` and an `adr.v1` whose `deciders` name a person the
-    register does not list for that decision type, when `decision-rights-lint.mjs` runs, then it
+  - Given a project with `decision-rights.json` and an ADR under `docs/adr/` whose `deciders:`
+    line names a person the register does not list for the ADR's `decisionType:`, when `decision-rights-lint.mjs` runs, then it
     exits 1 with `DECIDER_NOT_ENTITLED`.
 
 #### REQ-CONS-STRAT-013 · People and change department
@@ -1334,12 +1349,12 @@ No agent plays "partner": the accountable party is a person.
 | `sustainability-analyst` (new) | a project must state its environmental footprint or a target, for a funder, a tender or its own site | `sonnet` / `medium` per `AUTHORING.md` section 2: the arithmetic is in the check and the topic ranking is returned as options for the owner | inherit | activity data supplied by the user, emission-factor data file → `finding.v1` list and an inventory file | `emissions-inventory.mjs`, `materiality-lint.mjs` | turning usage data into an inventory with a stated boundary, and saying which rows could not be measured; `compliance-engine` assesses controls and computes nothing | inventory files and `finding.v1` artifacts it produced per window |
 | `compliance-engine` (exists), `finops-analyst` (exists) | a pack control asks for the register; cloud usage data is the activity data | as declared | as declared | `compliance-check.v1` | — | unchanged | unchanged |
 
-- **Skills.** `/foundry-<host>:assess-materiality` → `materiality.json` (`-035`);
-  `/foundry-<host>:inventory-emissions <activity.csv>` → inventory and `check-result.v1` (`-036`).
+- **Skills.** Under the default of QS-03 (no new plugin): `/foundry-business:assess-materiality` →
+  `materiality.json` (`-035`); `/foundry-business:inventory-emissions <activity.csv>` → inventory and `check-result.v1` (`-036`).
   The environmental-claim terms (`-037`) are data in `foundry-growth`.
 - **Checks and gates.** `materiality-lint.mjs`, `emissions-inventory.mjs` (new). Gate: a claim such
-  as "carbon neutral" in outbound copy is stopped by `guard-claims.mjs` unless bound to an
-  inventory row (`-037`).
+  as "carbon neutral" in outbound copy makes `guard-claims.mjs` return `ask` unless it is bound to
+  an inventory row (`-037`).
 - **Contracts.** Emits `finding.v1`, `check-result.v1`, `risk.v1`. No emission factor is shipped in
   code; factors are a dated data file the user points at.
 - **Communicates.** Receives from `foundry-economics` (cloud usage), procurement (supplier data).
@@ -1461,8 +1476,10 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
   measured), `criteriaFixedAt` (timestamp), `options[]` (id, description, what it stops doing,
   scores with `scoredAt` and the claim id behind each score, cost reference to an `estimate.v1`), one option with
   `kind: "no-change"`, `chosen`, `rejectedBecause` per unchosen option. `strategy-lint.mjs` checks
-  the file; the skill then writes an `adr.v1` whose `options` mirror it and whose decision carries
-  an expected result and a review date in the form `decision-steward` reads.
+  the file; the skill then writes an `adr.v1` whose `options` mirror it. `adr.v1` has no field for a review
+  date (its schema is closed), so the expected result and the date go where `review-due.mjs`
+  already reads them: `expectedResult:` and `reviewOn:` lines at the top of the ADR's Markdown
+  file under `docs/adr/`.
 - **Acceptance criteria:**
   - Given `advisory.strategy.minOptions: 2` and an `options.json` with three options, one of kind
     `no-change`, weights summing to 1, and each score bound to a claim id, when
@@ -1476,8 +1493,8 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
   - Given two options whose descriptions differ only in a number (same fields, same "stops doing"
     list), when the check runs, then it reports `review` with `OPTIONS_NOT_DISTINCT`; it does not
     report `pass` (a heuristic result is never a pass).
-  - Given `chosen` set and the resulting `adr.v1` lacking a review date, when the check runs, then
-    it exits 1 with `NO_REVIEW_DATE`.
+  - Given `chosen` set and an ADR file under `docs/adr/` with no `reviewOn:` line in its first 60
+    lines, when the check runs, then it exits 1 with `NO_REVIEW_DATE`.
   - Given no `options.json`, when the check runs, then it exits 2.
 - **Traces to:** `plugins/foundry-core/schemas/adr.v1.schema.json`;
   `plugins/foundry-research/skills/evaluate-technology/SKILL.md` (weights before scoring);
@@ -1522,7 +1539,8 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
 - **Design.** `scenarios.json`: two to `advisory.scenarios.max` scenarios; each names the
   assumptions it changes, the effect on each option of `-021`, and at least one `indicator` with a
   source or command and a `checkOn` date. Each changed assumption becomes a `risk.v1` or links to
-  the assumption register of REQ-K410B-004 when M32 ships it. `review-due.mjs` sweeps `checkOn`.
+  the assumption register of REQ-K410B-004 when M32 ships it. `checkOn` is swept by the
+  `review-due.mjs` extension of `-002`.
 - **Acceptance criteria:**
   - Given two scenarios each with one indicator and a `checkOn` date, when
     `node plugins/foundry-business/scripts/scenario-lint.mjs <case-dir>` runs, then it exits 0.
@@ -1537,7 +1555,9 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
 - **Priority / owner:** could · maintainer. **Closes:** `SM-007`.
 - **Design.** `.foundry/advisory/funnel.csv`: `id`, `idea`, `stage` (`idea`, `test`, `build`,
   `stopped`, `shipped`), `assumptionUnderTest`, `stopIf` (a measurable condition with a date),
-  `evidence` (claim ids), `updated`. `funnel-lint.mjs` checks it.
+  `evidence` (claim ids), `updated`. `funnel-lint.mjs` checks it. Overlap: REQ-K410B-014 (M31)
+  pre-registers an experiment and its readout. The funnel is the list across ideas; once M31 ships,
+  a row in stage `test` points at the pre-registration and does not restate the criterion.
 - **Acceptance criteria:**
   - Given a row in stage `test` with a `stopIf` condition and date, when
     `node plugins/foundry-business/scripts/funnel-lint.mjs` runs, then it exits 0.
@@ -1581,7 +1601,12 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
   `baselineOn`, `target`, `measureBy` (a command or a named source), `measureOn`, `measured`,
   `measuredOn`, `owner`. Status is computed, never typed: `not-due`, `due`, `met`, `missed`,
   `unmeasured`. `benefits-lint.mjs` checks and computes; `track-benefits` runs it and hands
-  overdue rows to `decision-steward`.
+  overdue rows to `decision-steward`. Overlap: M32's `okr-lint.mjs` checks the same kind of fields
+  on key results (number, baseline, target, date, owner, measurement source, grades computed).
+  The difference is the join: a benefit row is tied to a delivered initiative and to the decision
+  that funded it, and is measured after delivery. If M32 ships first, the field checks are shared
+  code and this requirement adds the two joins (`ORPHAN_BENEFIT`, the decision reference) and the
+  computed status.
 - **Acceptance criteria:**
   - Given a row with baseline 40, target 60, a `measureBy` command, a `measureOn` date in the
     future and a named owner, when `node plugins/foundry-pmo/scripts/benefits-lint.mjs` runs, then
@@ -1608,8 +1633,11 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
 - **Priority / owner:** should · maintainer. **Closes:** `SM-067`.
 - **Design.** `check-programme-health` gives `programme-assurer` the plan, the tracker export and
   the benefit register, and withholds the last status report until its own findings are written.
-  It then compares. Output: `review.v1`, `dimension: "programme-health"`, one `finding.v1` per
-  disagreement between the report and the evidence.
+  It then compares. Output: `review.v1`, `dimension: "programme-health"` (`dimension` is a free
+  string in the schema), one `finding.v1` per disagreement between the report and the evidence.
+  Overlap: flow F40 of M79 reports whether a project's plan, risks and gates leave their records;
+  this review is one more record that flow can point at, produced by a reader who is not the
+  author.
 - **Acceptance criteria:**
   - Given a fixture in which the status report and the gate commands agree, when the skill runs,
     then the verdict is `pass` and the artifact lists the commands it ran.
@@ -1645,14 +1673,16 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
 - **Design.** `.foundry/advisory/decision-rights.json`: `decisionTypes[]`, each with `id`,
   `examples`, `accountable` (exactly one named person or role), `consulted[]`, `informed[]`,
   `mayBeDelegatedToAgent` (boolean), `deputy`. `decision-rights-lint.mjs` checks the register and
-  compares the `deciders` of each `adr.v1` under `docs/adr/` that declares a `decisionType`.
+  compares it with each ADR Markdown file under `docs/adr/` that carries a `decisionType:` line
+  (a new line in the ADR's head; `adr.v1` itself is closed and gains no field), reading its
+  `deciders:` and `producedBy:` lines.
 - **Acceptance criteria:**
   - Given a register in which each type has one accountable holder, when
     `node plugins/foundry-business/scripts/decision-rights-lint.mjs` runs, then it exits 0.
   - Given a type with two accountable holders, or none, when the check runs, then it exits 1 with
     `ACCOUNTABLE_NOT_ONE`.
-  - Given a type with `mayBeDelegatedToAgent: false` and an `adr.v1` of that type whose
-    `producedBy` is an agent and whose status is `accepted` with empty `deciders`, when the check
+  - Given a type with `mayBeDelegatedToAgent: false` and an ADR file of that type whose
+    `producedBy:` is an agent and whose status is `accepted` with no `deciders:`, when the check
     runs, then it exits 1 with `AGENT_DECIDED`.
   - Given a type with no `deputy`, when the check runs, then it exits 0 and emits one `risk.v1`
     of category `people`.
@@ -1666,7 +1696,10 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
   certificate reference), `updated`. A plan declares the skills a milestone needs. `skills-lint.mjs`
   joins the two. Levels describe the holder's own statement with evidence; the register is never
   used to rank people, and a file that holds more than `advisory.people.maxPeople` human holders
-  makes the check stop and ask for `foundry-legal` review.
+  makes the check stop and ask for `foundry-legal` review. Overlap: M72 plans
+  `.foundry/ims/competence.csv` (element I6) as the competence record of a management system.
+  The two must be one file once M72 ships; this requirement adds the join with what a plan
+  demands and the single-holder risk, which I6 does not ask for.
 - **Acceptance criteria:**
   - Given a plan that needs `postgres` at `independent` and a register row giving a human holder
     that level with an evidence path, when `node plugins/foundry-people/scripts/skills-lint.mjs`
@@ -1701,7 +1734,8 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
   reports hand-offs, waits and steps with no output, and totals labelled by how they were obtained.
 - **Acceptance criteria:**
   - Given a process whose steps each have an actor, an output and a labelled duration, when
-    `node <host>/scripts/process-lint.mjs process/release.json` runs, then it exits 0 and prints
+    `node plugins/foundry-business/scripts/process-lint.mjs process/release.json` (the default host
+    of M33) runs, then it exits 0 and prints
     total touch time and total wait time, each marked `measured` or `estimated`.
   - Given a step with no output, when the check runs, then it exits 1 with `STEP_WITHOUT_OUTPUT`.
   - Given a process run more often than `advisory.process.runbookAbove` times per month with
@@ -1738,7 +1772,7 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
   works from; no text of a standard is shipped). Targets are also rows of the benefit register.
 - **Acceptance criteria:**
   - Given a topic with a reason, evidence and a target that has a baseline and a measurement
-    source, when `node <host>/scripts/materiality-lint.mjs` runs, then it exits 0.
+    source, when `node plugins/foundry-business/scripts/materiality-lint.mjs` runs (default of QS-03), then it exits 0.
   - Given a target with no baseline, when the check runs, then it exits 1 with `NO_BASELINE`.
   - Given a file that says the project "complies with" a named framework, when the boundary gate
     reads it, then the write is denied.
@@ -1755,7 +1789,7 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
   measure with the reason, and never fills a gap with an average.
 - **Acceptance criteria:**
   - Given an activity row in kWh and a factor for kWh inside its validity dates, when
-    `node <host>/scripts/emissions-inventory.mjs activity.csv` runs, then it exits 0 and prints the
+    `node plugins/foundry-business/scripts/emissions-inventory.mjs activity.csv` (default of QS-03) runs, then it exits 0 and prints the
     row's result with the factor's source and retrieval date.
   - Given a row whose unit has no factor, when the check runs, then it exits 1, that row is
     reported `could-not-measure`, and the printed total is labelled "partial: n of m rows".
@@ -1772,16 +1806,16 @@ directory and tests in its `test/` directory, with fixtures for exit 0, 1 and 2;
 - **Design.** `plugins/foundry-growth` gains a data file of environmental claim terms (for example
   "carbon neutral", "net zero", "green", "climate positive"), each with the evidence kind that
   binds it (an inventory row, a target row, a certificate reference), `source`, `retrieved`,
-  `expires`. The existing `guard-claims.mjs` reads it. No law is cited as fact in the file's
-  messages.
+  `expires`. The existing `guard-claims.mjs` reads it and keeps its rule: it returns `ask`, never
+  `deny`, for what copy says. No law is cited as fact in the file's messages.
 - **Acceptance criteria:**
   - Given outbound copy with "carbon neutral" and a reference to an inventory file whose total is
     not partial, when `node --test plugins/foundry-growth/test/guard-claims.test.mjs` runs the
-    fixture, then the write is allowed.
-  - Given the same copy with no reference, when the fixture runs, then the write is denied and the
-    message names the missing evidence kind.
+    fixture, then the hook returns no decision and the write proceeds.
+  - Given the same copy with no reference, when the fixture runs, then the hook returns `ask` and
+    the message names the missing evidence kind.
   - Given the same copy bound to an inventory labelled partial, when the fixture runs, then the
-    write is denied.
+    hook returns `ask` and names the partial total.
 - **Traces to:** `plugins/foundry-growth/hooks/guard-claims.mjs`; `ROADMAP.md` section 6 row 12.
 
 #### REQ-CONS-STRAT-038 · Monetisation options record
@@ -1995,7 +2029,7 @@ deliverables; the dated-data rule of `ROADMAP.md` section 2.3 covers the second.
 | Medical and clinical | sector pricing and market access (`SM-084`) | nothing in this slice; see the industry-verticals slice | any clinical or reimbursement conclusion |
 | Safety certification | manufacturing, maintenance, capital projects (`SM-050`, `SM-052`, `SM-053`) | nothing in this slice | that a product, plant or procedure is safe or certified |
 | Assessment of people | assessment and succession (`SM-031`), workforce analytics (`SM-044`), the skills register (`-031`) | record what a holder states about their own skills, with evidence; flag single holders as a project risk | a ranking, score or suitability judgement about a person; M28 routes any candidate-ranking prompt to `foundry-legal` as a signal |
-| Environmental claims | `SM-079`, `-036`, `-037` | compute an inventory from the user's data with dated factors; label partial totals | "carbon neutral", "net zero" or similar as Foundry's conclusion; a statement that a claim satisfies a consumer or advertising rule |
+| Environmental claims | `SM-079`, `-036`, `-037` (a question to the author, not a block: `guard-claims.mjs` returns `ask`) | compute an inventory from the user's data with dated factors; label partial totals | "carbon neutral", "net zero" or similar as Foundry's conclusion; a statement that a claim satisfies a consumer or advertising rule |
 | Standards | references in sections 4.13 and 6.5 | name a standard and the page read today | the content of a clause not read; conformity to a standard; a copy of its text (`ROADMAP.md` section 9) |
 
 Where a case touches one of these rows, `case.json` names the profession and the reviewer, and the
@@ -2079,6 +2113,7 @@ visible instead of hiding it.
 | W9 | Verdict EXISTS rests on a personal-scale reading | `SM-021` (organisation design) exists for an agent fleet, not for a company | the note column says so on each such row |
 | W10 | Overlap with sibling slices | pricing and go-to-market (market slice), turnaround and valuation (finance slice), AI strategy (technology slice), physical operations (industry slice), the firm's own structure (organisation-model slice) may be designed twice | QS-12; ids are prefixed per slice so a merge can be mechanical |
 | W11 | The departments depend on milestones behind the Track V gate | four of eleven departments wait on M24, M28, M29 or M33, and one has no host yet | registry status `planned`; QS-01 |
+| W13 | The usage signal reads file modification times on a gitignored blackboard | it is per machine, resets on a fresh clone, and a touched file counts as use | exit 2 on an empty blackboard; M100 gate telemetry is the better source once it exists |
 | W12 | Configuration keys whose values belong to the owner | seven checks exit 2 until the owner sets a number | deliberate: an assumed number would be a commitment made on the owner's behalf; section 10 lists them |
 
 ---
@@ -2101,6 +2136,7 @@ Numbered `QS-nn` so they do not collide with Q1–Q120 of `ROADMAP.md`.
 | QS-10 | The owner's numbers: minimum options in a strategy case; maximum scenarios; hours per week; the number of human holders above which the skills register needs legal review; the monthly frequency above which a process needs a runbook; the purchase amount above which a sourcing record is required; the maximum age of a tracker export in a health check | seven checks | each exits 2 until set |
 | QS-11 | Should the five firms not retrieved be tried again by another route the maintainer approves (a browser session he drives, or their printed reports), or is their absence accepted? | W2 | accepted and stated |
 | QS-12 | Which slice owns the overlaps listed in W10? | merge of the consulting documents | this slice keeps the management side and cites the other |
+| QS-14 | If M32 and M72 ship first, are `benefits.csv` and `skills.csv` second inputs to `okr-lint.mjs` and `competence.csv`, or files of their own? | `-027`, `-031` | one file each with the milestone's asset; this document's checks add only the joins |
 | QS-13 | `sustainability-analyst` is proposed at `sonnet` / `medium` with the judgement returned as options. Is that the right class, or is materiality ranking `opus` / `high`? | `-016` | as proposed |
 
 ---
@@ -2112,7 +2148,12 @@ Numbered `QS-nn` so they do not collide with Q1–Q120 of `ROADMAP.md`.
 The scan of the `write-requirements` skill was run over sections 6.3 to 6.5 of this file on
 2026-12-08 (command and result in section 10.4). Every hit is either inside a quotation of a
 firm's page, inside the name of an existing asset, or a bounded quantifier ("each row of the
-file", "each listed asset"). No requirement uses "fast", "secure", "scalable", "simple",
+file", "each listed asset"). The compound-title rule was run too
+(`grep -c '^#### REQ-CONS-STRAT.* and ' "$D"`, result in section 10.4): in the titles that contain
+"and", the word joins the two columns of one register ("Skills and capacity", "Initiative and
+benefit", "Materiality and target") or is part of a department's name. One title is a true
+compound, `-005` "Usage signal and dormancy contract": it is kept as one requirement because one
+check enforces both and neither half can be tested without the other. No requirement uses "fast", "secure", "scalable", "simple",
 "flexible" or "should be able to" as a criterion.
 
 ### 10.2 Rejection list
@@ -2177,11 +2218,13 @@ grep -c 'TBD\|placeholder' "$D"                                           # prov
 
 | Check | Result |
 |---|---|
-| Blocked-word hits in sections 6.3 to 6.5 | 9 lines: "any trace of use" (the audit's finding, restated); "every department", "every other department", "every other number" and "any department" twice (bounded: the registered departments, the numbers in one deliverable); "no gate command at all" (bounded: zero); "support" once, as the name of the support department |
+| Blocked-word hits in sections 6.3 to 6.5 | 10 lines: "any trace of use" (the audit's finding, restated); "every department", "every other department", "every other number" and "any department" twice (bounded: the registered departments, the numbers in one deliverable); "no gate command at all" and "no artifact at all" (bounded: zero); "support" once, as the name of the support department |
 | Hits that are an unquantified quality word in a criterion | 0 |
-| Acceptance criteria in sections 6.3 to 6.5 | 123 across 40 requirements |
-| Criteria per `must` requirement (`-001`, `-002`, `-003`, `-004`, `-005`, `-021`, `-027`) | 4, 5, 5, 4, 5, 7, 7; each has a rejection path and a boundary |
+| Acceptance criteria in sections 6.3 to 6.5 | 125 across 40 requirements |
+| Criteria per `must` requirement (`-001`, `-002`, `-003`, `-004`, `-005`, `-021`, `-027`) | 5, 5, 5, 4, 6, 7, 7; each has a rejection path and a boundary |
+| Requirement titles containing " and " | 15 of 40; one true compound (`-005`), kept for the reason given in section 10.1 |
 | Provisional wording ("TBD", "placeholder") in the document outside this section's command and criteria text | 0 |
+| Local checks | `node scripts/validate-assets.mjs`: "All assets conform to AUTHORING.md."; `node --test 'plugins/*/test/*.test.mjs'`: tests 2461, pass 2461, fail 0; the site build was not run, because this change adds one file under `docs/research/` and nothing under `site/` |
 | Asset paths cited as existing | each EXISTS path in section 5.2 was tested when the table was generated; the other cited paths were tested with `test -f` on the same day |
 
 The handoffs this skill names (sequencing to `roadmap`, tracker items to `groom-backlog`) were not
