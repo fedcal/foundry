@@ -74,6 +74,15 @@ export const SUBST = '￾';
 
 /* ------------------------------------------------------------------ tokenizer */
 
+// What a backslash escapes inside a double-quoted bash string.
+const DQ_ESCAPABLE = new Set(['"', '\\', '$', '`', '\n']);
+
+/**
+ * The tokenizer options to judge a command under: one reading when no backslash escape can
+ * change where a double-quoted string ends, otherwise both (see `tokenize`).
+ */
+export const quoteReadings = (cmd) => (/\\["\\$`\n]/.test(String(cmd)) ? [{ dqEscapes: false }, { dqEscapes: true }] : [{ dqEscapes: false }]);
+
 /** Decode the body of an ANSI-C `$'…'` string. */
 function decodeAnsiC(body) {
   let out = '';
@@ -107,8 +116,15 @@ function decodeAnsiC(body) {
  * `meta` runs parallel to `segments` (ROADMAP M82): the separator that ended each one (`|` for
  * a pipe), the `(` and `)` met since the segment before it, and whether it opens with a quoted
  * string. writesSwitchboard() does not read it.
+ *
+ * `dqEscapes` reads a backslash inside double quotes as bash does: `\"`, `\\`, `\$`, `` \` `` and
+ * a backslash-newline are escapes, so `"\""` is one string holding a quote. Without it the
+ * string closed at the escaped quote and the next real quote opened another, which swallowed
+ * every redirection after it: `echo "\"" > .foundry/config.json` was read as an echo with no
+ * target. PowerShell has no such escape (`"\"` is a complete string there), and this function
+ * is not told the dialect, so callers judge BOTH readings and act on either (`quoteReadings`).
  */
-export function tokenize(cmd) {
+export function tokenize(cmd, { dqEscapes = false } = {}) {
   const out = [];
   let ws = [];
   let cur = '';
@@ -130,7 +146,10 @@ export function tokenize(cmd) {
   for (let i = 0; i < cmd.length; i += 1) {
     const ch = cmd[i];
     if (quote) {
-      if (ch === quote) quote = null;
+      if (dqEscapes && quote === '"' && ch === '\\' && DQ_ESCAPABLE.has(cmd[i + 1])) {
+        if (cmd[i + 1] !== '\n') cur += cmd[i + 1];
+        i += 1;
+      } else if (ch === quote) quote = null;
       else {
         if (quote === '"' && (ch === '`' || (ch === '$' && cmd[i + 1] === '('))) dqSubst = true;
         cur += ch === '>' ? QUOTED_GT : ch;
@@ -576,8 +595,13 @@ function clearsClaudeCodeForFoundryCli(text) {
 export function writesSwitchboard(cmd, cwd = '') {
   const text = String(cmd);
   if (clearsClaudeCodeForFoundryCli(text)) return true;
+  // Either reading of the quotes that finds a write is a write.
+  return quoteReadings(text).some((reading) => readingWritesSwitchboard(text, cwd, reading));
+}
+
+function readingWritesSwitchboard(text, cwd, reading) {
   const start = cwd ? toPosix(cwd) : '';
-  const { segments, dqSubst } = tokenize(text);
+  const { segments, dqSubst } = tokenize(text, reading);
   const state = {
     cwd: start.length > MAX_CWD ? null : start,
     cdMentionedFoundry: false,

@@ -33,6 +33,19 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
 
 ### Security
 
+- **Four ways to hide a command behind a quote are closed.** Each got no decision, on 0.2.10 and
+  earlier as well as on the M82 branch, and each is now judged; found by reading
+  `lib/switchboard-write.mjs` and the mention-only exemption of `guard-bash.mjs`.
+  `echo "\"" > .foundry/config.json`: a `\"` inside double quotes was read as the end of the
+  string, so the next real quote opened a new one and every redirection after it was taken for
+  text. This passed `foundry-config-write`, the protected-path rule and the secret scan of a shell
+  write. `echo '\' ; rm -rf build #'`: a backslash was read as an escape inside single quotes,
+  where bash has none. `echo \' && rm -rf build && echo \'`: an escaped quote outside quotes was
+  read as opening a string. `echo "it's $(rm -rf build) it's"`: two apostrophes inside double
+  quotes were read as a single-quoted string that hid the substitution between them. The last
+  three made the mention-only exemption skip all nine Bash rules. A command with a backslash
+  escape inside double quotes is now read both ways (bash and PowerShell disagree on it) and a
+  write found by either reading is judged.
 - **Shell writes are judged by the rules a Write or Edit meets (M82).** Claude Code's auto and
   bypassPermissions modes route many edits through Bash
   ([anthropics/claude-code#89251](https://github.com/anthropics/claude-code/issues/89251), open),

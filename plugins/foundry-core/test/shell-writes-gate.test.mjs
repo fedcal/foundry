@@ -349,3 +349,43 @@ describe('command-too-long is a gate without an override (issue #158)', () => {
     assert.equal((await shell(root(), `echo ${'a'.repeat(100_000 - 5)}`)).decision, 'none');
   });
 });
+
+describe('quoting is read as bash reads it: an escaped quote hides nothing', () => {
+  // Found on 2026-12-08 while reading lib/switchboard-write.mjs and the mention-only exemption of
+  // guard-bash; all of these got no decision, on the gate before M82 as well.
+  const hidden = [
+    ['a \\" inside double quotes does not close the string: the redirection after it is real', 'echo "\\"" > .foundry/config.json', 'deny', 'foundry-config-write'],
+    ['the same for a protected path', 'echo "a\\"b" > package-lock.json', 'ask', 'protected-path'],
+    ['and for inline content', `echo "KEY=\\"${AWS}\\"" > src/config.js`, 'deny', 'secret'],
+    ['a backslash is not an escape inside single quotes', "echo '\\' ; rm -rf build #'", 'deny', 'rm-recursive-force'],
+    ['the same for a text rule', "echo '\\' ; chmod 777 build #'", 'deny', 'chmod-777'],
+    ['an escaped quote outside quotes opens nothing', "echo \\' && rm -rf build && echo \\'", 'deny', 'rm-recursive-force'],
+    ['an apostrophe inside double quotes does not hide a substitution', 'echo "it\'s $(rm -rf build) it\'s"', 'deny', 'rm-recursive-force'],
+  ];
+  for (const [name, command, decision, rule] of hidden) {
+    test(name, async () => {
+      const out = await shell(root(), command);
+      assert.equal(`${out.decision}/${out.rule}`, `${decision}/${rule}`, out.reason);
+    });
+  }
+
+  test('PowerShell, where a backslash is not an escape, still sees the redirection after "\\"', async () => {
+    const out = await shell(root(), 'echo "\\" > .foundry\\config.json', { shell: 'powershell' });
+    assert.equal(`${out.decision}/${out.rule}`, 'deny/foundry-config-write', out.reason);
+  });
+
+  const mentions = [
+    'echo "say \\"rm -rf build\\" twice"',
+    "echo 'don'\\''t run rm -rf build'",
+    "grep -rn 'rm -rf' docs",
+    'git commit -m "docs: \\"chmod 777\\" is never the fix"',
+    'echo "a \\"quoted\\" word" > notes.txt',
+    "printf '%s\\n' 'a \\ b' > notes.txt",
+  ];
+  test(`${mentions.length} commands that only mention or print still get no decision`, async () => {
+    const dir = root();
+    const outs = await mapLimit(mentions, PARALLEL, (c) => shell(dir, c));
+    const wrong = mentions.filter((c, i) => outs[i].decision !== 'none').map((c, i) => `${c} -> ${outs[mentions.indexOf(c)].decision}/${outs[mentions.indexOf(c)].rule}`);
+    assert.deepEqual(wrong, []);
+  });
+});

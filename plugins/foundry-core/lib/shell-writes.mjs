@@ -45,7 +45,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   CD, DEST_LAST, IN_PLACE, QUOTED_GT, SUBST, tokenize, parse, writeTargets, optionValues, gitParts, changeDirectory,
-  expandBraces, globCouldBe, withSubst, toPosix, isAbsolute,
+  expandBraces, globCouldBe, withSubst, toPosix, isAbsolute, quoteReadings,
 } from './switchboard-write.mjs';
 import { writeNames, secretExempt, findSecret, protectedGlob } from './write-rules.mjs';
 
@@ -253,9 +253,9 @@ function readSegment(ws, seg, { meta, bodies, dialect, state }) {
  * and the inline content they are fed. A redirection with no command (`{ …; } > f`, `( … ) > f`)
  * is fed everything the command has produced so far.
  */
-function collect(cmd, cwd, dialect, depth, out) {
+function collect(cmd, cwd, dialect, depth, out, reading) {
   const { text, bodies } = liftHeredocs(cmd.replaceAll(MARK, ' '));
-  const { segments, meta } = tokenize(text);
+  const { segments, meta } = tokenize(text, reading);
   const state = { cwd, cdMentionedFoundry: false, real: new Map(), mentionsSwitchboard: false };
   const subshells = [];
   const produced = [];
@@ -275,7 +275,7 @@ function collect(cmd, cwd, dialect, depth, out) {
     if (!seg.name && piece.targets.length) group.contents.push(...produced);
     for (const script of piece.scripts) {
       if (depth >= MAX_DEPTH) out.overflow = true;
-      else collect(script, state.cwd, dialect, depth + 1, out);
+      else collect(script, state.cwd, dialect, depth + 1, out, reading);
     }
   });
 }
@@ -397,7 +397,9 @@ function resolveTarget(word, cwd, ctx) {
  */
 export function judgeShellWrites(cmd, { policy, stateRoot, cwd = '', dialect = 'bash' }) {
   const found = { groups: [], overflow: false };
-  collect(String(cmd), cwd ? toPosix(cwd) : '', dialect, 0, found);
+  // Both readings of a backslash inside double quotes (lib/switchboard-write.mjs, tokenize): a
+  // target or a secret either one finds is judged.
+  for (const reading of quoteReadings(cmd)) collect(String(cmd), cwd ? toPosix(cwd) : '', dialect, 0, found, reading);
   const ctx = { dialect, fallback: toPosix(policy.root), budget: { targets: MAX_TARGETS, dirs: MAX_GLOB_DIRS } };
   const verdict = { secret: null, protected: null, unchecked: found.overflow };
   for (const group of found.groups) {

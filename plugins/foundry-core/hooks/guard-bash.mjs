@@ -115,16 +115,22 @@ const forEachGitSubcommand = (cmd, name, fn) =>
 // grepping your own codebase for `rm -rf` was denied by the delete rule.
 // It applies only when *every* stage of the pipeline is one of these commands: one
 // destructive stage (`grep -l x . | xargs rm -rf`) keeps every rule armed.
-const QUOTED = /(['"])(?:\\.|(?!\1)[\s\S])*?\1/g;
-const SINGLE_QUOTED = /'(?:\\.|[^'])*'/g;
+// Quoted text, as bash reads it: nothing is an escape inside '…', a backslash escapes inside "…",
+// and a backslash outside quotes makes the next character literal, so `\'` opens nothing. The
+// earlier pair of regexes took a backslash as an escape inside single quotes too, and matched a
+// single-quoted span across a double-quoted one: `echo '\' ; rm -rf x #'`, `echo \' && rm -rf x
+// && echo \'` and `echo "it's $(rm -rf x) it's"` were each read as one harmless echo.
+const QUOTE_OR_ESCAPE = /\\[\s\S]|'[^']*'|"(?:\\[\s\S]|[^"\\])*"/g;
+const maskQuoted = (cmd) => cmd.replace(QUOTE_OR_ESCAPE, (m) => (m[0] === '\\' ? m : '""'));
+const maskSingleQuoted = (cmd) => cmd.replace(QUOTE_OR_ESCAPE, (m) => (m[0] === "'" ? "''" : m));
 const MENTIONS_ONLY = /^\s*(?:sudo\s+)?(?:grep|rg|ag|cat|less|more|head|tail|echo|printf|git\s+(?:grep|log|show|commit|tag)|gh\s+(?:issue|pr))\b/;
 const isMentionOnly = (cmd) => {
   // Quoted text is masked first: the `|` in `grep "a|b" .` is data, not a pipe.
-  const stages = segments(cmd.replace(QUOTED, '""')).filter((s) => s.trim());
+  const stages = segments(maskQuoted(cmd)).filter((s) => s.trim());
   // Substitution is looked for with only SINGLE-quoted text masked out. `$(…)` and backticks
   // are literal inside `'…'` but bash still expands them inside `"…"`, so masking both quote
   // kinds here made `echo "$(rm -rf /)"` read as a bare echo and exempted it from every rule.
-  const substitutable = cmd.replace(SINGLE_QUOTED, "''");
+  const substitutable = maskSingleQuoted(cmd);
   return stages.length > 0 && stages.every((s) => MENTIONS_ONLY.test(s)) && !/\$\(|`/.test(substitutable);
 };
 
