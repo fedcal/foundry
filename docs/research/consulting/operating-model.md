@@ -5,20 +5,20 @@
 | Field | Value |
 |---|---|
 | Slice | Not a service line: the **firm as an operating model**. How departments are organised, how an engagement runs from first contact to closure, who reviews whom, how work is priced and tracked, and how all of that becomes Foundry requirements |
-| Brief | `.foundry/scratch/2026-12-08/CONSULTING-BRIEF.md` (the shared brief of the consulting research) and the slice instructions of the dispatch |
+| Brief | The shared brief of the consulting research (`CONSULTING-BRIEF.md`, in the repository's gitignored scratch directory for 2026-12-08), the slice instructions of the dispatch, and the coordinator's later instruction to reconcile the directory with the five sibling analyses |
 | Requirement prefix | `REQ-CONS-ORG-NNN` |
 | Firms covered | **24** with at least one firm-published document read today (Deloitte, PwC, EY, KPMG, BDO, Grant Thornton; Accenture, Capgemini, IBM, Cognizant, DXC, CGI; TCS, Infosys, Wipro, HCLTech, NTT DATA, NRI; Bain, BCG, Booz Allen Hamilton, Oliver Wyman, L.E.K., Kearney). In part: NEC, Roland Berger, Arthur D. Little. Search snippets only, and therefore not used: McKinsey. Not retrieved: Fujitsu (§2.2) |
 | Sources | **153** registered: **103** retrieved, **36** partial, **14** not retrieved (Appendix A), all on 2026-12-08. Neutral references: 18 of the 153 |
 | Inventory | **66** operating-model elements (§4.2), counted by command (§13.2) |
 | Verdicts over 66 rows | EXISTS **20** · PLANNED **6** · GAP **36** · OUT OF REACH **1** · NOT APPLICABLE **3** |
-| Requirements raised | **45**, `REQ-CONS-ORG-001` to `-045` (§6): `must` 20, `should` 18, `could` 4, `wont` 3. 177 acceptance criteria |
-| Department designed | One: the **engagement office**, hosted by `foundry-business`, with the machinery in `foundry-core`. **2** new role agents, **5** skills, **1** new hook script and **3** hooks extended, **1** new contract (`mandate.v1`), **7** data files and one new scale dimension (§6.13). No new plugin |
-| Directory of departments | **26** rows (§7.2): 13 shipped, 12 planned, 1 proposed group |
+| Requirements raised | **47**, `REQ-CONS-ORG-001` to `-047` (§6): `must` 22, `should` 18, `could` 4, `wont` 3. 187 acceptance criteria |
+| Department designed | One: the **engagement office**, hosted by `foundry-business`, with the machinery in `foundry-core`. **2** new role agents, **5** skills, **2** new hook scripts and **3** hooks extended, **1** new contract (`mandate.v1`), **7** data files and one new scale dimension (§6.13). No new plugin |
+| Directory of departments | **34** plugin rows (§7.2): 13 shipped, 12 planned, 9 proposed by the sibling analyses. **47** departments designed by those analyses are mapped to their hosts (§7.4), and the mechanisms specified twice are listed (§7.5) |
 | Scenarios | Three (§8): launching a side project (21 steps), a paid feature with tax and privacy implications (24 steps, 1 out of reach), a hardware and robotics prototype (25 steps, 3 out of reach) |
 | Foundry baseline | worktree branch `research/consulting-orgmodel`, based on `0c23f71` (2026-12-08); `ROADMAP.md` of that commit; 13 plugins, 81 agents, 84 skills, 15 contracts |
 | Date | 2026-12-08 |
 | Author role | `requirements-analyst` (foundry-pmo) |
-| Status | proposed, not decided. Nothing here is a commitment to a date or a version. Seventeen questions for the maintainer are in §12.3 |
+| Status | proposed, not decided. Nothing here is a commitment to a date or a version. 19 questions for the maintainer are in §12.3 |
 
 **What this document is.** §2 to §4 report how large firms are organised, from what they publish
 (§3), normalised into 66 elements with a verdict each (§4). §5 records what Foundry already has.
@@ -37,10 +37,17 @@ and traceability.
 2. **Foundry already has the parts and none of them knows which request it serves** (§5.2). The
    gap is one record and a set of commands that compute state from records the machine already
    writes. Nothing an agent must type.
-3. **A review chain cannot be read from 52 of Foundry's 81 agents today**, because their declared
-   output contract carries no verdict (§5.2, K19), and no code evaluates the eleven gate keys of
-   the two shipped playbooks (§5.2, K3). "Who signs off what, as contracts and gates" therefore
-   starts with making a sign-off readable (REQ-CONS-ORG-013, -014, -017).
+3. **A review chain cannot be read from 46 of Foundry's 81 agents today**, because their declared
+   output contract carries no verdict (§5.2, K19); the name on an artifact is supplied by its
+   writer (K2); and no code evaluates the eleven gate keys of the two shipped playbooks (K3). "Who
+   signs off what, as contracts and gates" therefore starts with making a sign-off readable and
+   its producer observed (REQ-CONS-ORG-013, -014, -017, -046).
+
+**Reconciliation with the sibling analyses.** Five analyses of the service lines were written in
+parallel with this one. §7.4 maps their 47 departments to host plugins; §7.5 lists the firm-layer
+mechanisms that more than one of them specifies (department registry, work record, independent
+reviewer, professional boundary, role usage). Industries are treated as packs, as the industries
+analysis proposes. Which text becomes the requirement in each overlap is question Q18.
 
 **What was not copied.** No sentence, table or figure layout of any source is reproduced. Short
 attributed quotations appear in §3 and §9, each with its source id.
@@ -104,8 +111,10 @@ reached.
 | FAR 16.102(c): "cost-plus-a-percentage-of-cost system of contracting shall not be used" | found on the live page with markup stripped |
 | Scrum Guide: "typically 10 or fewer people" | found on the live page |
 | SFIA: "Level 7 - Set strategy, inspire, mobilise" | found on the live page |
+| Fourteen firm figures and terms used in §3, searched in the texts the passes extracted and kept: Accenture utilisation 93% and "18 ecosystem partners" at about 65% of revenue; Capgemini 4.33, book-to-bill 1.08, "Group Review Board", "flying squads"; Cognizant 10,010 and 256,900; KPMG US 73.4%; Deloitte 496,860; EY 14% of audit hours; CGI 105.6%; DXC 0.98x; Infosys 54% fixed-price | all fourteen found. This shows the notes match the extracted texts; it does not re-read the PDFs, and the CGI and DXC figures sit in OCR text |
 
-Three quotations out of several hundred is a sanity check, not a verification of the notes.
+Three quotations and fourteen figures out of some 1,260 fact lines is a sanity check, not a
+verification of the notes.
 
 ## 3. How a large consulting firm is organised
 
@@ -258,7 +267,7 @@ selling other services to audit clients, while quality results feed partner eval
 | Model | Definition in a neutral source | What firms publish | Sources |
 |---|---|---|---|
 | Time and materials | "the supplier will charge the client for actual time worked, based on a pre-agreed rate card" | Named by Accenture, IBM, Cognizant, DXC, TCS, Infosys and Wipro; Capgemini says "resources-based". Cognizant 2025 revenue: US$9,149 million | [E16] [B01] [B03] [B04] [B05] [C04] [C05] [C01] [B02] |
-| Fixed price | "a set amount to deliver the services to the agreed specification or/ timeframe, regardless of actual time worked"; in US federal procurement the contractor bears "full responsibility for the performance costs and resulting profit (or loss)" | Capgemini says "deliverable-based"; Cognizant 2025 revenue: US$10,010 million, the largest type; CGI: "a significant portion" of project work | [E16] [E06] [B02] [B04] [B06] |
+| Fixed price | "a set amount to deliver the services to the agreed specification or/ timeframe, regardless of actual time worked"; in US federal procurement the contractor bears "full responsibility for the performance costs and resulting profit (or loss)" | Capgemini says "deliverable-based"; Cognizant 2025 revenue: US$10,010 million, the largest type; Infosys: 54% of consolidated revenue in the year ended March 2026; Wipro: 54.3% for FY25-26 (labelled "FPP" in its data sheet); CGI: "a significant portion" of project work | [E16] [E06] [B02] [B04] [C05] [C09] [B06] |
 | Output, unit or transaction based; outcome or payment by results | Charge "based on the value of the deliverables, or specific, measurable outcomes" | Unit or transaction pricing named by the same integrators; Cognizant 2025 revenue: US$1,949 million. HCLTech speaks of outcome-based and shared-risk models. Bain describes fees tied to results as an option | [E16] [B04] [C02] [D21] |
 | Managed service, outsourcing | — | Revenue split into project work and run work: Accenture consulting 50% and managed services 50% (FY2026); CGI 45% and 55% (FY2026, chart read by OCR); Cognizant US$13,533 million and US$7,575 million (2025) | [B01] [B06] [B04] |
 | Cost-reimbursement | The opposite pole of fixed price in US federal procurement, with the contractor bearing "minimal responsibility"; "cost-plus-a-percentage-of-cost" is prohibited | Booz Allen names three contract types | [E06] [D47] |
@@ -271,7 +280,7 @@ strategy houses publish fee types and nothing on method [D21] [D47] [D51].
 | Utilisation | Published as a figure by few, on different bases, and defined by none: Accenture 93% (FY2026); Capgemini 67 to 71% and 79 to 80% by business line (2025); KPMG US 73.4% (FY25); Grant Thornton 69% (2025, selected firms). Named as the profit driver and never quantified by Marsh and Booz Allen. At the Indian integrators it lives in quarterly data sheets | [B01] [B02] [A11] [A56] [D51] [D47] [C09] |
 | Margin and delivery risk on a contract | Cost-to-cost with re-estimation; a forecast loss is provided for when identified. NTT DATA alone publishes a loss-project indicator: unprofitable projects as a ratio to net sales with a target band | [B01] [B03] [B04] [B05] [B06] [B02] [C07] |
 | Troubled projects | Capgemini's flying squads, triggered by difficulty, higher risk or a significant deterioration of financial indicators; NTT DATA's regular progress checks; delivery risk reported upward through the enterprise risk structure at Infosys, TCS and HCLTech | [B02] [C07] [C05] [C04] [C02] |
-| Bookings, backlog | Management-defined; Accenture and IBM state that no third-party standard governs the calculation. Book-to-bill: Capgemini 1.08 (2025), IBM Consulting 1.03 (2025), DXC 0.98 (FY2026), CGI 105.6% (FY2026) | [B01] [B03] [B02] [B05] [B06] |
+| Bookings, backlog | Management-defined; Accenture and IBM state that no third-party standard governs the calculation. Book-to-bill: Capgemini 1.08 (2025), IBM Consulting 1.03 (2025), DXC 0.98 (FY2026) and CGI 105.6% (FY2026), both read through OCR | [B01] [B03] [B02] [B05] [B06] |
 | Attrition | Accenture 13% excluding involuntary (FY2026); Capgemini voluntary 14.9% or 15.0% depending on the section (2025); Indian integrators 12.5% to 13.9%; NTT DATA 3.0% voluntary for the scope reported | [B01] [B02] [C02] [C05] [C04] [C09] [C03] |
 
 ### 3.7 The quality systems firms publish about
@@ -362,7 +371,7 @@ was not found in what was read.
 | Id | Element | What it gives the client or the firm | Who (in a firm) | Firms that publish it (sources) | Verdict | Citation |
 |---|---|---|---|---|---|---|
 | OM-01 | Service-line axis | A named home for each kind of work | service-line leader | KPMG [A01], PwC [A44], EY [A03], Deloitte [A02], BDO [A50], Grant Thornton [A56], IBM [B03], DXC [B05], BCG [D27], Oliver Wyman [D52] | EXISTS | the thirteen directories under `plugins/`; ROADMAP §3.1 coherence rule |
-| OM-02 | Industry axis | Practitioners who know the client's sector | industry leader | Deloitte [A21], Cognizant [B04], TCS [C04], Infosys [C05], HCLTech [C02], Wipro [C01], Bain [D05] | GAP | 005 (directory row P26); owned by the industries slice (Q11) |
+| OM-02 | Industry axis | Practitioners who know the client's sector | industry leader | Deloitte [A21], Cognizant [B04], TCS [C04], Infosys [C05], HCLTech [C02], Wipro [C01], Bain [D05] | GAP | owned by the industries analysis, which proposes that an industry is a **pack** and not a department (`REQ-CONS-IND`); here only the directory rows P33 and P34 (005) and question Q11 |
 | OM-03 | Geography axis | Local presence and local rules | market or country leader | Accenture [B01], Capgemini [B02], CGI [B06], NTT DATA [C07], EY [A03] | EXISTS | jurisdiction packs `plugins/foundry-legal/packs/{eu,it,north-america,global-baseline}.json` |
 | OM-04 | The matrix: who owns the relationship, who owns the skills | One accountable owner per client with access to every capability | client-facing unit and capability unit | Accenture [B01], Capgemini [B02], CGI [B07], EY [A03], PwC UK [A41], BCG [D26] | GAP | 006 |
 | OM-05 | Delivery centres | Capacity at lower cost, under the engagement team's accountability | delivery-centre leadership | KPMG [A01] [A14] [A11], EY [A03], PwC UK [A41], Deloitte UK [A02], BDO UK [A50], Capgemini [B02], Cognizant [B04], CGI [B06], Bain [D13] | EXISTS | `plugins/foundry-core/agents/foundry-orchestrator.md` (wave fan-out in worktrees; the orchestrator validates every artifact it did not produce) |
@@ -379,7 +388,7 @@ was not found in what was read.
 | OM-17 | Mobilisation and planning | A dated plan with milestones | engagement leader | Deloitte US [A23], EY [A36], KPMG US [A11] | EXISTS | `plugins/foundry-core/schemas/plan.v1.schema.json`; `plugins/foundry-core/skills/orchestrate/` |
 | OM-18 | Steering committee, status to the client | Decisions and visibility during delivery | engagement leader with the client | not described as governing a client engagement in any source retrieved (§3.9) | GAP | 018, 019, 022 |
 | OM-19 | Stage gates | Authorisation to start the next stage | a decision body | defined by GovS 002 [E10]; named by no firm | GAP | 017 (gate keys exist in `plugins/foundry-core/playbooks/*.yaml` as text only) |
-| OM-20 | Direction, supervision and review by seniority | Work checked by someone more senior before it is relied on | each level over the one below; the partner over significant judgements | EY [A03], Deloitte US [A23], KPMG US [A04], Bain [D06], BCG [D28] | GAP | 013, 014 |
+| OM-20 | Direction, supervision and review by seniority | Work checked by someone more senior before it is relied on | each level over the one below; the partner over significant judgements | EY [A03], Deloitte US [A23], KPMG US [A04], Bain [D06], BCG [D28] | GAP | 013, 014, 046 |
 | OM-21 | Consultation and resolution of differences of opinion | A documented answer on a difficult matter | technical panel | KPMG [A01], Deloitte US [A23], EY [A03] [A36], PwC UK [A41] | PLANNED | M15 (`signal.v1`: a question for another domain's owner); M32 (isolated deliberation, REQ-K410B-003); the orchestrator's stop on material disagreement exists |
 | OM-22 | Engagement quality review | An objective evaluation of significant judgements from outside the team | a reviewer appointed above the engagement | EY [A03] [A36], Deloitte [A23] [A02], BDO UK [A50], KPMG [A01] [A04], PwC UK [A41] | GAP | 015, 016, 040 |
 | OM-23 | In-flight quality support and troubled-project review | Early intervention on a project at risk | central quality unit | Deloitte [A02] [A23], EY [A36], PwC [A41] [A43], KPMG US [A04] [A11], BDO UK [A50], Grant Thornton UK [A57], Capgemini [B02], NTT DATA [C07] | GAP | 010, 026 |
@@ -476,8 +485,8 @@ All thirteen manifests read version `0.2.10`.
 | # | Mechanism | Where | What it does today | What it does not do |
 |---|---|---|---|---|
 | K1 | `handoff.v2` (and `handoff.v1`, still valid) | `plugins/foundry-core/schemas/handoff.v2.schema.json` | One agent hands work to another. Seven required fields (`schema`, `producedBy`, `to`, `wave`, `status`, `artifacts`, `summary`). Five states: `complete`, `partial`, `awaiting-reply`, `blocked`, `in-progress`. `cc`, `unit`, `inReplyTo`, `reviewBy`, `requestedAction`, `expectedOutput`, `assumptions` are optional, each with the measured fill rate from 128 real handoffs in its description | It has no notion of the piece of work the handoff belongs to beyond `wave`. `to` is a free string: nothing checks that the addressee exists |
-| K2 | Blackboard | `.foundry/blackboard/<wave>/<agent>.json`, written through the MCP tool `blackboard_write` (`plugins/foundry-core/mcp/server.mjs`) | Validates before writing; one file per (wave, agent); names pass through `sanitize()`, which keeps letters, digits, `.`, `_` and `-` | Gitignored and per worktree (stated in `agents/foundry-orchestrator.md`). A wave directory is not linked to a request, a budget or an owner |
-| K3 | Orchestrator and playbooks | `plugins/foundry-core/agents/foundry-orchestrator.md`, `playbooks/feature-delivery.yaml`, `playbooks/audit.yaml`, `skills/orchestrate/`, `workflows/*.js` | Plans in `plan.v1`, dispatches a wave in one message, validates every artifact with `contract_validate`, stops with a `blocked` handoff on four named conditions | Playbook gate keys such as `requirements_have_acceptance_criteria: true` and `no_critical_or_high_findings_open: true` are read by the orchestrator as text. `grep -rn` over `plugins/` and `scripts/` finds those keys only in the playbooks and in `skills/orchestrate/references/playbook-format.md`: no code evaluates them |
+| K2 | Blackboard | `.foundry/blackboard/<wave>/<agent>.json`, written through the MCP tool `blackboard_write` (`plugins/foundry-core/mcp/server.mjs`) | Validates before writing; one file per (wave, agent); names pass through `sanitize()`, which keeps letters, digits, `.`, `_` and `-` | Gitignored and per worktree (stated in `agents/foundry-orchestrator.md`). A wave directory is not linked to a request, a budget or an owner. `producedBy` is the `agent` argument the caller passes (`envelope(data, schema, agent)` in the server): it is declared by the writer, not observed |
+| K3 | Orchestrator and playbooks | `plugins/foundry-core/agents/foundry-orchestrator.md`, `playbooks/feature-delivery.yaml`, `playbooks/audit.yaml`, `skills/orchestrate/`, `workflows/*.js` | Plans in `plan.v1`, dispatches a wave in one message, validates every artifact with `contract_validate`, stops with a `blocked` handoff on four named conditions | The two playbooks declare eleven gate keys, which the orchestrator reads as text. `grep -rl` for each of the eleven over `plugins/` and `scripts/` finds ten of them only in the playbook that declares them; the eleventh, `all_artifacts_valid`, also appears in `skills/orchestrate/references/playbook-format.md` and as fixture data in `test/contracts.test.mjs`. No code evaluates any of them |
 | K4 | Lateral protocol, "scan wide, strike narrow" | `references/lateral-strike.md`, `hooks/lateral-inject.mjs`, `hooks/strike-check.mjs`, `schemas/strike.v1.schema.json`, `scripts/sync-lateral-card.mjs` | Off by default (`lateral.enabled`, decision D3). One source file, propagated mechanically to every agent, checked for drift in CI | It is a working method inside one agent run. It does not route work between departments |
 | K5 | Governed memory | `plugins/foundry-core/skills/memory/`, `agents/memory-curator.md`, `fact.v1`, `.foundry/memory/INDEX.md` | Facts with type, scope, confidence, source, optional `expires`; correction candidates reported at session start (`hooks/session-start.mjs`) | Nothing ties a fact to the piece of work that produced it, and nothing asks for capture when work ends |
 | K6 | Runbooks | `.foundry/runbooks/*.md`, `agents/runbook-author.md`, MCP `runbook_list` / `runbook_get` | Four runbooks in this repository; `prompt-context.mjs` matches prompts against their triggers | Same as K5: capture is voluntary |
@@ -493,7 +502,7 @@ All thirteen manifests read version `0.2.10`.
 | K16 | Check runner and `check-result.v1` | `plugins/foundry-core/lib/checks.mjs`, `schemas/check-result.v1.schema.json`, `foundry packs check <ref>` | A check exits 0 (clean), 1 (failed) or 2 (could not measure) and leaves a `check-result.v1` | — |
 | K17 | Role-fleet design | `plugins/foundry-business/agents/fleet-architect.md`, skill `design-role-fleet` | Derives roles from work that exists; gives each a write perimeter, an escalation target and, when dormant, a falsifiable wake-up trigger | Applies to a user's own fleet. Foundry's own 81 agents carry no usage signal |
 | K18 | Decision review | `plugins/foundry-business/agents/decision-steward.md`, skill `review-decisions` | A decision carries what must become true, the command that measures it and a review date; the sweep finds the overdue ones | It records decisions already taken. It is not a queue of decisions waiting for the human |
-| K19 | Verdict-bearing output contracts | the `## Output contract` section of each `plugins/*/agents/*.md` | By declared output contract, 23 of 81 agents emit `review.v1` (`verdict`: `pass`, `pass-with-comments`, `block`), 6 emit `compliance-check.v1` and no review (all of `foundry-legal`, plus `funding-analyst`), 5 emit `finding.v1` only, and 47 emit a contract that carries no verdict | A review chain cannot be read mechanically from 52 of 81 agents today. Reviewers named by a playbook gate (`test-strategist` emits `plan.v1`, `security-architect` emits `risk.v1`) cannot state "pass" in their own contract |
+| K19 | Verdict-bearing output contracts | the `## Output contract` section of each `plugins/*/agents/*.md` | Read from the whole section of each agent file, up to the next heading: 29 of 81 agents name `review.v1` (`verdict`: `pass`, `pass-with-comments`, `block`); 6 name `compliance-check.v1` and no review (the five of `foundry-legal`, plus `funding-analyst`); 10 name `finding.v1` and neither of those; 36 name only contracts that carry no verdict (`adr.v1`, `plan.v1`, `risk.v1`, `estimate.v1`, `fact.v1`, a handoff, a runbook file) | A review chain cannot be read mechanically from 46 of 81 agents today. Reviewers named by a playbook gate (`test-strategist` emits `plan.v1`, `security-architect` emits `risk.v1`) cannot state "pass" in their own contract |
 
 ### 5.3 What the roadmap already plans in this area
 
@@ -504,16 +513,20 @@ All thirteen manifests read version `0.2.10`.
 | M34 | `engagement.v1`: the machine-readable Rules of Engagement for offensive security work, with a fail-closed gate | **The name is taken.** A consulting engagement record needs a different contract id (§6.2, question Q1) |
 | M66 | `foundry-office`: a record-only event stream with two renderers, one room per plugin; revision 2e adds panels for gates, tokens, memory and handoff state, and "the user is told when an agent needs them" (REQ-ECCP-020 to -026) | The engagement dashboard is specified as a panel over the same stream plus a command-line view that works with the plugin disabled (§6.7) |
 | M69 | Measured token accounting and budgets | Landed in part (K12). Per-request aggregation is added here |
-| M72, M73 | Integrated management system records in `.foundry/ims/` and the flow register | Internal audit, management review and nonconformity records already have a planned home. This document does not create a second one |
+| M72, M73 | Integrated management system records in `.foundry/ims/` (elements I1 to I9 of ROADMAP §4.14.2) and the flow register | Internal audit with a check that the auditor does not own the audited area (I7), management review (I8) and the nonconformity log as tracker items (I9) already have a planned home, for an organisation that adopts a management-system standard. This document does not create a second one: its conformance audit measures the operating model itself (REQ-CONS-ORG-034), and a recurring cause it finds is raised as an I9 nonconformity where M72 is installed (REQ-CONS-ORG-030) |
+| M80, M94, M95, M102 | Certification readiness; verification receipts; configuration layers with team locks (decision D29); learning inside the one memory model | Read for this document. M94 supplies one gate predicate (REQ-CONS-ORG-017); M95 is where the project files of §6 that can loosen a control belong (REQ-CONS-ORG-047); M102 is the planned home of learning (§4.2, OM-35 and OM-45); M80 is why OM-72 is out of reach and not a gap |
 | M100, M101 | Gate telemetry; stop reasons, checkpoints, salvage, `loop.v1` | Durable-output rate per wave is the delivery-risk measure reused in §6.8 |
 | M103 | Catalogue quality gates, including measured department routing (REQ-K410B-001, `routes.json`) | Department selection in §6.3 reads the same index and does not duplicate it |
 | M106 | Organisation profile and metric registry (REQ-K410B-002, -006) | The client profile of a mandate is the organisation profile; no second profile is specified |
 | M32 | Isolated multi-role deliberation, pre-mortem, decision cooling-off (REQ-K410B-003 to -005) | The human decision process in §6.6 queues decisions; how a decision is deliberated stays with M32 |
 
-**Decision in force that this document does not override.** D24 (2026-12-05) holds Phase 2 breadth
-behind the Track V gate; D26 (2026-12-08) starts only the P0 parity work now. The shared brief
-records a decision of 2026-12-08 that "construction starts now for all service lines". The two
-are not reconciled anywhere in the tree; this is question Q2.
+**Ordering decisions.** In the tree at this commit, D24 (2026-12-05) holds Phase 2 breadth behind
+the Track V gate and D26 (2026-12-08) starts only the P0 parity work now. The shared brief records
+a decision of 2026-12-08 that "construction starts now for all service lines", and the
+coordinator of this research relayed on the same day that the maintainer has since decided that
+breadth no longer waits for Track V. That later decision is not yet written in `ROADMAP.md` §7.2;
+this document takes it as the working assumption and records what still needs writing down as
+question Q2.
 
 ### 5.4 Three facts from the project's own history that shape the design
 
@@ -540,7 +553,7 @@ document.
 | **client** | The person who makes the request. In a personal project the client, the person who approves and the person who pays for the tokens are the same person | Firms separate the three; §6.10 says what collapses when they are one |
 | **mandate** | One piece of work the client has asked Foundry's departments to carry out together: a request, a scope, the departments involved, an optional budget, and a lifecycle from proposed to closed or declined. Firms call this an *engagement*, a *project*, a *case* or a *study* (§3.2) | `engagement.v1` is reserved by ROADMAP §4.6 (M34) for the Rules of Engagement of offensive security work, with a fail-closed gate and a configuration key `engagementGate`. Phase 2's shared rule is that a glossary collision gets a qualified name ("general ledger", "sales pipeline", "support ticket"). The proposed contract id is `mandate.v1` (question Q1) |
 | **department** | A Foundry plugin with one recognisable owner, as ROADMAP §3.1 defines it. An agent belongs to the department of its plugin | The directory in §7 lists them |
-| **sign-off** | An artifact in a **verdict-bearing contract** (`review.v1` with `verdict` `pass` or `pass-with-comments`, or `compliance-check.v1` with `status` `compliant` or `not-applicable`), produced inside the mandate by a reviewer that is eligible (§6.5) | Firms use "review", "approval" and "sign-off" loosely; here it is something a command can read. Only 29 of Foundry's 81 agents declare a verdict-bearing output contract (§5.2, K19), which REQ-CONS-ORG-013 addresses |
+| **sign-off** | An artifact in a **verdict-bearing contract** (`review.v1` with `verdict` `pass` or `pass-with-comments`, or `compliance-check.v1` with `status` `compliant` or `not-applicable`), produced inside the mandate by a reviewer that is eligible (§6.5) | Firms use "review", "approval" and "sign-off" loosely; here it is something a command can read. 35 of Foundry's 81 agents declare a verdict-bearing output contract (§5.2, K19), which REQ-CONS-ORG-013 addresses |
 
 Two further words carry their ordinary meaning and are restricted on purpose. A **stage** is a
 named step of a mandate; it is also the suffix of a blackboard wave id (REQ-CONS-ORG-007). A
@@ -1013,12 +1026,14 @@ about who may sign are REQ-CONS-ORG-015 and -016.
   - `source` and `checkedOn`.
 
   A sign-off is matched by **who produced the assessment**, never by the free-text `dimension` or
-  `target` of `review.v1` (the lesson of `fact-0016`).
+  `target` of `review.v1` (the lesson of `fact-0016`). "Who produced" means the producer a hook
+  observed, not the name written in the artifact (REQ-CONS-ORG-046).
 
   **Which artifacts carry a verdict.** Read from the declared output contract of each of the 81
-  agents (§5.2, K19): 23 emit `review.v1`, 6 emit `compliance-check.v1` and no review, 5 emit
-  `finding.v1` only, and 47 emit a contract with no verdict (`adr.v1`, `plan.v1`, `risk.v1`,
-  `estimate.v1`, a handoff, or none). The pass rules are data in the same file:
+  agents (§5.2, K19): 29 name `review.v1`, 6 name `compliance-check.v1` and no review, 10 name
+  `finding.v1` and neither of those, and 36 name only contracts with no verdict (`adr.v1`,
+  `plan.v1`, `risk.v1`, `estimate.v1`, `fact.v1`, a handoff). The pass rules are data in the same
+  file:
 
   | Contract | Passing | Blocking | Neither |
   |---|---|---|---|
@@ -1042,15 +1057,16 @@ about who may sign are REQ-CONS-ORG-015 and -016.
   | SO-05 | `paths`: the project's configured user-interface globs | `foundry-dev`: `accessibility-engineer` (review; it declares `finding.v1`) | accessibility |
   | SO-06 | `touches`: pricing change (row 1) | `foundry-economics`: `business-case-analyst` (review; it declares `estimate.v1`); and `foundry-legal`: `compliance-engine` (native `compliance-check.v1`); `foundry-accounting` when it ships (M18) | accounting |
   | SO-07 | `touches`: a public claim (row 12) | `foundry-business`: `evidence-grader` (review; it declares `finding.v1`); and `foundry-legal`: `compliance-engine` (native) | marketing |
-  | SO-08 | `touches`: new AI feature (row 4) | `foundry-legal`: `ai-governance-analyst` (native `compliance-check.v1`); and `foundry-ai`: `llm-evaluator` (review; it declares no output contract) | security |
+  | SO-08 | `touches`: new AI feature (row 4) | `foundry-legal`: `ai-governance-analyst` (native `compliance-check.v1`); and `foundry-ai`: `llm-evaluator` (review; it declares `finding.v1` and `plan.v1`) | security |
   | SO-09 | `paths`: pipeline, container or infrastructure definitions | `foundry-ops`: `container-engineer` (native `review.v1`), `pipeline-engineer`, `iac-engineer` (review) | security |
   | SO-10 | `boundary`: any regulated class | the independent quality review of REQ-CONS-ORG-016 | security |
 
   A row that lists two departments joined by "and" needs one passing assessment from each. A row
   that lists several agents of one department needs one from any of them.
 
-  A project adds, removes or re-scopes rows in `.foundry/signoffs.json`. Removing a kernel row is
-  reported by `foundry doctor` with the row id, as every disabled control is (decision D1).
+  A project adds, removes or re-scopes rows in `.foundry/signoffs.json`, which is a switchboard
+  file (REQ-CONS-ORG-047): changing it is a human action. Removing a kernel row is reported by
+  `foundry doctor` with the row id, as every disabled control is (decision D1).
 - **Configuration surface.** `.foundry/signoffs.json`; the two glob lists of SO-01 and SO-05
   (`mandate.paths.security`, `mandate.paths.ui`), which ship empty so that no path literal is
   assumed for a project Foundry has not seen; an empty list makes the row report "could not
@@ -1089,11 +1105,14 @@ about who may sign are REQ-CONS-ORG-015 and -016.
   - `missing`: the trigger fired and no assessment by a listed agent exists; when the cause is
     that the reviewing department's plugin is not enabled in the project, the line says so:
     `missing (department not enabled)`;
+  - `unverified producer`: an assessment exists whose declared producer no hook observed
+    (REQ-CONS-ORG-046);
   - `waived`: a current waiver names the row (REQ-CONS-ORG-021);
   - `could-not-measure`: the trigger cannot be evaluated.
 
   It writes one `check-result.v1` per row and exits 0 (every row `not-required`, `satisfied` or
-  `waived`), 1 (a row is `missing`, `stale`, `undetermined` or `blocked` **and** its domain resolves to `gate` at
+  `waived`), 1 (a row is `missing`, `stale`, `undetermined`, `unverified producer` or `blocked`
+  **and** its domain resolves to `gate` at
   the project's scale), or 2 (a row is `could-not-measure`; 2 wins over 1). A row in a failing
   state whose domain resolves to `warn` is printed and does not change the exit code; it is
   carried into the reason shown when the client closes the mandate (REQ-CONS-ORG-027), so that at
@@ -1229,7 +1248,8 @@ about who may sign are REQ-CONS-ORG-015 and -016.
   | `no_stubbed_acceptance_criteria` (feature-delivery) | attested | `test-strategist` |
   | `acceptance_criteria_verified_end_to_end` (feature-delivery) | attested | `e2e-engineer` |
   | `scope_is_bounded` (audit) | attested | `context-broker` |
-- **Configuration surface.** `.foundry/gates.json` for project keys.
+- **Configuration surface.** `.foundry/gates.json` for project keys (a switchboard file,
+  REQ-CONS-ORG-047).
 - **Acceptance criteria.**
   1. Given a fixture playbook using the key `looks_good`, when `node scripts/validate-assets.mjs`
      runs, then it exits non-zero and names the key and the playbook.
@@ -1278,7 +1298,8 @@ his decision (question Q6).
   | DP9 | a department is to be added to or removed from an accepted mandate | — |
   | DP10 | a mandate is to be closed | — (REQ-CONS-ORG-002 makes `close` a human verb) |
   | DP11 | a mandate is to be declined, or closed without its deliverables | — |
-- **Configuration surface.** `.foundry/decision-points.json` overrides `mode` per point. Setting
+- **Configuration surface.** `.foundry/decision-points.json` (a switchboard file,
+  REQ-CONS-ORG-047) overrides `mode` per point. Setting
   DP2 or DP3 to `off` does not disable the gate that already enforces it: a mode never switches
   off a gate whose own flag says it is on (`fact-0009`).
 - **Acceptance criteria.**
@@ -1521,7 +1542,7 @@ his decision (question Q6).
 
 #### REQ-CONS-ORG-026 · Delivery indicators are computed per mandate with their sample sizes
 
-- **Kind, priority, owner.** non-functional · could · the maintainer.
+- **Kind, priority, owner.** functional · could · the maintainer.
 - **Source rows.** OM-64, OM-65, OM-66, OM-67, OM-75.
 - **User problem.** Firms track utilisation, margin and delivery risk (§3.6). None of the three
   transfers literally: an agent has no bench, and a personal project has no margin. What transfers
@@ -1668,7 +1689,10 @@ his decision (question Q6).
 - **Requirement.** `foundry mandate audit --causes` reads the closure snapshots and lists each
   finding category, each failed gate key and each waived sign-off row that appears in at least
   `mandate.audit.recurrence` closed mandates, with the mandate ids. Each listed cause is a capture
-  candidate for the next `foundry mandate learn`. The command proposes; it writes no fact.
+  candidate for the next `foundry mandate learn`. The command proposes; it writes no fact. Where
+  the integrated management system of M72 is installed, a listed cause is raised as a
+  nonconformity in that system's log (element I9, a tracker item), so that there is one
+  corrective-action log and not two.
 - **Configuration surface.** `mandate.audit.recurrence` (no default is proposed: question Q7;
   until it is set the command exits 2 with "could not measure: recurrence threshold not set").
 - **Acceptance criteria.**
@@ -1830,7 +1854,9 @@ REQ-CONS-ORG-031; the `solo` column is the default, because an unset scale resol
 
   A measure whose denominator is zero prints `could-not-measure`. The command exits 0 when it
   could measure and 2 when no mandate exists; it has no failing exit, because it reports and does
-  not judge. Each of the checks it summarises has, in the kernel test suite, one fixture that
+  not judge. It is not the internal audit programme of M72 (element I7), which audits an adopted
+  standard's areas with an independent auditor; where M72 is installed, this command's output is
+  one input to that programme. Each of the checks it summarises has, in the kernel test suite, one fixture that
   passes and one that fails.
 - **Configuration surface.** None.
 - **Acceptance criteria.**
@@ -1865,6 +1891,76 @@ REQ-CONS-ORG-031; the `solo` column is the default, because an unset scale resol
      the card byte for byte.
   4. Given the card file, when its lines are counted, then the count is 10 or fewer.
 - **Home.** `foundry-core`. **Depends on:** REQ-CONS-ORG-002 (the active pointer is written by `accept`; REQ-CONS-ORG-024 reads the same pointer).
+
+#### REQ-CONS-ORG-046 · A sign-off counts only when a hook observed its producer
+
+- **Kind, priority, owner.** functional · must · the maintainer.
+- **Source rows.** OM-20, OM-46, OM-76; baseline K2, K7; `fact-0013`.
+- **User story.** As a client, I want a sign-off attributed to the agent that actually wrote it,
+  so that a review cannot be signed with a name the writer chose.
+- **User problem.** `producedBy` is the `agent` argument that the caller passes to
+  `blackboard_write` (K2). The `<agent>.review` device of REQ-CONS-ORG-013 makes the weakness
+  plain: any agent can write under any name. A review chain that trusts a self-declared name
+  repeats the audited fleet's identity line, which appeared in 0 of 1,146 commits.
+- **Requirement.** A record-only `PostToolUse` hook on the blackboard write tool
+  (`plugins/foundry-core/hooks/blackboard-witness.mjs`, matcher
+  `mcp__plugin_foundry-core_foundry__blackboard_write`) appends one event to the metrics log:
+  `kind: "artifact_written"`, `wave`, `file`, `declared` (the `agent` argument), `observed` (the
+  `agent_type` of the hook input, or `main` when the call came from the main session) and the
+  sha256 of the written file. It returns no decision and prints nothing, as `action-ledger.mjs`
+  does. `foundry mandate check` counts an assessment as produced by agent X only when a witness
+  event exists for that file whose `observed` agent type, with its plugin prefix removed, equals
+  the declared name with `.review` removed, and whose sha256 equals the file's current hash.
+  Otherwise the row reads `unverified producer`. Reviewer eligibility (REQ-CONS-ORG-015, -016)
+  and the role usage count (REQ-CONS-ORG-033) use the observed identity.
+- **Stated limits.** A write from the main session has no agent type and can never satisfy a row
+  that names an agent. That the hook input of an MCP tool call carries `agent_type` is the
+  assumption `action-ledger.mjs` already makes for its `mcp__.*` matcher; it is tested there by
+  piped payloads and was not observed on a live runtime (ROADMAP M17, "Not measured"). Question
+  Q19.
+- **Configuration surface.** None. With the hook absent or disabled, every sign-off reads
+  `unverified producer`: the check fails closed.
+- **Acceptance criteria.**
+  1. Given a fixture `PostToolUse` payload for the blackboard write tool with
+     `agent_type: "foundry-dev:appsec-reviewer"` and the `agent` argument `appsec-reviewer`, when
+     it is piped into the hook, then one `artifact_written` event is appended with both names and
+     the hook prints nothing.
+  2. Given a passing `review.v1` declared `appsec-reviewer` whose witness event has
+     `observed: "foundry-dev:spring-engineer"`, when `foundry mandate check` runs, then SO-01 reads
+     `unverified producer`.
+  3. Given the same file with a witness event whose observed type matches, when the command runs,
+     then SO-01 reads `satisfied`.
+  4. Given a matching witness event and a file changed afterwards (its sha256 differs), when the
+     command runs, then SO-01 reads `unverified producer`.
+  5. Given a review file with no witness event, when the command runs, then SO-01 reads
+     `unverified producer`.
+  6. Given a payload whose artifact body contains a marker string, when the appended event is
+     inspected, then every key is in the event allowlist and the marker is absent.
+- **Home.** `foundry-core`. **Depends on:** REQ-CONS-ORG-014.
+
+#### REQ-CONS-ORG-047 · The project files that can loosen the operating model are switchboard files
+
+- **Kind, priority, owner.** constraint · must · the maintainer. **Authority:** decision D29
+  ("Loosening is a human action only"); `plugins/foundry-core/lib/switchboard-write.mjs`.
+- **Source rows.** OM-40, OM-76; baseline K8.
+- **Requirement.** The files through which a project changes the rules of §6 are added to the
+  kernel's switchboard set, so that `guard-write` and `guard-bash` treat an agent's write to one
+  of them as they treat a write to the project configuration file: under the project's
+  `.foundry/` directory, `signoffs.json`, `decision-points.json`, `gates.json`, `boundaries.json`,
+  `departments.json`, `decisions.jsonl` and `mandates/*.json`. Without this an agent could remove
+  the sign-off row that is about to fail it. When the configuration layers of M95 ship, these
+  files belong to the team layer and can be locked there.
+- **Acceptance criteria.**
+  1. Given a fixture `Write` payload targeting the project's `signoffs.json`, when it is piped
+     into `guard-write.mjs`, then the decision is not `allow`.
+  2. Given a fixture Bash payload that redirects output into the project's
+     `decision-points.json`, when it is piped into `guard-bash.mjs`, then the decision is not
+     `allow`.
+  3. Given a fixture `Write` payload targeting a blackboard artifact of a mandate wave, when it is
+     piped into `guard-write.mjs`, then the result is the same as before this requirement.
+  4. Given each of the seven paths, when `node --test plugins/foundry-core/test/switchboard.test.mjs`
+     runs, then each is recognised as a switchboard path, and the test fails if one is removed.
+- **Home.** `foundry-core`. **Depends on:** nothing; M95 for the layers.
 
 ### 6.12 Boundaries enforced at intake and at release
 
@@ -1963,7 +2059,7 @@ plugin is proposed. The coherence test of ROADMAP §3.1 is met: the person who o
 |---|---|---|
 | Role agents | 2 (`engagement-lead`, `engagement-quality-reviewer`) | `foundry-orchestrator` (delivery), `decision-steward` (decisions and outcomes), `fleet-architect` (role design), `risk-manager` (risk register), `memory-curator` and `runbook-author` (capture), `ai-cost-controller` (pricing of spend), `delivery-reporter` (status prose), `evidence-verifier` (fallback reviewer) |
 | Skills | 5 | `orchestrate`, `handoff`, `memory`, `runbook`, `review-decisions`, `status-report`, `ai-spend-report` |
-| Hooks and gates | 1 new hook script (the mandate card on `SubagentStart`, REQ-CONS-ORG-035); 3 existing hooks extended (`guard-bash` and `guard-write` for the human verbs and the protected files, `session-start` for the two count lines); 1 kernel library function extended (`recordMetric()`, which every metric-writing hook already calls) | `connector-gate`, `subagent-firewall`, `validate-contract`, `stop-verify` unchanged; `lateral-inject` as the pattern for the card |
+| Hooks and gates | 2 new hook scripts, one inject-only and one record-only (the mandate card on `SubagentStart`, REQ-CONS-ORG-035; the write witness on `PostToolUse`, REQ-CONS-ORG-046); 3 existing hooks extended (`guard-bash` and `guard-write` for the human verbs and the protected files, `session-start` for the two count lines); 1 kernel library function extended (`recordMetric()`, which every metric-writing hook already calls) | `connector-gate`, `subagent-firewall`, `validate-contract`, `stop-verify` unchanged; `lateral-inject` as the pattern for the card |
 | Contracts | 1 new (`mandate.v1`) | `handoff.v2`, `plan.v1`, `review.v1`, `finding.v1`, `adr.v1`, `risk.v1`, `check-result.v1`, and `signal.v1`, `change-impact.v1` when M15 lands |
 | Data files | 7 (`departments.json`, `signoffs.json`, `gates.json`, `decision-points.json`, `boundaries.json`, `roles.json`, `mandate-intake.json`) and one new dimension in `profiles/scales.json` | `agent-classes.json`, `outward-tools.json`, `models.json` |
 
@@ -2104,7 +2200,8 @@ plugin is proposed. The coherence test of ROADMAP §3.1 is met: the person who o
 
 - **Kind, priority, owner.** functional · wont · the maintainer.
 - **Source rows.** OM-34, OM-64, OM-68.
-- **Reason.** Spend is stamped by the machine (REQ-CONS-ORG-024); a usage count per role exists
+- **Reason.** This covers timesheets and per-role performance ratings as well. Spend is stamped
+  by the machine (REQ-CONS-ORG-024); a usage count per role exists
   to find dormant roles (REQ-CONS-ORG-033). Turning either into a target would reward dispatching
   agents, which is the opposite of the orchestrator's rule against manufacturing ceremony, and
   ROADMAP §2.2 states that a number of agents is not progress.
@@ -2138,34 +2235,35 @@ the bridge.
 
 | Line | What a firm calls it (§3.1) | Foundry departments |
 |---|---|---|
-| L1 Technology and engineering | technology, engineering, cloud, data and AI, security, managed services | `foundry-dev`, `foundry-quality`, `foundry-ops`, `foundry-ai`, `foundry-data`; planned `foundry-security`, `foundry-infra`, `foundry-mobile`, `foundry-graph` |
-| L2 Strategy and management | strategy, operations, transformation, programme management | `foundry-business`, `foundry-pmo`, `foundry-research` |
-| L3 Economics, finance and compliance | finance, tax, legal, risk, assurance | `foundry-economics`, `foundry-legal`; planned `foundry-accounting`, `foundry-standards`, `foundry-procurement` |
+| L1 Technology and engineering | technology, engineering, cloud, data and AI, security, managed services | `foundry-dev`, `foundry-quality`, `foundry-ops`, `foundry-ai`, `foundry-data`; planned `foundry-security`, `foundry-infra`, `foundry-mobile`, `foundry-graph`; proposed `foundry-service`, `foundry-platforms`, `foundry-embedded` |
+| L2 Strategy and management | strategy, operations, transformation, programme management | `foundry-business`, `foundry-pmo`, `foundry-research`; proposed `foundry-sustainability` ("or none") |
+| L3 Economics, finance and compliance | finance, tax, legal, risk, assurance | `foundry-economics`, `foundry-legal`; planned `foundry-accounting`, `foundry-standards`, `foundry-procurement`; proposed `foundry-assurance`, `foundry-risk`, `foundry-deals` |
 | L4 Market and customers | marketing, sales, customer, brand | `foundry-growth`, `foundry-oss`; planned `foundry-marketing`, `foundry-sales`, `foundry-support` |
 | L5 People | human capital, talent, organisation | planned `foundry-people` |
-| L6 Industries | industry practices that cut across the service lines | none shipped, none in ROADMAP §3; the industries slice of this research is expected to propose them (question Q11) |
+| L6 Industries | industry practices that cut across the service lines | **packs, not departments**: the industries analysis proposes that every industry is an industry pack loaded by `sector.*` and `product.*` facts, with two departments beside the packs (`foundry-industry`, `foundry-robotics`). This directory follows that proposal; the choice is question Q11 |
 | L0 The firm's own functions | risk and quality, legal, finance, resourcing, knowledge, learning, independence, information security | `foundry-core` (the machinery of §6), the engagement office inside `foundry-business` (§6.13), `foundry-office` as the viewer (planned) |
 
 ### 7.2 Departments
 
 Status is `shipped` when the directory exists under `plugins/` at this commit, `planned` when
-ROADMAP §3.3 names the plugin and a milestone, `proposed` when only a research document names it.
+ROADMAP §3.3 names the plugin and a milestone, `proposed` when only one of the sibling analyses
+of this research names it (each on its own branch, `research/consulting-*`, dated 2026-12-08).
 "Emits" lists the output contracts its agents declare today (counted in §5.2, K19); "verdict" says
 whether its reviews can be read as a sign-off without the `<agent>.review` device.
 
 | # | Department id | Line | Owner (ROADMAP §3) | Status | Agents / skills today | Emits (declared) | Native verdict | Firm analogue (§3) |
 |---|---|---|---|---|---|---|---|---|
 | P01 | `foundry-core` | L0 | Foundry itself (kernel) | shipped | 4 / 8 | `handoff.v2`, `fact.v1` | no | methodology and tools group; risk and quality machinery; knowledge management |
-| P02 | `foundry-dev` | L1 | application engineer | shipped | 19 / 17 | `adr.v1`, `review.v1`, `finding.v1`, `risk.v1`, `plan.v1`, `requirement.v1`, `handoff.v1` | yes (7 agents) | technology and engineering practices; application security |
+| P02 | `foundry-dev` | L1 | application engineer | shipped | 19 / 17 | `adr.v1`, `review.v1`, `finding.v1`, `risk.v1`, `plan.v1`, `requirement.v1`, `fact.v1`, `handoff.v1` | yes (12 agents) | technology and engineering practices; application security |
 | P03 | `foundry-quality` | L1 | QA / SRE | shipped | 6 / 5 | `review.v1`, `plan.v1`, `finding.v1` | yes (3 agents) | testing and quality engineering; delivery assurance |
 | P04 | `foundry-ops` | L1 | delivery / DevOps engineer | shipped | 6 / 5 | `adr.v1`, `plan.v1`, `risk.v1`, `review.v1`, `handoff.v1` | yes (1 agent) | cloud and infrastructure delivery; managed-service transition |
-| P05 | `foundry-ai` | L1 | AI engineer | shipped | 4 / 4 | `review.v1`, `adr.v1` | yes (2 agents) | data and AI practice |
-| P06 | `foundry-data` | L1 | data scientist | shipped | 4 / 4 | `review.v1` | yes (4 agents) | analytics practice |
+| P05 | `foundry-ai` | L1 | AI engineer | shipped | 4 / 4 | `review.v1`, `adr.v1`, `finding.v1`, `plan.v1` | yes (2 agents) | data and AI practice |
+| P06 | `foundry-data` | L1 | data scientist | shipped | 4 / 4 | `review.v1`, `finding.v1` | yes (4 agents) | analytics practice |
 | P07 | `foundry-pmo` | L2 | PMO / product manager | shipped | 10 / 12 | `plan.v1`, `requirement.v1`, `risk.v1`, `review.v1`, `handoff.v1` | yes (2 agents) | programme and project management; delivery governance |
 | P08 | `foundry-business` | L2, L0 | founder / CEO / COO | shipped | 3 / 4 | `adr.v1`, `plan.v1`, `finding.v1` | no | strategy; the engagement office (§6.13) |
-| P09 | `foundry-research` | L2 | research / discovery | shipped | 5 / 5 | `fact.v1`, `adr.v1`, `finding.v1`, `plan.v1`, `review.v1` | yes (1 agent) | knowledge and research centres |
-| P10 | `foundry-economics` | L3 | CFO / FP&A / controller | shipped | 5 / 5 | `estimate.v1`, `compliance-check.v1` | partly (1 agent) | finance advisory; the firm's own finance and billing function |
-| P11 | `foundry-legal` | L3 | legal counsel / DPO | shipped | 5 / 4 | `compliance-check.v1` | yes (5 agents) | legal and regulatory; office of general counsel; independence and ethics |
+| P09 | `foundry-research` | L2 | research / discovery | shipped | 5 / 5 | `fact.v1`, `adr.v1`, `finding.v1`, `plan.v1`, `review.v1`, `handoff.v1` | yes (2 agents) | knowledge and research centres |
+| P10 | `foundry-economics` | L3 | CFO / FP&A / controller | shipped | 5 / 5 | `estimate.v1`, `risk.v1`, `finding.v1`, `compliance-check.v1` | partly (1 agent) | finance advisory; the firm's own finance and billing function |
+| P11 | `foundry-legal` | L3 | legal counsel / DPO | shipped | 5 / 4 | `compliance-check.v1`, `finding.v1`, `risk.v1`, `handoff.v1` | yes (5 agents) | legal and regulatory; office of general counsel; independence and ethics |
 | P12 | `foundry-growth` | L4 | founder / maintainer as a person or project | shipped | 6 / 6 | `plan.v1`, `adr.v1`, `review.v1` | yes (2 agents) | marketing and brand for a project with no marketing department |
 | P13 | `foundry-oss` | L4 | OSS maintainer | shipped | 4 / 5 | `adr.v1`, `plan.v1`, `review.v1`, `handoff.v1` | yes (1 agent) | community and ecosystem (no direct firm analogue; nearest is alliances) |
 | P14 | `foundry-accounting` | L3 | accountant, controller, tax | planned (M18 to M22) | — | — | — | tax and accounting services |
@@ -2180,9 +2278,17 @@ whether its reviews can be read as a sign-off without the `<agent>.review` devic
 | P23 | `foundry-standards` | L3 | GRC / ISMS manager / quality manager | planned (M55 to M62, M71 to M81) | — | — | — | risk advisory and assurance readiness; the firm's own quality system |
 | P24 | `foundry-office` | L0 | the user, while watching a session | planned (M66) | — | — | — | the engagement dashboard (§6.7) |
 | P25 | `foundry-graph` | L1 | any developer or agent that must orient | planned (M107, M108; order not decided, ROADMAP Q107) | — | — | — | knowledge base of the client's estate |
-| P26 | industry verticals (for example robotics, healthcare) | L6 | not named in ROADMAP §3 | proposed (shared brief, 2026-12-08; the industries research slice) | — | — | — | industry practices |
+| P26 | `foundry-service` | L1 | service manager (managed services) | proposed (technology analysis, department D5) | — | — | — | managed services; service management |
+| P27 | `foundry-platforms` | L1 | enterprise-platform owner | proposed (technology analysis, D7) | — | — | — | enterprise platform practices |
+| P28 | `foundry-embedded` | L1 | embedded engineer | proposed, "not recommended now" by its own analysis (technology analysis, D9); overlaps P34 (§7.5) | — | — | — | connected devices and embedded software |
+| P29 | `foundry-sustainability` | L2 | not named | proposed "or none" (strategy analysis, question QS-03) | — | — | — | sustainability and climate advisory |
+| P30 | `foundry-assurance` | L3 | internal auditor | proposed (finance analysis, D1) | — | — | — | assurance and internal audit |
+| P31 | `foundry-risk` | L3 | risk and compliance officer | proposed (finance analysis, D6, D8, D9) | — | — | — | risk and regulatory compliance; forensic; actuarial and quantitative models |
+| P32 | `foundry-deals` | L3 | deal lead | proposed (finance analysis, D7) | — | — | — | deals and transactions |
+| P33 | `foundry-industry` | L6 | the person accountable for a regulated product's quality and regulatory evidence | proposed (industries analysis, §6.1); owns the industry packs | — | — | — | quality and regulatory assurance functions of engineering firms |
+| P34 | `foundry-robotics` | L6, L1 | robotics or embedded engineer | proposed (industries analysis, §6.1); overlaps P28 (§7.5) | — | — | — | engineering of software that moves physical things |
 
-Counted by command in §1: 13 shipped, 12 planned, 1 proposed group.
+Counted by command in §1: 13 shipped, 12 planned, 9 proposed. The market analysis proposes no new plugin; the industries analysis proposes fourteen industry packs, which are data and have no row here.
 
 ### 7.3 Where each firm function lives
 
@@ -2202,6 +2308,87 @@ only where judgement remains.
 | Information security and data protection | `foundry-core`, `foundry-dev`, `foundry-legal` | existing `guard-bash`, `guard-write`, `connector-gate`, secret scan, hook integrity manifest, `audit-agent-surface`; the events allowlist kept by -023 and -024 | existing `appsec-reviewer`, `security-architect`, `supply-chain-guardian`, `privacy-engineer` |
 | Methodology and tools | `foundry-core` | playbooks, contracts, the mandate card (-035), `AUTHORING.md` and `validate-assets.mjs` | existing `foundry-orchestrator` |
 | Client relationship and intake | `foundry-business` (engagement office) | intake conditions (-003), acceptance check (-004), decision queue (-019) | `engagement-lead` (-039); existing `decision-steward` |
+
+### 7.4 The departments the five sibling analyses design, and their hosts
+
+The other five analyses of this research (same date, branches `research/consulting-tech`,
+`-strategy`, `-finance`, `-market`, `-industries`) each design the departments of their service
+lines. They work at a finer grain than this directory: several departments share one plugin. The
+table lists them as their design summaries state them; it was read from those summaries on
+2026-12-08 and nothing in them was re-analysed here. In `departments.json` (REQ-CONS-ORG-005)
+each becomes a `department` entry with a `host` plugin, which is also how the strategy analysis
+specifies the same file (§7.5).
+
+| Analysis | Department | Host plugin | Host status |
+|---|---|---|---|
+| Technology | D1 Technology office (strategy and architecture) | `foundry-research`, `foundry-dev`, `foundry-ops` | shipped |
+| Technology | D2 Application engineering and modernisation | `foundry-dev` | shipped |
+| Technology | D3 Cloud and platform engineering | `foundry-ops` | shipped |
+| Technology | D4 Data and AI | `foundry-data`, `foundry-ai` | shipped |
+| Technology | D5 Service management | `foundry-service` | proposed (P26) |
+| Technology | D6 Cybersecurity | `foundry-dev`; `foundry-security` | shipped; planned |
+| Technology | D7 Enterprise platforms | `foundry-platforms` | proposed (P27) |
+| Technology | D8 Quality engineering | `foundry-quality` | shipped |
+| Technology | D9 Connected devices and embedded software | `foundry-embedded` | proposed, not recommended now (P28) |
+| Technology | D10 Workplace (the developer's own machine) | `foundry-infra` | planned |
+| Strategy | Strategy | `foundry-business` | shipped |
+| Strategy | Transformation and programme office | `foundry-pmo`, `foundry-economics` | shipped |
+| Strategy | Organisation and operating model | `foundry-business` | shipped |
+| Strategy | People and change | `foundry-people` | planned |
+| Strategy | Operations excellence | as M33 decides; default `foundry-business` | shipped |
+| Strategy | Supply chain and procurement | `foundry-procurement` | planned |
+| Strategy | Sustainability and climate | open: `foundry-sustainability`, or none | proposed (P29) |
+| Strategy | Pricing and commercial strategy | `foundry-sales` | planned |
+| Strategy | Combination and separation | `foundry-business` | shipped |
+| Strategy | Public-sector advisory | `foundry-research`, `foundry-economics` | shipped |
+| Strategy | Research and benchmarking desk | `foundry-research` | shipped |
+| Finance | D1 Assurance and internal audit | `foundry-assurance` | proposed (P30) |
+| Finance | D2 Accounting and reporting | `foundry-accounting` | planned |
+| Finance | D3 Finance: planning, cash and treasury | `foundry-economics` | shipped |
+| Finance | D4 Tax | `foundry-accounting` | planned |
+| Finance | D5 Legal services | `foundry-legal` | shipped |
+| Finance | D6 Risk and regulatory compliance | `foundry-risk` | proposed (P31) |
+| Finance | D7 Deals and transactions | `foundry-deals` | proposed (P32) |
+| Finance | D8 Forensic and integrity | `foundry-risk` | proposed (P31) |
+| Finance | D9 Actuarial and quantitative models | `foundry-risk` | proposed (P31) |
+| Finance | D10 Grants and public funding | `foundry-economics` | shipped |
+| Finance | D11 Managed compliance | `foundry-business` | shipped |
+| Market | A Brand and marketing strategy | `foundry-marketing` | planned |
+| Market | B Creative and content production | `foundry-marketing` | planned |
+| Market | C Social media | `foundry-marketing` | planned |
+| Market | D Performance marketing and media | `foundry-marketing` | planned |
+| Market | E Search | `foundry-marketing` | planned |
+| Market | F Marketing technology and data | `foundry-marketing` | planned |
+| Market | G Sales and commerce | `foundry-sales` | planned |
+| Market | H Customer experience and service design | `foundry-pmo` | shipped |
+| Market | I Product and UX/UI design | `foundry-dev` | shipped |
+| Market | J Customer service operations | `foundry-support` | planned |
+| Market | K Communications and public relations | `foundry-marketing` | planned |
+| Market | L Loyalty and retention | `foundry-support` | planned |
+| Market | M Market research and insight | `foundry-research` | shipped |
+| Industries | Industry packs and the assurance work they imply | `foundry-industry` | proposed (P33) |
+| Industries | Robot and embedded software engineering | `foundry-robotics` | proposed (P34) |
+| This document | The engagement office (§6.13) | `foundry-business`, with the machinery in `foundry-core` | shipped |
+
+Forty-seven departments from the sibling analyses and one from this document; the count is taken
+by command (§13.2). A host marked planned or proposed does not exist at this commit.
+
+### 7.5 Where the six analyses specify the same mechanism
+
+Written in parallel, the analyses each needed a piece of the firm layer and specified it. This
+slice's subject is that layer, so the overlaps are collected here. None is resolved here: which
+text becomes the requirement is question Q18.
+
+| Mechanism | In this document | In a sibling analysis | What differs |
+|---|---|---|---|
+| The registry of departments | REQ-CONS-ORG-005: `plugins/foundry-core/data/departments.json`, one row per plugin, with `line`, `status`, `emits[]`, `accepts[]` | Strategy, REQ-CONS-STRAT-001: the same path, one entry per department with `hostPlugin`, `agents[]`, `borrows[]`, `skills[]`, `checks[]`, `hooks[]`, `handsTo[]`, `receivesFrom[]`, checked by `scripts/check-departments.mjs`; kernel or `foundry-business` is its question QS-04 | Grain (plugin or department) and field set. The two are one file; §7.4 shows why the department grain is needed |
+| The record of one piece of work | REQ-CONS-ORG-001: `mandate.v1`, a kernel contract | Strategy, REQ-CONS-STRAT-002: an "advisory case file" in `foundry-business`. The technology analysis uses the roadmap's `engagement.v1` (M34) for security work only | Name, home and scope. A case file for advisory work and a mandate for any multi-department work would be two records of the same thing |
+| An independent reviewer before release | REQ-CONS-ORG-016, -040: `engagement-quality-reviewer`, adversarial class, no part in the mandate | Strategy: `deliverable-reviewer` (new, `foundry-business`, `opus` / `xhigh`), run when a case is about to be released; and `programme-assurer` for a programme's status | Two agents for one role. The eligibility rule (no earlier artifact in the work) and the observed-producer rule (REQ-CONS-ORG-046) are stated only here |
+| The professional boundary | REQ-CONS-ORG-036 to -038: six classes as data, a notice stamped by the tool, a heuristic assertion scan | Finance, its §6.1 "the professional boundary, enforced" (a cross-cutting layer of that document); the strategy analysis places a boundary gate in the kernel; the industries analysis puts "the words Foundry must never use" in each industry pack | The finance analysis researched the regulated classes this document could not source (§9.1). Its text is the better base for the class content; the stamping and closure mechanics are here |
+| A usage signal per role | REQ-CONS-ORG-033: `foundry fleet usage`, counted from `subagent_return` events, with `roles.json` | Technology, REQ-CONS-TECH-090: `plugins/foundry-business/scripts/role-usage.mjs` over the blackboard and git history; finance, its §10: validated artifacts whose `producedBy` equals the agent; strategy: a usage check in its firm layer | The source of truth. Counts taken from `producedBy` are counts of a self-declared name (§5.2, K2); counts from hook events are observed |
+| A playbook for multi-department work | the existing `orchestrate` skill plus the intake conditions (REQ-CONS-ORG-003) | Strategy: a new playbook `advisory.yaml` | A playbook per kind of work is compatible with one mandate layer; its gate keys must be registered (REQ-CONS-ORG-017) |
+| A gate on changes to a running service | none | Technology: `guard-change.mjs` in the kernel and a possible `change-record.v1`, or the roadmap's `change-impact.v1` | Outside this slice; listed because it adds a kernel gate and a contract beside those of §6 |
+| A department for embedded and robot software | none | Technology: `foundry-embedded` (not recommended now); industries: `foundry-robotics` | Two proposed plugins with one owner test |
 
 ## 8. Three end-to-end scenarios
 
@@ -2307,12 +2494,14 @@ delivery. The legal department's assessments are `compliance-check.v1`, so SO-03
 controller and a camera. Help me choose the parts, write the control software and the
 obstacle-detection model, and tell me what it would take to sell a small batch."
 
-**Intake.** Conditions 1 and 3 hold. `boundary`: `safety-certification`. No industry department
-exists for robotics (§7.2, P26), and `foundry-procurement` is planned (M29).
+**Intake.** Conditions 1 and 3 hold. `boundary`: `safety-certification`. No department for robot
+software exists: `foundry-robotics` and the `industry/robotics` pack are proposed by the
+industries analysis (§7.2, P34), `foundry-embedded` by the technology analysis (P28), and
+`foundry-procurement` is planned (M29).
 
 | # | Wave | From → To | What moves | Contract | Status after | Gate, sign-off or decision | Exists |
 |---|---|---|---|---|---|---|---|
-| C.1 | `plan` | `engagement-lead` → client | proposed mandate `mnd-0003`: departments `foundry-research`, `foundry-economics`, `foundry-dev`, `foundry-data`, `foundry-quality`, `foundry-legal`; `scope.out`: physical assembly, bench and field testing on the real machine, electrical and electromagnetic testing, any conformity assessment, supplier selection and ordering; `boundary`: `safety-certification` | `handoff.v2` carrying `mandate.v1` (`proposed`) | `awaiting-reply`, to `user` | acceptance check: no robotics department (proposed), `foundry-procurement` planned (M29); prints the `safety-certification` notice | 001, 004, 036, 039 |
+| C.1 | `plan` | `engagement-lead` → client | proposed mandate `mnd-0003`: departments `foundry-research`, `foundry-economics`, `foundry-dev`, `foundry-data`, `foundry-quality`, `foundry-legal`; `scope.out`: physical assembly, bench and field testing on the real machine, electrical and electromagnetic testing, any conformity assessment, supplier selection and ordering; `boundary`: `safety-certification` | `handoff.v2` carrying `mandate.v1` (`proposed`) | `awaiting-reply`, to `user` | acceptance check: `foundry-robotics` proposed and not built, `foundry-procurement` planned (M29); prints the `safety-certification` notice | 001, 004, 036, 039 |
 | C.2 | — | client → Foundry | `foundry mandate accept mnd-0003` | decision row | `accepted` | DP1 | 002, 020 |
 | C.3 | `mnd-0003.discovery` | `domain-researcher` → orchestrator | domain brief: who uses such robots, the vocabulary, the regulatory frame for selling one, documented failure modes, each claim with a source tier and two dates | `fact.v1` entries of type `domain` and `glossary` | `complete` | every rate, threshold, deadline or citation carries a dated source or is marked unverified | yes |
 | C.4 | `mnd-0003.discovery` | `tech-scout` → orchestrator | compute board, middleware and vision library candidates scored on maintenance, licence, operational burden and exit cost | `adr.v1` (`proposed`) | `awaiting-reply`, to `user` | proposed decision in the queue | 019 |
@@ -2342,8 +2531,9 @@ exists for robotics (§7.2, P26), and `foundry-procurement` is planned (M29).
 really about. The operating model does not hide that: the exclusions are written at C.1, three
 steps are marked out of reach, the legal assessment says `undetermined` instead of inventing a
 verdict, and the only thing Foundry hands the laboratory is organised evidence with a notice on
-it. A robotics department would add the domain checks (C.21) and the simulation tooling; it would
-not move C.17 or C.24 inside Foundry.
+it. The industry pack and the robotics department that the industries analysis proposes would add
+what C.21 lacks (which law controls and standards apply, the records the industry expects) and
+the simulation tooling; they would not move C.17 or C.24 inside Foundry.
 
 ### 8.4 The handoffs, counted
 
@@ -2352,7 +2542,7 @@ not move C.17 or C.24 inside Foundry.
 | Steps (rows of the table) | 21 | 24 | 25 |
 | Steps marked out of reach | 0 | 1 | 3 |
 | Departments that work | 7 | 6 | 6 |
-| Departments the request needs and that are not built | 0 | 4 (`foundry-accounting`, `foundry-support`, `foundry-marketing`, `foundry-sales`) | 2 (a robotics vertical, `foundry-procurement`) |
+| Departments the request needs and that are not built | 0 | 4 (`foundry-accounting`, `foundry-support`, `foundry-marketing`, `foundry-sales`) | 2 (`foundry-robotics`, proposed; `foundry-procurement`, planned) |
 
 The first two rows are counted by command over the tables (§13.2); the last two are read from
 each scenario's intake paragraph and first step.
@@ -2408,7 +2598,7 @@ Three further limits apply to every class:
 | Independence between clients, restricted-entity databases, personal holdings | **Drop** | One client, no securities | -043 (`wont`) |
 | Independence of the reviewer from the work | **Keep** | It is the part of independence that concerns the quality of a judgement, and it costs nothing to compute | -015, -016 |
 | Bid review board, pricing approval, fee models | **Drop** | Nobody to price for; the meter is tokens | -045 (`wont`), -025 for the fixed-budget idea |
-| Matrix of service line × industry × geography | **Keep one axis and a half** | Departments are the service-line axis. Industry appears as verticals (L6). Geography appears only as jurisdiction packs, which already exist as data | §7 |
+| Matrix of service line × industry × geography | **Keep one axis as departments, two as data** | Departments are the service-line axis. Industry is an industry pack loaded by `sector.*` facts, as the industries analysis proposes (§7.1, L6). Geography is the jurisdiction packs, which already exist as data | §7 |
 | Global delivery centres, onshore and offshore split | **Drop the geography, keep the rule** | The rule that survives is "the engagement team stays accountable for work done elsewhere" (§3.5): the orchestrator validates every artifact it did not produce | existing (K3) |
 | Alliances with technology vendors | **Keep as connectors** | A vendor is reached through an MCP server, with tiers and a catalogue | existing (M17, M70) |
 | Career ladder from analyst to partner | **Keep as four work classes, not as a hierarchy** | What a level decides and reviews (§3.3) maps to model and effort classes and to who may sign; seniority, promotion and pay do not apply to agents | existing `agent-classes.json`; -015 |
@@ -2441,7 +2631,7 @@ that carries the rule, and the check that would show the rule failing.
 | 41 of 46 parked threads had no review date; 1 of 5 dated ones was ever closed | The sweep runs at session start without being asked, and closing refuses while a parked item is open | 010, 027 | `session-start` fixture (010 criterion 4); closure fixture (027 criterion 2) |
 | Deadlines unenforced | Every deadline is read by a sweep or a gate: handoff age (010), waiver expiry (021), decision expiry (020), outcome review date (029) | 010, 020, 021, 029 | One fixture per deadline with the clock injected by `--on` |
 | Agents asked to record their own actions: 168 rows in 3 days, then nothing | Nothing observable is typed. Spend, participants, sign-offs and state are computed from hook events, the blackboard and the ledger | 001 ("deliberately not fields"), 022, 024 | The status fixture is computed from records only (022 criterion 1); the metric event carries the mandate id without the agent supplying it (024 criterion 1) |
-| A role line required in every commit: 0 of 1,146 | Who did what is taken from `producedBy` (injected by `blackboard_write`) and from the hook input's agent type | 015, 033 | Reviewer-took-part fixture (015); usage from `subagent_return` (033) |
+| A role line required in every commit: 0 of 1,146 | Who did what is taken from the agent type a hook observed, never from the name an artifact declares: `producedBy` is supplied by the writer (§5.2, K2) | 046, 015, 033 | Declared-against-observed fixtures (046 criteria 2, 4, 5); usage from `subagent_return` (033) |
 | A protocol change needed 121 hand edits and got 0 | Protocol text an agent must read has one source and is injected | 035 | `grep` finds the card in the reference file and the hook only (035 criterion 1) |
 | 47 of 121 roles dormant; how many were ever launched unknowable | Each role has a stated reason and a measured dispatch count; "no events" is exit 2, not "unused" | 033 | 033 criteria 2 and 3 |
 | The validator found 621 violations on its only run; "a gate that has never passed is a gate that was never installed" | Every check has a fixture that passes and one that fails, and the conformance audit is itself a command with fixtures | 017 criterion 4, 034 criterion 3 | The conformance test fails when either fixture of a measure is missing |
@@ -2457,7 +2647,7 @@ figure is assigned here: neither was measured.
 | # | Residual risk | Detection signal (a number a command prints) | Response |
 |---|---|---|---|
 | R1 | Intake is skipped: multi-department work runs with no mandate | audit measure 1 (plans meeting an intake condition that belong to a mandate) | `mandate.intake: "require"`; if the measure stays low, the conditions are wrong, not the users |
-| R2 | Reviewers whose contract has no verdict do not write `<agent>.review` | sign-off rows reading `missing` for agents marked `review`; audit measure 4 | Change the declared contract of those agents (question Q15) |
+| R2 | The 46 agents whose contract has no verdict do not write `<agent>.review` when asked | sign-off rows reading `missing` for agents marked `review`; audit measure 4 | Change the declared contract of those agents (question Q15) |
 | R3 | "Nothing to capture" becomes the default at closure | audit measure 6 | Raise `mandate.learn` to `gate`; review the candidate rules of REQ-CONS-ORG-028 |
 | R4 | Decision fatigue: the client approves every prompt unread | decision latency near zero together with a rising count of decisions per mandate (REQ-CONS-ORG-026) | Move points from `decide` to `notify` (question Q6); fewer, weightier prompts |
 | R5 | Spend is attributed to the wrong mandate when two are worked in one checkout | audit measure 8 (events attributed ÷ events recorded while a mandate was open) | One worktree per mandate; a session-level pointer if the runtime exposes a session id to a command (question Q14) |
@@ -2465,7 +2655,8 @@ figure is assigned here: neither was measured.
 | R7 | Freshness by file time is wrong after a copy or a restore | sign-offs reading `stale` or `satisfied` against the user's own knowledge; no command can detect this | Stated limit of REQ-CONS-ORG-014; the closure snapshot records sha256, not times |
 | R8 | The mandate layer costs more context than it saves | the overhead test (REQ-CONS-ORG-032) | The two-line cap is structural; everything else is on demand |
 | R9 | "Engagement" comes to mean two things | the `grep` of REQ-CONS-ORG-042 criterion 1 | The glossary facts; qualified names |
-| R10 | The operating model adds surface before the market validation that decision D24 puts first | the answer to question Q2 | Build only the walking skeleton of §11.1 first; it is kernel-only and changes nothing for a project with no mandate (REQ-CONS-ORG-007 criterion 4) |
+| R10 | The operating model adds surface before market validation: D24 put validation first, and the later decision to start breadth now (Q2) removes that brake | adoption measured by the conformance audit on the maintainer's own projects (REQ-CONS-ORG-034) | Build the walking skeleton of §11.1 first; it is kernel-only and changes nothing for a project with no mandate (REQ-CONS-ORG-007 criterion 4) |
+| R13 | Six analyses written in parallel specify the same mechanism differently (registry, work record, reviewer, boundary, role usage) | the overlap table of §7.5 | Question Q18, before any of them is built |
 | R11 | A human verb is satisfied without a human under a permissive permission mode | the spike of question Q3 | Publish the limit until measured; never claim the gate is a guarantee (the same wording the engagement gate of ROADMAP §4.6 uses: "a seatbelt, not a legal control") |
 | R12 | A mandate's `request` text, committed to a public repository, discloses something private | none automatic | Question Q13: tracked or untracked; the secret scan already runs on writes |
 
@@ -2476,7 +2667,7 @@ figure is assigned here: neither was measured.
 MoSCoW, where `must` means the first release of the operating model is not worth shipping
 without it. No effort estimate exists for any requirement (estimating belongs to the
 implementing team and `foundry-economics`), so the 60% ceiling on `must` is applied to the
-**count** of requirements, as a stated proxy: 20 of 45 are `must` (44%).
+**count** of requirements, as a stated proxy: 22 of 47 are `must` (47%).
 
 | Id | Title | Kind | Priority | Home | Depends on | Criteria |
 |---|---|---|---|---|---|---|
@@ -2505,7 +2696,7 @@ implementing team and `foundry-economics`), so the 60% ceiling on `must` is appl
 | 023 | The office shows mandates through the same reducer | functional | could | `foundry-office` | M66; 022 | 4 |
 | 024 | Spend is attributed to a mandate by the machine | functional | should | `foundry-core` | 001, -002; M69 (landed in part) | 5 |
 | 025 | A budget overrun becomes a client decision | functional | should | `foundry-core` | 019, -020, -024 | 4 |
-| 026 | Delivery indicators are computed per mandate with their sample sizes | non-functional | could | `foundry-core` | 014, -019, -024, -027; M101 | 3 |
+| 026 | Delivery indicators are computed per mandate with their sample sizes | functional | could | `foundry-core` | 014, -019, -024, -027; M101 | 3 |
 | 027 | A mandate closes only through its closure check, leaving a snapshot | functional | must | `foundry-core` | 002, -010, -014, -019, -028 | 6 |
 | 028 | Closure records the knowledge disposition of the mandate | functional | must | `foundry-core` | 002 (the commit recorded at `accept`); M09 for the candidate source | 5 |
 | 029 | A closed mandate with an expected result comes back at its review date | functional | should | `foundry-core` | 010 | 3 |
@@ -2515,6 +2706,8 @@ implementing team and `foundry-economics`), so the 60% ceiling on `must` is appl
 | 033 | Each role carries a stated reason with a measured usage signal | functional | must | `foundry-core` | nothing; M101 adds stop reasons to the same event | 5 |
 | 034 | Protocol conformance is measured with sample sizes | functional | must | `foundry-core` | 007, -014, -027. Measures 1, 2, 3 and 8 read 003, -009, -011 and -024 when those are installed; a measure whose mechanism is absent prints `could-not-measure` | 3 |
 | 035 | Any protocol text an agent must read has one source | constraint | should | `foundry-core` | 002 (the active pointer is written by `accept`; 024 reads the same pointer) | 4 |
+| 046 | A sign-off counts only when a hook observed its producer | functional | must | `foundry-core` | 014 | 6 |
+| 047 | The project files that can loosen the operating model are switchboard files | constraint | must | `foundry-core` | nothing; M95 for the layers | 4 |
 | 036 | A mandate declares the regulated classes it touches from a data file | regulatory | must | `foundry-core` | 001, -005 | 4 |
 | 037 | A regulated deliverable carries its notice, stamped by the tool | regulatory | must | `foundry-core` | 027, -036 | 5 |
 | 038 | Statements that read as a professional opinion are flagged for a human | regulatory | should | `foundry-core` | 036 | 3 |
@@ -2526,8 +2719,10 @@ implementing team and `foundry-economics`), so the 60% ceiling on `must` is appl
 | 044 | Utilisation targets for roles | functional | wont | — | — | 1 |
 | 045 | Commercial pricing of a mandate | functional | wont | — | — | 1 |
 
-Counts by kind: functional 37, constraint 3, regulatory 3, non-functional 2. Counts by priority: `must` 20, `should` 18, `could` 4, `wont` 3. Acceptance criteria in total:
-177. Each `must` has at least one rejection path and one boundary criterion.
+Counts by kind: functional 39, constraint 4, regulatory 3, non-functional 1. Counts by priority: `must` 22, `should` 18, `could` 4, `wont` 3. Acceptance criteria in total:
+187. Each functional or regulatory `must` has at least one rejection path and one boundary
+criterion. The three `must` constraints (008, 042, 047) are checked by negative assertions, which
+are their rejection paths; 042 has no boundary case, because a name is either used or not.
 
 ### 11.2 The test applied to each `must`
 
@@ -2546,6 +2741,8 @@ Counts by kind: functional 37, constraint 3, regulatory 3, non-functional 2. Cou
 | 031 | The model ships at one size, and that size is wrong for one person |
 | 033 | Roles are added with no measure of whether they are used: the 47-of-121 finding repeats |
 | 034 | The protocol's decay is found by an audit months later and not by a number |
+| 046 | A sign-off can be written under any name: the review chain rests on self-declared identity |
+| 047 | An agent can delete the rule that is about to fail it |
 | 036, 037 | A draft in a regulated class can leave Foundry looking like a professional's opinion |
 | 042 | Two contracts answer to "engagement" |
 
@@ -2557,9 +2754,9 @@ close with its cost shown as `unknown`).
 
 This is an ordering constraint, not a schedule; sequencing and dates belong to `roadmap-planner`.
 
-1. Data and contract, no behaviour: 001, 005, 008, 031, 036, 042, 033 (the register).
+1. Data and contract, no behaviour: 001, 005, 008, 031, 036, 042, 047, 033 (the register).
 2. Lifecycle and linkage: 002, 007, 018, 020.
-3. The read side: 010, 013, 014, 019, 022.
+3. The read side: 010, 013, 046, 014, 019, 022.
 4. Closure: 028, 027, 037; then 034.
 5. Everything marked `should` or `could`, each behind its own dependency.
 
@@ -2645,7 +2842,7 @@ exits 2), and its criteria use fixture values that assert nothing about the defa
 | # | Question | What depends on it |
 |---|---|---|
 | Q1 | Is the record's contract id `mandate.v1`, or is M34's unpublished `engagement.v1` renamed (for example to a rules-of-engagement id) so that this record can take the firm's word? | 001, 042; every command noun in §6 |
-| Q2 | Decision D24 (2026-12-05) holds Phase 2 breadth behind the Track V gate; the shared brief records a decision of 2026-12-08 that construction starts now for all service lines. Which governs the operating model, and is the kernel-only walking skeleton of §11.3 inside or outside "breadth"? | when anything in §6 may start; R10 |
+| Q2 | The coordinator of this research relayed on 2026-12-08 that the maintainer has decided breadth no longer waits for Track V and that a complete department per service line starts now. `ROADMAP.md` §7.2 at this commit still records D24 (validation first) and D26 (only P0 parity starts now). Is the new decision recorded there as superseding D24, and does anything of Track V still gate the operating model? | the standing of every "PLANNED" verdict in §4; R10 |
 | Q3 | What does a hook's `ask` do under each permission mode on the pinned Claude Code version, including `bypassPermissions`, which the M17 spike did not measure? | 002, 020; R11. A spike, recorded as a `constraint` fact |
 | Q4 | After how many days is an undated parked handoff overdue, at each scale? | 010 |
 | Q5 | Is the seed sign-off matrix (SO-01 to SO-10) the right set, and do the security, privacy and legal rows gate at `solo`, where `domainChecks` today resolves every domain to `warn`? | 013, 014 |
@@ -2654,13 +2851,15 @@ exits 2), and its criteria use fixture values that assert nothing about the defa
 | Q8 | How many estimated tokens may the mandate layer add to a session start? | 032 |
 | Q9 | Over how many days without a dispatch is a role a removal candidate, and is the evidence the maintainer's own projects, Track E testers, or both? | 033 |
 | Q10 | Should the independent quality reviewer be a kernel agent, given that `foundry-business` is off by default at `solo` and the review would otherwise read "no eligible reviewer installed"? | 016, 040 |
-| Q11 | Which industry verticals become departments, and under which plugin names? This document reserves one directory row (P26) and names none | 005; §7; scenario C |
+| Q11 | Is an industry a pack, as the industries analysis proposes (fourteen packs, plus `foundry-industry` and `foundry-robotics` as the only two departments), or a department? This directory follows the pack proposal: rows P33 and P34, no row per industry. And is robot and embedded software one plugin (`foundry-robotics`) or two (with the technology analysis's `foundry-embedded`)? | 005; §7.1 L6, §7.2, §7.5; scenario C |
 | Q12 | The wording of the six boundary notices, and who must review each class in each jurisdiction of interest: to be settled by `foundry-legal` | 036, 037, 038; §9.1 |
 | Q13 | Are mandate records tracked by git? Tracking keeps the trail (as `.foundry/audit/` does) and puts the client's request text into the history of a repository that may be public | 001; R12 |
 | Q14 | Can a command or a hook learn the session id reliably, so that the active-mandate pointer is per session and not per checkout? | 024; R5. A spike |
-| Q15 | Do the 52 agents whose declared contract carries no verdict sign through `<agent>.review`, or do their contracts change? The second is a contract decision of the kind M63 takes | 013; R2 |
+| Q15 | Do the 46 agents whose declared contract carries no verdict sign through `<agent>.review`, or do their contracts change? The second is a contract decision of the kind M63 takes | 013; R2 |
 | Q16 | Does the engagement office stay in `foundry-business` (this document's proposal), or does the lifecycle become a kernel skill set so that it is present at `solo` without enabling a plugin? | 039, 040, 041 |
 | Q17 | The research notes behind §3 (1,263 fact lines with short verbatim quotations, in five files) are outside the repository, in a session scratch directory that a reboot can clear. Are they committed, and in what form, given the quotation limit of decision D20? | §2; Appendix A |
+| Q18 | Where two analyses of this research specify the same mechanism (§7.5: department registry, work record, independent reviewer, professional boundary, role usage), which text becomes the requirement? This document proposes the kernel mechanisms of §6 as the base, with the department grain of the strategy registry and the class content of the finance boundary layer merged in | 001, 005, 016, 033, 036 to 038, 040; R13 |
+| Q19 | Does the hook input of a call to an MCP tool carry the calling subagent's `agent_type` on the pinned Claude Code version? The action ledger assumes it; it was not observed live | 046. A spike, recorded as a `constraint` fact |
 
 ## 13. Traceability
 
@@ -2671,10 +2870,12 @@ exits 2), and its criteria use fixture values that assert nothing about the defa
 | Existing requirement documents | `ls -1 docs/requirements/*.md` | one file, `parity-register.md`; its families are listed in its §0. No `REQ-CONS-*` id existed before this document |
 | Architecture decision records | `ls -1 docs/adr/*.md \| wc -l` | 6 |
 | Tests tagged with a requirement id | `grep -rEl '@REQ-\|REQ-CONS-ORG' --include='*.test.*' --include='*.spec.*' plugins scripts \| wc -l` | 0 |
-| Coverage gaps (accepted requirements with no test) | same | 45 of 45: nothing in this document is implemented, so no test can exist. The target for `must` is zero gaps at the release that ships them |
+| Coverage gaps (accepted requirements with no test) | same | 47 of 47: nothing in this document is implemented, so no test can exist. The target for `must` is zero gaps at the release that ships them |
 | Orphan tests (tagged to a requirement that does not exist) | same | 0 |
 | Tracker | `gh auth status`; `gh issue list --state all --search "mandate in:title"` | `gh` authenticated; no issue with "mandate" in its title. A search for "engagement record" returns one issue, #68 "M34 · Engagement gate", which is the security contract of Q1 and not this record |
-| Contract validation | each requirement of §6 converted to `requirement.v1` and run through `node plugins/foundry-core/bin/foundry.mjs validate requirement.v1 <file>` | 45 of 45 validate (exit 0). The conversion takes id, kind, title, priority, owner, the user story where one is written, and each numbered criterion split at "when" and "then" |
+| Contract validation | each requirement of §6 converted to `requirement.v1` and run through `node plugins/foundry-core/bin/foundry.mjs validate requirement.v1 <file>` | 47 of 47 validate (exit 0). The conversion takes id, kind, title, priority, owner, the user story where one is written, and each numbered criterion split at "when" and "then" |
+| Repository checks | `node scripts/validate-assets.mjs`; `node --test 'plugins/*/test/*.test.mjs'` | "All assets conform to AUTHORING.md."; 2,461 tests, 2,461 pass, 0 fail. This document adds no asset, so both results are the baseline's. The site build (`cd site && npm run build`) was **not run**: `site/node_modules` is absent in this worktree, and `docs/research/` is not part of the site's content |
+| Memory | — | Nothing written: no `fact.v1`, no glossary fact. The two glossary facts of §6.0 are to be written when REQ-CONS-ORG-001 is accepted |
 | Blackboard | — | Not written. The blackboard is gitignored and belongs to a checkout; the brief confines this work to one worktree and one document. The conversion script's output was validated and discarded |
 
 Every requirement names `the maintainer` as owner: the repository's `GOVERNANCE.md` and ROADMAP
@@ -2691,6 +2892,7 @@ for v in EXISTS PLANNED GAP 'OUT OF REACH' 'NOT APPLICABLE'; do      # verdict t
 done
 grep -c '^#### REQ-CONS-ORG-[0-9][0-9][0-9] ' "$DOC"                 # requirements
 grep -c '^| P[0-9][0-9] |' "$DOC"                                    # directory rows
+grep -cE '^\| (Technology|Strategy|Finance|Market|Industries) \|' "$DOC"  # sibling departments (§7.4)
 sed -n '/^## Appendix A/,$p' "$DOC" | grep -c '^| [A-E][0-9][0-9] |' # registered sources
 for s in A B C; do grep -c "^| $s\.[0-9]* |" "$DOC"; done            # scenario steps
 grep -c '^| K[0-9]* |' "$DOC"                                        # baseline mechanisms
@@ -2710,6 +2912,15 @@ sed -n '/^## 6\. /,/^## 7\. /p' "$DOC" | grep -nEi '\b(fast|quick|responsive|sna
   first draft, were removed and replaced by "not covered by the sources of this slice".
 - A circular dependency between REQ-CONS-ORG-027 and -028 was removed, and the conformance audit
   (-034, `must`) was made independent of the `should` requirements whose measures it reports.
+- After a review of the draft, four corrections were made. The count of verdict-bearing contracts
+  was retaken over each agent file's whole output-contract section (35 of 81, not 29: the first
+  extraction read three lines). `producedBy` was found to be supplied by the writer, so
+  REQ-CONS-ORG-046 was added to bind a sign-off to a hook-observed producer. The project files that
+  can loosen a rule were made switchboard files (REQ-CONS-ORG-047). The statement about playbook
+  gate keys was retested on all eleven keys instead of two.
+- The directory (§7) was reconciled with the five sibling analyses once they were finished: nine
+  proposed plugins replace the single placeholder row, industries are treated as packs, and the
+  overlaps are listed in §7.5.
 
 ## Appendix A. Source register
 
