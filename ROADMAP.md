@@ -7192,6 +7192,12 @@ Asset counts stay excluded, as below.
   shipped check or a flow reporting a state. A catalogued standard with neither is not counted, and
   neither is a control count.
   **Narrowed by revision 2d:** the count is secondary to the validation signals of §10.0.
+- **A number of requirements absorbed (revision 2e).** The parity register holds 262 rows. That
+  is scope, not progress: a row counts only when the box that carries it is ticked. Parity with
+  another catalogue is not a criterion either; the requirements are Foundry's own, and several
+  were declined.
+- **"No weak points."** No criterion asks for it and no page may claim it. §7.4 lists the
+  weaknesses known on 2026-12-08, and eight of them are permanent.
 - **A date.** Every criterion is either measured or observed. None of them is scheduled. Effort
   ranges appear only once throughput has been measured (M01 → `0.3.0`).
 - **Adoption metrics.** Stars, installs and forks measure attention, not whether the contracts
@@ -7480,6 +7486,150 @@ in Phase 1. No milestone changed phase.
 **Not emitted with this revision:** the `plan.v1` and `estimate.v1` artefacts and the `fact.v1`
 decision records, as in revisions 2–2c-a. No hours or dates are given (§5.11). No site page
 changed; M85, M89 and M90 change the site when they ship.
+
+### Revision 2e, 2026-12-08: own the disciplines, prove the work, show the limits
+
+**Trigger.** Maintainer decisions on 2026-12-08, not a metric threshold. The request, translated:
+Foundry must not have superpowers as a dependency; analyse how it works and integrate all its
+functionality; do the same for ECC's catalogue (agents, skills, memory, security, hooks, scanner)
+and for the `alirezarezvani/claude-skills` catalogue; integrating them does not mean absorbing
+them as dependencies, it means analysing them, writing requirements, and fitting improved
+requirements into Foundry "like puzzle pieces"; the result must be user-first, usable and
+configurable; "the software must have no limits and no weak points"; and run benchmarks and
+analyse whether the software is lacking in producing them. Inputs: eight analyses under
+`docs/research/parity/`, two benchmarks under `docs/research/benchmarks/`, an external LLM review
+supplied by the maintainer, a docs audit and an orchestration finding (Input ledger). During the
+revision the maintainer decided four further points, relayed by the coordinator: D26 to D29.
+
+**No criterion was deleted or weakened, no milestone was renumbered, and no tick state changed.**
+What D26 and D28 override is kept where it was written and marked superseded (§7.2 table).
+
+**Decided (§7.2):** D26 ordering (P0 parity work now, breadth after the gate; supersedes D24 in
+part), D27 the paid pilot, D28 total removal of superpowers, D29 configuration for teams.
+
+**Added:**
+
+- `docs/requirements/parity-register.md`: **262** requirement rows in **55** deduplicated
+  clusters, counted by command. Homes: **172** rows in new milestones, **72** in existing
+  milestones extended, **18** declined in §9 with an allowed reason and a revisit condition.
+  Families: REQ-SP 31, REQ-ECCA 17, REQ-ECCS 25, REQ-ECCP 36, REQ-ECCX 32, REQ-K410E 27,
+  REQ-K410B 33, REQ-MKT 15, REQ-BENCH-E 18, REQ-BENCH-P 8, REQ-EXT 14, REQ-DOC 3, REQ-ORCH 3.
+- §5.14, with the three sets and the recommended sequence (§5.14.1), the contacts with
+  pre-registered tests (§5.14.2), the map of every superpowers skill to its replacement
+  (§5.14.3), and sixteen ids:
+
+  | ID | Name | Set | Depends on |
+  |---|---|---|---|
+  | M92 | Independence from superpowers | now (D26, D28), P0 | M93 for its last box |
+  | M93 | Foundry-owned discipline pipeline | now, P0 | M82, M16, M68, M100 |
+  | M94 | Verification receipts and the stack-aware completion gate | now, P0 | M82, M11 |
+  | M95 | Every protection and setting visibly true: preflight, configuration for teams, hook registry | now, P0 (D29) | M82, M06, M07 |
+  | M96 | Agent-surface scanner in code (`foundry scan`) | middle, not placed | M82, M11, M63 or a wrapper |
+  | M97 | Security levels per category, and the gates behind the strict cells | middle, not placed | M82, M95, M100 |
+  | M98 | Your rules, enforced: user rules as data, and the CLAUDE.md enforcement audit | middle, not placed | M82, M95, M83, M09 |
+  | M99 | Signed provenance and tamper-evident records | middle; proposed before M91 | M07, M17 |
+  | M100 | Gate telemetry and runtime cost, measured | now, P0 | M87 (released part), M04, M69 |
+  | M101 | Orchestration that stops safely | proposed in the "now" set (Q83) | M69, M100 |
+  | M102 | Learning within the one memory model, and memory that stays fast | middle, not placed | M09, M69, M100 |
+  | M103 | Catalogue quality gates | middle, not placed | M84 (runner pattern), M88 |
+  | M104 | Stack packs as data | after the Track V gate | M12, M44, M93, M94, M103 |
+  | M105 | Pilot harness, and the portability decision | after the Track V gate | M103, M96 |
+  | M106 | Business shared context | after the Track V gate | M16, M17 |
+  | M107 | Reserved: knowledge-graph input (graphify) | reserved slot, no requirements, no boxes | a parity analysis (Q72) |
+
+- Boxes marked "Added by revision 2e" on milestones that had not started: M83 (3), M84 (7,
+  including the approved pilot), M85 (2), M88 (7), M89 (3, with limits 11 to 21), M90 (2), M91 (3),
+  M66 (4), M24, M26 to M29 and M31 to M33 (1 each), M25 (3), M39 (1), M71 (1). **155 boxes in all**,
+  with the 111 of §5.14. M82 and M87, where work has started, were not extended (T2).
+- §7.1: R28 to R37. §7.2: D26 to D29, six rows in the superseded table, and the open questions
+  Q30 to Q102, collected from every input and deduplicated. §7.4: the **weakness register**, 64
+  rows on Foundry and 21 themes covering the 93 weaknesses the analyses recorded about the
+  sources. §8: T16 to T20 and a rollback line. §9: twelve rows and three notes. §5.11: the 2e
+  edges and five spikes. §5.12: one GitHub milestone row. §3: a note that no plugin changes.
+
+**Changed, with the old text kept and marked:**
+
+- §1: the pillar "depend on `superpowers`, never reimplement it" is superseded by "own the
+  engineering disciplines, and enforce them with mechanisms" (D28).
+- M84 scope: arm B1 is Foundry only (D27, D28), before any datum of V6.
+- How to read (ID range to `M107`; two bullets), the introduction, the status paragraph, §5.1
+  (one row; one bullet), the Input ledger (a second table and its corrections).
+
+**Corrected:**
+
+- **M89, limit 5.** The 2d draft read "Hooks fail open on unreadable input, by design". The code
+  (`failClosed`, `failClosedOnCrash` in `lib/foundry.mjs`) and the published `project/security.md`
+  both say the blocking gates **deny**; other hooks give no opinion. The limit is rewritten to
+  say that, and the old wording is quoted beside it.
+- **The progress table.** The 2d table showed Track V at 0 of 54; two M87 boxes had been ticked on
+  2026-12-07 without a recount. The table is recounted by command with the rule stated above it:
+  74 of 529 across §5 (74 of 374 before this revision).
+
+**Recorded to verify, not asserted:** the AI Act Art. 50 date. The business-skills analysis
+records its source as stating one date; M60 states another for a narrower case. A note in M60 and
+Q76 hold both; this revision asserts neither. The same applies to every legal value in that
+analysis's §6.3.
+
+**Contacts with pre-registered Track V tests (§5.14.2), recorded here because §5.13.1 requires a
+revision entry before the first datum.** No Track V test has a recorded datum on 2026-12-08, and
+no threshold is changed.
+
+1. **V6: the instrument changes, by decision.** B1 is redefined as Foundry only (D27, D28). The
+   confirm and kill rules are unchanged.
+2. **V7: open (Q30).** M94 replaces the gate V7 was frozen against. Until the maintainer decides,
+   every V7 rate is recorded with the gate it measured.
+3. **V12: open (Q31).** The budget is kept; M93 and M103 must pass `foundry tokens --budget`.
+
+**Verified in code by this revision:** `prompt-context.mjs` hard-codes `minScore: 3` while the
+configuration default is 1; `business.*` keys are absent from `CONFIG_RULES` although
+`foundry-business` reads them; CI builds the documentation and runs the M02 counts gate but has no
+link check and no docs-versus-keys check. Also observed while writing: the `foundry-config-write`
+gate blocked a shell command whose only match was a file name inside the text of a script it was
+writing, one more false block of the class the measurement benchmark describes (M100).
+
+**Declined (§9):** REQ-SP-005 and REQ-MKT-015 by D28; raw-transcript recall and a user-scope
+memory root; unattended runs; ten breadth items with no evidence of demand; and the items the
+analyses themselves declined.
+
+**Open items the maintainer must decide (the full list is §7.2, Q30 to Q102):**
+
+1. **Where the middle set sits** (M96 to M99, M102, M103) relative to the Track V gate (Q82), and
+   whether M101 starts now (Q83).
+2. **V7 and V12** (Q30, Q31): both must be settled before their first datum.
+3. **The scope of D28** (Q32, Q33, Q74): five supporting files that are not capabilities, the
+   visual companion waiting for M66, the sister plugins, an attribution line in `NOTICE`, and a
+   superpowers-only competitor arm in the eval.
+4. **Default strictness and the acceptable false-block rate** (Q34), which T18 needs.
+5. **Is a fixed gate set a principle or a stage** (Q45): M98 is written for "a stage".
+6. **ADR-0006** (configuration layers, D29) and **ADR-0005** (security levels): both need the
+   maintainer's signature; Q38, Q43 and Q44 feed them.
+7. **Release provenance and key custody** (Q50), and whether M91 waits for M99.
+8. **The comparator consequence** (Q73): what the headline becomes if a first-party rule denies
+   the same cases.
+9. **The `minScore` default** (Q75), before the hook is changed.
+10. **graphify** (Q72): M107 is an empty slot until an analysis exists.
+11. Revision 2d's open items 1 and 3 to 8 are **still open** (Q102). Item 2 (no pilot-harness
+    milestone) is answered by M105.
+
+**Not emitted with this revision, and not changed:**
+
+- `AUTHORING.md`, `NOTICE`, `fact-0004` and `fact-0026` are **untouched**. Rewriting or
+  superseding them is the work of M92 and M95. Until then this file contradicts `AUTHORING.md`
+  rule 3 and §7, and says so in §1 and in M92.
+- No `plan.v1`, `estimate.v1` or `fact.v1` artefact, as in revisions 2 to 2d. The decision facts
+  for D26 to D29 were not written: `memory_write` writes to the main checkout, and this revision
+  was confined to its worktree. They should be written through `memory-curator`, with
+  `supersedes` pointing at the revision 2d fact.
+- No hours and no dates (§5.11). The critical path of §5.14 is given as edges only.
+- No `gh` query and no `gh` write: issues and GitHub milestones are as revision 2d recorded them.
+- No site page, no code and no test changed. `node scripts/validate-assets.mjs` exited 0 with one
+  pre-existing warning, and `node --test 'plugins/*/test/*.test.mjs'` passed, on the commit that
+  carries this entry.
+- The requirements in the register are **not contract-validated** as `requirement.v1`, and none
+  has a test (W-62).
+
+**Base.** Written on `roadmap/parity-2026-12-08`, branched from `phase1/integration`, with the
+research branches and both benchmark branches merged in. Not pushed and not merged.
 
 ### Revision 1, 2026-09-03
 
