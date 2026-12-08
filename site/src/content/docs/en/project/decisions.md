@@ -62,4 +62,4 @@ This page is generated from section 7.2 of [`ROADMAP.md`](https://github.com/fed
 
 ## Open questions
 
-106 questions are open; see [section 7.2 of ROADMAP.md](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#72-maintainer-decisions-and-remaining-open-questions).
+120 questions are open; see [section 7.2 of ROADMAP.md](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#72-maintainer-decisions-and-remaining-open-questions).
