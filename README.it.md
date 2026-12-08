@@ -2,9 +2,9 @@
 
 # Foundry
 
-**Regole applicate, non suggerite.**
+**I reparti di una grande società di consulenza informatica, che lavorano insieme sul tuo progetto.**
 
-Foundry è un insieme di plugin per Claude Code i cui hook negano una dichiarazione di completamento non verificata, un force push e un segreto scritto con Write o Edit.
+Foundry è un framework costruito su Claude. Riproduce i reparti tecnici, economici, sociali e di altro tipo di una grande società di consulenza informatica e li fa comunicare tra loro, per sviluppare e rafforzare progetti personali. L'obiettivo è il framework che rende più forte ogni progetto.
 
 [Limiti](https://fedcal.github.io/foundry/it/start/limits/) ·
 [Documentazione](https://fedcal.github.io/foundry/it/) ·
@@ -22,6 +22,16 @@ Foundry è un insieme di plugin per Claude Code i cui hook negano una dichiarazi
 
 Versione 0.2.10, pre-1.0, un solo maintainer. Foundry non è [foundry-rs](https://github.com/foundry-rs/foundry), il toolkit per Ethereum.
 
+## I reparti
+
+Ogni plugin è un reparto con i propri agenti e le proprie skill; tutti condividono il kernel, `foundry-core`. Ogni plugin è stabile nel suo manifest, che descrive l'interfaccia, non un risultato misurato: la valutazione dei risultati (milestone M84) non è stata eseguita. La [pagina dei plugin](https://fedcal.github.io/foundry/it/plugins/) indica lo stato di ciascuno.
+
+- **Kernel:** `foundry-core`, i gate, i contratti tra agenti, la memoria governata e il comando `foundry`.
+- **Tecnici:** `foundry-dev` (ingegneria), `foundry-quality` (test, prestazioni, affidabilità), `foundry-ops` (pipeline, container, cloud, rilasci), `foundry-ai` (sistemi LLM), `foundry-data` (data science).
+- **Economici e di gestione:** `foundry-economics` (costi, business case, finanziamenti), `foundry-pmo` (roadmap, backlog, rischi, reportistica), `foundry-business` (una flotta di agenti gestita come attività).
+- **Sociali e di comunità:** `foundry-growth` (posizionamento, lancio, pubblico), `foundry-oss` (governance, RFC, triage, avvisi).
+- **Conoscenza e conformità:** `foundry-research` (ricerca di dominio, documentazione), `foundry-legal` (pack di conformità).
+
 ## Per chi è, e per chi non è
 
 **Per:** chi usa Claude Code su un repository con test, oggi rivede a mano il lavoro dell'agente e vuole che un hook neghi un «fatto» non verificato.
@@ -36,6 +46,8 @@ Versione 0.2.10, pre-1.0, un solo maintainer. Foundry non è [foundry-rs](https:
 Foundry inoltre non trasforma il testo del tuo `CLAUDE.md` in regole: fa rispettare i propri gate, elencati qui sotto.
 
 ## I gate
+
+Regole applicate, non suggerite: così è garantito il lavoro dei reparti. I gate negano, i contratti tra agenti sono validati e la memoria è governata.
 
 | Gate | Scatta quando | Non rileva |
 |---|---|---|

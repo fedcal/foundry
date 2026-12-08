@@ -2,9 +2,9 @@
 
 # Foundry
 
-**Rules applied, not suggested.**
+**The departments of a large IT consulting company, working together on your project.**
 
-Foundry is a set of Claude Code plugins whose hooks deny an unverified completion claim, a force push and a secret written by Write or Edit.
+Foundry is a framework built on Claude. It reproduces the technical, economic, social and other departments of a large IT consulting company and makes them communicate with one another, to develop and strengthen personal projects. The aim is the framework that makes every project stronger.
 
 [Limits](https://fedcal.github.io/foundry/en/start/limits/) ·
 [Documentation](https://fedcal.github.io/foundry/en/) ·
@@ -22,6 +22,16 @@ Foundry is a set of Claude Code plugins whose hooks deny an unverified completio
 
 Version 0.2.10, pre-1.0, one maintainer. Foundry is not [foundry-rs](https://github.com/foundry-rs/foundry), the Ethereum toolkit.
 
+## The departments
+
+Each plugin is a department with its own agents and skills; all share the kernel, `foundry-core`. Every plugin is stable in its manifest, which describes the interface, not a measured outcome: the outcome evaluation (milestone M84) has not run. The [plugins page](https://fedcal.github.io/foundry/en/plugins/) states the status of each.
+
+- **Kernel:** `foundry-core`, the gates, the contracts between agents, governed memory and the `foundry` command.
+- **Technical:** `foundry-dev` (engineering), `foundry-quality` (testing, performance, reliability), `foundry-ops` (pipelines, containers, cloud, releases), `foundry-ai` (LLM systems), `foundry-data` (data science).
+- **Economic and management:** `foundry-economics` (costs, business cases, funding), `foundry-pmo` (roadmap, backlog, risk, reporting), `foundry-business` (an agent fleet run as a business).
+- **Social and community:** `foundry-growth` (positioning, launch, audience), `foundry-oss` (governance, RFCs, triage, advisories).
+- **Knowledge and compliance:** `foundry-research` (domain research, documentation), `foundry-legal` (compliance packs).
+
 ## Who it is for, and who it is not
 
 **For:** developers who run Claude Code on a repository with tests, review the agent's work by hand today, and want a hook to deny an unverified "done".
@@ -36,6 +46,8 @@ Version 0.2.10, pre-1.0, one maintainer. Foundry is not [foundry-rs](https://git
 Foundry also does not turn the text of your `CLAUDE.md` into rules: it enforces its own gates, listed next.
 
 ## The gates
+
+Rules applied, not suggested: this is how the work of the departments is guaranteed. Gates deny, contracts between agents are validated, and memory is governed.
 
 | Gate | Fires when | Does not catch |
 |---|---|---|
