@@ -1,12 +1,12 @@
 ---
 title: protected-path
-description: "Asks you to confirm a write to CI workflows, lockfiles, applied migrations, or the lint, formatter and coverage configs, whether a Write, Edit or NotebookEdit makes it or a shell command that names its target."
+description: "Asks you to confirm a write to CI workflows, lockfiles, applied migrations or lint, formatter and coverage configs, by a file tool or a shell command."
 sidebar:
   order: 15
 last_reviewed: "2026-12-08"
 ---
 
-Asks you to confirm a write to CI workflows, lockfiles, applied migrations, or the lint, formatter and coverage configs, whether a Write, Edit or NotebookEdit makes it or a shell command that names its target.
+Asks you to confirm a write to CI workflows, lockfiles, applied migrations or lint, formatter and coverage configs, by a file tool or a shell command.
 
 ## At a glance
 
