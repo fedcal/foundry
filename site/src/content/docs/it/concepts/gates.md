@@ -1,6 +1,6 @@
 ---
 title: Gate
-description: Come decidono i gate di Foundry (deny, ask, block), cosa cambia ogni livello di enforcement, come scadono gli override e dove sta la pagina di riferimento di ogni gate.
+description: "Come decidono i gate di Foundry (deny, ask, block), cosa cambia a ogni livello di enforcement, come scadono gli override e dove sta la pagina di ogni gate."
 sidebar:
   order: 6
 last_reviewed: "2026-12-08"

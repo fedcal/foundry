@@ -23,8 +23,13 @@ const EDIT_SOURCE: Record<string, string> = {
 const flatten = (entries: Entry[]): Entry[] =>
   entries.flatMap((e) => (e.type === 'group' ? flatten(e.entries) : [e]));
 
-const hasLinkUnder = (entries: Entry[], prefixes: string[]): boolean =>
-  flatten(entries).some((e) => e.type === 'link' && prefixes.some((p) => e.href.startsWith(p)));
+// A group belongs to a topic when most of its links sit under the topic's directories. The Project
+// group links one page from start/ (the comparison), so "any link" would also match the Docs topic.
+const belongsTo = (entries: Entry[], prefixes: string[]): boolean => {
+  const links = flatten(entries).filter((e) => e.type === 'link') as Extract<Entry, { type: 'link' }>[];
+  const inside = links.filter((e) => prefixes.some((p) => e.href.startsWith(p))).length;
+  return inside * 2 > links.length;
+};
 
 // Starlight builds the header logo link as "/foundry/en", which the Pages host answers with a 301
 // to "/foundry/en/". Link to the final URL so the first click costs no redirect.
@@ -43,7 +48,7 @@ export const onRequest = defineRouteMiddleware((context) => {
   // Show only the sidebar groups of the topic the page belongs to.
   if (!topic || !route.hasSidebar) return;
   const prefixes = topicDirs(topic).map((d) => `${BASE}/${lang}/${d}/`);
-  const filtered = (route.sidebar as unknown as Entry[]).filter((g) => hasLinkUnder([g], prefixes));
+  const filtered = (route.sidebar as unknown as Entry[]).filter((g) => belongsTo([g], prefixes));
   if (filtered.length === 0) return;
   route.sidebar = filtered as unknown as typeof route.sidebar;
 

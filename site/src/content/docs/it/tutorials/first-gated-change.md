@@ -1,6 +1,6 @@
 ---
 title: Fai la tua prima modifica sotto gate
-description: Installa core, dev e quality, registra una decisione di architettura con una skill dev, guarda il gate stop-verify rifiutare un "all tests pass" non dimostrato, poi superalo eseguendo i test, valida l'artefatto e leggi il conteggio dei gate.
+description: "Installa core, dev e quality, registra una decisione, guarda il gate stop-verify rifiutare un \"all tests pass\" non dimostrato, poi superalo eseguendo i test."
 sidebar:
   order: 1
 last_reviewed: "2026-12-08"

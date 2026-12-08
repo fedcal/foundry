@@ -1,6 +1,6 @@
 ---
 title: MCP tools
-description: The nine tools and the resources exposed by the Foundry MCP server, with their input schemas read from the running server, their outputs and their exact error shapes.
+description: "The nine tools and the resources of the Foundry MCP server, with input schemas read from the running server, outputs and exact error shapes."
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"

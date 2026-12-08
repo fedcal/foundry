@@ -1,6 +1,6 @@
 ---
 title: foundry-data
-description: Data science e machine learning classico — analisi esplorativa che arriva a un verdetto, baseline prima dei modelli, valutazione oltre l'accuratezza, e notebook trasformati in sistemi di produzione.
+description: "Data science e machine learning classico: analisi esplorativa, baseline prima dei modelli, valutazione oltre l'accuratezza, notebook portati in produzione."
 sidebar:
   order: 2.2
 last_reviewed: "2026-12-08"

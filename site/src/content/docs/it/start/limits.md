@@ -1,6 +1,6 @@
 ---
 title: Limiti
-description: Che cosa fanno rispettare i gate di Foundry, che cosa non vedono, i modi noti per aggirarli e che cosa Foundry non è. Leggila prima di fare affidamento su un gate.
+description: "Cosa fanno rispettare i gate di Foundry, cosa non vedono, i modi noti per aggirarli e cosa Foundry non è. Leggila prima di fare affidamento su un gate."
 sidebar:
   order: 5
 last_reviewed: "2026-12-08"

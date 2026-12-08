@@ -1,6 +1,6 @@
 ---
 title: foundry-pmo
-description: Roadmap and milestone governance, backlog health, requirements, risk register, Scrum events, flow metrics and forecasting, tracker operations across GitHub, Jira, Linear and GitLab, and status reporting.
+description: "Roadmap and milestone governance, backlog health, requirements, risk, Scrum events, flow metrics, tracker operations and status reporting."
 sidebar:
   order: 6
 last_reviewed: "2026-12-08"

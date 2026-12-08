@@ -1,6 +1,6 @@
 ---
 title: Processo di release
-description: Come una release di Foundry arriva agli utenti, dall'inizio alla fine - aumento in lockstep, controlli, main, tag di release, tag per plugin, release GitHub e installazione di prova - e dove si colloca la directory di Anthropic.
+description: "Come una release arriva agli utenti: bump in lockstep, gate, tag di release e per plugin, release GitHub, installazione di prova, directory Anthropic."
 sidebar:
   order: 5
 last_reviewed: "2026-12-08"

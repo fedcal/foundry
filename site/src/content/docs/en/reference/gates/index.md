@@ -1,5 +1,5 @@
 ---
-title: Gates
+title: Gate reference
 description: "One page per Foundry gate: when it fires, what it decides, how to configure or override it, and what it does not catch."
 sidebar:
   order: 1

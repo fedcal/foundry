@@ -1,6 +1,6 @@
 ---
 title: Foundry e superpowers
-description: Un confronto requisito per requisito tra Foundry e superpowers 7.0.2, letto dal plugin stesso, che mostra che cosa Foundry fa oggi, che cosa è pianificato con la sua milestone e che cosa non è ripreso.
+description: "Un confronto requisito per requisito tra Foundry e superpowers 7.0.2: cosa Foundry fa oggi, cosa è pianificato con la sua milestone, cosa non è ripreso."
 sidebar:
   order: 6
 last_reviewed: "2026-12-08"

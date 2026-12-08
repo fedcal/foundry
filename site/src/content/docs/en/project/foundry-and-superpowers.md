@@ -1,6 +1,6 @@
 ---
 title: Foundry and superpowers
-description: A requirement-by-requirement comparison of Foundry with superpowers 7.0.2, read from the plugin itself, showing what Foundry does today, what is planned with its milestone, and what is not carried over.
+description: "A requirement-by-requirement comparison of Foundry with superpowers 7.0.2: what Foundry does today, what is planned with its milestone, what is not carried."
 sidebar:
   order: 6
 last_reviewed: "2026-12-08"

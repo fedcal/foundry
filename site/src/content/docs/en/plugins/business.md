@@ -1,6 +1,6 @@
 ---
 title: foundry-business
-description: Governance for a business run as an agent fleet. Role design with falsifiable dormancy, a machine-written action ledger, decisions checked against their measured outcome, and graded evidence.
+description: "Governance for a business run as an agent fleet: role design, a machine-written action ledger, decisions checked against measured outcomes, graded evidence."
 sidebar:
   order: 10
 last_reviewed: "2026-12-08"

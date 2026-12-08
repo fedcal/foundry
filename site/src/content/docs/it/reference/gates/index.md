@@ -1,5 +1,5 @@
 ---
-title: Gate
+title: Riferimento dei gate
 description: "Una pagina per ogni gate di Foundry: quando scatta, cosa decide, come configurarlo o aggirarlo e cosa non intercetta."
 sidebar:
   order: 1

@@ -1,6 +1,6 @@
 ---
 title: Aggirare o disattivare un gate
-description: Consentire un solo comando, percorso o scrittura bloccati con un override a scadenza, oppure spegnere un gate con la sua impostazione, e che cosa resta non protetto.
+description: "Consentire un solo comando, percorso o scrittura bloccati con un override a scadenza, o spegnere un gate con la sua impostazione, e cosa resta non protetto."
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"

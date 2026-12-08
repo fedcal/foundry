@@ -1,6 +1,6 @@
 ---
 title: Strumenti MCP
-description: I nove strumenti e le risorse esposti dal server MCP di Foundry, con gli schemi di input letti dal server in esecuzione, gli output e la forma esatta degli errori.
+description: "I nove strumenti e le risorse del server MCP di Foundry, con schemi di input letti dal server in esecuzione, output e forma esatta degli errori."
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"

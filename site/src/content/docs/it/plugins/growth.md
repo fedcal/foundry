@@ -1,6 +1,6 @@
 ---
 title: foundry-growth
-description: Tutto ciò che sta attorno al progetto invece che dentro — posizionamento, lancio, pubblico, narrativa per i finanziatori, reputazione personale e ricerca di collaboratori nel proprio settore.
+description: "Tutto ciò che sta attorno al progetto: posizionamento, lancio, pubblico, narrativa per i finanziatori, reputazione personale e ricerca di collaboratori."
 sidebar:
   order: 7.5
 last_reviewed: "2026-12-08"

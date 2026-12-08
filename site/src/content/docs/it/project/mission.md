@@ -1,6 +1,6 @@
 ---
 title: Missione e visione
-description: Perché Foundry esiste, come lavorano insieme i suoi dipartimenti, lo scopo che persegue, che cosa mostrerebbe che funziona e che cosa non è. Nessun risultato è ancora misurato.
+description: Perché Foundry esiste, come lavorano insieme i suoi dipartimenti, lo scopo, che cosa mostrerebbe che funziona e che cosa non è. Nessun risultato è misurato.
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"

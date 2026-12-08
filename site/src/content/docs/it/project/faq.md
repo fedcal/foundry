@@ -1,6 +1,6 @@
 ---
 title: Domande frequenti
-description: Risposte dirette su prontezza per la produzione, maintainer, dati, versioni a pagamento, costi, lingua, affiliazione, installazioni parziali e disattivazione dei gate.
+description: Risposte dirette su prontezza per la produzione, maintainer, dati, versioni a pagamento, costi, lingua, affiliazione, installazioni parziali e gate.
 sidebar:
   order: 4
 last_reviewed: "2026-12-08"

@@ -16,7 +16,7 @@ const TODAY = reviewDate(['plugins/*/packs', '.claude-plugin/marketplace.json'])
 const T = {
   en: {
     title: 'Compliance packs',
-    description: 'Every compliance pack the kernel loader reads: scope, sources, control count and every control with its theme, severity and applicability predicate, generated from the pack JSON.',
+    description: 'Every compliance pack the kernel loader reads: scope, sources and every control with its theme, severity and applicability, generated from the pack JSON.',
     intro: (n, c) => `${n} packs with ${c} controls ship today, all in \`foundry-legal\`. This page is generated from \`plugins/*/packs/*.json\`; do not edit it by hand. Regenerate with \`node site/scripts/gen-packs.mjs\`; CI runs it with \`--check\`.`,
     how: 'The kernel loader (`plugins/foundry-core/lib/packs.mjs`) reads the `packs/` directory of every enabled plugin. List what it loaded with `node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" packs list`, print one resolved pack with `packs show <kind>/<id>`, and run a control\'s runnable checks with `packs check <kind>/<id>`. A pack is an automated technical checklist, not legal advice; the format is in `plugins/foundry-legal/packs/PACK-FORMAT.v2.md`.',
     sum: ['Pack', 'Plugin', 'Format', 'Controls', 'Parent', 'Last reviewed', 'Sources'],
@@ -26,7 +26,7 @@ const T = {
   },
   it: {
     title: 'Pack di conformità',
-    description: 'Ogni pack di conformità letto dal loader del kernel: ambito, fonti, numero di controlli e ogni controllo con tema, severità e predicato di applicabilità, generati dal JSON dei pack.',
+    description: 'Ogni pack di conformità letto dal loader del kernel: ambito, fonti e ogni controllo con tema, severità e applicabilità, generati dal JSON dei pack.',
     intro: (n, c) => `Oggi sono distribuiti ${n} pack con ${c} controlli, tutti in \`foundry-legal\`. Questa pagina è generata da \`plugins/*/packs/*.json\`; non modificarla a mano. Rigenerala con \`node site/scripts/gen-packs.mjs\`; la CI la esegue con \`--check\`.`,
     how: 'Il loader del kernel (`plugins/foundry-core/lib/packs.mjs`) legge la directory `packs/` di ogni plugin abilitato. Elenca ciò che ha caricato con `node "${CLAUDE_PLUGIN_ROOT}/bin/foundry.mjs" packs list`, stampa un pack risolto con `packs show <kind>/<id>` ed esegui i controlli eseguibili con `packs check <kind>/<id>`. Un pack è una checklist tecnica automatizzata, non una consulenza legale; il formato è in `plugins/foundry-legal/packs/PACK-FORMAT.v2.md`.',
     sum: ['Pack', 'Plugin', 'Formato', 'Controlli', 'Parent', 'Ultima revisione', 'Fonti'],

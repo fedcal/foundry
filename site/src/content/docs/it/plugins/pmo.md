@@ -1,6 +1,6 @@
 ---
 title: foundry-pmo
-description: Governo di roadmap e milestone, salute del backlog, requisiti, registro dei rischi, eventi Scrum, metriche di flusso e forecasting, operazioni sui tracker fra GitHub, Jira, Linear e GitLab, e reportistica di stato.
+description: "Governo di roadmap e milestone, salute del backlog, requisiti, rischi, eventi Scrum, metriche di flusso, operazioni sui tracker e reportistica di stato."
 sidebar:
   order: 6
 last_reviewed: "2026-12-08"

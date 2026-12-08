@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Every key of .foundry/config.json with its type, default, allowed values and the hook that reads it, and the exact message foundry doctor prints for each mistake.
+description: "Every key of .foundry/config.json with type, default, allowed values and reading hook, and the exact message foundry doctor prints for each mistake."
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"

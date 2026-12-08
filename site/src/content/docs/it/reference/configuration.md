@@ -1,6 +1,6 @@
 ---
 title: Configurazione
-description: Ogni chiave di .foundry/config.json con tipo, valore predefinito, valori ammessi e hook che la legge, più il messaggio esatto che foundry doctor stampa per ogni errore.
+description: "Ogni chiave di .foundry/config.json con tipo, default, valori ammessi e hook che la legge, più il messaggio che foundry doctor stampa per ogni errore."
 sidebar:
   order: 2
 last_reviewed: "2026-12-08"

@@ -1,6 +1,6 @@
 ---
 title: foundry-business
-description: Governo di un'attività gestita come flotta di agenti. Progettazione dei ruoli con dormienza falsificabile, registro delle azioni scritto da una macchina, decisioni verificate rispetto al risultato misurato, ed evidenze valutate per grado.
+description: "Governo di un'attività gestita come flotta di agenti: ruoli, registro delle azioni scritto da una macchina, decisioni verificate sui risultati, evidenze."
 sidebar:
   order: 10
 last_reviewed: "2026-12-08"

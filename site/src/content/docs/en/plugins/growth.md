@@ -1,6 +1,6 @@
 ---
 title: foundry-growth
-description: Everything around the project rather than inside it — positioning, launch, audience, fundraising narrative, personal reputation, and finding collaborators in your own field.
+description: "Everything around the project rather than inside it: positioning, launch, audience, fundraising narrative, personal reputation and finding collaborators."
 sidebar:
   order: 7.5
 last_reviewed: "2026-12-08"

@@ -1,6 +1,6 @@
 ---
 title: Aggiornare Foundry
-description: Come ricevere una nuova release di Foundry, attivare l'aggiornamento automatico, fissare il marketplace a un tag e che cosa significano i tag per plugin per gli intervalli di dipendenza.
+description: "Come ricevere una nuova release di Foundry, attivare l'aggiornamento automatico, fissare il marketplace a un tag e cosa significano i tag per plugin."
 sidebar:
   order: 6
 last_reviewed: "2026-12-08"

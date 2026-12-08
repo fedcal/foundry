@@ -3,7 +3,7 @@
     { "key": "docs", "label": { "en": "Docs", "it": "Documentazione" }, "path": "start/", "topic": "docs" },
     { "key": "reference", "label": { "en": "Reference", "it": "Riferimento" }, "path": "reference/", "topic": "reference" },
     { "key": "plugins", "label": { "en": "Plugins", "it": "Plugin" }, "path": "plugins/", "topic": "plugins" },
-    { "key": "project", "label": { "en": "Project", "it": "Progetto" }, "path": "project/faq/", "topic": "project" }
+    { "key": "project", "label": { "en": "Project", "it": "Progetto" }, "path": "project/", "topic": "project" }
   ],
   "version": { "path": "project/changelog/", "topic": "project" },
   "topics": {

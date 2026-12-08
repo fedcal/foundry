@@ -1,6 +1,6 @@
 ---
 title: Economia dei token
-description: Sette meccanismi che riducono il costo di una sessione, in ordine di impatto, ciascuno con il codice che lo implementa — e un resoconto onesto di come viene calcolata la stima.
+description: "Sette meccanismi che riducono il costo di una sessione, in ordine di impatto, ciascuno col codice che lo implementa, e come viene calcolata la stima."
 sidebar:
   order: 3
 last_reviewed: "2026-12-08"

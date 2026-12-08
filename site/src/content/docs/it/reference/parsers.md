@@ -1,6 +1,6 @@
 ---
 title: Parser condivisi
-description: I parser della libreria standard in foundry-core/lib/parse che i controlli di dominio condividono, la convenzione sui risultati e ciò che ciascuno rifiuta di indovinare.
+description: "I parser della libreria standard in foundry-core/lib/parse condivisi dai controlli di dominio, la convenzione sui risultati e ciò che rifiutano di indovinare."
 sidebar:
   order: 7
 last_reviewed: "2026-12-08"
