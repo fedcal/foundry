@@ -13,11 +13,10 @@ milestones (the §5.12 table), a small label set, and one issue per roadmap item
 `#### Mnn · title` milestone, every Track E item `E1`–`E9`, every Track V test `V1`–`V12`.
 `.github/workflows/roadmap-sync.yml` runs it so the two never drift apart.
 
-**What was verified on 2026-12-08, and what was not.** The parser, planner and CLI were run in
-dry-run mode against the real GitHub repository (read calls only) and covered by
-`plugins/foundry-core/test/github-roadmap-sync.test.mjs`. `--apply` was **never executed** when
-this runbook was written, and the workflow has not run on GitHub. The first apply is the first real
-test of those paths: read its output line by line.
+**Status.** The tool has been applied: 132 roadmap issues exist and the workflow runs on every push
+to `main` that touches `ROADMAP.md`. The parser, planner and CLI are covered by
+`plugins/foundry-core/test/github-roadmap-sync.test.mjs`, including the trusted-author, write-ceiling
+and workflow rules below.
 
 ## When to use
 
@@ -46,6 +45,8 @@ test of those paths: read its output line by line.
 1. `gh auth status` is authenticated. The token needs `repo` scope (writes: labels, milestones, issues).
    In Actions the built-in token with `issues: write` is enough.
 2. `node --test plugins/foundry-core/test/github-roadmap-sync.test.mjs` passes.
+   `--apply` writes only with a token that can write issues: the repository owner running `gh` locally,
+   or the workflow's `GITHUB_TOKEN`.
 3. The roadmap parses: the dry run below must not exit 2.
 
 ## Steps
@@ -68,6 +69,14 @@ actions against §5.12, the label list, the per-phase issue counts, the "closed 
 ```bash
 node scripts/github-roadmap-sync.mjs ROADMAP.md --apply
 ```
+
+**Write ceiling.** `--apply` counts every planned write (labels, milestones, issue creates, updates and
+closes). Above `--max-writes` (default 25) it prints the count, writes nothing and exits 2. A roadmap
+merge that changes many issues at once, such as a new body template or a new revision, is legitimate:
+read the dry run, then raise the ceiling on purpose with `--max-writes N` or `--allow-bulk`. The workflow
+passes 60; a manual run takes another ceiling from its `max_writes` input (Actions, Roadmap sync, Run
+workflow). After three consecutive failed writes the run stops and exits 1; re-run to resume. A manual
+run is applied only on `main`; on any other ref the apply job is skipped.
 
 Order: milestones (create, retitle), labels (`--force`), issues (create, edit, close), the §5.12 close
 rows, then milestones that must close. Calls are sequential with a 400 ms pause (`--delay`), and a
@@ -113,6 +122,23 @@ M107 until it has requirements" is honoured) and is listed under NOT MAPPED.
 | "proposed, not decided" | `status:proposed` |
 | `Mnn labelled X` in §5.12 | label `X` (M82 gets `sev:1`) |
 
+## Trusted authors and foreign issues
+
+The sync reads, matches, rewrites and counts only issues created by a **trusted author**: the
+repository owner (read at run time from `gh repo view --json owner`), `github-actions`, and any login
+given with `--trusted-author` (repeatable or comma separated). `app/github-actions`,
+`github-actions[bot]` and capitals are the same identity. The 129 issues created by the maintainer's
+local `gh` and the ones the workflow creates are therefore all matched, and #11, #12 and #13 are
+matched through the §5.12 hints because the maintainer wrote them. Against an organisation-owned
+repository the owner is the organisation: pass the maintainer with `--trusted-author`.
+
+A title, a label or the `<!-- roadmap-sync:ID -->` comment proves nothing, since anyone can type them.
+An issue by anyone else whose title starts with a roadmap id is listed under **FOREIGN ISSUES USING A
+ROADMAP ID (ignored)**. That heading never fails a run. It means someone else opened an issue named like a
+roadmap item, and the sync did not adopt, rewrite or count it. What to do: read it; if it is a real
+report, retitle it without the id; if it is a squat, close or delete it. If the sync created the real
+issue for that id, nothing else is needed. If the id has no roadmap issue yet, the sync creates its own.
+
 ## Drift (exit 1): the roadmap wins, a human decides
 
 The tool reports these and does not overwrite them:
@@ -143,6 +169,13 @@ they carry history.
 - **Matching is by id prefix in the title.** Retitle an issue away from `Mnn · ` and the next apply
   creates a new one. Never do that by hand.
 - **`gh issue list` shows labels as objects.** The tool normalises them; a fake state for tests goes through `--existing`.
+- **A foreign issue never blocks, but it can be confusing.** Two issues titled `M01 · ...` (the roadmap's
+  and someone else's) can both be listed in a search; the roadmap's has the `roadmap` label, the
+  milestone, and an author you trust.
+- **A label name in a §5.12 row** must match `^[A-Za-z0-9][A-Za-z0-9:._-]*$`; otherwise the sync exits 2
+  naming the roadmap line (a leading `-` would be read by `gh` as a flag).
+- **The plan in the pull-request job summary** is fenced with more backticks than any run inside it,
+  because existing issue titles are untrusted text.
 - **Workflow permissions.** `apply` runs with `issues: write` and `contents: read` only. The pull-request
   job is read-only, so a fork cannot write. GitHub's own `GITHUB_TOKEN` cannot read or write Projects v2.
 - **No telemetry, no secrets.** The only credential is the built-in `GITHUB_TOKEN` (`GH_TOKEN` in the job).
@@ -156,5 +189,8 @@ they carry history.
 
 ## Changelog
 
+- 2026-12-08 - Hardened after a security review: trusted authors, write ceiling, apply only on `main`,
+  job timeouts, fenced summary, label-name check. Verified: unit tests and a dry run against the live
+  repository.
 - 2026-12-08 - Created with the tool. Verified: dry run against the live repository and offline, 31 unit
   tests. Not verified: `--apply`, and the workflow on GitHub.

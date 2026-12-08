@@ -15,6 +15,24 @@ cannot lag the file. All plugins and the marketplace move in lockstep: one relea
 
 ## [Unreleased]
 
+### Security
+
+- **The roadmap sync trusts only issues created by the repository owner, `github-actions` or an
+  explicit `--trusted-author`.** It used to match, rewrite and count issues by the id at the start of
+  the title alone, so any GitHub account could make it adopt an issue it had opened, skip a roadmap id
+  by opening a duplicate, or fail every run with one issue titled with an unknown id. Issues by anyone
+  else that use a roadmap id are now listed under "FOREIGN ISSUES USING A ROADMAP ID (ignored)", which
+  never fails the run; the marker comment and the labels are not treated as proof.
+- **The sync has a write ceiling.** `--apply` refuses a plan of more than `--max-writes` writes (default
+  25) with exit 2 before any call, `--allow-bulk` lifts it for a deliberate bulk run, and it stops after
+  three consecutive failed writes. The `Roadmap sync` workflow passes a ceiling of 60 (the `max_writes`
+  input of a manual run overrides it) and both jobs time out after 15 minutes.
+- **The `Roadmap sync` apply job runs only on `refs/heads/main`.** A manual run on another branch no
+  longer applies that branch's roadmap and script with write access.
+- **The pull-request plan is fenced with more backticks than any run inside it**, so an issue title
+  cannot close the fence in the job summary, and a label named in `ROADMAP.md` that does not match
+  `^[A-Za-z0-9][A-Za-z0-9:._-]*$` stops the sync with exit 2 and the roadmap line.
+
 ### Changed
 
 - **Support policy stated.** `SECURITY.md` and `SUPPORT.md` no longer carry proposal blocks: security

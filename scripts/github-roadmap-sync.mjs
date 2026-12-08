@@ -10,6 +10,9 @@
 //   --show <id>        dry run: also print the body that would be written for one id (e.g. M01)
 //   --repo <o/n>       repository (default: the one `gh` resolves from the current directory)
 //   --existing <file>  read GitHub state from a JSON file instead of `gh` (offline preview and tests; not with --apply)
+//   --max-writes <n>   refuse a plan with more writes than n (default 25), exit 2, before writing anything
+//   --allow-bulk       lift that ceiling for a deliberate bulk run
+//   --trusted-author <login[,login]>  extra identities whose issues may be matched (repeatable); the repo owner and github-actions always are
 //   --delay <ms>       pause between write calls (default 400)
 //
 // Exit codes follow the repository convention: 0 ok, 1 failed (an apply step failed, or drift: GitHub
@@ -22,22 +25,27 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parseRoadmap, RoadmapError } from './lib/roadmap-parse.mjs';
-import { desiredState, planSync, isNoop } from './lib/roadmap-plan.mjs';
+import { desiredState, planSync, isNoop, writeCount, trustedAuthors } from './lib/roadmap-plan.mjs';
 
 export class MeasureError extends Error {}
 
-const FLAGS = new Set(['--apply', '--json', '--bodies', '--help']);
-const VALUED = new Set(['--show', '--repo', '--existing', '--delay']);
+const FLAGS = new Set(['--apply', '--json', '--bodies', '--help', '--allow-bulk']);
+const VALUED = new Set(['--show', '--repo', '--existing', '--delay', '--max-writes', '--trusted-author']);
+const DEFAULT_MAX_WRITES = 25;
+const MAX_CONSECUTIVE_FAILURES = 3;
 
 export function parseArgs(argv) {
-  const out = { file: 'ROADMAP.md', apply: false, json: false, bodies: false, help: false, show: null, repo: null, existing: null, delay: 400 };
+  const out = { file: 'ROADMAP.md', apply: false, json: false, bodies: false, help: false, show: null, repo: null, existing: null, delay: 400, maxWrites: DEFAULT_MAX_WRITES, allowBulk: false, trustedAuthors: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (FLAGS.has(arg)) { out[arg.slice(2)] = true; continue; }
+    if (FLAGS.has(arg)) { out[arg === '--allow-bulk' ? 'allowBulk' : arg.slice(2)] = true; continue; }
     if (VALUED.has(arg)) {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith('--')) throw new MeasureError(`${arg} needs a value`);
-      out[arg.slice(2)] = arg === '--delay' ? Number(value) : value;
+      if (arg === '--delay') out.delay = Number(value);
+      else if (arg === '--max-writes') out.maxWrites = Number(value);
+      else if (arg === '--trusted-author') out.trustedAuthors = [...out.trustedAuthors, ...value.split(',').map((x) => x.trim()).filter(Boolean)];
+      else out[arg.slice(2)] = value;
       i += 1;
       continue;
     }
@@ -45,6 +53,7 @@ export function parseArgs(argv) {
     out.file = arg;
   }
   if (!Number.isFinite(out.delay) || out.delay < 0) throw new MeasureError('--delay must be a number of milliseconds');
+  if (!Number.isInteger(out.maxWrites) || out.maxWrites < 0) throw new MeasureError('--max-writes must be a whole number of writes');
   if (out.apply && out.existing) throw new MeasureError('--existing is read-only and cannot be combined with --apply');
   if (out.apply && out.json) throw new MeasureError('--json prints the plan; it cannot be combined with --apply');
   return out;
@@ -75,6 +84,7 @@ export function normaliseExisting(raw) {
       title: i.title,
       state: String(i.state).toLowerCase(),
       body: i.body ?? '',
+      author: i.author?.login ?? null,
       labels: (i.labels ?? []).map((l) => (typeof l === 'string' ? l : l.name)),
       milestone: i.milestone ? { number: i.milestone.number, title: i.milestone.title } : null,
     })),
@@ -86,7 +96,7 @@ async function readGitHub(opts) {
     throw new MeasureError(e instanceof MeasureError ? e.message : 'gh is not authenticated: run `gh auth login --scopes repo,workflow` (or set GH_TOKEN)');
   }
   const repoArgs = opts.repo ? ['-R', opts.repo] : [];
-  const meta = JSON.parse(await gh(['repo', 'view', ...(opts.repo ? [opts.repo] : []), '--json', 'nameWithOwner,defaultBranchRef,isArchived,isFork,viewerPermission']));
+  const meta = JSON.parse(await gh(['repo', 'view', ...(opts.repo ? [opts.repo] : []), '--json', 'nameWithOwner,defaultBranchRef,isArchived,isFork,viewerPermission,owner']));
   if (meta.isArchived && opts.apply) throw new MeasureError(`${meta.nameWithOwner} is archived; nothing can be written`);
   const slug = meta.nameWithOwner;
   const milestones = [];
@@ -96,10 +106,10 @@ async function readGitHub(opts) {
     if (batch.length < 100) break;
   }
   const labels = JSON.parse(await gh(['label', 'list', ...repoArgs, '--limit', '500', '--json', 'name,color,description']));
-  const issues = JSON.parse(await gh(['issue', 'list', ...repoArgs, '--state', 'all', '--limit', '3000', '--json', 'number,title,state,body,labels,milestone']));
+  const issues = JSON.parse(await gh(['issue', 'list', ...repoArgs, '--state', 'all', '--limit', '3000', '--json', 'number,title,state,body,labels,milestone,author']));
   return {
     repo: { slug, branch: meta.defaultBranchRef?.name ?? 'main', permission: meta.viewerPermission, fork: meta.isFork, archived: meta.isArchived },
-    existing: normaliseExisting({ milestones, labels, issues }),
+    existing: { ...normaliseExisting({ milestones, labels, issues }), trusted: trustedAuthors(meta.owner?.login, opts.trustedAuthors) },
   };
 }
 
@@ -108,7 +118,10 @@ function readOffline(file, opts) {
   try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { throw new MeasureError(`cannot read --existing ${file}: ${e.message}`); }
   return {
     repo: { slug: opts.repo ?? raw.repo ?? 'fedcal/foundry', branch: raw.branch ?? 'main', permission: 'offline', fork: false, archived: false },
-    existing: normaliseExisting({ milestones: raw.milestones ?? [], labels: raw.labels ?? [], issues: raw.issues ?? [] }),
+    existing: {
+      ...normaliseExisting({ milestones: raw.milestones ?? [], labels: raw.labels ?? [], issues: raw.issues ?? [] }),
+      trusted: opts.trustedAuthors.length ? trustedAuthors(null, opts.trustedAuthors) : null,
+    },
   };
 }
 
@@ -135,6 +148,8 @@ function renderPlan(plan, ctx) {
   if (touched.length) out.push('', 'ISSUES TO UPDATE OR CLOSE', ...touched.map((i) => `  #${i.number ?? '?'} ${i.id} ${i.action}: ${i.changes.join(', ')}`));
   if (plan.closeIssues.length) out.push('', 'SECTION 5.12 CLOSE ROWS (still open on GitHub)', ...plan.closeIssues.map((c) => `  close #${c.number} ${c.title}`));
   out.push('', `DRIFT (the sync will not overwrite these; exit 1): ${plan.drift.length}`, ...plan.drift.map((d) => `  ${d.kind}: ${d.detail}`));
+  out.push('', `FOREIGN ISSUES USING A ROADMAP ID (ignored): ${plan.foreign.length}`, ...plan.foreign.map((f) => `  #${f.number} ${f.title} (author ${f.author ?? 'unknown'}; not a trusted author, so not matched, rewritten or counted)`));
+  out.push('', `WRITES: ${writeCount(plan)} (ceiling ${ctx.maxWrites}${ctx.allowBulk ? ', bulk allowed' : ''})`);
   out.push('', `NOT MAPPED: ${plan.unmapped.length}`, ...plan.unmapped.map((u) => `  ${u}`));
   out.push('', isNoop(plan) ? 'Nothing to change: GitHub already matches the roadmap.' : ctx.apply ? '' : 'Nothing was written. Re-run with --apply to execute this plan.');
   return out.join('\n');
@@ -145,8 +160,19 @@ function renderPlan(plan, ctx) {
 async function applyPlan(plan, ctx) {
   const { slug } = ctx.repo;
   const failures = [];
+  let consecutive = 0;
   const step = async (label, fn) => {
-    try { await fn(); console.log(`  ok    ${label}`); } catch (e) { failures.push(`${label}: ${e.message}`); console.log(`  FAIL  ${label}: ${e.message}`); }
+    if (consecutive >= MAX_CONSECUTIVE_FAILURES) return;
+    try {
+      await fn();
+      consecutive = 0;
+      console.log(`  ok    ${label}`);
+    } catch (e) {
+      consecutive += 1;
+      failures.push(`${label}: ${e.message}`);
+      console.log(`  FAIL  ${label}: ${e.message}`);
+      if (consecutive >= MAX_CONSECUTIVE_FAILURES) failures.push(`stopped after ${MAX_CONSECUTIVE_FAILURES} consecutive failed writes; later steps were not attempted`);
+    }
     await sleep(ctx.delay);
   };
   console.log('milestones');
@@ -197,7 +223,7 @@ async function applyPlan(plan, ctx) {
 export async function run(argv) {
   const opts = parseArgs(argv);
   if (opts.help) {
-    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 19).map((l) => l.slice(3)).join('\n'));
+    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 22).map((l) => l.slice(3)).join('\n'));
     return 0;
   }
   let text;
@@ -212,7 +238,7 @@ export async function run(argv) {
   const desired = desiredState(parsed, { file, repo: repo.slug, branch: repo.branch });
   const plan = planSync(desired, existing);
   const counts = parsed.items.reduce((a, x) => ({ ...a, [x.kind]: (a[x.kind] ?? 0) + 1 }), {});
-  const ctx = { file: opts.file, repo, existing, counts, apply: opts.apply, delay: opts.delay };
+  const ctx = { file: opts.file, repo, existing, counts, apply: opts.apply, delay: opts.delay, maxWrites: opts.maxWrites, allowBulk: opts.allowBulk };
 
   if (opts.json) {
     const slim = { ...plan, issues: plan.issues.map(({ desired: d, ...rest }) => ({ ...rest, labels: d.labels, milestone: d.milestone, state: d.state, ...(opts.bodies ? { body: d.body } : {}) })) };
@@ -225,6 +251,10 @@ export async function run(argv) {
     console.log(hit ? `\n--- body of ${hit.title} ---\n${hit.desired.body}` : `\n--show: no roadmap id ${opts.show}`);
   }
   if (!opts.apply) return plan.drift.length ? 1 : 0;
+  const writes = writeCount(plan);
+  if (writes > opts.maxWrites && !opts.allowBulk) {
+    throw new MeasureError(`the plan has ${writes} writes, which exceeds --max-writes ${opts.maxWrites}; nothing was written. Read the dry run, then re-run with --max-writes ${writes} (or --allow-bulk) if the bulk change is deliberate`);
+  }
   console.log('');
   const failures = await applyPlan(plan, ctx);
   if (failures.length) {
