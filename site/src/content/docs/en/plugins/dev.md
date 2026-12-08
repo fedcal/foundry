@@ -6,10 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-dev` is the largest vertical: nineteen agents and seventeen skills covering the decisions
-that are expensive to reverse and the implementation work that follows them. It is opinionated
-about stack in two places — Angular on the frontend, Spring Boot 3 and PostgreSQL on the backend —
-and stack-neutral everywhere else.
+`foundry-dev` is for engineers who make or review design decisions and then implement them: component boundaries, API contracts, schema changes, authentication, threat models, Angular and Spring Boot code. It ships 19 agents and 17 skills. It assumes Angular on the frontend and Spring Boot 3 with PostgreSQL on the backend; the architecture, security, identity and API agents carry no stack assumption.
 
 ## Enable it
 
@@ -25,21 +22,28 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 
 ## When to install it
 
-- You are making architectural decisions you will have to live with: boundaries, consistency
-  models, topology, build-vs-buy.
-- You are writing Angular or Spring Boot code and want the conventions already in the codebase
-  respected rather than a generic scaffold.
-- You need a threat model, an application-security review, an accessibility audit or an API
-  contract designed before implementation.
+- A decision is expensive to reverse (boundaries, consistency model, topology, build or buy) and needs an `adr.v1` with two real options, not a preference.
+- You are about to write a controller, entity, Angular component or migration and want the codebase's existing conventions detected first (standalone vs NgModule, signals vs decorators, Flyway vs Liquibase).
+- A change touches authentication, authorisation, file upload, outbound requests or secrets, and needs a threat model or a verified security review before merge.
 
-## When not to use it
+## Choose the agent
 
-- It does not run your CI or deploy anything — that is `foundry-ops`.
-- It does not own test strategy, performance budgets in CI or SLOs — that is `foundry-quality`.
-- `accessibility-engineer` fixes accessibility technically; the *legal* side of a conformance
-  claim lives in `foundry-legal`.
-- The Angular and Spring agents detect the project's real conventions first. On a codebase using
-  neither, most of that value disappears; the architecture, security and data agents still apply.
+Each rule below separates an agent from its closest neighbour.
+
+| If the question is… | Use | Not |
+|---|---|---|
+| a boundary, consistency or build-vs-buy decision | `solution-architect` | `integration-architect` (two systems exchanging data across a team or vendor boundary: sync vs async, outbox, saga) |
+| which wire protocol or transport/auth mechanic | `protocol-engineer` | `solution-architect` (it does not pick HTTP/2 vs gRPC vs Kafka) |
+| business contexts, aggregates, ubiquitous language | `domain-modeler` (emits `requirement.v1`) | `database-architect` (tables, indexes) |
+| a new table or index, PostgreSQL | `database-architect` | `migration-engineer` (the `ALTER TABLE` against a live database), `persistence-engineer` (JPA N+1, fetch strategy) |
+| a change another team's code can observe | `service-versioning-engineer` | `spring-engineer` |
+| Spring controllers, services, transactions | `spring-engineer` | `persistence-engineer` for entity mapping |
+| FastAPI routers, Pydantic schemas, async sessions | `fastapi-engineer` | `python-engineer` (any Python that is not a FastAPI service) |
+| trust boundaries and STRIDE on a design | `security-architect` (`risk.v1`) | `appsec-reviewer` (a diff or module, `review.v1`; no `Edit` tool, it reports and does not patch) |
+| login flows, token lifetimes, RBAC vs ABAC | `identity-engineer` | `security-architect` |
+| dependencies, SBOM, CVEs, CI secrets | `supply-chain-guardian` (no `Edit` tool) | `appsec-reviewer` |
+| task flows, forms, error recovery | `ux-architect` | `accessibility-engineer` (WCAG 2.2 AA, focus, ARIA) |
+| Core Web Vitals and bundle budgets | `frontend-performance-engineer` | `angular-engineer` (component code) |
 
 ## Agents
 
@@ -155,11 +159,52 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
 <!-- gen:skills:end -->
 
-## Hooks
+## Worked example 1: threat-model a payments module
 
-<!-- gen:hooks:start -->
-This plugin registers no hooks.
-<!-- gen:hooks:end -->
+```text
+/foundry-dev:threat-model src/payments --wave w1 --crown-jewel card-tokens
+```
+
+The skill is delegated to `security-architect` and refuses to start without four things: an existing repository path, a named crown jewel, a wave id (default `w1`) and a named owner for the output. It then runs eight phases with a time budget each:
+
+1. Assets (15 min): an asset table with confidentiality, integrity and availability cost bands; exactly one row is the crown jewel.
+2. Decomposition (45 min): every entry point recorded with a `file:line` for where the authorisation decision is made. `unknown` in that column is itself a finding.
+3. Trust boundaries (20 min): `B1..Bn`, each with what crosses and what verifies the other side.
+4. STRIDE per boundary (60 min): all six categories answered; "no credible threat because X" is valid, a blank is not.
+5. Ranking (20 min): exploitability E and impact I, each 1 to 5; `probability = clamp((E * I) / 25, 0.01, 0.95)`.
+6. Mitigation (30 min): every mitigation names a proof, a test that fails if the control disappears.
+7. Emit (10 min): one `risk.v1` object per surviving threat. `additionalProperties` is `false`, so a stray field fails the write.
+8. Self-check: the exit checklist.
+
+Output: the `risk.v1` array in `.foundry/blackboard/w1/security-architect.json` and the checklist at `.foundry/blackboard/w1/security-architect.checklist.md`. Working notes go to `.foundry/scratch/<session>/`.
+
+## Worked example 2: security review of a branch
+
+```text
+/foundry-dev:security-review --diff --base origin/main --wave w4
+```
+
+The skill forks into `appsec-reviewer` (`context: fork`) with the tools `Read Grep Glob Bash Write TodoWrite`. In diff mode the changed lines are the starting point, not the scope: a deleted authorisation annotation affects every route under it, so the reviewer reads the surrounding filter chain. Steps:
+
+1. List untrusted sources (10 min).
+2. Walk 15 vulnerability classes (injection, object-level authorisation, mass assignment, SSRF, deserialisation, JWT, CORS, secrets and nine more). A class with no hit is recorded as "none found; patterns searched: …", never skipped.
+3. Apply the verification gate to every candidate: reachability, attacker control, existing control, consequence, and one honest attempt at refutation. Pass all five and the verdict is `confirmed`; unproven reachability gives `plausible` capped at `medium`; a failed check gives `refuted` at `info`, kept in the artifact with the neutralising `path:line`.
+4. Write `review.v1`.
+
+Output: `.foundry/blackboard/w4/appsec-reviewer.json`, validated against `review.v1`, `verdict: block` when a confirmed finding warrants it. The reply carries only the path, verdict, counts by severity and the refutation rate. Without `--base` the diff is `HEAD~1`, stated in `summary`. The default ASVS level is 2 (`--asvs 1|2|3`).
+
+## Hooks and gates that touch this plugin's work
+
+This plugin registers no hooks of its own. These `foundry-core` gates act on it ([hook reference](/foundry/en/reference/hooks/)):
+
+- `validate-contract` (PostToolUse on `Write`/`Edit`) validates every `.foundry/blackboard/**/*.json` the agents write and sends schema errors back so the agent corrects them.
+- `subagent-firewall` (SubagentStop) denies a reply longer than 3 times `handoffSummaryTokenBudget` (default 300, so 900 tokens) and sends the agent back to write an artifact.
+- `guard-write` asks before a write to a `protectedPaths` match (applied migrations, lockfiles, CI workflows); `write-migration` and `secret-hygiene` hit this most often. `secretScan` denies a credential pattern written to a tracked file.
+- Today `security-review` additionally follows `superpowers:requesting-code-review` conventions when superpowers is installed. That dependency is being removed.
+
+## Configuration
+
+No key is specific to this plugin. Behaviour follows the core keys `enforcement`, `protectedPaths`, `secretScan`, `readBeforeWrite` and `handoffSummaryTokenBudget` ([configuration reference](/foundry/en/reference/configuration/)). `references/stack-versions.json` is a resolver, described below.
 
 ## What else it ships
 
@@ -174,10 +219,10 @@ and a stale pinned version number is worse than no number because it is confiden
 
 ## Limits
 
-- `database-architect`, `migration-engineer` and `optimise-query` assume PostgreSQL. The general
-  reasoning transfers; the specific lock behaviour, `EXPLAIN` output and DDL do not.
-- `audit-accessibility` runs an automated pass first, and automation provably cannot decide most
-  WCAG criteria. The manual checklist is where the real coverage is, and it needs a human or a
-  browser session.
-- `supply-chain-guardian` depends on an SBOM generator and a vulnerability source being available
-  in the environment. It announces their absence rather than guessing.
+- It does not run CI or deploy: that is `foundry-ops`. It does not own test strategy, SLOs or performance budgets in CI: that is `foundry-quality`. The legal side of an accessibility claim is `foundry-legal`.
+- `accessibility-engineer` fixes accessibility; it does not decide whether a conformance claim is honest.
+- `database-architect`, `migration-engineer` and `optimise-query` assume PostgreSQL. Lock behaviour, `EXPLAIN` output and DDL differ elsewhere.
+- `audit-accessibility` runs an automated pass first; automation cannot decide most WCAG criteria. The manual checklist needs a human or a browser session.
+- `supply-chain-guardian` needs an SBOM generator and a vulnerability source in the environment. It names their absence instead of guessing.
+- On a codebase with neither Angular nor Spring, the Angular and Spring agents lose most of their value.
+- `security-review` and `threat-model` are defensive: they produce weakness classes, detections and mitigations, never exploit code.

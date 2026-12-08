@@ -6,12 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-pmo` is the project-office layer: turning intent into verifiable requirements, sequencing
-work against real capacity, keeping a backlog and a risk register that people actually use, and
-reporting status from repository data rather than from optimism.
-
-Everything it produces is a contract artifact, which means the roadmap, the requirements and the
-risk register are machine-checkable rather than a slide.
+`foundry-pmo` is for engineering leads and project managers who need requirements, a roadmap, a backlog, a risk register and status that can be checked against the repository and the tracker. Every output is a contract artifact (`requirement.v1`, `plan.v1`, `risk.v1`, `tracker-item.v1`), so a roadmap or a risk register is machine-checkable instead of a slide. It ships 10 agents and 12 skills.
 
 ## Enable it
 
@@ -27,23 +22,26 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 
 ## When to install it
 
-- Requirements exist only as conversation, and "done" is decided after the fact.
-- The roadmap has dates but no exit criteria, no dependency analysis and no capacity basis.
-- The backlog contains items nobody will ever pick up and duplicates nobody has noticed.
-- Risks are discussed but not owned, not quantified and not reviewed.
-- Status reports are written by hand and disagree with the repository.
-- Sprints end without a Sprint Goal, and undone work rolls forward without being re-decided.
-- Somebody is about to commit to a single delivery date with no measured throughput behind it.
-- Work lives in Jira, Linear or GitLab, and every report has to be rebuilt by hand per tool.
+- Requirements exist only as conversation and "done" is decided afterwards.
+- The roadmap has dates but no exit criteria, dependency analysis or stated capacity.
+- The backlog holds items nobody will pick up and duplicates nobody noticed.
+- Risks are discussed but have no owner, no probability times impact in money or time, and no review date.
+- Someone is about to commit to one delivery date with no measured throughput behind it.
+- Work lives in Jira, Linear or GitLab and every report is rebuilt by hand per tool.
 
-## When not to use it
+## Choose the agent
 
-- On a solo project with a short horizon, most of this is overhead. The `startup-mvp` profile
-  deliberately excludes it.
-- It does not estimate cost in money — that is `foundry-economics`. `roadmap-planner` sequences;
-  `cost-engineer` prices.
-- `github-operator` needs the `gh` CLI, authenticated. Without it the agent announces the gap and
-  falls back to describing the changes rather than applying them.
+| If the question is… | Use | Not |
+|---|---|---|
+| what the system must do, with testable criteria | `requirements-analyst` (`requirement.v1`) | `roadmap-planner` (sequencing), `backlog-manager` (grooming mechanics) |
+| in what order, with what exit criteria and capacity | `roadmap-planner` (`plan.v1`) | `backlog-manager` (sprint-level breakdown is out of scope for the planner) |
+| is the backlog healthy: splitting, definition of ready, WIP limits | `backlog-manager` | `requirements-analyst` |
+| when will it be done | `flow-analyst` (a distribution, never one date) | `delivery-reporter` (reports; does not forecast) |
+| what to tell stakeholders this week | `delivery-reporter` | `flow-analyst` |
+| what could go wrong, owned and priced | `risk-manager` (`risk.v1`) | `security-architect` in `foundry-dev` (security threat modelling) |
+| how to run Planning, Daily, Review, Retrospective | `scrum-facilitator` | `flow-analyst` |
+| read or change issues in GitHub, Jira, Linear or GitLab | `tracker-operator` (`tracker-item.v1`) | `github-operator` (repository mechanics: labels, rulesets, Projects v2, branch protection) |
+| which Slack channel, which events, which scopes | `slack-operator` | `delivery-reporter` |
 
 ## Agents
 
@@ -126,25 +124,62 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
 <!-- gen:skills:end -->
 
-## Hooks
+## Worked example 1: forecast delivery for 45 remaining items
 
-<!-- gen:hooks:start -->
-This plugin registers no hooks.
-<!-- gen:hooks:end -->
+```text
+/foundry-pmo:forecast-delivery --items 45 --periods 12 --trials 10000 --diagnose
+```
+
+The skill runs in `flow-analyst` (model `sonnet`). Flags: `--items` remaining item count (asked for if absent, never assumed), `--periods` throughput history length (8 to 12 recommended), `--trials` simulation runs (at least 10 000), `--dora` report the four DORA keys, `--diagnose` explain a slow board.
+
+1. Load `tracker-item.v1[]` from `.foundry/blackboard/<wave>/tracker-operator.json`, so run `tracker-operator` first. Checks: `flow.historyRead` true on most items (otherwise cycle time degrades to lead time, labelled); at least 6 complete periods (otherwise the forecast widens and is marked `low-confidence`); one `provider` (otherwise segment); `done` and `cancelled` distinguishable (otherwise stop). `cancelled` is excluded from throughput.
+2. Describe the present: the throughput series itself, cycle time as p50, p85 and p95, WIP against team size, ageing WIP above the p85 line.
+3. Monte Carlo: per trial, draw periods from the history with replacement until the remaining count is delivered, then report p50, p85 and p95 as calendar dates. The measured scope growth rate is added to the remaining count. A deterministic bracket (remaining items divided by p85 throughput, and by p15 throughput) runs alongside; a simulation outside it is investigated before publishing.
+4. `--diagnose` works a fixed order and stops at the first explanation: WIP per person well above 1, one state dominating cycle time, large items in the tail, high `flow.blockedDays` (emits `risk.v1` for `risk-manager`), arrival rate above throughput.
+
+Output: the report in the reply. The skill defines no blackboard artifact of its own; its input is the `tracker-operator` artifact. Use p85 for stakeholder commitments and p95 for contractual deadlines; p50 is internal only.
+
+## Worked example 2: write requirements from meeting notes
+
+```text
+/foundry-pmo:write-requirements --from docs/notes/checkout-2026-11.md --kind nfr
+```
+
+The skill runs in `requirements-analyst` (model `opus`). `--check-only` audits existing requirements without writing. Steps:
+
+0. Read existing `.foundry/blackboard/*/requirements-analyst.json` so identifiers do not collide.
+1. Map the user journey before decomposing it.
+2. Strip solutions out of the stated intent.
+3. Write each acceptance criterion as Given/When/Then.
+4. For a non-functional requirement, fix four things, including a measurable number; "fast" or "secure" are rejected until they carry one.
+5. Run the ambiguity checklist (including passive voice that hides the actor).
+6. Prioritise (`priority`: `must` and below).
+7. Add traceability in `tracesTo` (ADR, test, issue).
+8. Validate each object with `contract_validate`, then write with `blackboard_write` to `.foundry/blackboard/<wave>/requirements-analyst.json`.
+
+Each output object is a `requirement.v1` with `id`, `kind`, `title`, `userStory`, `acceptanceCriteria[]`, `priority`, `tracesTo[]` and `owner`.
+
+## Hooks and gates that touch this plugin's work
+
+This plugin registers no hooks. `foundry-core` acts on it as follows ([hook reference](/foundry/en/reference/hooks/)):
+
+- `validate-contract` checks each artifact under `.foundry/blackboard/` after it is written.
+- `connector-gate` (PreToolUse on `mcp__.*`) classifies each MCP tool as `local`, `read`, `outward` or `irreversible` through `connectors.toolClasses`. `jira-setup`, `slack-workflow` and `sync-tracker` call such tools; a send into a channel or a ticket mutation is gated by that class.
+- `subagent-firewall` caps an agent's reply at 3 times `handoffSummaryTokenBudget` (900 tokens at the default 300).
+- `guard-bash` evaluates every `gh` command that `github-operator` runs through the Bash tool.
+
+## Configuration
+
+No key is specific to this plugin. Relevant core keys: `connectors` (`gate`, `toolClasses`), `handoffSummaryTokenBudget`, `enforcement` and `scale` ([configuration reference](/foundry/en/reference/configuration/)).
 
 ## Limits
 
-- `github-operator` and `github-setup` are GitHub-specific and require an authenticated `gh`.
-  `tracker-operator` covers GitHub, Jira Cloud, Linear and GitLab; Azure DevOps is not covered.
-- Cycle time needs transition history. Where a tracker's changelog is unreadable,
-  `flow.historyRead` is false and every figure degrades to lead time — labelled, never silently.
-- Monte Carlo forecasting needs at least six complete periods. Below that it still forecasts, with
-  a widened interval marked `low-confidence`, because silence gets filled by somebody's guess.
-- `flow-analyst` refuses per-person metrics and single-date forecasts. Both refusals are deliberate
-  and are not configurable.
-- `slack-operator` never posts to a channel that was not confirmed by name, and treats
-  `channels:history` as an audit-only scope rather than a standing grant.
-- Burn-up reporting is only as good as the issue hygiene underneath it. On a tracker where items
-  are closed in bulk at the end of a sprint, the chart will be honest and useless.
-- Capacity-based sequencing needs someone to state the capacity. The agent will ask rather than
-  assume a team size.
+- `github-operator` and `github-setup` need an authenticated `gh`; without it the agent describes the changes instead of applying them. `tracker-operator` covers GitHub, Jira Cloud, Linear and GitLab; Azure DevOps is not covered.
+- Cycle time needs transition history. Where a tracker's changelog is unreadable, `flow.historyRead` is false and every figure degrades to lead time, labelled.
+- Monte Carlo forecasting needs at least 6 complete periods; below that the interval widens and is marked `low-confidence`.
+- `flow-analyst` refuses per-person metrics, velocity compared across teams, and a single committed date. These refusals are not configurable.
+- `slack-operator` never posts to a channel that was not confirmed by name and treats `channels:history` as an audit-only scope.
+- `delivery-reporter` burn-up is only as honest as the issue hygiene beneath it; bulk-closed sprints produce a clean and useless chart.
+- Capacity-based sequencing needs a stated capacity; the agent asks instead of assuming a team size.
+- It does not price work in money (that is `foundry-economics`) and does not run security threat models.
+- The `startup-mvp` profile excludes this plugin: on a solo project with a short horizon it is overhead.

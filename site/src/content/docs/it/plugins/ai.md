@@ -6,14 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-ai` porta disciplina nei sistemi LLM: pipeline di retrieval misurate su un set di query
-etichettate prima che qualsiasi prompt tocchi la generazione, topologie di agenti progettate
-per i modi di fallimento prima che un singolo strumento sia esposto, suite di valutazione che
-misurano invece di opinionare, e prompt versionati e testati come codice sorgente.
-
-Non insegna la scrittura di prompt per esempi. Foundry è opinionata sulla misurazione e sui gate,
-non su quale stile di istruzione vince in una leaderboard pubblica; ogni raccomandazione è
-fondata sul sistema effettivamente testato, non su benchmark pubblici su dati diversi.
+`foundry-ai` serve a chi costruisce funzionalità LLM e deve dimostrare che funzionano: una pipeline RAG misurata su un insieme di query etichettate, un agente la cui topologia e i cui permessi sugli strumenti sono progettati prima che il modello veda un prompt, una suite di valutazione che blocca la CI, prompt conservati e versionati come codice sorgente. Contiene 4 agenti e 4 skill.
 
 ## Abilitarlo
 
@@ -29,22 +22,19 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 
 ## Quando installarlo
 
-- Un sistema RAG restituisce risposte sbagliate o mancanti, e hai bisogno di dividere retrieval da
-  generazione per trovare quale metà è rotta.
-- Stai progettando un agente LLM e vuoi che la topologia, i budget, gli strumenti e le condizioni
-  di terminazione siano ingegnerizzate prima che il modello veda un prompt.
-- Un cambio di prompt sta per andare in produzione e hai bisogno di una prova che sia un
-  miglioramento, non un aneddoto.
-- Hai bisogno di trasformare un incidente di produzione in un test di regressione permanente.
+- Un sistema RAG restituisce risposte sbagliate o mancanti e devi capire se è rotto il retrieval o la generazione.
+- Stai progettando un agente LLM e vuoi fissare prima topologia, budget, strumenti e condizioni di terminazione.
+- Una modifica a un prompt o a un modello sta per essere rilasciata e serve un prima/dopo misurato, non un'impressione.
+- Un incidente in produzione deve diventare un test di regressione permanente.
 
-## Quando non usarlo
+## Scegliere l'agente
 
-- Non genera previsioni né affina il tuning di un modello. Misura e convalida.
-- Il corpus è abbastanza piccolo da stare nella finestra di contesto. Mettilo nel prompt; il
-  retrieval è un costo che paghi solo quando devi davvero.
-- Non hai ancora traffico di produzione e nessun dato etichettato. Costruisci prima la più piccola
-  suite di valutazione onesta con `build-eval-suite`; Foundry la rende ripetibile da quel momento
-  in poi.
+| Se la domanda è… | Usa | Non |
+|---|---|---|
+| serve davvero un agente; cicli, esecuzioni bloccate, costi fuori controllo | `agent-architect` (`adr.v1`) | `prompt-engineer` (un secondo agente non ripara il primo) |
+| risposte sbagliate o mancanti dal retrieval; chunking, embedding, reranking | `rag-engineer` | `prompt-engineer` (modificare il prompt non ripara il retrieval) |
+| un prompt di produzione: struttura, output strutturato, resistenza all'injection, versioni | `prompt-engineer` | `llm-evaluator` |
+| la modifica è un miglioramento; un punteggio del giudice sta per bloccare un rilascio | `llm-evaluator` (`finding.v1`) | `prompt-engineer` |
 
 ## Agenti
 
@@ -91,30 +81,61 @@ Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled:
 Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
 <!-- gen:skills:end -->
 
-## Hook
+## Esempio 1: diagnosticare un sistema RAG sul manuale interno
 
-<!-- gen:hooks:start -->
-Questo plugin non registra hook.
-<!-- gen:hooks:end -->
+```text
+/foundry-ai:build-rag-pipeline docs/handbook --diagnose
+```
+
+La skill usa gli strumenti `Read Grep Glob Bash Write Edit` con il modello `sonnet`. `--diagnose` segue il percorso per un sistema esistente che dà risposte sbagliate. Passi:
+
+1. Verificare il corpus prima di progettare qualsiasi cosa.
+2. Scrivere l'insieme di query etichettate prima dell'indice: almeno 50 query formulate come le formulano gli utenti, stratificate (fatto singolo, multi-documento, confronto, temporale, ricerca per identificatore, senza risposta), con almeno il 15% senza risposta. La verità di riferimento sono gli id dei documenti, quindi l'insieme sopravvive a un nuovo chunking.
+3. Costruire una baseline lessicale BM25 sui documenti grezzi e misurare l'insieme di query.
+4. Suddividere in chunk, poi fare embedding e indicizzare. La procedura di reindicizzazione si scrive a questo passo, in `.foundry/runbooks/<index>-reindex.md`.
+5. Aggiungere fusione ibrida e reranking, misurando ogni configurazione sullo stesso insieme.
+6. Definire il contratto di generazione: ogni affermazione cita un id di chunk e gli id citati sono validati contro quelli effettivamente recuperati.
+7. Aggiungere un job CI che fallisce se `recall@10` scende sotto la baseline registrata meno la tolleranza dichiarata, se uno strato regredisce oltre la tolleranza anche quando l'aggregato migliora, se l'indice contiene più di un `embedding_model`, o se un test di leak tra tenant restituisce una riga.
+
+Output: `docs/rag/<index>.md` (verifica del corpus con date, versione dell'insieme di query, baseline, ogni configurazione provata con le sue metriche, hash della configurazione rilasciata, data di revisione entro 90 giorni) e un `plan.v1` in `.foundry/blackboard/<wave>/build-rag-pipeline.json` con `outOfScope` non vuoto. Con superpowers installato, il percorso `--diagnose` delega a `superpowers:systematic-debugging`; quella dipendenza è in corso di rimozione.
+
+## Esempio 2: una suite di valutazione dalle tracce del supporto
+
+```text
+/foundry-ai:build-eval-suite support-bot --from-traces .foundry/traces/support-2026-11.jsonl
+```
+
+La skill usa il modello `opus`. Passi:
+
+1. Leggere di persona da 30 a 50 interazioni reali, prima che un modello le riassuma, e contare i fallimenti per classe.
+2. Costruire il dataset da quelle classi.
+3. Scrivere prima i controlli deterministici (il JSON si legge, gli enum sono membri, i numeri sono nell'intervallo).
+4. Scrivere rubriche per ciò che resta.
+5. Calibrare il giudice: due persone etichettano almeno 100 elementi; prima l'accordo tra le persone; poi il kappa di Cohen giudice-contro-persone. Un kappa di 0,8 o più può bloccare un rilascio, da 0,6 a 0,8 è indicativo e va dichiarato tale in ogni report, sotto 0,6 il giudice non può essere citato come misura. Id del modello giudice, hash del prompt, versione del set di calibrazione, kappa e data vanno nell'intestazione della suite; riconvalidare almeno ogni 90 giorni.
+6. Eseguire ogni caso k volte.
+7. Collegare la CI su tre livelli: veloce a ogni pull request che tocca prompt, strumenti, retrieval o configurazione del modello; completo ogni notte e sulle release candidate; red team prima del rilascio e dopo ogni modifica a strumenti o permessi. Una regressione per strato blocca anche quando l'aggregato migliora.
+8. Riportare con l'incertezza.
+
+Output: `evals/support-bot/README.md` (che cosa la suite misura e che cosa no, tassonomia con conteggi e date, registro di calibrazione del giudice, responsabile, data di revisione) e un `plan.v1` in `.foundry/blackboard/<wave>/build-eval-suite.json`.
+
+## Hook e gate che toccano il lavoro di questo plugin
+
+Questo plugin non registra hook. `foundry-core` agisce così ([riferimento hook](/foundry/it/reference/hooks/)): `validate-contract` controlla ogni `plan.v1` scritto in `.foundry/blackboard/`; `subagent-firewall` nega una risposta oltre 3 volte `handoffSummaryTokenBudget` (900 token con il default 300); `guard-write` chiede conferma prima di scrivere su un percorso di `protectedPaths`, per esempio un workflow CI.
+
+## Configurazione
+
+Nessuna chiave è specifica di questo plugin. Segue le chiavi di core `enforcement`, `protectedPaths` e `handoffSummaryTokenBudget` ([riferimento configurazione](/foundry/it/reference/configuration/)).
 
 ## Che cos'altro contiene
 
-Le directory `references/` raggruppate in ogni skill forniscono ricette concrete: strategie di
-chunking per famiglia di documento (contratti, documenti API, ticket di supporto, tabelle,
-trascritti), modelli di rubric per fondatezza e aderenza alle istruzioni, controlli di distorsione
-del giudice (posizione, verbosità, auto-preferenza), anatomia del prompt con esempi prima/dopo
-elaborati, e casi di test di iniezione.
+Ogni skill include `references/`: strategie di chunking per famiglia di documenti (contratti, documentazione API, ticket di supporto, tabelle, trascrizioni), modelli di rubrica per fondatezza e aderenza alle istruzioni, controlli dei bias del giudice (posizione, lunghezza, auto-preferenza) e casi di test per l'injection.
 
 ## Limiti
 
-- Le metriche di retrieval sono buone solo quanto il set di query etichettate. Un set di 20 query
-  scritte a mano su un corpus di 10 GB è solo un'ipotesi. Foundry applica un minimo e richiede
-  query di utenti reali o un set redatto da un esperto di dominio.
-- Le suite di valutazione catturano regressioni, non punti ciechi nel tuo design originale. Un
-  eval che punteggia solo su elementi che hai inventato tu misura la tua immaginazione, non il
-  rischio reale del tuo sistema.
-- I prompt sono uno fra i cinque posti dove un sistema LLM può fallire: qualità di retrieval,
-  progettazione dello strumento, gestione dello stato, il modello stesso e il prompt. Un cambio di
-  prompt dell'1% non risolverà un fallimento di retrieval del 50%, e questo agente te lo dirà.
-- I budget di performance e l'analisi di latenza appartengono a `foundry-quality:performance-engineer`,
-  non qui. Foundry-ai è opinionata sulla qualità, non sui costi.
+- Non genera predizioni né fa fine-tuning di un modello; progetta, misura e blocca.
+- Se il corpus sta nella finestra di contesto, mettilo nel prompt; `build-rag-pipeline` esiste per il caso in cui non ci sta.
+- Le metriche di retrieval valgono quanto l'insieme di query etichettate. 20 query scritte a mano su un corpus da 10 GB sono un'ipotesi; la skill ne richiede almeno 50, con formulazione reale degli utenti.
+- Una valutazione costruita solo con elementi inventati misura la tua immaginazione, non il rischio del sistema.
+- Una modifica al prompt non ripara un fallimento del retrieval; `rag-engineer` lo dice.
+- Budget di latenza e di costo appartengono a `foundry-quality:performance-engineer`.
+- Non insegna a scrivere prompt per esempi e non classifica gli stili di istruzione.

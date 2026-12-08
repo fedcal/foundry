@@ -6,14 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-ai` brings discipline to LLM systems: retrieval pipelines measured on a labelled query set
-before any prompt is touched, agent topologies designed for failure modes before a single tool is
-exposed, evaluation suites that measure rather than opine, and prompts versioned and tested like
-source code.
-
-It does **not** teach prompt writing by example. Foundry is opinionated about measurement and
-gates, not about which instruction style wins on a leaderboard; every recommendation is grounded
-in the system under test, not in public benchmarks on different data.
+`foundry-ai` is for engineers who build LLM features and have to prove they work: a RAG pipeline measured on a labelled query set, an agent whose topology and tool permissions are designed before the model sees a prompt, an eval suite that gates CI, and prompts stored and versioned like source. It ships 4 agents and 4 skills.
 
 ## Enable it
 
@@ -29,20 +22,19 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 
 ## When to install it
 
-- A RAG system returns wrong or missing answers, and you need to split retrieval from generation
-  to find out which half is broken.
-- You are designing an LLM agent and want the topology, budgets, tools and termination conditions
-  engineered before the model sees a prompt.
-- A prompt change is about to ship and you need proof it is an improvement, not an anecdote.
-- You need to turn a production incident into a permanent regression test.
+- A RAG system returns wrong or missing answers and you must find out whether retrieval or generation is broken.
+- You are designing an LLM agent and want topology, budgets, tools and termination conditions fixed first.
+- A prompt or model change is about to ship and you need a measured before/after, not an impression.
+- A production incident should become a permanent regression test.
 
-## When not to use it
+## Choose the agent
 
-- It does not generate predictions or fine-tune a model. It measures and validates.
-- The corpus is small enough to fit in the context window. Put it in the prompt; retrieval is a
-  cost you pay only when you must.
-- You have no production traffic and no labelled data yet. Build the smallest honest eval suite
-  with `build-eval-suite` first; Foundry makes it repeatable from that point forward.
+| If the question is… | Use | Not |
+|---|---|---|
+| should this be an agent at all; loops, stalled runs, runaway cost | `agent-architect` (`adr.v1`) | `prompt-engineer` (a second agent does not fix the first) |
+| answers wrong or missing from retrieval; chunking, embeddings, reranking | `rag-engineer` | `prompt-engineer` (editing the prompt does not fix retrieval) |
+| a production prompt: structure, structured output, injection resistance, versioning | `prompt-engineer` | `llm-evaluator` |
+| is the change an improvement; a judge score about to gate a release | `llm-evaluator` (`finding.v1`) | `prompt-engineer` |
 
 ## Agents
 
@@ -89,28 +81,61 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
 <!-- gen:skills:end -->
 
-## Hooks
+## Worked example 1: diagnose a handbook RAG system
 
-<!-- gen:hooks:start -->
-This plugin registers no hooks.
-<!-- gen:hooks:end -->
+```text
+/foundry-ai:build-rag-pipeline docs/handbook --diagnose
+```
+
+The skill runs with the tools `Read Grep Glob Bash Write Edit` on model `sonnet`. `--diagnose` takes the path for an existing system that gives wrong answers. Steps:
+
+1. Audit the corpus before designing anything.
+2. Write the labelled query set before the index: at least 50 queries phrased the way users phrase them, stratified (single-fact, multi-document, comparison, temporal, identifier lookup, unanswerable), with at least 15% unanswerable. Ground truth is document ids, so the set survives a rechunk.
+3. Build a lexical BM25 baseline over the raw documents and measure the query set.
+4. Chunk, then embed and index. The reindex procedure is written at this step, to `.foundry/runbooks/<index>-reindex.md`.
+5. Add hybrid fusion and reranking, measuring each configuration against the same set.
+6. Define the generation contract: every claim cites a chunk id, and cited ids are validated against the ids actually retrieved.
+7. Add a CI job that fails on `recall@10` below the recorded baseline minus the stated tolerance, on any stratum regressing past tolerance even when the aggregate improved, on more than one `embedding_model` in the index, or on any row returned by a cross-tenant leak test.
+
+Output: `docs/rag/<index>.md` (corpus audit with dates, query set version, baseline, every configuration tried with its metrics, shipped configuration hash, review date at most 90 days out) and a `plan.v1` at `.foundry/blackboard/<wave>/build-rag-pipeline.json` whose `outOfScope` is non-empty. When superpowers is installed, the `--diagnose` path delegates to `superpowers:systematic-debugging`; that dependency is being removed.
+
+## Worked example 2: an eval suite from support traces
+
+```text
+/foundry-ai:build-eval-suite support-bot --from-traces .foundry/traces/support-2026-11.jsonl
+```
+
+The skill runs on model `opus`. Steps:
+
+1. Read 30 to 50 real interactions yourself, before any model summarises them, and count failures per class.
+2. Build the dataset from those classes.
+3. Write deterministic checks first (JSON parses, enums are members, numbers in range).
+4. Write rubrics for what remains.
+5. Calibrate the judge: two humans label at least 100 items; inter-human agreement first; then judge-versus-human Cohen's kappa. Kappa of 0.8 or more may block a release, 0.6 to 0.8 is directional and labelled so in every report, below 0.6 the judge may not be quoted as a measurement. Judge model id, prompt hash, calibration set version, kappa and date go in the suite header; re-validate at least every 90 days.
+6. Run each case k times.
+7. Wire CI in three tiers: fast on every pull request touching prompts, tools, retrieval or model config; full nightly and on release candidates; red team before release and after any tool or permission change. A per-stratum regression blocks even when the aggregate improved.
+8. Report with uncertainty.
+
+Output: `evals/support-bot/README.md` (what the suite measures and what it does not, taxonomy with counts and dates, judge calibration record, owner, review date) and a `plan.v1` at `.foundry/blackboard/<wave>/build-eval-suite.json`.
+
+## Hooks and gates that touch this plugin's work
+
+This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `validate-contract` checks each `plan.v1` written under `.foundry/blackboard/`; `subagent-firewall` denies a reply over 3 times `handoffSummaryTokenBudget` (900 tokens at the default 300); `guard-write` asks before a write to a `protectedPaths` match such as a CI workflow.
+
+## Configuration
+
+No key is specific to this plugin. It follows the core keys `enforcement`, `protectedPaths` and `handoffSummaryTokenBudget` ([configuration reference](/foundry/en/reference/configuration/)).
 
 ## What else it ships
 
-`references/` directories bundled in each skill provide concrete recipes: chunking strategies per
-document family (contracts, API docs, support tickets, tables, transcripts), rubric templates for
-groundedness and instruction adherence, judge-bias controls (position, verbosity, self-preference),
-prompt anatomy with worked before/after examples, and injection test cases.
+Each skill bundles `references/`: chunking strategies per document family (contracts, API docs, support tickets, tables, transcripts), rubric templates for groundedness and instruction adherence, judge-bias controls (position, verbosity, self-preference) and injection test cases.
 
 ## Limits
 
-- Retrieval metrics are only as good as the labelled query set. A set of 20 hand-written queries
-  on a 10-GB corpus is guessing. Foundry enforces a minimum and requires real user queries or a
-  domain-expert authored set.
-- Evaluation suites catch regressions, not blind spots in your original design. An eval that
-  scores only on items you invented measures your imagination, not your system's real risk.
-- Prompts are one of five places an LLM system can fail: retrieval quality, tool design, state
-  management, the model itself, and the prompt. A 1% prompt change will not fix a 50% retrieval
-  failure, and this agent will tell you so.
-- Performance budgets and latency analysis belong in `foundry-quality:performance-engineer`, not
-  here. Foundry-ai is opinionated about quality, not cost.
+- It does not generate predictions or fine-tune a model; it designs, measures and gates.
+- If the corpus fits in the context window, put it in the prompt; `build-rag-pipeline` exists for the case where it does not.
+- Retrieval metrics are only as good as the labelled query set. 20 hand-written queries over a 10 GB corpus is guessing; the skill requires at least 50 and real user phrasing.
+- An eval built only from items you invented measures your imagination, not the system's risk.
+- A prompt change cannot fix a retrieval failure; `rag-engineer` says so.
+- Latency and cost budgets belong to `foundry-quality:performance-engineer`.
+- It does not teach prompt writing by example or rank instruction styles.

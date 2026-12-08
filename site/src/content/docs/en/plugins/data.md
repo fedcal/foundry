@@ -6,15 +6,7 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
-`foundry-data` covers the work that happens before and after a model is trained: profiling a
-dataset until you can say whether it can answer the question at all, refusing to train a complex
-model before a trivial baseline exists, evaluating beyond the single headline metric, and turning
-a notebook into something that keeps working when nobody is watching it.
-
-It detects the stack instead of assuming it. Data mining is as often hand-rolled Java — decision
-trees, regression trees, pattern miners — as it is a pandas notebook, and every agent runs an
-ecosystem check before it chooses tools or vocabulary. R and SQL-only pipelines are recognised
-too.
+`foundry-data` is for data scientists and ML engineers who must say whether a dataset can answer a question before a model is trained, and what must exist before a notebook becomes a service. It detects the stack (pandas, Java data-mining code with Weka or Smile, R, SQL or dbt) before choosing tools or vocabulary. It ships 4 agents and 4 skills.
 
 ## Enable it
 
@@ -30,21 +22,19 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 
 ## When to install it
 
-- A dataset arrives with no documentation and someone wants a model built on it this week.
-- A notebook reports an accuracy nobody can reproduce, or one so high it should be suspicious.
-- Only accuracy has been reported, on an imbalanced problem, with no baseline comparison and no
-  per-subgroup breakdown.
-- A model is about to move from someone's laptop to a scheduled job or a service endpoint, and
-  nothing versions the data it was trained on.
+- A dataset arrives undocumented and someone wants a model this week.
+- A notebook reports an accuracy nobody can reproduce, or one so high it is suspect.
+- Only accuracy has been reported on an imbalanced problem, with no baseline and no per-subgroup breakdown.
+- A model is about to move from a laptop to a scheduled job or an endpoint and nothing versions its training data.
 
-## When not to use it
+## Choose the agent
 
-- It does not build LLM or retrieval systems. Those are `foundry-ai`: RAG pipelines, agent
-  topologies, prompt hardening and judge-based evaluation.
-- It does not build the data platform underneath. Warehouse modelling, ingestion and query
-  performance belong to `foundry-dev`.
-- The question is a business metric someone can compute with a SQL query. A model is not the
-  answer to every question, and these agents will say so.
+| If the question is… | Use | Not |
+|---|---|---|
+| what does the data show; is it sufficient; leakage; effect size and confidence interval | `data-analyst` | `ml-engineer` |
+| a model is about to be trained: baseline, split strategy, leakage-safe pipeline | `ml-engineer` | `data-analyst` |
+| is the trained model fit for deployment: metric choice, subgroup error, calibration, drift | `model-evaluator` | `ml-engineer` |
+| a notebook or script becomes a service or job; versioning, monitoring, rollback | `mlops-engineer` | `ml-engineer` |
 
 ## Agents
 
@@ -91,11 +81,50 @@ Install and enable it with the three lines below. The plugin ships `defaultEnabl
 Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
 <!-- gen:skills:end -->
 
-## Hooks
+## Worked example 1: is this extract enough to answer a question
 
-<!-- gen:hooks:start -->
-This plugin registers no hooks.
-<!-- gen:hooks:end -->
+```text
+/foundry-data:explore-dataset data/orders.csv --question "does the refund rate differ by channel?"
+```
+
+The skill forks into `data-analyst` (`context: fork`, model `sonnet`). Steps:
+
+1. Detect the ecosystem from marker files (Python, JVM build files and ARFF extracts, R, SQL or dbt) before choosing tools.
+2. Establish shape and provenance: extract date, hash, row count.
+3. Profile every column.
+4. Quantify missingness and judge its mechanism.
+5. Quantify outliers by a stated method.
+6. Check correlations and redundancy.
+7. Detect leakage against a catalogue of twelve patterns. Gate: for every feature whose correlation with the target exceeds the threshold stated in the profile, write one sentence saying why that feature is available at prediction time. A feature that cannot pass is dropped, or flagged and excluded from the verdict.
+8. Write the verdict, one of `SUFFICIENT`, `INSUFFICIENT` or `SUFFICIENT WITH CAVEATS`, against the stated question. With no `--question`, it writes "cannot be judged without a stated question" and stops.
+
+Output: `docs/data/orders.profile.md` (ecosystem, provenance, per-column table, missingness, outliers, leakage verdicts, final verdict, review date within 90 days) and a `plan.v1` at `.foundry/blackboard/<wave>/explore-dataset.json` whose `outOfScope` names every excluded column, segment or time range. If the profile exists and the extract hash and row count are unchanged, only the affected steps re-run.
+
+## Worked example 2: turn a churn notebook into a batch job
+
+```text
+/foundry-data:productionise-notebook notebooks/churn.ipynb --target batch
+```
+
+`--target` is one of `batch`, `service`, `scheduled` or `jar`; the skill runs in `mlops-engineer`. Steps:
+
+1. Detect the ecosystem and confirm the deployment target.
+2. Run the notebook top to bottom in a clean kernel (or `jupyter nbconvert --to notebook --execute`) and diff against the checked-in output. If it does not reproduce, find out why before extracting anything. With superpowers installed this uses `superpowers:systematic-debugging`; that dependency is being removed.
+3. Extract into modules, not one script.
+4. Add tests, fixed seeds and pinned versions.
+5. Package for the chosen target; a service validates input at the boundary.
+6. Wire minimum monitoring: input drift, prediction drift, performance decay once ground truth arrives, operational health including request volume.
+7. Write the runbook and production document.
+
+Output: `.foundry/runbooks/churn-monitoring.md` (what is monitored, thresholds and method, who is alerted, which retrain or rollback each alert triggers), `docs/models/churn.production.md` (target, packaging, lockfile location, reproducibility test, runbook link) and a `plan.v1` at `.foundry/blackboard/<wave>/productionise-notebook.json`. The input model card is `docs/models/<model>.card.md`.
+
+## Hooks and gates that touch this plugin's work
+
+This plugin registers no hooks. `foundry-core` acts on it ([hook reference](/foundry/en/reference/hooks/)): `validate-contract` checks each `plan.v1` under `.foundry/blackboard/`; `subagent-firewall` denies a reply over 3 times `handoffSummaryTokenBudget` (900 tokens at the default 300); `guard-write` asks before a write to a `protectedPaths` match, and `secretScan` denies a credential pattern written to a tracked file.
+
+## Configuration
+
+No key is specific to this plugin. It follows the core keys `enforcement`, `protectedPaths`, `secretScan` and `handoffSummaryTokenBudget` ([configuration reference](/foundry/en/reference/configuration/)).
 
 ## What else it ships
 
@@ -109,14 +138,9 @@ ecosystem (pip, Maven, Gradle, renv), and minimum monitoring checks.
 
 ## Limits
 
-- Baselines and splits are enforceable; domain knowledge is not. These agents can prove a feature
-  leaks the target statistically, but they cannot tell you that a column is unavailable at
-  prediction time in your business process. That input is yours.
-- Fairness measurement requires subgroup labels. Where a protected attribute is not recorded —
-  often for good legal reasons — the evaluation says the breakdown is impossible rather than
-  reporting a number it cannot compute.
-- Drift detection compares distributions; it does not explain them. A flagged shift is a prompt
-  to investigate, not a conclusion.
-- No library version, dataset or public benchmark is asserted anywhere in this plugin. Every
-  recipe instructs runtime detection from lockfiles, `dependency:tree` or marker files, because a
-  version written into an asset is stale the week after it ships.
+- It does not build LLM or retrieval systems (`foundry-ai`) or the data platform underneath: warehouse modelling, ingestion, query performance (`foundry-dev`).
+- If a business metric is a SQL query, a model is not the answer; the agents say so.
+- Baselines and splits are enforceable; domain knowledge is not. The agents can show a feature leaks the target statistically; only you know a column is unavailable at prediction time.
+- Fairness measurement needs subgroup labels. Without a recorded protected attribute, the evaluation states the breakdown is impossible.
+- Drift detection compares distributions and does not explain them.
+- No library version, dataset or benchmark is asserted anywhere in the plugin; recipes detect versions at run time from lockfiles, `dependency:tree` or marker files.
