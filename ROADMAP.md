@@ -6759,28 +6759,23 @@ coordinator: "Also integrate the graphify plugin; it must enter as a **project**
 build a graph of the project's files, and all of graphify's functionality", absorbed as Foundry's
 own requirements and not as a dependency. The analysis is `docs/research/parity/graphify.md`
 (143 capabilities read at skill `0.8.25` and package `0.9.128`, as that document records them:
-3 exist in Foundry, 111 are gaps, 29 are declined; 33 requirements, REQ-GRAPH-001 to -033). This
-slot was reserved by revision 2e before the analysis existed; it keeps its id. The plugin name
-`foundry-graph` is a proposal (Q114): plugin names are public surface and are never renamed.
+3 exist in Foundry, 111 are gaps, and 29 were declined by the analysis; 33 requirements,
+REQ-GRAPH-001 to -033). This slot was reserved by revision 2e before the analysis existed; it
+keeps its id. The plugin is called `foundry-graph` in this file; whether that is its final name
+is Q114, because a plugin name is public surface and is never renamed.
 
-**The order is not decided.** The maintainer asked for this plugin explicitly, the same day as
-D26, but it is **not on D26's list** of P0 work that starts now, and no Track V test depends on
-it. This milestone is the analysis's P0 slice (14 requirements), **proposed to start now**. The
-case for now: it adds nothing eager (pain cluster #3), it is local, deterministic and offline by
-construction (pain cluster #1), and `graph.v1` is expensive to get wrong because a published
-schema is never edited. The case against: it competes with M82–M95 for one maintainer's review
-time (R28, R38), it is a fourteenth plugin, and its headline benefit is unproven until a paid run.
-Everything in this slice runs without a model, a network, an external tool or a renderer; that is
-the line between M107 and M108.
+**Decided (D31, D32).** M107 **starts now**, in parallel with the P0 set. It is the analysis's
+first slice (14 requirements): everything in it runs without a model, a network, an external tool
+or a renderer, which is the line between M107 and M108. M108 starts after M107's token
+measurement. **All of graphify's functionality enters the roadmap** (D32): the 29 capabilities the
+analysis declined are requirements REQ-GRAPH-034 to -062, in M109. Ten of them send project
+content or a request off the machine; the maintainer accepted them knowing that, on the condition
+that the sending is explicit and consented. Nothing of the source is left declined.
 
-**"All of graphify's functionality" is not what this delivers, and that is an open question
-(Q106).** 29 of 143 capabilities are declined by the analysis, ten of them because they send
-project content or a request off the machine from inside the plugin (a URL fetcher, model
-backends chosen by API key, a graph-database push, a workspace export, live database
-introspection, an update check, the hosted product). The others exist only because the source is
-a Python package, would create a second memory or rule channel beside Foundry's, are one vendor's
-format, or have no behaviour to adopt. Each decline that removes something a user can see names
-the requirement that reaches the same outcome by another route. The maintainer can overrule any.
+**What M107 costs, stated.** It adds nothing eager (pain cluster #3), and its default path is
+local, deterministic and offline (pain cluster #1). `graph.v1` is expensive to get wrong, because
+a published schema is never edited. It also takes review time from M82 to M95 (R28, R38), it is a
+fourteenth plugin, and its headline benefit is unproven until a paid run.
 
 **Outcome.** By M107, a developer or an agent on a project with the plugin enabled can ask which
 files depend on a file, and what is in the repository, and get an answer computed from a graph
@@ -6804,7 +6799,8 @@ orienting through the graph moving from **unmeasured** to **a run file**, whatev
   deleted and rebuilt with no loss. It lives under `.foundry/graph/`. `fact.v1` is not edited.
 - **Nothing eager.** No session-start context, no prompt injection, no reminder.
 
-**What the user configures** (key names are the analysis's proposals; none has a value yet, Q111):
+**What the user configures** (each key name is fixed when the milestone ships it; none has a value
+yet, Q111):
 
 - the plugin on or off (off by default, incubating); `graph.enabled`;
 - scope: `include`, `exclude`, sensitive-file rules, `graph.maxFileBytes`, `graph.maxFiles`;
@@ -6813,8 +6809,9 @@ orienting through the graph moving from **unmeasured** to **a run file**, whatev
 - queries: `graph.queryBudget` (tokens per answer), `graph.queryDepth`; `--allow-stale` per call.
   **No key turns the freshness check off**;
 - `graph.broker` `on` or `off`: whether `context-broker` uses the graph;
-- none of the privacy properties can be turned off (no network path, names not contents, no write
-  outside the project).
+- on the paths M107 ships, no privacy property can be turned off: no network path, names not
+  contents, no write outside the project. The capabilities of M109 that send content are
+  separate, off by default, and each send is explicit and consented (D32).
 
 Once M95's layers exist, these keys sit in them (the team layer for scope, artefact mode and
 locks; the local layer for stricter personal settings). M107 does not wait for M95.
@@ -6869,8 +6866,10 @@ own entry point):
       prints one path when the committed graph is older than the tree, and exits 0 writing
       nothing when it is equal. With `ignored`, the ignore rule covers the artefact
       (REQ-GRAPH-028).
-- [ ] A grep of the plugin's sources for network modules prints nothing, a test asserts it, and a
-      test in which any write outside the project fails passes (REQ-GRAPH-029).
+- [ ] A grep of the plugin's sources for network modules prints nothing outside the one
+      directory reserved for M109's consented outward capabilities, which is empty in M107; a
+      test asserts it, and a test in which any write outside the project fails passes
+      (REQ-GRAPH-029, as D32 scopes it: the default path sends nothing).
 - [ ] The plugin's page lists its limits, each tied to a test, and the limits page (M89) links
       them: pattern-matched edges can be wrong in both directions; JS/TS only at symbol level;
       name matching has no notion of meaning; an impact list is a place to look, not proof that
@@ -6878,8 +6877,8 @@ own entry point):
 - [ ] The plugin is added by the author-new-plugin runbook: `node scripts/validate-assets.mjs`
       exits 0 and counts **14** plugins, the M02 counts gate passes, `node --test` passes on the
       M04 matrix, `(cd site && npm run build)` exits 0; the plugin is `incubating` and
-      `defaultEnabled: false`; `node scripts/showcase-check.mjs` (M90) still passes; and a project
-      that has not enabled it sees no change in `foundry tokens` (REQ-GRAPH-032).
+      `defaultEnabled: false`; the home pages show it in its department with that marker (M90);
+      and a project that has not enabled it sees no change in `foundry tokens` (REQ-GRAPH-032).
 - [ ] **Clean room.** `git grep -il graphify -- plugins site README.md README.it.md NOTICE`
       prints exactly the allowed files (a test holds the list), `git ls-files | grep -i graphifyy`
       prints nothing, the plugin's review artifact states that the implementation was written
@@ -6888,10 +6887,10 @@ own entry point):
       (MIT at `0.8.25`, Apache-2.0 at `0.9.128`, as `graphify.md` §1.1 records; Q120)
       (REQ-GRAPH-033).
 
-**Owner.** Agents build and review; the maintainer decides Q106 and Q107 before work starts, and
-approves the cost of the measurement.
-**If not met / if the measurement shows no gain:** the plugin stays an unadvertised incubating
-extension described by what it does, never by what it saves, and M108 does not start.
+**Owner.** Agents build and review; the maintainer approves the cost of the measurement (Q109).
+**If not met:** the plugin stays incubating and is described by what it does, never by what it
+saves. M108 starts after the measurement has a run file (D31); what a result of "no gain" or
+"could not measure" changes for M108 and M109 is part of Q109.
 
 **Agents:** `solution-architect` (`graph.v1`), `test-strategist`, `llm-evaluator` (the token
 measurement), `privacy-engineer`, `licence-analyst`, `appsec-reviewer`.
@@ -6911,11 +6910,10 @@ impact for the lateral scan, the protected-path blast radius, review scoping, th
 that read the graph moving from **1 of 6** (M107: `context-broker`) to **6 of 6**, each with a
 stated behaviour when the graph is absent.
 
-**This is breadth in the sense of D24 and D26:** more surface for users who have not yet been
-shown to want the first slice. It waits for the Track V gate, or for M107's measurement to say
-the first slice earns its place, whichever the maintainer chooses (Q107).
+**Order (D31):** M108 starts after M107's token measurement has a run file. It does not wait for
+the Track V gate.
 
-**What the user configures** (proposed keys, no values, Q111): the symbol tier on or off, with
+**What the user configures** (no key has a value yet, Q111): the symbol tier on or off, with
 its measured precision and recall published (Q118); which external-index importers may run
 (detected, never installed; off by default); `graph.semantic` for the opt-in reading pass by the
 host session (off by default, lockable by the team, costs tokens); `graph.gate` and
@@ -6989,13 +6987,123 @@ limits page says so.
 
 **Depends on:** M107; M82 and M95 (the gate, the registry, the layers and locks); M100 (bench);
 M93 (reviewer) and M13/M14 (lateral arm); M66 for the office panel; M15 for the `change-impact`
-shape; the Track V gate unless Q107 says otherwise.
+shape. The office panel waits for M66, which is behind the Track V gate.
 
 **Carries:** CL-60, CL-61, CL-62 and CL-63 (19 rows: 12 P1 and 7 P2 in the analysis).
 
+#### M109 · Project graph: the rest of the source's surface, with consented sending · target: unassigned (order: Q121)
+
+**Why this milestone exists (D32).** The maintainer asked for **all** of graphify's
+functionality. The analysis declined 29 of 143 capabilities, each with a reason. On 2026-12-08
+the maintainer decided that all 29 enter the roadmap as requirements. They are REQ-GRAPH-034 to
+-062, issued by the parity register, one per declined row of the analysis's Appendix A. This
+milestone holds them. When it starts, relative to M108 and to the Track V gate, is Q121.
+
+**The constraint that is part of the requirement (D32).** Ten of the 29 send project content or a
+request off the machine: a URL fetcher, model backends chosen by API key and their settings, a
+graph-database push and a second database export, a workspace export, live database
+introspection, an update check, and hosted continuous graphs. The maintainer accepted them
+knowing it. Their design must make the sending **explicit and consented**:
+
+- each is **off by default**, and is turned on by a person in a configuration layer (an agent's
+  write to a layer is gated, M95), never by the presence of a credential in the environment;
+- before content leaves, the user is shown **what** is sent and **where**;
+- a team can lock every one of them off (M95);
+- the limits page and the plugin's page list each of them with what it sends.
+
+How fine the consent is (each call, each session, or once per project) is Q128.
+
+**Outcome.** By M109, a user who wants a capability of the source that M107 and M108 do not have
+can turn it on and gets it, with nothing sent anywhere they did not agree to. This is measured by
+the source's capabilities that are met by an asset or a requirement with a passing check moving
+from **114 of 143** (the analysis's count of rows that exist or are covered by REQ-GRAPH-001 to
+-033) to **143 of 143**, and by outward capabilities that send without a recorded consent staying
+at **0**, asserted by a test.
+
+**Where a capability meets one of Foundry's own rules, the rule is kept and the meeting point is
+a question, never a silent decline:**
+
+| Capability (requirement) | Rule it meets | How it is built | Question |
+|---|---|---|---|
+| Hosted continuous graphs (REQ-GRAPH-045) | §9: no hosted service for Foundry data | continuous graphs over several roots run locally first; a hosted form is a separate decision | Q124 |
+| Saved answers and lessons (REQ-GRAPH-046, -047) | `AUTHORING.md` §3: four memory tiers, no fifth | they enter as memory **candidates** for `memory-curator` (M102), never as a store inside the graph | Q125 |
+| Installers for other assistants (REQ-GRAPH-052) | D24: at most 1 to 2 pilot harnesses, after the Track V gate | built on M105's capability matrix, harness by harness | Q126 |
+| Non-Latin tokenisation (REQ-GRAPH-056) | the zero-dependency rule | with the Node standard library if it suffices at the Node floor, which is verified on the M04 matrix before it is relied on | Q127 |
+| A section written into `CLAUDE.md`, and a read guard (REQ-GRAPH-049, -050) | "mechanisms over prompts"; one hook registry | the section is written only by a command a person runs, with the diff shown; the guard is a registered hook, off by default | none |
+| Installation of external tools, including the override of a system package manager's protection (REQ-GRAPH-060) | "No `npm install` is ever required to use Foundry" | the plugin itself stays Node standard library; only the optional external tools of M108 are installed, on consent, with the command shown; the override needs a second, separate consent | none |
+
+**What the user configures:** each outward capability, off by default, in the global, team or
+local layer, lockable by the team; the provider and its settings for a model backend; the
+destination of a push; whether a query log is kept and where; the transcription model and the
+branch passed to external tools; nothing else is on unless the user turned it on.
+
+**Exit criteria:**
+
+- [ ] With no setting changed, a test runs every command of the plugin with the network disabled
+      and all pass: the 29 capabilities change nothing for a user who turns none of them on.
+- [ ] Each of the ten outward capabilities (REQ-GRAPH-034, -036 to -040, -042 to -045) is off by
+      default; a test per capability asserts that it does nothing until a person has turned it on
+      in a configuration layer, that the first send shows the destination and what is sent, that
+      a refusal sends nothing, and that a team lock turns it off whatever the personal layers say.
+- [ ] No backend is selected because a credential is present in the environment: with an API key
+      set and no setting, extraction makes no request (a test with a fake endpoint that fails on
+      any connection).
+- [ ] The fetcher refuses private addresses and a redirect to a file, each on a fixture, and a
+      fetched document's node records its source URL (REQ-GRAPH-034, -035).
+- [ ] A push to a graph database asks with the host shown and writes no credential into the
+      graph; the Cypher file and the note-vault export are produced with the network disabled and
+      match their fixtures (REQ-GRAPH-039, -040, -041, -054).
+- [ ] Workspace export and live database introspection go through the connector tiers of M17
+      (asked as outward actions), and no credential or row value appears in the graph: schema
+      names only (REQ-GRAPH-042, -043).
+- [ ] The update check is off by default, prints the one request it makes, and never updates
+      anything (REQ-GRAPH-044).
+- [ ] Q124 is answered and recorded before any hosted component exists; continuous graphs over
+      several roots run locally with the network disabled (REQ-GRAPH-045).
+- [ ] A saved answer and a lesson appear as memory candidates and change no fact until the
+      curator accepts them; the graph holds no store of answers (REQ-GRAPH-046, -047).
+- [ ] The query log is disclosed when the plugin is enabled, holds no file contents, and its
+      location is printed by `foundry doctor` (REQ-GRAPH-048).
+- [ ] The `CLAUDE.md` section is written only by a command a person runs, after the diff is
+      shown; the read guard appears in M95's hook registry, is off by default and is inside
+      M100's latency budget; `hook-check` exits 0 and prints that it does nothing; `--html` is
+      accepted and documented as doing nothing (REQ-GRAPH-049, -050, -051, -057).
+- [ ] No installer for another assistant ships before the Track V gate and M105's matrix for
+      that harness (REQ-GRAPH-052).
+- [ ] A numeric confidence is shown beside, never instead of, the basis and evidence of an edge,
+      and is labelled as assigned by a model wherever a model assigned it (REQ-GRAPH-053).
+- [ ] The merge driver is configured only by the user's own command, which prints what it will
+      change first (REQ-GRAPH-055).
+- [ ] A query in a non-Latin script finds its node on a fixture, on every leg of the M04 matrix,
+      or Q127 has recorded why not (REQ-GRAPH-056).
+- [ ] The transcription model and the branch are passed to the external tool unchanged; an
+      external tool is installed only after the command is shown and accepted, and the override
+      of a package manager's protection only after a second acceptance; discovered tool paths are
+      kept in the local layer; the support link appears in help and on the plugin's page and is
+      never appended to an answer (REQ-GRAPH-058 to -062).
+- [ ] The limits page and the plugin's page list every outward capability with what it sends,
+      and M89's "nothing leaves the machine" reads "nothing leaves the machine unless you turned
+      on a named capability that sends, listed here".
+- [ ] The clean-room rule of REQ-GRAPH-033 covers every asset of this milestone, and the
+      allowed-mentions test still passes.
+
+**Owner.** Agents build; `privacy-engineer` reviews every outward capability before it ships; the
+maintainer answers Q121 and Q124 to Q128.
+**If not met:** the capability that is not built is listed on the plugin's page as "not yet", by
+name. None is dropped silently.
+
+**Agents:** `privacy-engineer`, `security-architect`, `appsec-reviewer` (the fetcher and every
+outward path), `integration-architect`, `licence-analyst`, `test-strategist`.
+
+**Depends on:** M107; M108 for the exports, the importers and the reading pass these extend; M95
+(layers, locks, gated writes, the hook registry); M17 (connector tiers); M100 (latency budget);
+M102 (memory candidates); M105 and the Track V gate for REQ-GRAPH-052 only.
+
+**Carries:** CL-64, CL-65, CL-66 and CL-67 (29 rows).
+
 #### Clusters that extend an existing milestone, or are declined
 
-The clusters of M92–M108 are named in each milestone's "Carries" line. The other clusters of
+The clusters of M92–M109 are named in each milestone's "Carries" line. The other clusters of
 the register land on milestones that already existed, as boxes marked "Added by revision 2e", or
 in §9. A row of a cluster may have its own home (the register's "Home" column is authoritative):
 REQ-K410B-020 is in M26, REQ-K410B-033 in M29, REQ-EXT-010 in E2 and REQ-BENCH-P-008 in M85.
