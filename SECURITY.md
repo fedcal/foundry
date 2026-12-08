@@ -23,8 +23,6 @@ Older versions receive no fixes.
 | Stage | Target |
 |---|---|
 | First response | within 7 days |
-| Initial assessment with a severity | within 7 working days |
-| Fix or documented mitigation for high and critical issues | within 30 days |
 | Public advisory | after a fix is available, crediting you unless you prefer otherwise |
 
 This is a personal open source project, not a funded security team. These are honest targets, not

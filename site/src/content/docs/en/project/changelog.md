@@ -44,7 +44,7 @@ cannot lag the file. All plugins and the marketplace move in lockstep: one relea
 
 - **Support policy stated.** `SECURITY.md` and `SUPPORT.md` no longer carry proposal blocks: security
   fixes land in the latest released version only, and a security report gets a first response
-  within 7 days. Everything else is best effort, with no response-time commitment.
+  within 7 days. No time is promised for assessment or for a fix, and everything else is best effort.
 
 - **The prompt-context hook's threshold is configurable: `memoryRetrieval.promptMinScore` (#163).**
   `hooks/prompt-context.mjs` passed a fixed `minScore: 3` and ignored `memoryRetrieval.minScore`.
