@@ -474,4 +474,4 @@ Against the findings of this document:
 - **Acceptance**: Given a clean project with no other plugin, When the receipt gate runs, Then it passes and the plan reports "no external source". Given a fixture containing a Spec Kit tasks file, When enabled, Then the receipt carries its task ids; a test greps the kernel and showcase plugins for hard references to either tool and fails on any import or required install.
 - **Home**: extension of the contract kernel milestone that owns receipts (to be named by the maintainer; not in M83 to M91). **Depends on**: REQ-MKT-001. **Priority**: P1.
 
-Counts for the addendum: projects added 1 (Ruflo), numbers checked 8 (6 verified, 2 different, 1 not retrieved, ECC counted as the one not retrieved; Spec Kit extension and preset counts are the two different), requirements added 1 (REQ-MKT-015, total 15).
+Counts for the addendum: projects added 1 (Ruflo), numbers checked 8 (5 verified, 2 different [Spec Kit extensions and presets], 1 not retrieved [ECC]), requirements added 1 (REQ-MKT-015, total 15).
