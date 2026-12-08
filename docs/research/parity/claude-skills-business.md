@@ -615,7 +615,288 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   3. Given an empty build directory, then it exits 2.
 - **Home.** `foundry-marketing`. **Depends on:** M25. **Priority:** P2.
 
-<!-- S4B -->
+#### REQ-K410B-018 · Outbound copy gate for company marketing
+
+- **Source items.** Rows 126 (`brand-guidelines`), 137 (`copy-editing`); batch use of row 167
+  (`source-audit`, EXISTS as `evidence-verifier`).
+- **User problem.** Marketing copy ships with numbers and superiority claims nobody can back, links
+  that do not say what the sentence says, and off-brand terms.
+- **Requirement.** `foundry-marketing` gets a `PreToolUse(Write|Edit)` gate of the same shape as
+  `foundry-growth/hooks/guard-claims.mjs` (self-contained, never imported across plugins): it asks
+  (never denies on content) when outbound marketing copy contains a number or a superiority word
+  without a claim-ledger entry, a banned term from config, or a comparative statement naming a
+  competitor (the latter also raises a `signal.v1` to `foundry-legal`). A batch command runs
+  `evidence-verifier` over every cited link in a draft. Better than the source: it is a gate at the
+  moment of writing, with the same opt-in and off-switch rules as the growth gate.
+- **Configuration surface.** `marketing.copyGuard` on/off; banned and preferred term lists; copy
+  path globs.
+- **Acceptance criteria.**
+  1. Given a fixture Write to a marketing path containing "the only" with no ledger entry, when the
+     hook receives it, then it returns `ask`.
+  2. Given the same text in a test fixture path, then it stays silent.
+  3. Given an unparseable hook payload, then it exits 2 (fail closed, as `guard-claims.mjs` does).
+  4. Given `marketing.copyGuard: false`, then it stays silent.
+- **Home.** `foundry-marketing`. **Depends on:** M25, REQ-021. **Priority:** P1; this is the
+  department-level version of a gate Foundry already trusts.
+
+#### REQ-K410B-019 · Manipulative-design tripwire
+
+- **Source items.** Row 155 (`popup-cro`); cancel-flow part of row 129; patterns named in rows 148
+  and 154.
+- **User problem.** Conversion work drifts into patterns (pre-ticked consent, a cancel path longer
+  than the signup path, confirm-shaming) that regulators and customers treat as deceptive.
+- **Requirement.** A check reads a declared flow description (steps per path, default states of
+  consent controls, button labels) and raises a `signal.v1` to `foundry-legal` for each configured
+  pattern found. It never states a legal conclusion; the legal pack controls it points to carry
+  their own verification status. Better than the source: the source teaches persuasion; Foundry
+  checks for the failure.
+- **Configuration surface.** Pattern list as data; path names to compare.
+- **Acceptance criteria.**
+  1. Given a fixture flow whose cancel path has more steps than its signup path, when
+     `dark-pattern-check.mjs` runs, then it emits one `signal.v1` and exits 1.
+  2. Given a pre-checked consent control, then it exits 1.
+  3. Given the report text, when grepped for "illegal" or "non-compliant", then nothing is found.
+- **Home.** `foundry-legal` data, run from `foundry-marketing`. **Depends on:** M15 (`signal.v1`),
+  M30 (UCPD controls). **Priority:** P2.
+
+#### REQ-K410B-020 · Channel copy limits as dated data
+
+- **Source items.** Row 121 (`ad-creative`).
+- **User problem.** Ad copy is rejected because a length limit changed since it was written.
+- **Requirement.** Extend the M26 per-channel limit data (and reuse the M54 byte-versus-character
+  rule) to ad formats; every limit carries `source`, `checkedOn` and `expires`, and an expired limit
+  makes the check report `review`, not `pass`. Better than the source: limits are dated data, not
+  numbers inside a script.
+- **Configuration surface.** Channel list; limit file path.
+- **Acceptance criteria.**
+  1. Given a headline over its configured limit, when the M26 check runs, then it exits 1.
+  2. Given an expired limit row, then the affected rows report `review`.
+- **Home.** `foundry-marketing`. **Depends on:** M26, M54. **Priority:** P2.
+
+#### REQ-K410B-021 · Competitor evidence register
+
+- **Source items.** Rows 48 (`competitive-intel`), 132 (`competitor-alternatives`), 184
+  (`competitive-teardown`).
+- **User problem.** Claims about competitors are repeated long after they stopped being true.
+- **Requirement.** A register of competitor claims: competitor, claim, source URL, retrieval date,
+  evidence grade (`grade-evidence`), expiry. Positioning (`position-project`) and REQ-018 read it;
+  an expired row cannot back a published claim. `domain-researcher` keeps its stated exclusion of
+  competitor pricing; this register is owned by marketing.
+- **Configuration surface.** Expiry per claim type.
+- **Acceptance criteria.**
+  1. Given a row with no retrieval date, when `competitor-lint.mjs` runs, then it exits 1.
+  2. Given a published-copy fixture citing an expired row, then REQ-018's gate returns `ask`.
+- **Home.** `foundry-marketing`. **Depends on:** `grade-evidence`. **Priority:** P2.
+
+### 4.5 Product, research and operations
+
+#### REQ-K410B-022 · User research plan and synthesis
+
+- **Source items.** Rows 197 (`ux-researcher-designer`), 252 (`interview-mapper`),
+  254 (`product-research`).
+- **User problem.** Insights are reported without the quotes and participants behind them.
+- **Requirement.** A study plan (question, method, participant count with its rationale, consent
+  record location) precedes sessions. Each insight cites at least a configured number of verbatim
+  excerpts from at least a configured number of participants, located by transcript and timestamp
+  or line. Transcripts with personal data follow `privacy-review`. Better than the source: an
+  insight without located verbatims fails a lint.
+- **Configuration surface.** Minimum excerpts and participants per insight (§7 Q6).
+- **Acceptance criteria.**
+  1. Given an insight citing one participant when the minimum is two, when `insight-lint.mjs` runs,
+     then it exits 1.
+  2. Given an excerpt whose locator does not match the transcript text, then it exits 1.
+- **Home.** `foundry-research`. **Depends on:** `grade-evidence`, `privacy-review`. **Priority:** P2.
+
+#### REQ-K410B-023 · As-built requirement inventory from code
+
+- **Source items.** Row 181 (`code-to-prd`).
+- **User problem.** A legacy product has no written requirements, and rewriting it risks dropping
+  behaviour nobody listed.
+- **Requirement.** `write-requirements` gains an inventory mode that lists observed behaviours
+  (routes, forms, validation messages, states) each with a source locator, as candidates labelled
+  `observed`. A candidate becomes an accepted `requirement.v1` only with an owner's confirmation,
+  and the ambiguity checklist still applies. Better than the source: observed behaviour is never
+  presented as intended behaviour.
+- **Configuration surface.** Stacks to scan (detected, not assumed).
+- **Acceptance criteria.**
+  1. Given the inventory output, when `contract_validate` runs on an `observed` candidate marked
+     accepted with no owner, then validation fails.
+  2. Given a candidate whose locator file does not exist, then the inventory check exits 1.
+- **Home.** `foundry-pmo`. **Depends on:** none. **Priority:** P2.
+
+#### REQ-K410B-024 · Change-communication consistency
+
+- **Source items.** Rows 16 (`internal-comms`), 39 (`change-management`), 59 (`internal-narrative`).
+- **User problem.** Different audiences hear different numbers and dates about the same change.
+- **Requirement.** A change has one fact sheet (numbers, dates, decisions, owners). Audience variants
+  are checked against it: any number or date in a variant that is absent from the fact sheet is a
+  finding. Sending is Tier 2. Better than the source: consistency is checked, not hoped for.
+- **Configuration surface.** Variant file globs.
+- **Acceptance criteria.**
+  1. Given a variant stating a date absent from the fact sheet, when `comms-check.mjs` runs, then it
+     exits 1.
+  2. Given no fact sheet, then it exits 2.
+- **Home.** `foundry-business`. **Depends on:** M17. **Priority:** P2.
+
+### 4.6 Regulation, evidence and access
+
+#### REQ-K410B-025 · Regulatory clocks beyond M39
+
+- **Source items.** Rows 224/232 (`cra-readiness`), 225/233 (`dora-readiness`); the subject-request
+  clock of row 236.
+- **User problem.** M39 computes NIS2, GDPR breach and SEC clocks; a software maker under the CRA,
+  a financial entity under DORA, or a team answering a data-subject request has no clock.
+- **Requirement.** Extend M39's check A6 so that each regime is a data entry in the owning legal
+  pack (trigger event, recipient, steps with durations and units, calendar or business-day basis,
+  `source`, `checkedOn`, `verificationRequired`), and add entries for CRA vulnerability reporting,
+  DORA major-incident reporting and GDPR subject-request responses, each **only after** its values
+  are read at S1 by `evidence-verifier` (§6.3 lists what the source states). The calculator never
+  decides whether an event is reportable; it prints "if reportable" and the human records that
+  determination with a timestamp. Better than the source: durations are pack data with
+  provenance, not script constants; several regimes run side by side with separate deadlines.
+- **Configuration surface.** Enabled regimes (from profile facts); warning lead time.
+- **Acceptance criteria.**
+  1. Given a fixture regime entry without `source` or `checkedOn`, when the pack loads through the
+     M12 loader, then loading fails.
+  2. Given a fixture incident with awareness and determination timestamps and two enabled fixture
+     regimes, when the A6 calculator runs, then it prints separate deadlines with units per regime.
+  3. Given `grep -nE '[0-9]+ ?(h|hours|days)' ` over the calculator script, then no duration literal
+     is found outside comments and tests.
+  4. Given an incident past a fixture deadline with no recorded submission, then it exits 1.
+- **Home.** `foundry-legal` pack data; calculator in `foundry-security` (M39). **Depends on:** M39,
+  M62, M12. **Priority:** P1; a missed statutory report is the costliest failure in this slice.
+
+#### REQ-K410B-026 · Tamper-evident action ledger
+
+- **Source items.** Row 229 (`agent-decision-receipts`).
+- **User problem.** The action ledger is an append-only file that anyone can edit afterwards, so it
+  proves little to an auditor or a customer.
+- **Requirement.** Each ledger row carries the SHA-256 of the previous row (`node:crypto`), and a
+  verify command recomputes the chain. Optionally, a checkpoint row is signed with an Ed25519 key
+  held outside the repository (`node:crypto` signs and verifies Ed25519 with no dependency; checked
+  on Node v26.13.1 here, to be checked on the M04 matrix floor). Better than the source: no external
+  package, and the chain covers every ledgered action, not only those someone chose to receipt.
+  Whether this evidences any specific record-keeping article is left to `foundry-legal`
+  (`[UNVERIFIED]`).
+- **Configuration surface.** `ledger.chain` on/off; signing key path; checkpoint interval.
+- **Acceptance criteria.**
+  1. Given a fixture ledger with one row edited, when `node plugins/foundry-business/scripts/ledger-verify.mjs`
+     runs, then it exits 1 naming the first broken row.
+  2. Given an intact ledger, then it exits 0.
+  3. Given a signed checkpoint and the wrong public key, then it exits 1.
+- **Home.** `foundry-business` hook plus kernel verify script. **Depends on:** M17. **Priority:** P1.
+
+#### REQ-K410B-027 · Access review campaigns
+
+- **Source items.** Rows 211 (`atlassian-admin`), 220/228 (`access-lifecycle`).
+- **User problem.** M75's F21 catches leavers still present; nobody re-certifies the access of people
+  who stayed, and service accounts without an owner accumulate.
+- **Requirement.** A campaign file lists systems, the export used, reviewer, decisions per account
+  and a close date. Checks: every account in an export has a decision; accounts without a human
+  owner are listed; review and inactivity periods are required inputs with no default (the
+  source's own rule, kept). Findings map to controls through `mapsTo`.
+- **Configuration surface.** Periods; systems; owner attribute names.
+- **Acceptance criteria.**
+  1. Given an export account with no decision, when `access-review.mjs` runs, then it exits 1.
+  2. Given no inactivity period supplied, then it exits 2.
+- **Home.** `foundry-people` (with `foundry-infra` exports). **Depends on:** M28, M75. **Priority:** P2.
+
+#### REQ-K410B-028 · Catalogue rows for unlisted sector schemes
+
+- **Source items.** Rows 221/231 (`cmmc-readiness`); visibility for the declined medical-device
+  rows (101, 103, 226/241, 235, 240, 243, 246, 248, 249).
+- **User problem.** A user in a regulated sector cannot tell whether Foundry ignores their scheme
+  or has not looked at it.
+- **Requirement.** Add catalogue rows (`pack: none`, with the §9 revisit trigger as the reason) for
+  the schemes the source covers and the M71 seed lacks, so `standards-list.mjs` prints them as
+  "catalogued, no checks". Each row follows the §4.14.1 evidence rule. Adding a domain changes M71's
+  "25 of 25" measure, so the domain question is §7 Q8.
+- **Configuration surface.** None.
+- **Acceptance criteria.**
+  1. Given the catalogue, when `standards-list.mjs --domain <new>` runs, then each added row prints
+     with "catalogued, no checks".
+  2. Given an added row without `searched[]` or `source`, then `catalogue-lint.mjs` exits 1.
+- **Home.** `foundry-standards`. **Depends on:** M71. **Priority:** P2.
+
+### 4.7 Execution and output
+
+#### REQ-K410B-029 · Governed unattended runs
+
+- **Source items.** Rows 1, 4, 5, 6 (`agent-launcher` family).
+- **User problem.** A useful workflow (a weekly decision review, a renewal sweep) has to be started
+  by hand, and an unattended run has no budget or post-run account.
+- **Requirement.** A run sheet (goal, workflow or skill, inputs, token budget from M69, allowed
+  tools, schedule expression) is validated before use; the run happens in headless mode where M17's
+  gate turns `ask` into deny; at the end, a wrap-up lists created files, ledger rows, tokens and
+  unresolved items. The scheduler is the user's (cron, CI); Foundry ships no daemon. Better than the
+  source: vendor-neutral, and outward actions fail closed when nobody is watching.
+- **Configuration surface.** Budget, tool allowlist, schedule.
+- **Acceptance criteria.**
+  1. Given a run sheet with no budget, when `run-sheet-lint.mjs` runs, then it exits 1.
+  2. Given a headless fixture run attempting a Tier 2 call, then the call is denied and the wrap-up
+     lists it.
+- **Home.** `foundry-core`. **Depends on:** M17, M69. **Priority:** P2; Track V decides whether
+  unattended use is a validated need (§7 Q9).
+
+#### REQ-K410B-030 · Offline single-file rendering of artefacts
+
+- **Source items.** Rows 115–119 (`markdown-html` family).
+- **User problem.** Status reports, decision records and readiness packs are markdown, which many
+  stakeholders will not open.
+- **Requirement.** A stdlib script renders a Foundry markdown artefact to one HTML file with
+  embedded styles, no external request (CSP `default-src 'none'` plus inline hashes), a table of
+  contents and print styles. Better than the source: rendered output is checked with
+  `audit-accessibility` and network-free by test.
+- **Configuration surface.** Theme tokens (from `design-tokens` if present).
+- **Acceptance criteria.**
+  1. Given a rendered fixture, when a test scans it for `http://` or `https://` resource loads, then
+     none is found.
+  2. Given the rendered fixture, when the automated pass of `audit-accessibility` runs, then it
+     reports zero violations of serious or critical impact.
+- **Home.** `foundry-research`. **Depends on:** none. **Priority:** P2.
+
+#### REQ-K410B-031 · Systematic literature review mode
+
+- **Source items.** Row 260 (`litreview`).
+- **User problem.** A literature search cannot be repeated because its strings, sources and
+  exclusions were never written down.
+- **Requirement.** `research-domain` gains a protocol mode: search strings per source, run dates,
+  inclusion and exclusion criteria, and counts at each screening stage, recorded before synthesis.
+- **Configuration surface.** Sources list.
+- **Acceptance criteria.**
+  1. Given a synthesis whose stage counts do not reconcile, when `review-protocol-lint.mjs` runs,
+     then it exits 1.
+- **Home.** `foundry-research`. **Depends on:** none. **Priority:** P2.
+
+#### REQ-K410B-032 · Pay band register
+
+- **Source items.** Row 44 (`chro-advisor`).
+- **User problem.** A job ad's pay range is chosen without reference to the internal band.
+- **Requirement.** A band register (role, level, range, currency, `approvedOn`) is data; M28's
+  job-ad check additionally fails a range outside the band for the role.
+- **Configuration surface.** Register path.
+- **Acceptance criteria.**
+  1. Given an ad range above its band, when the M28 check runs, then it exits 1.
+  2. Given a role absent from the register, then it reports `review`.
+- **Home.** `foundry-people`. **Depends on:** M28. **Priority:** P2.
+
+#### REQ-K410B-033 · Spend aggregation and vendor scorecards
+
+- **Source items.** Rows 19 (`procurement-optimizer`), 20 (`vendor-management`).
+- **User problem.** Overlapping tools and missed service credits stay invisible inside the vendor
+  list.
+- **Requirement.** Extend M29: aggregate a spend export by vendor and category from
+  `vendors.csv`; list vendors sharing a category; compute service credits from SLA terms stored as
+  data against an availability export. Better than the source: credits are computed from the
+  contract data, not estimated.
+- **Configuration surface.** Category taxonomy; SLA term files.
+- **Acceptance criteria.**
+  1. Given an availability export below a fixture SLA term, when `vendor-score.mjs` runs, then it
+     prints the credit and exits 1.
+  2. Given a vendor in the spend export absent from `vendors.csv`, then it exits 1.
+- **Home.** `foundry-procurement`. **Depends on:** M29. **Priority:** P2.
+
+<!-- S5 -->
 
 ---
 
