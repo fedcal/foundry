@@ -10,11 +10,12 @@ traceability table behind it. The parity requirements of revisions 2e and 2f are
 **What is decided** (`ROADMAP.md` §7.2): Foundry reproduces the services and departments of the
 major business and IT consulting firms (D38); research and construction of all departments start
 now (D39); each service line is a complete department (D40); every service line is a priority
-(D41); no firm is named in public text, and regulated work states its limits (D42). **What is
-open** is a numbered question there (Q135 to Q148): which of the nine plugins the analyses name
-become plugins, whether an industry is a pack or a department, the thresholds the analyses left
-without a value, and which text governs where two analyses specify one mechanism. A home written
-here is the milestone that carries the requirement; it does not answer those questions.
+(D41); no firm is named in public text, and regulated work states its limits (D42). Revision 2g-a added: industries
+are packs, with `foundry-industry` and `foundry-robotics` as the only two new departments on that
+line (D43); eight of the nine plugins the analyses name are approved and `foundry-embedded` is not
+created now (D44). **What is open** is a numbered question there (Q137 to Q148): the thresholds
+the analyses left without a value, and which text governs where two analyses specify one
+mechanism, first among them. A home written here is the milestone that carries the requirement.
 
 ## 0. Sources and method
 
