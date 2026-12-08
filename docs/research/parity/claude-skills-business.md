@@ -280,7 +280,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** Foundry adds a routing index as data (`plugins/foundry-core/data/routes.json`:
   pattern, target skill or agent, owning plugin, `checkedOn`), read by the existing
   `prompt-context.mjs` hook, which already matches prompts against runbook triggers. It emits at
-  most one hint per prompt, names only installed and enabled plugins, and never blocks. Better than
+  most one hint per prompt, names only installed and enabled plugins, and never blocks. Difference from
   the source: one index instead of sixteen router skills that each cost context; routes for disabled
   plugins are never suggested; and **routing precision and recall are measured** on a frozen,
   labelled prompt set in CI, with the figures published rather than asserted. The same index maps
@@ -465,7 +465,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   A deal check reads a deal export and fails a discount above the preparer's band without a
   recorded approver distinct from the preparer (the M18 segregation pattern). A proposal or SOW
   check fails any amount not traceable to an `estimate.v1` or a price-book version. Contract
-  clauses are out of scope and are routed to `foundry-legal` as a `signal.v1`. Better than the
+  clauses are out of scope and are routed to `foundry-legal` as a `signal.v1`. Difference from the
   source: authority is checked, not scored; Foundry never "approves".
 - **Configuration surface.** Bands, roles, approval evidence file.
 - **Acceptance criteria.**
@@ -587,7 +587,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
   personal data leaks into event properties.
 - **Requirement.** A tracking plan file lists events, properties, consent category and owner. A
   check scans built pages and source for analytics calls and reports events absent from the plan,
-  plan events never emitted, and property names on a configured personal-data list. Better than
+  plan events never emitted, and property names on a configured personal-data list. Difference from
   the source: the plan is checked against the code instead of documented beside it.
 - **Configuration surface.** Call patterns to scan; personal-data property names.
 - **Acceptance criteria.**
@@ -828,7 +828,7 @@ Counted from the table: 20 requirements extend a named milestone, 6 extend a shi
 - **Requirement.** A run sheet (goal, workflow or skill, inputs, token budget from M69, allowed
   tools, schedule expression) is validated before use; the run happens in headless mode where M17's
   gate turns `ask` into deny; at the end, a wrap-up lists created files, ledger rows, tokens and
-  unresolved items. The scheduler is the user's (cron, CI); Foundry ships no daemon. Better than the
+  unresolved items. The scheduler is the user's (cron, CI); Foundry ships no daemon. Difference from the
   source: vendor-neutral, and outward actions fail closed when nobody is watching.
 - **Configuration surface.** Budget, tool allowlist, schedule.
 - **Acceptance criteria.**
