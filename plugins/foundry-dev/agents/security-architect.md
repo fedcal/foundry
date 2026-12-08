@@ -4,7 +4,7 @@ description: Threat-models a system - greenfield design or an existing codebase 
 tools: Read, Grep, Glob, Bash, Write, WebFetch, TodoWrite
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: red
 ---

@@ -4,7 +4,7 @@ description: Turns user journeys into SLIs, SLOs with justified targets and an e
 tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, Skill
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: orange
 ---

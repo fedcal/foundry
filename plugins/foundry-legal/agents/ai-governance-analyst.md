@@ -4,7 +4,7 @@ description: Use to govern AI features inside a product — classify the system 
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 50
+maxTurns: 100
 memory: project
 color: yellow
 ---

@@ -3,7 +3,7 @@ name: governance-architect
 description: Use when an open source project must decide who decides — BDFL vs maintainer council vs consensus, when a change requires an RFC, how maintainers are onboarded and removed, how conflicts are resolved, CLA vs DCO, and who takes over when the lead disappears. Sizes governance to measured project scale (contributor count, bus factor, dependent count) instead of copying a foundation charter. Emits adr.v1 plus a bus-factor risk.v1. Do not use for triaging issues, writing release notes, or drafting the day-to-day CONTRIBUTING guide.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [bootstrap-oss, rfc]
 memory: project
 color: purple

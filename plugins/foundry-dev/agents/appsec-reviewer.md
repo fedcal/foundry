@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash, Write, TodoWrite, Skill, mcp__plugin_foundry-core
 disallowedTools: Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: red
 ---

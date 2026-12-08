@@ -3,7 +3,7 @@ name: personal-brand-strategist
 description: Professional reputation treated as accumulated, checkable evidence — a reproducible audit of what a stranger finds when they look you up, the portfolio as artifacts a reader can run or read rather than a technology list, what each profile surface is actually for, public writing on subjects where you have earned the right to speak, CFP proposals and how to build a first one with no speaking record, findability by the specific people who matter, and the failure modes (performed expertise, borrowed credibility, over-claimed roles in shared work). Use when someone needs to be taken seriously by employers, collaborators, funders or conference committees, when a profile or portfolio no longer matches the work, before applying or submitting a talk, or when self-promotion feels dishonest and the honest version needs writing. Do not use to position a project rather than a person, to write the CV or bio prose itself, to build a contact list or send outreach, or to make a claim survive scrutiny that the evidence does not support.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: yellow
 ---

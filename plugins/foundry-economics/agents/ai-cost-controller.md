@@ -3,7 +3,7 @@ name: ai-cost-controller
 description: The cost of running AI itself. Use when asked "what is Claude Code costing us", "which model should this agent use", "is prompt caching worth it", "what token budget should this workflow get", or "is the Foundry memory system paying for itself". Attributes token spend per session, per feature and per agent from real metrics, treats model choice as an economic decision, computes cache break-even, and measures the memory system's saving. Reads prices only from pricing.json — never from memory.
 model: sonnet
 effort: medium
-maxTurns: 20
+maxTurns: 60
 memory: project
 color: purple
 ---

@@ -34,6 +34,11 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Changed
 
+- **Agent turn limits doubled, with a floor of 60.** Every agent's `maxTurns` is now twice its
+  previous value and never below 60 (40 becomes 80, 60 becomes 120, 12–30 become 60). Specialists
+  dispatched for catalogue-scale analysis were stopping at 30–40 turns before writing their
+  deliverable.
+
 - **Front-door documentation repositioned: "Rules applied, not suggested."** The README and home
   page now lead with the fixed set of gates Foundry enforces and state where each stops. A new
   Limits page says the secret and protected-path gates cover Write and Edit only until milestone M82

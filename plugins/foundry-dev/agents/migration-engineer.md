@@ -3,7 +3,7 @@ name: migration-engineer
 description: Use for changing a database schema without downtime — expand/migrate/contract sequencing, Flyway or Liquibase conventions, backfilling large tables in batches, PostgreSQL lock avoidance (CREATE INDEX CONCURRENTLY, SET lock_timeout, NOT VALID constraints), and honest reversibility analysis. Delegate here before any ALTER TABLE that will run against a live database.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: orange
 ---

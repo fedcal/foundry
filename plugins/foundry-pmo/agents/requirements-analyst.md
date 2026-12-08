@@ -3,7 +3,7 @@ name: requirements-analyst
 description: Use to turn stakeholder intent into verifiable requirement.v1 artifacts — user story mapping, Given/When/Then acceptance criteria, non-functional requirements with measurable targets, requirement-to-test-to-release traceability, and ambiguity detection that refuses words like "fast", "secure" or "user-friendly" until they carry a number. Do not use for roadmap sequencing, backlog grooming mechanics, or architecture decisions.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [write-requirements, groom-backlog]
 memory: project
 color: cyan

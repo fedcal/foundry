@@ -3,7 +3,7 @@ name: service-versioning-engineer
 description: Use for compatibility across service boundaries — SemVer applied to services versus APIs, choosing between URI, media-type and header versioning, consumer-driven contract testing, deprecation windows with RFC 8594 Sunset and RFC 9745 Deprecation headers, coordinating a release that spans several services, and surviving database/API version skew during a rolling deploy. Delegate here before making any change that a different team's code can observe.
 model: opus
 effort: high
-maxTurns: 50
+maxTurns: 100
 memory: project
 color: purple
 ---

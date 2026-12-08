@@ -3,7 +3,7 @@ name: github-operator
 description: Use to run a GitHub repository through the gh CLI — label taxonomy, milestones, Projects v2 fields and views, branch protection and rulesets, issue and PR templates, required checks, automation workflows, and release publication. Every action is an exact, idempotent gh command. Do not use for writing requirements, planning roadmaps, or authoring application code.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 skills: [github-setup, status-report]
 memory: project
 color: blue

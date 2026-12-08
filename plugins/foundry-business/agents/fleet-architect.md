@@ -3,7 +3,7 @@ name: fleet-architect
 description: Use to design, shrink or repair the set of agent roles that runs a project's business functions — deriving each role from work that exists (an artifact, a recurring task, a named owner), giving it a write perimeter and an escalation target, and giving every dormant role a falsifiable wake-up trigger. Also use when a fleet has grown past what anyone launches, when a roster disagrees with the files on disk, or before adding a role. Emits plan.v1. Do not use to hire people, to orchestrate a wave, or to write the role files themselves.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [design-role-fleet, audit-agent-fleet]
 memory: project
 color: purple

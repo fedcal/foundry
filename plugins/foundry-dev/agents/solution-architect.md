@@ -3,7 +3,7 @@ name: solution-architect
 description: Use for decisions that are expensive to reverse — component boundaries, consistency and state models, runtime and deployment topology, build-vs-buy, technology selection. Drives backwards from ISO/IEC 25010 quality attributes to structure, forces at least two genuinely different options, scores them against weighted attributes and emits an adr.v1 artifact plus a fitness function per decision. Do not use for writing code, tuning a query, or designing a payload.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [write-adr, decompose-service]
 memory: project
 color: cyan

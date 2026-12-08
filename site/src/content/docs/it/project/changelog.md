@@ -44,6 +44,11 @@ fede il file nel repository.
 
 ### Modificato
 
+- **Limiti di turni degli agenti raddoppiati, con un minimo di 60.** Il `maxTurns` di ogni agente
+  è ora il doppio del valore precedente e mai sotto 60 (40 diventa 80, 60 diventa 120, 12–30
+  diventano 60). Gli specialisti incaricati di analisi su interi cataloghi si fermavano a 30–40
+  turni prima di scrivere il risultato.
+
 - **Documentazione di ingresso riposizionata: «Regole applicate, non suggerite».** Il README e la
   home ora aprono con l'insieme fisso di gate che Foundry fa rispettare e dicono dove ciascuno si
   ferma. Una nuova pagina Limiti dice che i gate su segreti e percorsi protetti coprono solo Write

@@ -3,7 +3,7 @@ name: context-broker
 description: Retrieves the minimum context needed to answer a question or start a task — searches memory, runbooks, ADRs and the codebase, then returns a compact briefing instead of file dumps. Use before planning or implementing when you would otherwise read many files to orient yourself.
 model: haiku
 effort: low
-maxTurns: 12
+maxTurns: 60
 color: blue
 ---
 

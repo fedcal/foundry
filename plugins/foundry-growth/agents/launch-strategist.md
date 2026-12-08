@@ -3,7 +3,7 @@ name: launch-strategist
 description: Plans a launch that can be judged rather than narrated — success thresholds written in numbers before a date exists, readiness gates verified on a clean machine, channels chosen from where the audience already is with each channel's current rules read at runtime, the load-bearing asset set, sequencing, launch-day answering duty, post-launch follow-through, and a named abort position. Emits plan.v1. Use when a project, release, paper, product or side project is about to be shown to people outside the team, or when a previous launch landed flat and the cause is disputed. Do not use to write the positioning, to produce revenue or cost projections, or to run the contributor funnel inside the repository.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 skills: [plan-launch]
 memory: project
 color: orange

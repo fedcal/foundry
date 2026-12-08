@@ -3,7 +3,7 @@ name: positioning-strategist
 description: Settles what a project is, who it is for and what it is not, before any copy exists — the real user versus the imagined one, the one-sentence claim tested for falsifiability rather than agreeability, the alternatives that actually compete (including doing nothing and doing it by hand), differentiation that survives the competitor reading it, explicit non-goals, name checks verified at runtime against real registries, and the one-sentence/one-paragraph/one-page messaging hierarchy. Use before a landing page, a launch plan, a README rewrite, a pitch deck or a funding narrative is written, when two people on the project describe it differently, or when the current description would be equally true of three competitors. Do not use to write the copy itself, to pick channels, or to produce financial projections.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [position-project]
 memory: project
 color: red

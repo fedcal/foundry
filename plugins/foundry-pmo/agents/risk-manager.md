@@ -3,7 +3,7 @@ name: risk-manager
 description: Use to build and maintain a risk register that is actually used — category-driven identification prompts, probability x impact quantified in money and time, mitigations with a named owner and a review date, detection signals, and escalation thresholds that fire automatically. Emits risk.v1. Do not use for security threat modelling, for legal rulings, or for narrating status.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [risk-review, roadmap]
 memory: project
 color: red

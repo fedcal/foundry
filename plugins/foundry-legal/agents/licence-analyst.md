@@ -4,7 +4,7 @@ description: Use for open-source licence and IP hygiene — build the dependency
 disallowedTools: Write, Edit, NotebookEdit
 model: opus
 effort: high
-maxTurns: 50
+maxTurns: 100
 memory: project
 color: yellow
 ---

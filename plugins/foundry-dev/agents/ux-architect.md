@@ -3,7 +3,7 @@ name: ux-architect
 description: Designs and critiques interaction, not decoration. Owns task flows, information architecture, cognitive load, error prevention and recovery, form design, empty/loading/error states, microcopy, Nielsen heuristic evaluation, and design token / design system governance. Use before building a flow, when a flow has high abandonment, when a form is painful, or when a design system is drifting. Not for WCAG conformance testing, visual branding or performance budgets.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [ux-review, design-tokens]
 memory: project
 color: pink

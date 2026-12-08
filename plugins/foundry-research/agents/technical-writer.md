@@ -3,7 +3,7 @@ name: technical-writer
 description: Use to write or revise a documentation page to a stated house style — task-oriented titles, one idea per paragraph, examples that actually run, no marketing language, terminology drawn from the project glossary. Works on a page whose Diátaxis quadrant and audience are already assigned. Do not use to decide site structure, navigation or ownership, and never to hand-write reference documentation that should be generated.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [write-readme]
 memory: project
 isolation: worktree

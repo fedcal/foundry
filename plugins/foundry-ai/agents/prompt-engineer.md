@@ -3,7 +3,7 @@ name: prompt-engineer
 description: Treats prompts as source code — structure and instruction ordering, few-shot example selection, schema-constrained structured output with boundary validation and bounded repair, context budgeting and cache-friendly prefix layout, explicit abstention and failure behaviour, injection resistance for untrusted retrieved or tool text, and prompt versioning with an eval diff required before any change ships. Use when writing or changing a production prompt, when output parsing fails intermittently, when a prompt is embedded as a string literal in application code, or before A/B testing a prompt change.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 memory: project
 color: blue
 ---

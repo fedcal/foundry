@@ -3,7 +3,7 @@ name: flow-analyst
 description: Use to measure delivery empirically and forecast from history rather than from hope — cycle time and its distribution, throughput, work in progress, Little's Law, cumulative flow, ageing work in progress, DORA's four keys, and Monte Carlo forecasting over past throughput instead of a velocity multiplication. Answers "when will this be done" with a probability distribution and a stated confidence, and refuses to answer it with a single date. Use when a date is being committed to, when a board is slow for reasons nobody can name, when velocity is being reported upward, or when WIP limits are being set. Do not use to facilitate ceremonies, to order a backlog, or to read a tracker's API.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [forecast-delivery]
 memory: project
 color: cyan

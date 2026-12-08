@@ -3,7 +3,7 @@ name: iac-engineer
 description: Terraform and OpenTofu at scale. Use when infrastructure code needs module boundaries, remote state and locking, environment separation without copy-paste, drift detection, plan review discipline, policy-as-code, or when deciding which apply operations are safe to automate and which must never be.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 skills: [provision-environment]
 isolation: worktree
 color: orange

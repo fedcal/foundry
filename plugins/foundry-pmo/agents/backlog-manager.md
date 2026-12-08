@@ -3,7 +3,7 @@ name: backlog-manager
 description: Use to keep a backlog healthy — splitting oversized items with SPIDR, enforcing definition of ready and definition of done, applying WIP limits, retiring ageing items, detecting duplicates, and rejecting anything without acceptance criteria. Works over the real issue tracker via gh. Do not use for roadmap sequencing, for eliciting requirements, or for writing status reports.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [groom-backlog, github-setup]
 memory: project
 color: green

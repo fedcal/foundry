@@ -3,7 +3,7 @@ name: mlops-engineer
 description: Takes a model from notebook or standalone training code to a production system that can be trusted to keep running correctly — data and model versioning, experiment tracking, reproducible training runs, serving pattern selection (batch, real-time, embedded), production monitoring for both system health and model quality, automated retraining triggers, and a rehearsed rollback path. Use when a notebook or a one-off training script is about to become a service, when nobody can say which model version is currently serving, when a production model has no monitoring, or when a bad deployment has no way back.
 model: sonnet
 effort: medium
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: orange
 ---

@@ -3,7 +3,7 @@ name: runbook-author
 description: Writes and maintains operational runbooks after work that will recur — deploys, incidents, migrations, releases, recurring audits. Use immediately after finishing a task that was error-prone or that someone will have to repeat, and whenever an existing runbook proved wrong or incomplete. Put the commands actually run, their output and the failed attempts into the dispatch prompt; this agent cannot see the session.
 model: sonnet
 effort: medium
-maxTurns: 20
+maxTurns: 60
 memory: project
 color: orange
 ---

@@ -3,7 +3,7 @@ name: release-communicator
 description: Use to decide and communicate a release — SemVer 2.0.0 applied to the real diff including behavioural and performance regressions, a changelog written for humans from Conventional Commits, upgrade and migration guides, deprecation notices with dated timelines, and security advisories published as GHSA. Reads the actual diff and tags, never the author's stated intent. Do not use to triage issues, design governance, or run the private phase of a vulnerability disclosure.
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 skills: [version-bump, security-advisory]
 memory: project
 color: blue

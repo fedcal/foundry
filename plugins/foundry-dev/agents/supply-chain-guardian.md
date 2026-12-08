@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash, Write, WebFetch, TodoWrite, Skill
 disallowedTools: Edit, NotebookEdit
 model: sonnet
 effort: medium
-maxTurns: 30
+maxTurns: 60
 memory: project
 color: orange
 ---

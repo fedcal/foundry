@@ -4,7 +4,7 @@ description: Designs and reviews authentication and authorisation - OAuth 2.1 / 
 tools: Read, Grep, Glob, Bash, Write, WebFetch, TodoWrite
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 80
 memory: project
 color: red
 ---

@@ -3,7 +3,7 @@ name: memory-curator
 description: Curates Foundry project memory — turns a caller-supplied list of candidate facts into stored `fact.v1` entries, deduplicates them, retires what is no longer true and keeps the index inside its token budget. Use at the end of a working session, before compaction, or when the memory index has grown past its budget. The caller must extract the candidates first; this agent cannot see the session.
 model: haiku
 effort: low
-maxTurns: 15
+maxTurns: 60
 memory: project
 color: green
 ---
