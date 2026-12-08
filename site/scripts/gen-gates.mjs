@@ -37,6 +37,7 @@ for (const m of rulesBlock.matchAll(/id:\s*'([a-z0-9-]+)'/g)) {
 const secrets = [...secretsSrc.matchAll(/\{\s*id:\s*'([a-z-]+)',\s*re:\s*(\/.+\/[a-z]*),\s*label:\s*'([^']+)'/g)]
   .map((m) => ({ id: m[1], re: m[2], label: m[3] }));
 
+const NO_OVERRIDE_TEXT = 'This rule has no override: the files it guards decide which rules can be overridden.';
 const problems = [];
 for (const id of Object.keys(bashRules)) if (!GATES[id]) problems.push(`guard-bash rule ${id} has no entry in gates-prose.mjs`);
 for (const [id, g] of Object.entries(GATES)) if (g.kind === 'bash' && !bashRules[id]) problems.push(`gates-prose.mjs ${id} is not a guard-bash rule`);
@@ -44,10 +45,19 @@ if (secrets.length !== 10) problems.push(`expected 10 secret detectors, found ${
 for (const needle of ["policyOverride(policy, 'protected-path')", "policyOverride(policy, 'read-before-write')"]) {
   if (!writeSrc.includes(needle)) problems.push(`guard-write.mjs no longer contains ${needle}`);
 }
+// A Bash rule page says "no override" only if the hook says so too, and the other way round.
+const neverBlock = bashSrc.match(/const NEVER_OVERRIDABLE = new Set\(\[([^\]]*)\]\)/);
+const never = neverBlock ? [...neverBlock[1].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]) : null;
+if (!never || !bashSrc.includes(NO_OVERRIDE_TEXT)) problems.push('guard-bash.mjs: NEVER_OVERRIDABLE or its message was not found');
+else for (const [id, g] of Object.entries(GATES)) if (g.kind === 'bash' && (g.override === null) !== never.includes(id)) problems.push(`gates-prose.mjs ${id}: override does not match NEVER_OVERRIDABLE in guard-bash.mjs`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(2); }
 
 const ovJson = (id) => `{"overrides":[{"gate":"${id}","reason":"<why>","expires":"<YYYY-MM-DD>"}]}`;
-const bashOut = (id) => `Foundry gate \`${id}\` blocked this command.\n${bashRules[id]}\n\nIf it is genuinely required, add an override to \`.foundry/overrides.json\`:\n${ovJson(id)}`;
+// Mirrors blockReason() of guard-bash.mjs: a rule with no override prints no override recipe.
+const NO_OVERRIDE = NO_OVERRIDE_TEXT;
+const bashOut = (id) => (GATES[id].override === null
+  ? `Foundry gate \`${id}\` blocked this command.\n${bashRules[id]}\n${NO_OVERRIDE}`
+  : `Foundry gate \`${id}\` blocked this command.\n${bashRules[id]}\n\nIf it is genuinely required, add an override to \`.foundry/overrides.json\`:\n${ovJson(id)}`);
 const OUT = {
   'foundry-config-write': { exit: 2, ch: 'stderr', text: bashOut('foundry-config-write') },
   'skill-shell-command': { exit: 2, ch: 'stderr', text: `Foundry gate \`rm-recursive-force\` blocked a shell command that skill \`cleanup\` injected while loading.\n${bashRules['rm-recursive-force']}\n\nIf it is genuinely required, add an override to \`.foundry/overrides.json\`:\n${ovJson('rm-recursive-force')}` },

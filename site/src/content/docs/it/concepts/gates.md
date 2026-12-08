@@ -147,7 +147,7 @@ Una voce indica l'id del gate, un motivo e una data di scadenza:
 { "overrides": [ { "gate": "git-push-force", "reason": "Rewriting release/2.3; not shared yet", "expires": "2026-09-10" } ] }
 ```
 
-- Id aggirabili: i nove id delle regole Bash, `protected-path` (un solo id per l'intero elenco) e `read-before-write`. Segreti, `foundry-config`, `verify-before-claiming`, `subagent-firewall`, il gate dei connettori, `command-too-long` e `unreadable-input` non hanno id di override; ogni pagina indica la sua chiave di configurazione.
+- Id aggirabili: otto dei nove id delle regole Bash (tutti tranne `foundry-config-write`), `protected-path` (un solo id per l'intero elenco) e `read-before-write`. `foundry-config-write`, segreti, `foundry-config`, `verify-before-claiming`, `subagent-firewall`, il gate dei connettori, `command-too-long` e `unreadable-input` non hanno id di override; ogni pagina indica la sua chiave di configurazione.
 - Vince la prima voce per un id. Una voce con `expires` passata, o mancante, non si applica: un override permanente non è esprimibile.
 - Un override conta solo se ogni `.foundry/` che governa lo ha attivo.
 - Usarne uno registra `gate_override_used` con il tuo motivo. `foundry doctor` fallisce sulle voci scadute ancora nel file.

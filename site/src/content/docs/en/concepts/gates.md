@@ -142,7 +142,7 @@ An entry names the gate id, a reason and an expiry date:
 { "overrides": [ { "gate": "git-push-force", "reason": "Rewriting release/2.3; not shared yet", "expires": "2026-09-10" } ] }
 ```
 
-- Overridable ids: the nine Bash rule ids, `protected-path` (one id for the whole list) and `read-before-write`. Secrets, `foundry-config`, `verify-before-claiming`, `subagent-firewall`, the connector gate, `command-too-long` and `unreadable-input` have no override id; each page names its config switch.
+- Overridable ids: eight of the nine Bash rule ids (all but `foundry-config-write`), `protected-path` (one id for the whole list) and `read-before-write`. `foundry-config-write`, secrets, `foundry-config`, `verify-before-claiming`, `subagent-firewall`, the connector gate, `command-too-long` and `unreadable-input` have no override id; each page names its config switch.
 - The first entry for an id wins. An entry whose `expires` is past, or missing, does not apply: a permanent override is not expressible.
 - An override counts only when every governing `.foundry/` has it active.
 - Using one records `gate_override_used` with your reason. `foundry doctor` fails on expired entries still in the file.

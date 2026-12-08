@@ -211,6 +211,16 @@ const RULES = [
   { id: 'history-rewrite', re: /\bgit\s+(filter-branch|filter-repo)\b|\bbfg\b/, why: 'Rewrites the whole repository history. Coordinate with every collaborator first.' },
 ];
 
+/**
+ * Rules no override reaches (issue #169). `foundry-config-write` guards the three files that
+ * decide whether every gate is on and which rules are overridden. An override for it turned
+ * every shell write to them into a silent allow, so one approved exception let a shell command
+ * rewrite overrides.json and switch the rest off. guard-write never consults an override for the
+ * same files (its switchboard rule: always asked); this is the same decision for the shell.
+ */
+const NEVER_OVERRIDABLE = new Set(['foundry-config-write']);
+const NO_OVERRIDE = 'This rule has no override: the files it guards decide which rules can be overridden.';
+
 /** The longest command the rules are run on; see the cap in the main flow below. */
 const MAX_COMMAND_CHARS = 100_000;
 
@@ -238,6 +248,7 @@ const blockReason = (rule, fromSkill, skill, warn) => {
     ? `Foundry gate \`${rule.id}\` blocked a shell command that skill \`${skill}\` injected while loading.`
     : `Foundry gate \`${rule.id}\` blocked this command.`;
   const warnNote = fromSkill && warn ? `\n${WARN_CANNOT_PROMPT}` : '';
+  if (NEVER_OVERRIDABLE.has(rule.id)) return `${head}\n${rule.why}${warnNote}\n${NO_OVERRIDE}`;
   return `${head}\n${rule.why}${warnNote}\n\n` +
     `If it is genuinely required, add an override to \`.foundry/overrides.json\`:\n` +
     `{"overrides":[{"gate":"${rule.id}","reason":"<why>","expires":"<YYYY-MM-DD>"}]}`;
@@ -334,7 +345,7 @@ if (mentionOnly && !hits(CONFIG_RULE)) finish();
 for (const rule of mentionOnly ? [CONFIG_RULE] : RULES) {
   const hit = hits(rule);
   if (!hit) continue;
-  const override = policyOverride(policy, rule.id);
+  const override = NEVER_OVERRIDABLE.has(rule.id) ? null : policyOverride(policy, rule.id);
   if (override) {
     recordMetric(root, { kind: 'gate_override_used', gate: rule.id, reason: override.reason });
     // The override covers this rule only: a protected write in the same command is still asked.

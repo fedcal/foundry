@@ -50,6 +50,18 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
 
 ### Security
 
+- **`foundry-config-write` has no override any more** (#169). The Bash gate consulted
+  `overrides.json` for the rule that guards `overrides.json`, `config.json` and `approvals.json`,
+  and its deny message printed the entry to add. With that entry in place every shell write to
+  the three files got no decision, so one approved exception let a shell command add overrides
+  for the other rules or set `enforcement` to `off`. The write gate never had an override for
+  these files. The Bash gate now has none either: an entry naming `foundry-config-write` has no
+  effect, the message says so and says to change the file yourself, in an editor or in a
+  reviewed commit, and `git clean` of a path under `.foundry/` is read as the delete it is.
+  **If your `overrides.json` holds an entry for `foundry-config-write`, it stopped applying.**
+  Still not seen, with or without an override: a command that deletes or rewrites a directory
+  containing `.foundry` without naming it (`rm -r` of the project root, `git clean -fdx`,
+  `git checkout -- .`); the rule's page lists them.
 - **Four ways to hide a command behind a quote are closed.** Each got no decision, on 0.2.10 and
   earlier as well as on the M82 branch, and each is now judged; found by reading
   `lib/switchboard-write.mjs` and the mention-only exemption of `guard-bash.mjs`.

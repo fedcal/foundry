@@ -389,3 +389,80 @@ describe('quoting is read as bash reads it: an escaped quote hides nothing', () 
     assert.deepEqual(wrong, []);
   });
 });
+
+describe('foundry-config-write has no override, as the write gate\'s switchboard rule has none (issue #169)', () => {
+  // Every rule id an override could name, with the one that used to open the switchboard first.
+  const EVERY_OVERRIDE = ['foundry-config-write', 'foundry-config', 'protected-path', 'rm-recursive-force', 'git-push-force',
+    'git-reset-hard-remote', 'git-clean-force', 'db-drop', 'chmod-777', 'curl-pipe-shell', 'history-rewrite', 'guard-bash'].map((id) => overrideFor(id));
+  const SWITCHBOARD_WRITES = [
+    "echo '{\"enforcement\":\"off\"}' > .foundry/config.json",
+    'echo x | tee .foundry/config.json',
+    "sed -i 's/gate/off/' .foundry/config.json",
+    'echo x > .foundry/overrides.json',
+    'echo x >> .foundry/approvals.json',
+    'cd .foundry && echo x > config.json',
+    'cp notes.txt .foundry/config.json',
+    'mv .foundry/overrides.json /tmp/gone.json',
+    'rm -rf .foundry',
+    "cat > .foundry/config.json <<'EOF'\n{\"enforcement\":\"off\"}\nEOF",
+    "rm -rf build; echo x > .foundry/config.json",
+    // git clean deletes what it is pointed at: with git-clean-force overridden this named the
+    // switchboard and got no decision.
+    'git clean -fdx .foundry',
+    'git clean -f .foundry/overrides.json',
+  ];
+
+  test(`${SWITCHBOARD_WRITES.length} shell writes to the switchboard are denied with every override in place`, async () => {
+    const dir = root({ overrides: EVERY_OVERRIDE });
+    const outs = await mapLimit(SWITCHBOARD_WRITES, PARALLEL, (c) => shell(dir, c));
+    assert.deepEqual(SWITCHBOARD_WRITES.filter((c, i) => `${outs[i].decision}/${outs[i].rule}` !== 'deny/foundry-config-write')
+      .map((c) => `${c} -> ${outs[SWITCHBOARD_WRITES.indexOf(c)].decision}/${outs[SWITCHBOARD_WRITES.indexOf(c)].rule}`), []);
+    assert.ok(!gatesOf(dir, 'gate_override_used').includes('foundry-config-write'), 'an override for foundry-config-write was recorded as used');
+  });
+
+  test('the same holds for the PowerShell tool and for a command a skill injects', async () => {
+    const dir = root({ overrides: EVERY_OVERRIDE });
+    const pwsh = await shell(dir, "Set-Content -Path .foundry\\config.json -Value '{}'", { shell: 'powershell' });
+    assert.equal(`${pwsh.decision}/${pwsh.rule}`, 'deny/foundry-config-write', pwsh.reason);
+    const skill = await shell(dir, 'echo x > .foundry/overrides.json', { event: SKILL });
+    assert.equal(`${skill.decision}/${skill.rule}`, 'deny/foundry-config-write', skill.reason);
+  });
+
+  test('the deny message offers no override and says who may change the file', async () => {
+    for (const options of [undefined, { event: SKILL }]) {
+      const out = await shell(root(), 'echo x > .foundry/config.json', options);
+      assert.equal(out.decision, 'deny');
+      assert.doesNotMatch(out.reason, /add an override|"gate":"foundry-config-write"/);
+      assert.match(out.reason, /has no override/);
+      assert.match(out.reason, /yourself, in an editor or in a reviewed commit/);
+    }
+  });
+
+  test('enforcement: warn asks, and an override does not turn the ask into silence', async () => {
+    const out = await shell(root({ config: { enforcement: 'warn' }, overrides: EVERY_OVERRIDE }), 'echo x > .foundry/config.json');
+    assert.equal(`${out.decision}/${out.rule}`, 'ask/foundry-config-write', out.reason);
+    assert.doesNotMatch(out.reason, /add an override/);
+  });
+
+  test('the write gate agrees: with the same overrides a Write to the switchboard is still asked', async () => {
+    const dir = root({ overrides: EVERY_OVERRIDE });
+    for (const file of ['.foundry/config.json', '.foundry/overrides.json', '.foundry/approvals.json']) assert.equal((await write(dir, file, '{}')).decision, 'ask', file);
+  });
+
+  test('a project that replaced protectedPaths and overrode protected-path is no weaker', async () => {
+    const dir = root({ config: { protectedPaths: [] }, overrides: [overrideFor('protected-path')] });
+    const out = await shell(dir, 'echo x > .foundry/overrides.json');
+    assert.equal(`${out.decision}/${out.rule}`, 'deny/foundry-config-write', out.reason);
+  });
+
+  test('a dry run of git clean over the directory deletes nothing and gets no decision', async () => {
+    assert.equal((await shell(root(), 'git clean -n .foundry')).decision, 'none');
+    assert.equal((await shell(root(), 'git clean --dry-run -d .foundry')).decision, 'none');
+  });
+
+  test('the other Bash rules keep their override, and their message still prints it', async () => {
+    assert.equal((await shell(root({ overrides: [overrideFor('rm-recursive-force')] }), 'rm -rf build')).decision, 'none');
+    const out = await shell(root(), 'rm -rf build');
+    assert.match(out.reason, /add an override to `\.foundry\/overrides\.json`:\n\{"overrides":\[\{"gate":"rm-recursive-force"/);
+  });
+});

@@ -15,7 +15,7 @@ Applica le regole Bash a un comando di shell che una skill inietta mentre si car
 | Script dell'hook | `guard-bash.mjs` |
 | Registrato su | `PreToolUse` (matcher `Bash`, 15 s); `PreToolUse` (matcher `PowerShell`, 15 s); `PreSkillShellCommand` (matcher `Bash`, 15 s); `PreSkillShellCommand` (matcher `PowerShell`, 15 s) |
 | Decisione | deny con `gate` e con `warn` |
-| Id di override | same id as the rule that fired |
+| Id di override | same id as the rule that fired (`foundry-config-write` has none) |
 
 ## Quando scatta
 

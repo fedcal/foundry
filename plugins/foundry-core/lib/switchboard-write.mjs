@@ -16,7 +16,7 @@
  *    `sed -i` / `perl -i` operands, `dd of=`, `uniq IN OUT`, the `split` prefix, `cpio -p DIR`,
  *    and the output option of sort -o, base64 -o, openssl -out, wget -O, curl -o/--output;
  *  - extraction into a directory: tar -x (-C), unzip (-d), patch (-d, -o, file operand), and git
- *    checkout/restore/apply paths, all resolved against `git -C`;
+ *    checkout/restore/rm/reset/clean/apply paths, all resolved against `git -C`;
  *  - `ln` whose SOURCE is the switchboard (a link to it is a second name for it);
  *  - a path whose directory or file name is a glob, a brace expansion (more than 8 groups or
  *    256 alternatives counts as a match), a `$'…'` string (decoded), a shell escape, or contains a
@@ -32,8 +32,9 @@
  *  - a target built only from a substitution (`> $OUT`): when the command names the switchboard.
  * Not covered: a name assembled from pieces in an interpreter (`'.fou'+'ndry'`), a script file
  * or Makefile that writes it, an archive or patch extracted at the project root whose members
- * name `.foundry/…`, and git commands that rewrite tracked files wholesale (checkout of a
- * branch, reset, stash).
+ * name `.foundry/…`, git commands that rewrite tracked files wholesale (checkout of a
+ * branch, reset, stash, `git clean` with no path), and any command that deletes or moves a
+ * directory CONTAINING `.foundry` without naming it (`rm -r` of the project root, `find . -delete`).
  * Linear in the command's length; the glob matcher is a DP over the (short) target name, the
  * tracked cwd is capped at MAX_CWD characters, and at most MAX_REALPATH distinct targets touch the
  * disk (past that, a target counts as protected).
@@ -529,7 +530,9 @@ export function writeTargets(seg, state) {
   if (name === 'git') {
     const g = gitParts(args, state);
     if (g.sub === 'mv' && g.operands.length) add(g.operands[g.operands.length - 1], g.cwd);
-    if (['checkout', 'restore', 'rm', 'reset'].includes(g.sub)) for (const t of g.operands) add(t, g.cwd);
+    // `clean` deletes the untracked paths it is given: `git clean -fdx .foundry` (issue #169).
+    const dryRun = g.sub === 'clean' && g.rest.some((a) => a === '--dry-run' || /^-[A-Za-z]*n/.test(a));
+    if (['checkout', 'restore', 'rm', 'reset', 'clean'].includes(g.sub) && !dryRun) for (const t of g.operands) add(t, g.cwd);
     // git apply writes the paths inside the patch, below --directory when given.
     if (g.sub === 'apply') {
       // The patch's paths land below the working directory (or --directory): run inside
