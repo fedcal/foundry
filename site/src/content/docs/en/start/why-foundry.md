@@ -48,7 +48,7 @@ Measured:
 
 - Asset counts and review dates on this site. `node scripts/validate-assets.mjs` fails when a
   figure drifts.
-- The machinery. The repository's test suite held 2164 passing tests and 0 failures on 2026-12-05
+- The machinery. The repository's test suite held 2264 passing tests and 0 failures on 2026-12-08
   (`node --test 'plugins/*/test/*.test.mjs'`, macOS). That says the gates do what they are coded to
   do. It says nothing about whether they help.
 - CI runs on Linux, Windows and macOS (`.github/workflows/validate.yml`).

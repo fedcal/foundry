@@ -41,8 +41,7 @@ Ogni limite indica dove il comportamento è documentato.
   dentro un esempio di comando distruttivo è stato bloccato da `rm-recursive-force`. Vedi i
   [Gate](/foundry/it/concepts/gates/).
 - **Comandi iniettati dalle skill.** I comandi che una skill inietta mentre si carica girano senza
-  gate su Claude Code precedente alla 2.1.332. I comandi iniettati che girano tramite PowerShell su
-  Windows oggi non sono sottoposti a gate. Vedi gli [Hook](/foundry/it/reference/hooks/).
+  gate su Claude Code precedente alla 2.1.332. I comandi iniettati che girano tramite PowerShell sono intercettati da una registrazione `PreSkillShellCommand` separata con matcher `PowerShell` in `hooks.json`, con la stessa soglia di versione. Vedi gli [Hook](/foundry/it/reference/hooks/).
 - **Il gate sulle dichiarazioni di completamento è stretto.** Scatta solo su un elenco fisso di
   frasi, quindi un semplice «Done.» passa. Accetta qualsiasi comando di test, build o lint che nel
   turno non abbia restituito un errore, quindi un lint riuscito lo soddisfa. Legge al massimo le

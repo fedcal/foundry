@@ -30,7 +30,7 @@ Fonti: [publish](https://code.claude.com/docs/en/plugins/publish) e
 
 1. **Aumento in lockstep** su un branch `release/X.Y.Z`: `version` in ogni
    `plugins/*/.claude-plugin/plugin.json`, `metadata.version` nel marketplace e il taglio del
-   changelog (`## [Unreleased]` diventa `## [X.Y.Z] — DATA` in `CHANGELOG.md` e nei due changelog del sito).
+   changelog (`## [Unreleased]` diventa `## [X.Y.Z] — DATA` in `CHANGELOG.md`; poi esegui `npm run gen` in `site/` e committa, perché le due pagine changelog del sito sono generate da quel file e altrimenti `npm run gen:check` fallisce).
 2. **Controlli**, in locale e in CI: `validate-assets`, i test unitari, la build del sito e
    `node scripts/release-tags.mjs --check`. L'ultimo fallisce, indicando il file, quando un
    `plugin.json`, la versione del marketplace, il nome di una voce o l'intestazione del changelog non

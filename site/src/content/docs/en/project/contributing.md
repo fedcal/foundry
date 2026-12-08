@@ -28,7 +28,9 @@ cd site && npm ci && npm run build                  # the documentation site
 |---|---|
 | `validate-assets.mjs` | A marketplace entry with no plugin directory, a `plugin.json` whose name does not match its directory, missing agent or skill frontmatter, a `model` or `effort` outside the allowed enum, a `SKILL.md` body over 500 lines, and Italian text leaking into an asset. |
 | `node --test` | Regressions in the kernel: path resolution, the memory store, the index builder, the JSON Schema validator, token accounting. |
-| `npm run build` | Broken internal links, invalid frontmatter, and any page that does not compile. |
+| `npm run build` | Invalid frontmatter and any page that does not compile. It does not check links. |
+| `npm run gen:check` (in `site/`) | A generated page (changelog, profiles, troubleshooting) that differs from what its generator produces. Fix with `npm run gen`. |
+| `npm run check:links` (in `site/`, after the build) | Broken internal links and anchors in the built site; exit 1 on any. |
 
 Only the third needs `npm`. The first two use the Node.js standard library, because Foundry itself
 has zero runtime dependencies and the tooling holds itself to the same rule.
@@ -55,7 +57,7 @@ unchanged to any project is a defect, not a starting point.
 
 | Rule | Consequence if broken |
 |---|---|
-| English only inside plugins | `validate-assets.mjs` fails on Italian markers |
+| English only inside plugins | `validate-assets.mjs` warns on Italian markers (exit 0); it fails only with `--strict`, which CI does not pass |
 | No vendored third-party content | PR rejected; everything here is original Apache-2.0 work |
 | Never duplicate `superpowers` | PR rejected; invoke it instead |
 | Zero runtime dependencies | PR rejected; standard library only |

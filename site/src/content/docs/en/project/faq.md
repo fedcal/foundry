@@ -8,7 +8,7 @@ last_reviewed: "2026-11-29"
 
 ## Does Foundry replace superpowers?
 
-No. It depends on it.
+No. Today Foundry delegates the capabilities below to `superpowers` when it is installed; the maintainer has decided to remove that dependency, so treat the table as the current behaviour, not a permanent one.
 
 Rule 3 of the authoring contract is *never duplicate `superpowers`*. Where a capability exists
 there, Foundry invokes it rather than reimplementing it:
@@ -111,7 +111,7 @@ foundry profile oss-library
 
 ## How do I disable a gate?
 
-Three levels, from narrowest to broadest.
+The step-by-step version, with every setting, type and default, is [Override or disable a gate](/foundry/en/how-to/override-a-gate/). Three levels, from narrowest to broadest.
 
 ### One rule, temporarily
 
@@ -157,7 +157,7 @@ silently disable a gate whose own flag says it is on.
 { "enforcement": "off" }
 ```
 
-`off` disables all four guards. Context injection, contract validation and metrics keep running
+`off` disables the Bash rules, the write gate, the completion check, the subagent firewall and the connector gate. Context injection, contract validation and metrics keep running
 regardless — they never block anything.
 
 Three gates have no per-rule override by design: credential detection (fix the value, or make the

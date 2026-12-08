@@ -8,7 +8,7 @@ last_reviewed: "2026-11-29"
 
 ## Foundry sostituisce superpowers?
 
-No. Ne dipende.
+No. Oggi Foundry delega a `superpowers`, quando è installato, le capacità qui sotto; il maintainer ha deciso di rimuovere quella dipendenza, quindi leggi la tabella come comportamento attuale, non permanente.
 
 La regola 3 del contratto di authoring è *non duplicare mai `superpowers`*. Dove una capacità esiste
 lì, Foundry la invoca invece di reimplementarla:
@@ -108,6 +108,8 @@ foundry profile oss-library
 
 ## Come disattivo un gate?
 
+La versione passo-passo, con ogni impostazione, tipo e default, è [Aggirare o disattivare un gate](/foundry/it/how-to/override-a-gate/).
+
 Tre livelli, dal più stretto al più ampio.
 
 ### Una regola, temporaneamente
@@ -154,7 +156,7 @@ verifica prima della dichiarazione: quelli hanno impostazioni proprie, e un live
 { "enforcement": "off" }
 ```
 
-`off` disattiva tutte e quattro le guardie. Iniezione di contesto, validazione dei contratti,
+`off` disattiva le regole Bash, il gate di scrittura, il controllo di completamento, il firewall dei subagent e il gate dei connettori. Iniezione di contesto, validazione dei contratti,
 preparazione dei worktree e metriche continuano comunque a girare: non bloccano mai nulla.
 
 Tre gate non hanno override per singola regola, per scelta: il rilevamento di credenziali (correggi

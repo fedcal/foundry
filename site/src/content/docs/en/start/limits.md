@@ -37,7 +37,7 @@ Each limit below names where the behaviour is documented.
   that looks like a command can trigger one. This was seen when a shell heredoc that contained
   a destructive-command example was blocked by `rm-recursive-force`. See [Gates](/foundry/en/concepts/gates/).
 - **Skill-injected commands.** Commands a skill injects while it loads run ungated on Claude Code
-  older than 2.1.332. Injected commands that run through PowerShell on Windows are not gated today.
+  older than 2.1.332. Injected commands that run through PowerShell are matched by a separate `PreSkillShellCommand` registration with a `PowerShell` matcher in `hooks.json`, with the same version floor.
   See [Hooks](/foundry/en/reference/hooks/).
 - **The completion-claim gate is narrow.** It fires only on a fixed list of claim phrases, so a
   bare "Done." passes. It accepts any test, build or lint command that did not return an error in

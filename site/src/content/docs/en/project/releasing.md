@@ -29,7 +29,7 @@ Sources: [publish](https://code.claude.com/docs/en/plugins/publish) and
 
 1. **Lockstep bump** on a `release/X.Y.Z` branch: `version` in every
    `plugins/*/.claude-plugin/plugin.json`, `metadata.version` in the marketplace, and the changelog
-   cut (`## [Unreleased]` becomes `## [X.Y.Z] — DATE` in `CHANGELOG.md` and both site changelogs).
+   cut (`## [Unreleased]` becomes `## [X.Y.Z] — DATE` in `CHANGELOG.md`; then run `npm run gen` in `site/` and commit, because both site changelog pages are generated from that file and `npm run gen:check` fails otherwise).
 2. **Gates**, locally and in CI: `validate-assets`, the unit tests, the site build, and
    `node scripts/release-tags.mjs --check`. The last one fails, naming the file, when a
    `plugin.json`, the marketplace version, an entry name or the changelog heading disagree. It runs
