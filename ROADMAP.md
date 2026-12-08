@@ -5210,6 +5210,589 @@ D24, V1, V2, V3 and V5.
       instead.
 - [ ] The risk register (§7) is re-scored with the `risk-review` skill, and R24–R27 are re-banded.
 
+### 5.14 Revision 2e milestones: owned disciplines, evidence and trust (M92–M107)
+
+**Why this section exists.** On 2026-12-08 the maintainer asked for three things: Foundry must not
+depend on `superpowers`; the catalogues of superpowers, ECC and `alirezarezvani/claude-skills` must
+be analysed and their requirements made Foundry's **own**, improved and fitted together; and the
+product must be user-first, usable and configurable, "with no limits and no weak points". The same
+day eight parity and competitor analyses, two benchmarks and an external review were written
+(Input ledger). Their 262 requirement ids are deduplicated into 55 clusters in
+[`docs/requirements/parity-register.md`](docs/requirements/parity-register.md), and every id has
+one home: an existing milestone extended (72 rows), a milestone of this section (172 rows), or an
+explicit decline in §9 (18 rows). "No weak points" is not a claim this roadmap makes: §7.4 lists
+every weakness found, with the milestone that removes it or the limit that is published instead.
+
+**What is decided (§7.2, D26–D29) and what is not.**
+
+- **D26, ordering.** The P0 parity work starts **now, alongside Track V**: superpowers
+  independence, verification receipts, the Claude Code version preflight, and gate fixes including
+  false-block fixes and telemetry. Catalogue breadth (stacks, business, more skills and agents)
+  waits for the Track V gate. D26 supersedes D24 in part: D24's gate still closes breadth.
+- **D27, the paid outcome-eval pilot is approved** (B0 against B1, Foundry only; M84).
+- **D28, superpowers is removed totally.** Every superpowers capability is absorbed, improved and
+  integrated; every reference is removed; there is no optional interop and no coexistence testing.
+- **D29, Foundry must work for teams**: three user-facing configuration layers (M95).
+- **Not decided:** where the middle set (M96–M99, M102, M103) sits relative to the Track V gate;
+  every placeholder threshold the sources left open (§7.2, Q22–Q64); and the three places where
+  this work touches a pre-registered Track V test (§5.14.2).
+
+#### 5.14.1 The three sets, and the recommended sequence
+
+| Set | Milestones | Status of the order | Why |
+|---|---|---|---|
+| **Starts now** (D26, D28, D29) | M92, M93, M94, M95, M100; M101 proposed in this set | decided for M92–M95 and M100. **M101 is a planner proposal**: it carries two superpowers capabilities (REQ-SP-021, REQ-SP-022) and it removes the failure that lost agent work three times on 2026-12-08, which is how the P0 work itself would be lost | These strengthen the validation claim instead of competing with it: Track V tests "rules applied, not suggested" and "no done without a passing test run", and M94, M95 and M100 are what make those sentences true and measurable on a tester's machine |
+| **Middle** (not decided) | M96, M97, M98, M99, M102, M103 | **proposed, not decided** | Kernel hardening that is neither named by D26 nor catalogue breadth. Recommended: after the "now" set, and before the gate only where a Track V milestone needs it — M99 before M91 (a launch should ship with verifiable provenance), the M103 activation register before M89 states "activation not measured", and M98's audit (REQ-MKT-005) beside M83 |
+| **After the Track V gate** (D24, kept by D26) | M104, M105, M106; the extensions of M66, M24–M33, M39 and M71 | decided | Catalogue breadth and multi-harness work |
+
+**The trade-off, stated.** Starting six milestones beside Track V spends the one maintainer's
+review time (R1) on work no interview has asked for, and it adds assets to the showcase set, which
+V12 budgets (§5.14.2). The alternative, validation alone first, would leave the D22 headline
+resting on a completion gate the external review and the benchmark both showed to be a phrase
+match, and on a dependency the maintainer has removed. D26 chose the first; the re-planning
+trigger T16 (§8) bounds its cost.
+
+**Recommended order inside the "now" set** (dependency-forced where an arrow is drawn; otherwise
+de-risk first):
+
+```
+M92 (normative part, no dependency)        M95 (preflight; config layers need ADR-0006)
+M100 (gate events joinable; false-block fixes)  ── feeds ──►  M83, V4
+M94 (receipt.v1, verify profiles)  ── replaces the V7 instrument (§5.14.2) ──►  M83
+M84 arms redesigned ──► M84 pilot (D27)
+M93 (owned skills) ──► M92 (last box: no `superpowers:` left)      M82 ──► M94, M96, M97, M98
+M101 (stop reasons, checkpoints) — no dependency; the stopgap f32385c first
+```
+
+1. **M92's normative part, M95's preflight and M100's false-block fixes first.** None has a
+   dependency, each is small, and each removes a statement that is false today.
+2. **M94 before the first V7 datum**, or V7 is run on the gate as it is and M94 waits (§5.14.2).
+3. **M84's arm redesign, then the pilot** (D27), in parallel with the above: it needs no new
+   Foundry asset.
+4. **M93 in dependency order** (its own list), each owned skill removing its share of M92's
+   reference list.
+5. **M101** as soon as the stopgap is merged.
+
+#### 5.14.2 Where this work touches a pre-registered Track V test
+
+§5.13.1 allows a threshold or an instrument to change **only before the first datum of that test
+is recorded, and only by a revision entry in §11**. No Track V test has a recorded datum on
+2026-12-08 (`docs/validation/results.md` holds no result row). The three contacts below are
+therefore recorded in the §11 entry of this revision. None changes a threshold.
+
+| Test | What it was frozen against | What revision 2e changes | Recorded as |
+|---|---|---|---|
+| **V6** (outcome) | arms "B0, B1 and B2 as `evals/outcome/README.md` defines them"; there B1 is Foundry **plus** superpowers | **B1 is Foundry only** (D27, D28): `foundry-core`, `foundry-dev`, `foundry-quality`, `foundry init` run. The confirm and kill rules are unchanged | decided; §11, revision 2e; M84 |
+| **V7** (gate recall) | 30 completion-claim phrasings against `stop-verify`, which matches a fixed English phrase list | M94 replaces phrase matching with "a completion claim without a `verified` receipt". The 30 phrasings and the 80% and 70% bounds are unchanged; the gate under test changes | **open (Q22):** run V7 on today's gate first and again after M94, or only after M94. Recommended: both, each labelled with the gate it measured |
+| **V12** (token overhead) | ≤ 1,000 eager tokens for `foundry-core`, `foundry-dev` and `foundry-quality` | M93 adds owned discipline skills and a routing injection to exactly that set. The estimate for `foundry-core` alone is already about 969 + 49 tokens (measurement benchmark §2.3, `[estimated]`) | **open (Q23):** keep the budget and make every milestone that adds an asset to the showcase set pass `foundry tokens --budget`, or revise the budget by a §11 entry before the first V12 datum. This revision keeps the budget and adds the box |
+
+#### 5.14.3 Every superpowers capability, and what replaces it (D28)
+
+The denominator is the parity analysis's own inventory (`docs/research/parity/superpowers.md` §3.1
+and §3.2, read at superpowers 7.0.2 as that document records it): **15 skills and 39 mechanisms
+and supporting files**. Asset names are the ones that document proposes; they are proposals until
+M93 ships them. "Improved by" says what Foundry's version does that the source's prose cannot.
+
+| # | superpowers skill | Verdict there | Foundry asset that replaces it | Improved by | Requirements | Home |
+|---|---|---|---|---|---|---|
+| 1 | `brainstorming` | GAP | `foundry-dev:shape-change` skill, a `design.v1` record and a design gate in `guard-write` | the design approval is a validated artifact that a gate reads, not a line in chat | REQ-SP-011 | M93 |
+| 2 | `diagnosing-superpowers` | GAP | `foundry-core:diagnose-session` skill over the local metrics log and the transcript | cited evidence, redaction by allowlist, issue filing never automatic | REQ-SP-026, REQ-ECCS-024 | M100 |
+| 3 | `dispatching-parallel-agents` | EXISTS (`orchestrate`, `feature-delivery.js`) | the same, plus refusal of a fan-out whose declared file sets overlap | overlap is computed, not judged | REQ-SP-021, REQ-ECCP-035 | M101 |
+| 4 | `executing-plans` | GAP | `execute-plan.js` workflow and a machine ledger re-injected after compaction | the plan position survives compaction; the ledger is written only on a green check | REQ-SP-013, REQ-SP-020 | M93 |
+| 5 | `finishing-a-development-branch` | GAP | `foundry-dev:finish-branch` skill and a `guard-bash` rule | a fixed decision with evidence: open findings 0, merged result green, rulings listed | REQ-SP-023, REQ-K410E-027 | M93 |
+| 6 | `receiving-code-review` | GAP | `foundry-dev:receive-review` skill; a recorded disposition per finding | a finding cannot be dropped silently: each has accepted, rejected-with-evidence or deferred | REQ-SP-018 | M93 |
+| 7 | `requesting-code-review` | GAP | `foundry-dev:request-review` skill and a general `code-reviewer` agent working from a range-guarded review package | one reviewer for spec and quality, with deduplication and adversarial verification of its own findings | REQ-SP-017, REQ-ECCA-003, REQ-K410E-012 | M93 |
+| 8 | `subagent-driven-development` | GAP | `execute-plan.js`: implementer and reviewer per task, a capped fix loop with model-tier escalation and recorded adjudication | the cap is in code; the source's own release notes record an 18-round loop after a rule was truncated | REQ-SP-019, REQ-SP-020 | M93 |
+| 9 | `systematic-debugging` | GAP | `foundry-quality:debug-root-cause` skill, a `debug.v1` record and a failed-fix counter | the stop after N failed fixes is counted by a hook, not remembered by the model | REQ-SP-016, REQ-ECCA-002 | M93 |
+| 10 | `test-driven-development` | GAP | `foundry-quality:test-first` skill and a test-order evidence gate | the order (test written, failing run, source written, passing run) is read from the transcript | REQ-SP-014, REQ-K410E-010, REQ-SP-032, REQ-ECCS-026 | M94 (gate), M93 (skill) |
+| 11 | `using-git-worktrees` | EXISTS (`AUTHORING.md` §8, `isolation: worktree`) | the same, plus recorded isolation proof and a baseline test run | an agent that ignores its worktree is detected (it happened on 2026-12-08) | REQ-SP-022, REQ-ORCH-002 | M101 |
+| 12 | `using-superpowers` | GAP | discipline routing injected by `prompt-context.mjs`, per prompt | budgeted in tokens, byte-stable for prompt caching, measured for precision and recall, not sent to subagents | REQ-SP-010, REQ-SP-027 | M93 |
+| 13 | `verification-before-completion` | EXISTS (`stop-verify`, a Stop gate) | `foundry-quality:verify-completion` skill and the receipt gate | a claim needs a receipt re-derived from the transcript: right kind of command, exit 0, started after the last edit; subagents covered | REQ-SP-015, REQ-ECCS-011, REQ-BENCH-E-016, REQ-EXT-002, REQ-EXT-009 | M94 |
+| 14 | `writing-plans` | GAP | `foundry-dev:write-plan` skill emitting `plan.v2` (tasks with interfaces and test steps) and `foundry plan lint` | a contract is parsed, not Markdown headings (the source broke on fences, locale and ids) | REQ-SP-012, REQ-ECCS-008, REQ-K410E-014 | M93 |
+| 15 | `writing-skills` | GAP | an authoring discipline for Foundry assets: pressure scenarios per discipline asset, a byte ceiling, a layout check, and rationalisations as a data file | behaviour evidence lives in the repository, hash-pinned, not in an external lab | REQ-SP-024, REQ-SP-025, REQ-K410E-008 | M93; activation cases in M103 |
+
+The 39 mechanisms and supporting files, by disposition (ids `M1`–`M39` are that document's own
+row numbers, not roadmap milestones):
+
+| Disposition | Source rows | Where it lands |
+|---|---|---|
+| Absorbed with a skill above | session-start bootstrap (M1), ledger and task scripts (M5–M9), review package and prompt templates (M10–M12), per-dispatch model tier and escalation (M13, on top of M68), builder check (M14), root-cause references and the polluter bisector (M16, M18), test-writing reference (M19), skill-testing references and size and layout tests (M20, M25, M26), explicit-request tests (M27), contribution policy for agent-written PRs (M30), diagnosis templates (M39) | M93, M94, M100; M30 in M92 |
+| Already exists in Foundry | condition-based waiting (M17: `quarantine-flaky`, `e2e-engineer`), evals (M28: `evals/outcome`, `evals/lateral-strike`), one version across manifests (M31: `version-bump`, M02) | no work |
+| Tested before adopted | trigger-only descriptions (M23): Foundry's rule is the opposite (`AUTHORING.md` asks for what and when); the rule changes only on Foundry's own measurement | M103 (REQ-K410E-001) |
+| Visual companion (M15) | REQ-SP-029 | M66, **after the gate** — the one capability of the 15 skills' supporting files that does not start now; flagged for confirmation (Q24) |
+| Harness packaging, not capability | polyglot launcher (M2), single-shape emission (M3), Cursor hooks (M4), porting guide (M29), Codex packaging (M33), OpenCode, pi and Hermes injectors (M35–M37), tool-mapping references (M38) | M105 keeps the lessons (REQ-SP-031); Foundry hooks are Node commands on three operating systems (M04, M05) |
+| Not absorbed, with the reason | persuasion principles (M21: "mechanisms over prompts" is a pillar; counters come from observed data, REQ-SP-025); vendored vendor guidance (M22: `AUTHORING.md` forbids vendored third-party content); graphviz flowcharts (M24: an external dependency); shell lint (M32: Foundry ships no shell scripts); logo rendering (M34) | none. **D28 says every capability**: these five rows are listed so the maintainer can confirm that they are not capabilities (Q24) |
+
+Sister plugins of the same marketplace were read from the marketplace description only, except
+`episodic-memory`. Raw-transcript recall (REQ-SP-030) is declined in §9 on privacy grounds, and
+recall over Foundry's own records is in M102 (REQ-ECCP-010). Whether D28 extends to the sister
+plugins is open (Q24).
+
+#### M92 · Independence from superpowers · target: unassigned (D26: starts now) · P0
+
+**Outcome.** By M92, a user who has never heard of superpowers installs Foundry and gets its full
+behaviour, and a contributor reading the normative texts is told that Foundry owns its engineering
+disciplines. This is measured by lines matching `superpowers:` under `plugins/` moving from
+**211** (`grep -rn 'superpowers:' plugins/ | wc -l`, 2026-12-08, this branch; 144 plugin files name
+superpowers) to **0**, and by the normative texts that declare the dependency moving from
+**4 of 4** (`AUTHORING.md` rule 3 and §7, the §1 pillar of this file, `NOTICE`, memory
+`fact-0004`) to **0 of 4**.
+
+**Until this ships, this roadmap contradicts `AUTHORING.md`.** `AUTHORING.md` §0 rule 3 still
+says "Never duplicate `superpowers`" and §7 still delegates six disciplines to it. Revision 2e does
+not edit `AUTHORING.md`, `NOTICE` or `fact-0004`: changing them is this milestone's work.
+
+**What the user configures.** Nothing. Independence is not a setting.
+
+**Scope:**
+
+- `AUTHORING.md` §0 rule 3, the §5 degrade line and §7 are rewritten: Foundry owns test-first,
+  debugging, design, planning, review and completion; no superpowers text or code is copied
+  (rule 2 already forbids vendoring).
+- `fact-0004` is superseded by a new `decision` fact written through `memory-curator`, never
+  edited by hand. `NOTICE` drops the "optional runtime dependency" paragraph.
+- `scripts/validate-assets.mjs` gains a rule that fails on `superpowers:` under `plugins/`, with a
+  **shrinking list** of the sites still allowed while M93 ships the replacements. The list may only
+  get shorter.
+- The fallback files (`foundry-quality/references/tdd-fallback.md`,
+  `foundry-business/skills/design-role-fleet/references/brainstorm-fallback.md`) are retired when
+  their owned skill ships.
+- README (EN, IT), `CONTRIBUTING.md` and the site pages describe Foundry as self-contained
+  (`faq`, `reference/authoring`, `plugins/quality`, `start/why-foundry`, `start/limits`,
+  `project/contributing`, `start/installation`, `reference/compatibility`, `project/security`).
+  Future specs move from `docs/superpowers/specs/` to `docs/specs/`.
+- `CONTRIBUTING.md` gains the policy for agent-authored pull requests to Foundry (REQ-SP-033).
+- History stays: `CHANGELOG.md`, this file's revision log, `docs/research/` and the 2026-08-27
+  design document keep their mentions.
+
+**Exit criteria:**
+
+- [ ] `grep -n -i 'soft dependency\|never duplicate .superpowers\|never reimplement' AUTHORING.md NOTICE CONTRIBUTING.md README.md README.it.md`
+      prints nothing, and a test in `plugins/foundry-core/test/` asserts it.
+- [ ] `memory_search` for "superpowers" returns `fact-0004` with status `superseded` and the new
+      decision fact first.
+- [ ] `node scripts/validate-assets.mjs` exits non-zero on a fixture asset containing
+      `superpowers:test-driven-development`, naming the file and the line **(new rule)**.
+- [ ] The allowed-sites list **(new)** is pinned by a test that fails if it grows, and its length is
+      printed by `node scripts/validate-assets.mjs`.
+- [ ] `grep -rn 'superpowers:' plugins/` prints nothing, the allowed-sites list is empty, and both
+      fallback files are deleted. **This box waits on M93.**
+- [ ] `grep -rn -i 'superpowers' site/src/content/docs README.md README.it.md CONTRIBUTING.md NOTICE`
+      prints only lines on the changelog pages and, if the maintainer keeps one (Q25), one
+      attribution line in `NOTICE`.
+- [ ] Every Foundry asset that names a discipline skill id resolves to an existing
+      `plugins/*/skills/*/SKILL.md` (no dangling handoff), checked by `validate-assets`.
+
+**Owner.** Agents; the maintainer reviews the `AUTHORING.md` change, because it is normative.
+**If not met:** the limits page (M89) states that some agents still name a plugin Foundry does
+not ship, with the count the validator prints.
+
+**Agents:** `technical-writer`, `memory-curator`, `docs-architect`, `test-strategist`.
+
+**Depends on:** nothing for the normative boxes. **M93 → M92** for the fifth box: a reference
+cannot be replaced before its target exists (REQ-SP-002's own dependency).
+
+**Carries:** CL-01 (REQ-SP-001, -002, -003, -006, -033). REQ-SP-005 (coexistence) and REQ-MKT-015
+(optional interop) are **declined** by D28 (§9).
+
+#### M93 · Foundry-owned discipline pipeline · target: unassigned (D26: starts now) · P0
+
+**Outcome.** By M93, a developer on a project with Foundry is taken from intent to a merged
+change through design, plan, test-first, debugging, review and finish by Foundry's own skills,
+contracts and gates, with no other plugin installed. This is measured by superpowers skills with a
+shipped Foundry replacement moving from **3 of 15** (§5.14.3: `orchestrate`, worktree isolation,
+`stop-verify`) to **15 of 15** across M93, M94, M100 and M101, of which M93 owns **9**, and by
+discipline stages enforced by a gate or a computed check moving from **1 of 6** (completion) to
+**5 of 6** (design, test order in M94, failed-fix stop, review-open, completion in M94; planning is
+checked by `foundry plan lint`, not gated).
+
+**What the user configures** (key names are proposals; all under one `disciplines` key so that a
+profile can set them together):
+
+- each discipline `off`, `warn` or `gate`: `design`, `tdd`, `debug`, `review`, `finish`. Every new
+  gate ships at **`warn`** until its false-block rate is measured on a replay corpus (M100); the
+  move to `gate` in the `team` profile is a maintainer decision (Q26);
+- the small-change threshold below which a design record is short or not required (Q27);
+- the failed-fix stop count, the fix-loop round cap and the round at which the model tier
+  escalates (carried from the source unless changed: 3, 5 and 3; Q28);
+- routing: on or off, and its context cap;
+- scale profiles (M16) supply defaults per `solo`, `sme` and `enterprise`.
+
+**Scope, in dependency order:**
+
+1. **Configuration** (`disciplines` in the Foundry config, validated by `CONFIG_RULES`, shown by
+   `foundry doctor`): REQ-SP-027.
+2. **Routing**: `prompt-context.mjs` injects at most one discipline hint per prompt, byte-stable,
+   never to subagents, measured on a committed routing corpus: REQ-SP-010.
+3. **Design before code**: `shape-change`, `design.v1`, a design gate in `guard-write`; on existing
+   code, an as-built behaviour inventory labelled *observed*, never intent: REQ-SP-011,
+   REQ-ECCA-015, REQ-K410E-026, REQ-K410B-023.
+4. **Plans as a contract**: `write-plan`, `plan.v2` (`plan.v1` is untouched), `foundry plan lint`
+   with a reuse-search field and a check against accepted decisions and the glossary: REQ-SP-012,
+   REQ-ECCS-008, REQ-K410E-014.
+5. **Execution**: `execute-plan.js` beside `feature-delivery.js`, a ledger that `precompact` and
+   `session-start` re-inject, change-type playbooks with right-sized ceremony: REQ-SP-013,
+   REQ-SP-020, REQ-ECCA-004, REQ-ECCS-010.
+6. **Debugging**: `debug-root-cause`, `debug.v1`, the failed-fix counter, bounded stack-aware build
+   repair, a stdlib test-polluter bisector: REQ-SP-016, REQ-ECCA-002.
+7. **Review**: the `code-reviewer` agent, a range-guarded review package, `review.v2` with
+   dispositions, the capped fix loop, diff-discipline measurements: REQ-SP-017, -018, -019,
+   REQ-ECCA-003, REQ-K410E-012.
+8. **Finish**: `finish-branch` and the release-readiness verdict; rulings and sign-offs made on the
+   human's behalf listed to the human and kept as `decision` facts: REQ-SP-023, REQ-K410E-027,
+   REQ-SP-028, REQ-K410E-025.
+9. **Evidence that the prose works**: rationalisations as a data file read by assets and gates;
+   at least three pressure scenarios per discipline asset; a byte ceiling per skill so that no
+   rule sits past the compaction cut: REQ-SP-025, REQ-SP-024.
+
+**Exit criteria:**
+
+- [ ] `node plugins/foundry-core/bin/foundry.mjs doctor` prints the discipline matrix (discipline,
+      level, the key that sets it, the layer it came from), and a config with an unknown
+      `disciplines` sub-key is reported as an issue.
+- [ ] `plugins/foundry-core/schemas/` holds `design.v1`, `plan.v2`, `debug.v1` and `review.v2`
+      **(new)**, each with a valid and an invalid fixture, and `plan.v1.schema.json` and
+      `review.v1.schema.json` are byte-identical to their state on 2026-12-08 (a test pins both
+      hashes).
+- [ ] On the committed routing corpus **(new)**, the routing check prints precision and recall
+      with their denominators, and the injected text is byte-identical across two runs.
+- [ ] With `design` at `gate`, a fixture session that edits source before an approved `design.v1`
+      exists is denied by `guard-write`, and the same session below the small-change threshold is
+      not.
+- [ ] `node plugins/foundry-core/bin/foundry.mjs plan lint <fixture>` **(new)** exits 1 on a task
+      with no test step and on a task that contradicts an accepted decision fact, and exits 0 on
+      the reference plan.
+- [ ] A fixture run of `execute-plan.js` interrupted after two tasks resumes at the third from the
+      ledger alone, and the ledger holds no entry for a task whose check failed.
+- [ ] With `debug` at `gate`, the fourth fix attempt after three failed ones is stopped by the
+      hook, and a `debug.v1` record with at least one hypothesis exists.
+- [ ] A fix loop on a fixture stops at the configured round cap and writes an adjudication record;
+      a `review.v2` with a finding that has no disposition fails `finish-branch`.
+- [ ] Each discipline asset has at least three pressure scenarios under `evals/assets/` **(new)**,
+      hash-pinned, and no discipline `SKILL.md` exceeds the byte ceiling the validator prints.
+- [ ] `foundry tokens --budget` (M88) passes with the new skills installed, **or** the budget has
+      been revised by a §11 entry before the first V12 datum (§5.14.2).
+- [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix.
+
+**Owner.** Agents build and review; the maintainer decides the default levels (Q26).
+**If not met:** a discipline whose gate is not shipped is listed on the limits page (M89) as
+"advised, not enforced", and its M92 references stay on the shrinking list.
+
+**Agents:** `solution-architect` (contracts), `test-strategist`, `prompt-engineer` (routing),
+`llm-evaluator` (pressure scenarios), `appsec-reviewer` (adversarial review of each new gate).
+
+**Depends on:** M82 (a design or review gate on Write and Edit is bypassable through the shell
+until then); M68 for model tiers in the fix loop; M16 for profile defaults; M100 for the replay
+corpus that moves a gate from `warn` to `gate`.
+
+**Carries:** CL-02 to CL-09, and REQ-SP-024 of CL-27 (25 rows plus one).
+
+#### M94 · Verification receipts and the stack-aware completion gate · target: unassigned (D26: starts now) · P0
+
+**Outcome.** By M94, an agent on any stack Foundry can detect cannot report work as done unless a
+receipt, rebuilt by a hook from git and the transcript, shows that a command of the claimed kind
+exited 0 **after the last edit**. This is measured by the four known holes of `stop-verify`
+(external review item 2; measurement benchmark §6.1) that a hook test shows closed moving from
+**0 of 4 to 4 of 4**: a lint backing a "tests pass" claim; a test run before the last edit; a
+claim in a language or wording outside the English phrase list; and a runner outside the fixed
+list (the hook's own comments name bazel, tox, rspec and `swift test`).
+
+**What the user configures:**
+
+- `verify.profiles` (proposed name): the project's own test, build, lint and typecheck commands,
+  detected from the repository and correctable by hand; an unknown stack is reported, never guessed;
+- which claim kinds need which command kinds; whether subagent completions are covered;
+- `tdd` level (`off`, `warn`, `gate`) and the fail-first rule for bug fixes, per project;
+- the existing `verifyOnStop` and `enforcement` keys keep their meaning.
+
+**Scope:**
+
+- `receipt.v1` **(new contract)**: task id, agent, session; commit, base commit and changed files
+  read from git; commands with exit code, kind, `startedAfterLastEdit` and parsed test counts
+  (`null` when the runner is unknown, never guessed); acceptance criteria met, unmet and
+  unverified from `requirement.v1`; mandatory limitations; state `completed` → `verified` →
+  `accepted`, or `blocked` with a reason. Only `verified` may be reported as done.
+- `stop-verify` and `SubagentStop` become "claim without a `verified` receipt". The hook rebuilds
+  the receipt; the agent cannot assert a command it did not run.
+- Deterministic stack detection as data (`data/stacks.json`, proposed) that supplies the verify
+  commands: REQ-ECCA-005, REQ-ECCS-011.
+- Evidence classes: an external API claim backed by the installed version; a summary checked
+  against the record: REQ-K410E-013, REQ-K410E-011.
+- Test-order evidence: test written, failing run, source written, passing run, read from the
+  transcript; fail-first proof for a bug fix; defects linked to the id of the test that failed
+  first; mirror-assertion and mock-assertion checks: REQ-SP-014, REQ-K410E-010, REQ-ECCS-026,
+  REQ-SP-032.
+- `stop-verify` stops reading the whole transcript to keep its tail (performance defect D6).
+
+**Exit criteria:**
+
+- [ ] `receipt.v1.schema.json` **(new)** validates a fixture per state, and a receipt whose
+      `limitations` is empty while an acceptance criterion is `unverified` is rejected.
+- [ ] Hook tests: lint-only run plus "all tests pass" → blocked; test run before the last Edit →
+      blocked; "fatto, i test passano" with no run → blocked; a passing test run after the last
+      edit → `verified`.
+- [ ] A fixture project per detected stack yields its verify commands from data, and a project
+      with no recognised stack makes `foundry doctor` print "verify profile: not detected" and
+      exit 2 for that check, not 0.
+- [ ] A subagent that returns a completion claim without a `verified` receipt is stopped at
+      `SubagentStop`, and the parent sees the reason.
+- [ ] With `tdd` at `gate`, a replayed session that writes source before a failing test run is
+      denied; the replay corpus **(new)** has at least the size the maintainer sets (Q29) and its
+      false-block count is printed.
+- [ ] A bug-fix fixture whose test never failed before the fix is reported as "no fail-first
+      proof", and the defect record carries the test id when it did.
+- [ ] V7's 30 phrasings are run against this gate and the rate is recorded beside the rate of the
+      gate it replaces (§5.14.2).
+- [ ] `stop-verify` on a 20 MB transcript reads a bounded tail: its p50 is within 2 ms of the
+      50-line case in `foundry bench hooks` (M100).
+
+**Owner.** Agents; the maintainer reviews the gate change and releases it.
+**If not met:** limit 4 of M89 stays as written, and no page says "no done without a passing test
+run" without it.
+
+**Agents:** `security-architect`, `test-strategist`, `appsec-reviewer` (adversarial review),
+`llm-evaluator` (replay corpus).
+
+**Depends on:** M82 (edits made through the shell must count as "the last edit"); M11 for
+`check-result.v1`. M83 consumes the result (V7).
+
+**Carries:** CL-10 and CL-11 (12 rows; REQ-MKT-015 of CL-10 is declined, §9).
+
+#### M95 · Every protection and setting visibly true: preflight, configuration for teams, hook registry · target: unassigned (D26: starts now) · P0
+
+**Outcome.** By M95, a user or a team lead can see, from one command, which protections are
+active on this machine, which setting came from which layer, and which personal setting loosened
+the team's. This is measured by the four statements below that are true and checked by a test
+moving from **0 of 4 to 4 of 4**: no gate is silently inactive on an unsupported Claude Code
+version; every hook is listed from one registry with its effective state; every configuration key
+that code reads is known to validation and to the docs; and every effective value shows its
+origin layer.
+
+**Verified defects this milestone removes** (code read on 2026-12-08):
+
+- The README names one Claude Code version as verified, and on older versions skill-injected
+  command checks do not run, with no warning at runtime (REQ-ECCX-032, REQ-EXT-006).
+- `business.*` keys are read by `foundry-business` (`hooks/action-ledger.mjs`) but are not in
+  `CONFIG_RULES` (`lib/foundry.mjs`), so `foundry doctor` reports them as unknown settings that
+  "Foundry reads none of" (REQ-DOC-002).
+- CI builds the documentation site and runs the M02 counts gate, but has no link check and no
+  check that the documented configuration keys match the keys code reads (REQ-DOC-003).
+- `readStdinText` has no idle deadline or size limit (REQ-ECCP-004).
+- `install.mjs` writes on first run, with no preview (REQ-ECCP-016).
+
+**Configuration for teams (D29, REQ-EXT-CFG-001).** Today one tracked file per project holds the
+whole configuration, and memory `fact-0026` says the strictest value wins across governing
+`.foundry/` directories. The model below is **proposed and needs an ADR** (ADR-0006, proposed
+number; ADR-0005 is reserved for security levels), because it changes the scope of `fact-0026`:
+
+| Layer | Where | Tracked in git | Who it is for | Claude Code's nearest layer |
+|---|---|---|---|---|
+| framework defaults | inside the plugin | n/a | everyone | built-in defaults |
+| **global** | the user's home directory, per machine | no | one person, all their projects | user settings |
+| **team** | the project, tracked: today's single project config file becomes this layer, unchanged | **yes** | everyone on the repository | project settings |
+| **local** | the project, untracked and gitignored | **no** | one person, this project | local project settings |
+
+- **Precedence:** defaults < global < team < local. A later layer overrides an earlier one, key by
+  key.
+- **Team locks.** The team layer can **lock** a key: a fixed value, or a minimum strictness. A
+  locked key cannot be loosened by global or local; a stricter personal value is always accepted.
+  This is how "strictest wins" (`fact-0026`) survives in a team: it holds for every locked key.
+  Unlocked keys may be overridden locally.
+- **Loosening is a human action.** A write by an agent to **any** layer is gated exactly as a
+  write to the project configuration is today (always asked, never overridable), through Write,
+  Edit and, after M82, the shell. `fact-0025` (the CLI never widens permissions automatically)
+  still holds: no command loosens a setting without the person typing it.
+- **Inspection.** `foundry config show --origin` **(new)** prints each effective value with the
+  layer it came from and every key a personal layer loosened relative to the team layer. It exits
+  0 when nothing is loosened, 1 when a locked key is violated or a loosening is present under
+  `--strict`, and 2 when a layer cannot be read. `foundry doctor` flags every loosened key and
+  every locked-key conflict.
+- **Scaffolding.** `foundry init` writes the team file and adds the local file to `.gitignore`.
+- **Migration.** An existing project needs no change: its single file is read as the team layer.
+- **Where Foundry differs from Claude Code's own layering.** Claude Code has user, project, local
+  and managed layers. Foundry aligns the first three by name and by tracked or untracked status.
+  It differs in two ways, to be confirmed against the official settings documentation when the ADR
+  is written (never from memory): Foundry's lock lives **in the team file**, not in a separate
+  managed layer installed by an administrator; and a Foundry layer can never switch off the
+  switchboard protection itself. Whether a managed layer is also needed is open (Q30).
+
+**What the user configures:** the three layers above; team locks; the preflight's behaviour on an
+unsupported version (`warn` or `block`, by security level: Q31); per-hook stdin deadline and
+payload cap (may be lowered, never raised: Q32).
+
+**Scope beyond configuration:**
+
+- **Preflight**: runtime-support data (which Claude Code versions run which Foundry protection),
+  read at session start and by `doctor`; an unsupported version produces a line the user cannot
+  miss, and a block where the level says so.
+- **One hook registry**: every hook and gate with id, class, event, effective state, the key that
+  changes it and its failure policy; `gates.md` is generated from it: REQ-ECCP-001, REQ-ECCP-004.
+- **MCP health**: a server that keeps failing is visible, and calls to it can be held:
+  REQ-ECCP-006.
+- **Doctor**: the user's whole instruction surface (the CLAUDE.md chain, rules, settings hooks)
+  for broken references and size; machine-readable output as `check-result.v1`, with no composite
+  score: REQ-ECCP-018, REQ-ECCP-019.
+- **Install preview**: the full plan (hooks, settings edits, token cost) before anything is
+  written: REQ-ECCP-016.
+- **Docs gates**: a link check and a docs-versus-config-keys check in CI: REQ-DOC-003.
+
+**Exit criteria:**
+
+- [ ] With a Claude Code version below the supported floor in the runtime-support data, a session
+      start prints the preflight line, `foundry doctor` exits non-zero for that check, and at the
+      `block` setting the first gated tool call is denied with the reason.
+- [ ] `node plugins/foundry-core/bin/foundry.mjs hooks list --json` **(new)** lists every
+      registration of every enabled `hooks.json`, and a test fails if a registration is missing
+      from the registry or `gates.md` differs from the generated text.
+- [ ] Each hook's failure policy is declared in the registry and asserted by a test per hook:
+      blocking gates deny on a crash and on unreadable input; record-only hooks give no opinion.
+- [ ] A hook whose stdin is never closed returns within the idle deadline, and a payload over the
+      cap is handled by the declared policy.
+- [ ] `foundry config show --origin` **(new)** on a fixture with all four layers prints the origin
+      of every key; exits 1 when a local value loosens a locked team key; exits 2 when a layer is
+      unreadable; and `foundry doctor` prints one line per loosened key.
+- [ ] An agent write to the global, team or local file is asked, with no override path, through
+      Write, Edit and the shell-write forms of M82's corpus.
+- [ ] `foundry init` on an empty fixture writes the team file and a `.gitignore` entry for the
+      local file, and `git status --porcelain` never lists the local file.
+- [ ] A project holding only today's single file behaves identically before and after the change
+      (a test compares the effective configuration).
+- [ ] ADR-0006 **(new)** records the layer model, the lock semantics and the change to
+      `fact-0026`, which is superseded through `memory-curator`.
+- [ ] Every key any plugin reads from the configuration is in the key registry: `foundry doctor`
+      on a fixture using `business.actionLedger` reports no unknown setting, and a test greps
+      plugin code for configuration reads and fails on a key missing from the registry.
+- [ ] A CI job fails on a broken internal link in `site/src/content/docs`, and on a documented
+      key that the registry does not hold or a registry key that no page documents.
+- [ ] `node scripts/install.mjs --dry-run` **(new flag)** prints every file, hook and settings edit
+      it would make and writes nothing (a test compares the tree before and after).
+
+**Owner.** Agents; the maintainer signs ADR-0006.
+**If not met:** the limits page (M89) keeps "on older Claude Code versions some checks do not
+run, without warning" as a published limit, and team use is described as unsupported.
+
+**Agents:** `solution-architect` (ADR-0006), `security-architect`, `appsec-reviewer`,
+`technical-writer`, `docs-architect`.
+
+**Depends on:** M82 for the shell-write protection of the three files; M06 (install record) and
+M07 (doctor). M97 reads the layer model.
+
+**Carries:** CL-12, CL-13 and CL-55 (11 rows).
+
+#### M96 · Agent-surface scanner in code (`foundry scan`) · target: unassigned (middle set: proposed, not decided)
+
+**Outcome.** By M96, a user learns in seconds, offline and with the same answer every time, what
+their agent configuration lets code do. This is measured by findings of the agent-surface audit
+that are produced by code moving from **0%** (the `audit-agent-surface` skill is prose: findings
+depend on the model reading files) to **100%**, with the skill becoming the interpreter of the
+scanner's output.
+
+**What the user configures:** `--scope user|project|all`; `--rules <preset>` and a `scan.json`
+file that enables, disables or re-levels rules, each with a reason and an expiry;
+`--format text|json|sarif`; `--fail-on <severity>`; a baseline and a suppression file, each entry
+owned, reasoned and expiring; whether third-party plugin content is scanned by default (Q33).
+
+**Scope:**
+
+- `foundry scan` in `foundry-core`, Node standard library only, no download at scan time, no model
+  call: REQ-ECCX-001. Surfaces: permissions and mode, every hook command and the writability of
+  the script it runs, MCP servers, plugins and marketplaces, instruction files, memory facts:
+  REQ-ECCX-002.
+- Rules as data with stable ids; "running now" separated from "shipped as an example"; severity
+  by what a finding enables, no grade: REQ-ECCX-003, -004, -005.
+- Contracts: `finding` with rule id, fingerprint and layer (`finding.v2` when M63 decides, or a
+  report wrapper first: Q34), a `check-result.v1` per run, a `review.v1` roll-up: REQ-ECCX-006.
+- **Exit codes 0, 1 and 2** with the precedence violation > could-not-measure > clean:
+  REQ-ECCX-007. Baseline and suppressions: REQ-ECCX-008. **SARIF 2.1.0**: REQ-ECCX-009.
+- A detection corpus with measured false-positive and false-negative rates; CI template and a
+  `doctor` line: REQ-ECCX-015, REQ-ECCX-016.
+- Extensions: provenance of plugins, marketplaces and MCP packages, offline first; a
+  pre-publication leak sweep; fix proposals with verify-after-fix that never apply a permission
+  change unasked; a trust anchor for third-party hooks; hidden and instruction-shaped content in
+  every instruction surface; CI workflow rules; an audit of a third-party plugin **before** it is
+  installed: REQ-ECCX-010 to -014, -024, REQ-ECCA-016, REQ-K410E-007.
+
+**Exit criteria:**
+
+- [ ] `node plugins/foundry-core/bin/foundry.mjs scan --path <fixture> --json` **(new)** on a
+      fixture with `Bash(*)` in the project allow list emits a finding with rule id
+      `perm-allow-unbounded` and layer `project`, and exits 1.
+- [ ] Two runs on the same fixture produce byte-identical JSON apart from timestamp fields.
+- [ ] `node --test plugins/foundry-core/test/scan*.test.mjs` passes with the network disabled, and
+      a test asserts that no socket is opened.
+- [ ] Exit codes: clean fixture 0; violation 1; an unreadable layer 2; violation and unreadable
+      layer together 1, with the unreadable layer still reported.
+- [ ] `--format sarif` output validates against the SARIF 2.1.0 schema file committed with the
+      test, and a suppression past its expiry is ignored and reported again.
+- [ ] `foundry scan --list-rules` prints the rule count, and the documentation quotes that
+      command, never a hand-written number.
+- [ ] The detection corpus prints, per rule, true and false positives with their denominators, and
+      the scanner run on Foundry's own repository is part of CI.
+- [ ] On Windows, permission-bit rules report could-not-measure (exit 2 for that rule), never
+      clean.
+- [ ] `grep -c '"dependencies"' plugins/foundry-core/package.json` prints 0, or the file has none.
+
+**Owner.** Agents; the maintainer reviews the rule catalogue's defaults.
+**If not met:** the limits page says the agent-surface audit is a guided reading by the model,
+with no code behind it.
+
+**Agents:** `security-architect`, `appsec-reviewer`, `supply-chain-guardian`, `test-strategist`.
+
+**Depends on:** M82 (`lib/shell-writes.mjs` target extraction); M63 for `finding.v2`, or the
+wrapper; M11 for `check-result.v1`.
+
+**Carries:** CL-14 and CL-15 (19 rows).
+
+#### M97 · Security levels per category, and the gates behind the strict cells · target: unassigned (middle set: proposed, not decided)
+
+**Outcome.** By M97, a user chooses how strict Foundry is **per category** instead of through one
+global switch, sees every cell labelled enforced, partial or advisory, and finds the strict cells
+backed by gates. This is measured by security categories with an independent level moving from
+**0** (one `enforcement` key; ADR-0005 is an empty slot) to **6 of 6**, with every cell of the
+level table carrying a label and a limit.
+
+**What the user configures:** one decision per category at one of four named levels (proposed:
+`relaxed`, `standard`, `strict`, `locked`; the names are open, Q35); presets; an at-a-glance view
+(`foundry security`, proposed); team locks from M95 as floors; whether credential-write denial and
+switchboard protection are absolute floors that no level turns off (Q36). **The default equals
+today's behaviour**: nobody's protection changes by upgrading.
+
+**Scope:** ADR-0005; levels, presets, merge and floor rules, disclosure at install and an audit
+trail of level changes; labels per cell: REQ-ECCX-022, -025, -027, -028, -029. New gates for the
+strict cells: git hook bypass (`--no-verify`, `core.hooksPath`), reads of secret-bearing paths,
+outbound network commands from the shell (command text only, **not a firewall**), an
+untrusted-content quarantine (extract, then act), and a write-time warning on insecure code
+patterns: REQ-ECCX-017, REQ-ECCP-003, REQ-ECCX-018, -019, -023, REQ-K410E-019.
+
+**Exit criteria:**
+
+- [ ] `docs/adr/0005-*.md` **(new)** records the categories, the levels, the merge rule and the
+      floors, and is signed by the maintainer.
+- [ ] A project that sets nothing has the same effective decisions before and after the change on
+      the full existing gate test suite.
+- [ ] `foundry security` **(new)** prints the category × level table with one of `enforced`,
+      `partial`, `advisory` in every cell, and a test fails on an unlabelled cell.
+- [ ] A level change is written to the local metrics log with the old value, the new value and
+      the layer, and `foundry doctor` shows the last change.
+- [ ] `git commit --no-verify` and a `core.hooksPath` override are asked at `standard` and denied
+      at `strict`; each new gate has a benign corpus of at least 30 commands with 0 blocks and its
+      own entry in `foundry gates report`.
+- [ ] A read of a secret-bearing path fixture is asked or denied per level; the residual (reads by
+      a child process) is on the limits page.
+- [ ] The network category's page states "command text only, not an egress firewall" (M89).
+- [ ] Each new gate is reviewed adversarially by `appsec-reviewer`, and the review's bypass
+      findings are fixed or published as residuals.
+
+**Owner.** Agents; the maintainer signs ADR-0005 and the defaults.
+**If not met:** the single `enforcement` switch stays, documented as the only control.
+
+**Agents:** `security-architect`, `appsec-reviewer`, `solution-architect`, `technical-writer`.
+
+**Depends on:** M82; M95 (layers and locks; the preflight makes the view truthful); M100 for the
+benign corpora.
+
+**Carries:** CL-16 and CL-17 (11 rows).
+
 ---
 
 ## 6. Cross-domain link map
