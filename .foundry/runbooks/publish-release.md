@@ -246,6 +246,9 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   smoke-install), and `git ls-remote --tags origin '*--vX.Y.Z'` lists thirteen tags, each on the
   commit of `vX.Y.Z`.
 - The release exists with notes, and `CHANGELOG.md` matches the tag.
+- The roadmap sync is green: the `Roadmap sync` workflow passed for the last commit that touched
+  `ROADMAP.md`, and `node scripts/github-roadmap-sync.mjs` exits 0 (no drift between GitHub and the
+  roadmap). See `sync-roadmap-to-github`.
 - For a subsequent release: the new `[X]` section holds no bullet that an earlier released section
   already carries, in `CHANGELOG.md` and both site changelogs; the GitHub release notes contain
   only that section.
