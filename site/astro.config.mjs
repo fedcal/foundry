@@ -37,9 +37,24 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'start' } }],
         },
         {
+          label: 'Tutorials',
+          translations: { it: 'Tutorial' },
+          items: [{ autogenerate: { directory: 'tutorials' } }],
+        },
+        {
+          label: 'How-to guides',
+          translations: { it: 'Guide operative' },
+          items: [{ autogenerate: { directory: 'how-to' } }],
+        },
+        {
           label: 'Concepts',
           translations: { it: 'Concetti' },
           items: [{ autogenerate: { directory: 'concepts' } }],
+        },
+        {
+          label: 'Explanation',
+          translations: { it: 'Approfondimenti' },
+          items: [{ autogenerate: { directory: 'explanation' } }],
         },
         {
           label: 'Plugins',
