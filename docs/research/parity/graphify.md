@@ -423,15 +423,15 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   The graph is directed in every case. A node id is `<kind>:<root id>/<root-relative POSIX
   path>` with `#<name>` appended for symbols and headings, so two files cannot share an id.
   The file holds no timestamp, no absolute path, no host or user name, and no file content.
-- **How it is better than the source:** the source validates fragments inside its own package and
+- **Difference from the source:** the source validates fragments inside its own package and
   builds ids from one directory level, which lets two files collide (§6.1, W3). Here the contract
   is a kernel schema any consumer can validate, breaking changes add `graph.v2` and never edit
   `v1` (`fact-0003`), and ids are unique by construction.
-- **Configuration:** none. A contract is not configurable.
+- **Configuration:** none. A contract has no settings.
 - **Acceptance criteria:**
   - Given the fixture `js-small` built with `foundry graph build`, when
     `foundry validate graph.v1 .foundry/graph/graph.json` runs, then it exits 0.
-  - Given a graph file in which one edge has no `evidence`, when the same command runs, then it
+  - Given a graph file in which one edge has no `evidence` (rejection path), when the same command runs, then it
     exits 1 and names the index of that edge.
   - Given a fixture containing `a/util/x.mjs` and `b/util/x.mjs` (boundary: same stem, same
     parent name), when it is built, then the graph holds two `file` nodes with different ids, and
@@ -463,7 +463,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   extractor, the files covered, the files of that type skipped and the extractor's declared blind
   spots. A file the lexer cannot tokenise keeps its `file` node, is counted in
   `build.extractorErrors`, and sets `build.complete` to `false`.
-- **How it is better than the source:** the source parses about 40 languages through 26 required
+- **Difference from the source:** the source parses the languages its README counts as "~40" through 26 required
   parser packages and, per its own README, parses a file under the wrong language "without
   failing" when an extension is ambiguous. Here the first tier needs nothing installed, says per
   extractor what is missing, and counts what it could not resolve.
@@ -474,7 +474,8 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
     `build.unresolved` holds one entry with reason `computed`, and the build exits 0.
   - Given a fixture file whose only `import` text is inside a comment and inside a string
     (rejection path), when it is built, then the graph holds zero `imports` edges from that file.
-  - Given a fixture file with an unterminated template literal, when it is built, then the build
+  - Given a fixture file with an unterminated template literal (boundary: one unreadable file must
+    not fail the build), when it is built, then the build
     exits 0, `build.complete` is `false` and `build.extractorErrors` is 1.
   - Given a fixture workflow file that runs `scripts/check.mjs`, when it is built, then an edge
     from the workflow to that script exists with basis `matched`.
@@ -494,7 +495,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   (`references`), and records a `calls` edge from a file to an imported symbol it invokes. Each of
   these edges has basis `matched`. The plugin does not claim method resolution, dynamic dispatch
   or calls through reassigned names, and `outline <file>` lists a file's symbols in line order.
-- **How it is better than the source:** the source asks subagents for call edges the parser did
+- **Difference from the source:** the source asks subagents for call edges the parser did
   not find and needs a rule in its prompt forbidding cross-language calls. Here a call edge exists
   only where code matched it, carries its line, and says it is a match and not a parse.
 - **Configuration:** `graph.tiers.symbols` (`on` | `off`).
@@ -523,7 +524,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   time. The result of an incremental build is **byte-identical** to a full build of the same
   tree. The graph is written to a temporary file and renamed, so an interrupted build leaves the
   previous graph in place. `--full` ignores the manifest.
-- **How it is better than the source:** the source's incremental path is a sequence of shell
+- **Difference from the source:** the source's incremental path is a sequence of shell
   blocks the model runs in order, with a hand-made backup of the old graph and a clean-up list;
   its code-only shortcut is decided from a list of extensions typed into the prompt. Here the
   whole path is one command with an equality property that a test checks.
@@ -559,13 +560,14 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   names of skipped files are printed only with `--show-skipped`, and names in the sensitive
   category are not printed by that flag either. The graph directory itself and
   `.foundry/{scratch,metrics,blackboard}` are never scanned.
-- **How it is better than the source:** equivalent in intent to the source's detection step. The
+- **Difference from the source:** equivalent in intent to the source's detection step. The
   differences are that the lists are data files a team can extend and lock (REQ-GRAPH-027), and
   that a test proves a sensitive file was never opened instead of trusting the classifier.
 - **Configuration:** `graph.include`, `graph.exclude`, `graph.maxFileBytes`, `graph.roots`.
 - **Acceptance criteria:**
   - Given a fixture holding `.env` with a marker string, an ignored `dist/x.js`, one file one byte
-    over the configured cap and a symbolic link to a file outside the root, when it is built with
+    over the configured cap and a symbolic link to a file outside the root (rejection path: none of
+    the four may be read), when it is built with
     `--json`, then the build exits 0, `build.skipped` reads `{ignored:1, sensitive:1, oversize:1,
     outside-root:1}`, the marker string is absent from the graph, and the build's standard output
     does not contain the string `.env`.
@@ -593,7 +595,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   the output when included, and are never read by a gate (REQ-GRAPH-014) or by the baseline
   measurement (REQ-GRAPH-011). A later tier never overwrites an edge of an earlier tier: both are
   kept, each with its basis.
-- **How it is better than the source:** the source's audit trail is three classes and a score
+- **Difference from the source:** the source's audit trail is three classes and a score
   that the extracting model assigns to its own output, with a rubric added because the scores
   collapsed into two clusters. Here the trail records a fact that can be re-checked — which code
   produced the edge and from which line.
@@ -645,7 +647,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   Exit codes follow `fact-0012`: **0** answered; **1** no match or an ambiguous name; **2** could
   not measure (no graph, an unreadable or schema-invalid graph, or a stale graph for the files
   the answer cites — REQ-GRAPH-009). `--help` prints the table above and exits 0.
-- **How it is better than the source:** the source's skill makes the **model** choose expansion
+- **Difference from the source:** the source's skill makes the **model** choose expansion
   tokens from a vocabulary file and trusts it not to invent one; the answer is then written by the
   model "only from the graph", by instruction. Here matching is code, candidates come from the
   graph, the three outcomes are three exit codes a script can read, and the answer is lines with
@@ -678,7 +680,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   `path:line`, and returns a field `fresh` with the value `true`, `false` or `unknown`. No tool
   writes a file. The combined size of the tool descriptions is measured in tokens, published on
   the plugin's documentation page, and compared in CI against `graph.mcpDescriptionBudget`.
-- **How it is better than the source:** the source's server exposes seven tools in `0.8.25` and
+- **Difference from the source:** the source's server exposes seven tools in `0.8.25` and
   thirteen in `0.9.128` with no stated description cost. Here the eager cost is a published,
   CI-checked figure, in line with M88.
 - **Named decision:** the tools are **not** added to the kernel server
@@ -716,7 +718,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
     than `graph.maxGraphBytes`; both are exit 2.
   - When the plugin is enabled, `foundry doctor` reports an absent or stale graph as
     could-not-measure and never as a failure.
-- **How it is better than the source:** the source's freshness depends on a watcher, a git hook or
+- **Difference from the source:** the source's freshness depends on a watcher, a git hook or
   the model remembering to run an update; a query against an old graph returns normally. Here the
   check is in the query path, so a consumer cannot receive a stale answer without having asked for one.
 - **Configuration:** `--allow-stale` per call; no project key turns the check off.
@@ -749,7 +751,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   disabled: it names the command, not a file inside the plugin. Each lookup appends one
   counts-only event (`graph_lookup`) to `.foundry/metrics/events.jsonl`, so the share of briefings
   that used the graph can be reported without recording the question.
-- **How it is better than the source:** the source gets used through a skill description, a
+- **Difference from the source:** the source gets used through a skill description, a
   `CLAUDE.md` section or a reminder hook — prose the model may ignore, plus an optional block on
   raw reads. Here the graph enters through the one agent whose job is retrieval, the fallback is
   explicit, and usage is counted.
@@ -796,7 +798,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
     is published and the plugin's description says nothing about tokens.
   - **Estimates.** A figure obtained by dividing characters by four may be shown only with the
     label `estimated` beside it, as `foundry tokens` already does.
-- **How it is better than the source:** the source's benchmark divides character counts by four
+- **Difference from the source:** the source's benchmark divides character counts by four
   and compares a query answer with reading the whole corpus — a baseline no agent uses — and does
   not check whether the answer was right. Its README publishes third-party benchmark figures;
   they are recorded here as the source's claims (`BENCHMARKS.md` is not in the sdist and was not read).
@@ -839,7 +841,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   gets the text through `memory_search`. `foundry graph facts <path>` prints the ids of the
   records that constrain a path. A record that names a path which no longer exists is listed in
   the report (REQ-GRAPH-019) for `memory-curator`.
-- **How it is better than the source:** the source asks a model to extract "rationale" from prose
+- **Difference from the source:** the source asks a model to extract "rationale" from prose
   and stores it as node attributes. Foundry already holds rationale in governed records with ids,
   owners and expiry; the graph links to them and adds nothing of its own to maintain.
 - **Configuration:** `graph.records` (`on` | `off`).
@@ -867,7 +869,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   output ends with one line stating how many unresolved imports lie in the traversed set, and
   calls the result a **lower bound** when that number is above zero. When `change-impact.v1`
   exists (M15), `--as change-impact` writes a draft manifest marked as a draft; a person owns it.
-- **How it is better than the source:** the source's `affected` (0.9.x) traverses a fixed list of
+- **Difference from the source:** the source's `affected` (0.9.x) traverses a fixed list of
   relation kinds over a graph that includes model-inferred edges. Here inferred edges are
   excluded, the unresolved count is printed with the answer, and the output feeds a Foundry contract.
 - **Configuration:** `graph.impactDepth`.
@@ -898,7 +900,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   protected-path gate is unchanged in every case. The gate works whether or not the plugin is
   enabled, as long as a fresh graph file exists. Its time per invocation is measured on the three
   operating systems before it ships.
-- **How it is better than the source:** the source has no gate; its one blocking mechanism blocks
+- **Difference from the source:** the source has no gate; its one blocking mechanism blocks
   reads to promote itself. This gate widens an existing Foundry rule to the files that rule was
   written to protect.
 - **Configuration:** `graph.gate` (`off` | `warn` | `escalate`, default `off` while the plugin is
@@ -928,7 +930,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   free string of at most 300 characters, so no schema change is needed). Because the protocol
   changes only through its eval ("no eval, no change", roadmap §4.1), this ships as an arm of the
   lateral eval and reaches the Card only if that arm is non-inferior on the rigor metrics.
-- **How it is better than the source:** not applicable; the source has no counterpart.
+- **Difference from the source:** not applicable; the source has no counterpart.
 - **Configuration:** `lateral.graphProbe` (`on` | `off`).
 - **Acceptance criteria:**
   - Given a `strike.v1` artifact whose `invertChecks[0].check` is `foundry graph impact src/a.mjs`,
@@ -953,7 +955,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   list as their scope, and the `review.v1` they emit names it in `target` and `summary` (no schema
   change). With `--pr <n>` the changed files come from `gh`; if `gh` is absent the command exits 2.
   `--conflicts` lists pairs of open pull requests whose changed files share a dependent.
-- **How it is better than the source:** the source ranks a review queue with a model and reports
+- **Difference from the source:** the source ranks a review queue with a model and reports
   which communities a pull request touches. Here the scope is a list a reviewer agent is bound to
   and records, and it is built from non-inferred edges only.
 - **Configuration:** `graph.scopeDepth`.
@@ -981,7 +983,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   `foundry graph tests <path>` lists the tests of a file. `foundry graph trace` prints the
   requirements with zero test edges (coverage gaps) and the ids found in tests that match no
   requirement file (orphans), with both counts, and exits 1 when `graph.traceFailOn` is met.
-- **How it is better than the source:** the source's `tests` lookup stops at "tests that reach a
+- **Difference from the source:** the source's `tests` lookup stops at "tests that reach a
   symbol". Here the same edge closes Foundry's requirement-to-test chain, which
   `write-requirements` step 7 currently checks with shell one-liners.
 - **Configuration:** `graph.testPatterns`, `graph.traceFailOn` (`never` | `must-gap` | `any-gap`).
@@ -1015,7 +1017,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 - **Link to M66.** The agent office could show the project map as its floor plan (one area per
   group). A **live** overlay of which agent touches which file is not proposed: M66's event
   allowlist deliberately records no file path. Changing that is a privacy decision (Q8 in §7).
-- **How it is better than the source:** the source's page is generated on every run unless a flag
+- **Difference from the source:** the source's page is generated on every run unless a flag
   suppresses it and warns above 5,000 nodes because the prompt says so. Here the viewer is
   explicit, its "no request" property is a test, and it has a non-visual equivalent.
 - **Configuration:** `graph.viewNodeLimit`.
@@ -1048,7 +1050,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   tokens. The report contains no sentence written by a model.
 - **Same need as REQ-ECCA-015(b).** That requirement asks for a token-bounded map with a drift
   check. This is the map; REQ-GRAPH-028 is the drift check. One implementation serves both.
-- **How it is better than the source:** the source's report mixes computed sections with names
+- **Difference from the source:** the source's report mixes computed sections with names
   and questions a model wrote, and its wiki output is one article per community with no size
   bound. Here each line is derived from edges with evidence and the map has a stated budget.
 - **Configuration:** `graph.reportTop`, `graph.entryPoints`, the map budget.
@@ -1078,7 +1080,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   existing graph without re-extraction. A group is an n-ary membership recorded in `groups[]`.
   Model-written names exist only in the opt-in pass (REQ-GRAPH-023) and are stored beside, not
   instead of, the deterministic name.
-- **How it is better than the source:** the source clusters with a third-party algorithm, falls
+- **Difference from the source:** the source clusters with a third-party algorithm, falls
   back to another one when an optional package is missing — its README says switching reshuffles
   every community — and keeps model-written labels alive through a membership signature. Here
   grouping follows boundaries people already declared and is reproducible, at the cost of not
@@ -1093,6 +1095,8 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   - Given a group with zero edges (boundary), then its cohesion is printed as `n/a`, not as 0 or 1.
   - Given `foundry graph regroup --depth 2`, when it runs on an existing graph, then the manifest
     hashes are unchanged and the extracted-files count is 0.
+  - Given `foundry graph regroup --depth 0` (rejection path), then it exits 1 and prints the
+    accepted range.
 - **Proposed home:** `plugins/foundry-graph/lib/group.mjs`.
 - **Depends on:** REQ-GRAPH-001, REQ-GRAPH-002.
 - **Priority:** P2 — the report and the viewer read it; the P0 lookups do not.
@@ -1106,7 +1110,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   kind and basis as attributes. Mermaid and SVG default to the group level above
   `graph.viewNodeLimit`. The SVG layout is computed from sorted ids, so the same graph gives the
   same file. Loading the data into a database is left to that database's own import of GraphML.
-- **How it is better than the source:** the source needs optional packages for SVG and for each
+- **Difference from the source:** the source needs optional packages for SVG and for each
   database, and pushes to a running database with credentials. Here exports are files, need
   nothing installed, and no credential is ever asked for.
 - **Configuration:** format and level per call.
@@ -1139,7 +1143,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   and the report says how many have no symbol edges. Which index formats to read first (tag
   files, code-intelligence indexes, a language's own module-listing command) is a `tech-scout`
   decision recorded as an ADR; this document does not choose.
-- **How it is better than the source:** the source bundles parsers for about 40 languages as
+- **Difference from the source:** the source bundles parsers for the languages its README counts as "~40" as
   required packages and has one external-index reader its own docstring calls a skeleton that is
   not wired to its CLI. Here nothing is bundled, the user decides which tool may run, and the gap
   left by an absent tool is printed.
@@ -1175,7 +1179,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   their normalised labels are equal; other candidate merges are listed for a person. Group names
   written by the model are stored as an alternative name. Inferred content never reaches a gate
   (REQ-GRAPH-014) or the baseline arms of REQ-GRAPH-011.
-- **How it is better than the source:** in the source this pass is the default for every
+- **Difference from the source:** in the source this pass is the default for every
   non-code file, uses a general-purpose subagent, trusts self-reported token counts and merges
   near-duplicates automatically. Here it is off unless asked for, uses a named agent, takes its
   cost from measurement, and its output is quarantined by basis.
@@ -1213,7 +1217,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
     `contributor` in its front matter; these are copied onto its node. The plugin fetches nothing.
   - A media file with no sidecar is a `file` node, and `foundry graph status` reports how many
     such files there are.
-- **How it is better than the source:** the source needs optional packages for PDF, office, audio
+- **Difference from the source:** the source needs optional packages for PDF, office, audio
   and video, downloads a speech model, and fetches URLs itself behind a guard it had to write.
   Here the same inputs enter with nothing installed and nothing fetched, and the link between a
   sidecar and its original is checked by hash.
@@ -1245,8 +1249,8 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   roots across projects on one machine belongs in the **global** configuration layer
   (REQ-GRAPH-027) and holds paths only. The plugin clones nothing: a remote repository is graphed
   after the user's own `git clone`, which Foundry's existing shell gates already see.
-- **How it is better than the source:** the source writes each sub-build into the same output
-  directory unless the user works around it, and keeps a per-user cache of clones. Here roots are
+- **Difference from the source:** the source writes each sub-build into the same output
+  directory unless the user takes extra steps, and keeps a per-user cache of clones. Here roots are
   declared, ids cannot collide across roots, and a merge of incompatible inputs fails.
 - **Configuration:** `graph.roots[]`; the machine-level list in the global layer.
 - **Acceptance criteria:**
@@ -1278,7 +1282,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   4. `foundry graph watch`, a foreground command that rebuilds after a quiet interval
      (`graph.watchDebounceMs`). It ships only for the operating systems on which its file
      watching passes the M04 matrix; elsewhere it is listed as a limit.
-- **How it is better than the source:** the source appends itself to existing git hooks and
+- **Difference from the source:** the source appends itself to existing git hooks and
   offers a background watcher; documents still need a manual update. Here correctness never
   depends on a trigger having fired.
 - **Configuration:** `graph.dirtyHook` (`on` | `off`), `graph.watchDebounceMs`.
@@ -1314,7 +1318,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   - `graph.languages` maps an extension to a language for projects where the default is wrong.
 
   Until the layer model ships, the keys live in `.foundry/config.json` and move with it.
-- **How it is better than the source:** the source has one project file of `key=value` lines and
+- **Difference from the source:** the source has one project file of `key=value` lines and
   environment variables; a typo is reported once on standard error and the run continues on
   defaults; nothing can be locked. Here the graph inherits Foundry's layer model and its locks.
 - **Configuration:** this requirement is the configuration surface.
@@ -1359,7 +1363,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   | Merge conflicts | none | resolved by rebuild |
   | What is published to repository readers | nothing new | file and symbol names (already in the repository) |
   | Drift | impossible to commit | caught by `build --check` |
-- **How it is better than the source:** the source recommends committing its graph and ships a
+- **Difference from the source:** the source recommends committing its graph and ships a
   git merge driver to live with the consequence. Here the default avoids the problem and the
   tracked mode has a check instead of a driver.
 - **Configuration:** `graph.artifact` (`ignored` | `tracked`), team-lockable; `graph.dir` to move the
@@ -1375,7 +1379,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
 - **Proposed home:** `plugins/foundry-graph/lib/write.mjs`; an entry in `foundry init`'s ignore
   block and in the install record (M06).
 - **Depends on:** REQ-GRAPH-001, REQ-GRAPH-004; REQ-GRAPH-027 for the lock.
-- **Priority:** P0 — where the file goes and whether it is byte-stable must be settled before the first build.
+- **Priority:** P0 — where the file goes and whether it is byte-identical across machines must be settled before the first build.
 
 #### REQ-GRAPH-029 · Nothing leaves the machine, and the graph holds names, not contents
 
@@ -1398,7 +1402,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
      tracked graph exposes nothing the repository does not already expose; and that the opt-in
      pass (REQ-GRAPH-023, REQ-GRAPH-024) puts document content into the host session's context,
      the same destination as a file the session reads.
-- **How it is better than the source:** the source states "no telemetry" and, in the same README
+- **Difference from the source:** the source states "no telemetry" and, in the same README
   section, a query log written under the user's cache directory by default, eight selectable
   model backends, and a hosted product linked from its first screen. Here the claim is a test.
 - **Configuration:** none of the six points can be turned off.
@@ -1430,7 +1434,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   `false` and records the count left out; queries then carry a `partial` notice. A document
   larger than the extractor's window is processed in line-bounded slices; no part of a file is
   dropped silently. The build does not stop to ask the user to narrow the scope.
-- **How it is better than the source:** the source warns above 2,000,000 words or 500 files and
+- **Difference from the source:** the source warns above 2,000,000 words or 500 files and
   has the model ask which folder to keep; its measured figures are about retrieval quality, not
   about build cost on the user's machine. Here the limits are tested numbers and exceeding them
   degrades to a labelled partial graph.
@@ -1469,7 +1473,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   10. between a write and the next query the graph on disk is stale (the query-time check covers answers, not the file);
   11. symbol-level edges exist for the JS/TS family only, unless an importer is enabled;
   12. Claude Code only.
-- **How it is better than the source:** the source's limits are scattered through a README
+- **Difference from the source:** the source's limits are scattered through a README
   ("Labeling and rendering limits", notes inside "Project configuration") and several are
   admissions inside code comments. Here the list is one page with a test behind each line.
 - **Configuration:** none.
@@ -1505,7 +1509,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   Owner test (roadmap §3.1): the owner is whoever has to know what a change touches before making
   it. It is a separate plugin and not part of `foundry-dev` because it is opt-in, owns an
   artefact directory and an MCP server, and serves every stack plugin equally.
-- **How it is better than the source:** the source installs itself, its package and optionally a
+- **Difference from the source:** the source installs itself, its package and optionally a
   `CLAUDE.md` section and git hooks. Here installation is the marketplace's, nothing is on by
   default, and the plugin's presence changes no gate.
 - **Configuration:** enabling the plugin; `graph.enabled`.
@@ -1537,7 +1541,7 @@ Read on branch `roadmap/parity-2026-12-08` at `1e023b2`.
   session scratch directory and are never committed. graphify is credited as prior art in one
   place (the plugin's documentation page), in the manner M66 credits its inspiration. If any
   later proposal wants to reuse source text, it goes to `foundry-legal:licence-analyst` first.
-- **How it is better than the source:** not applicable.
+- **Difference from the source:** not applicable.
 - **Configuration:** none.
 - **Acceptance criteria:**
   - Given the repository, when `git grep -il graphify -- plugins site README.md README.it.md NOTICE`
