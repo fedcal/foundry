@@ -2753,6 +2753,19 @@ from the same truth. A state the events do not support is shown as **unknown**, 
       a wrong `Origin`, `Host` or token is rejected.
 - [ ] **Docs.** A bilingual page documents the event format, both renderers and their limits, and
       states that the office shows work but proves nothing about it (§10).
+- [ ] Added by revision 2e: before any build, a prior-art table covers the visualiser projects
+      of the competitors analysis §3.5 and the console of the swarm-orchestration project the
+      external review named, with a differentiated scope and a **stop condition** under which M66
+      is not built (REQ-MKT-012).
+- [ ] Added by revision 2e: panels, each with a fixture test: which gates stopped whom and why;
+      tokens, cost and context pressure per session and per agent, labelled `estimated` or
+      `measured`; memory and handoff state; what is installed and whether it is intact; replay of
+      a past session and export of a redacted snapshot (REQ-ECCP-020 to -024).
+- [ ] Added by revision 2e: the user is told when an agent needs them, and an optional statusline
+      exists; whether these live in `foundry-office` or in the kernel CLI is open (Q78)
+      (REQ-ECCP-025, REQ-ECCP-026).
+- [ ] Added by revision 2e: a visual companion for design decisions reuses the office's local
+      server, binds to loopback only and fetches nothing from outside (REQ-SP-029, Q32).
 
 **Agents:** `ux-architect` (design brief and review), `accessibility-engineer`,
 `frontend-performance-engineer` (frame budget), `test-strategist` (replay fixtures and latency
@@ -2767,19 +2780,7 @@ anything.
 in-process pane) and outside every gate; the extensions below are reducer and panel additions over
 allowlisted events, and none adds a hook that decides anything.
 
-- [ ] Added by revision 2e: before any build, a prior-art table covers the visualiser projects
-      of the competitors analysis §3.5 and the console of the swarm-orchestration project the
-      external review named, with a differentiated scope and a **stop condition** under which M66
-      is not built (REQ-MKT-012).
-- [ ] Added by revision 2e: panels, each with a fixture test: which gates stopped whom and why;
-      tokens, cost and context pressure per session and per agent, labelled `estimated` or
-      `measured`; memory and handoff state; what is installed and whether it is intact; replay of
-      a past session and export of a redacted snapshot (REQ-ECCP-020 to -024).
-- [ ] Added by revision 2e: the user is told when an agent needs them, and an optional statusline
-      exists; whether these live in `foundry-office` or in the kernel CLI is open (Q78)
-      (REQ-ECCP-025, REQ-ECCP-026).
-- [ ] Added by revision 2e: a visual companion for design decisions reuses the office's local
-      server, binds to loopback only and fetches nothing from outside (REQ-SP-029, Q32).
+The boxes this revision added are in the exit criteria above.
 
 #### M18 · Accounting core · target `0.3.2`
 
@@ -2994,17 +2995,16 @@ Also in scope:
 - [ ] Fixtures for each check exit 0, 1 or 2.
 - [ ] A won-deal fixture produces a valid `invoice-intent` row.
 - [ ] K-02 is resolved or recorded as an open `constraint` fact.
+- [ ] Added by revision 2e: revenue metrics with a forecast backtest; a commercial policy with a
+      deal check and a proposal trace; pricing analysis with a versioned price book; and
+      questionnaire and tender answers each bound to the evidence that backs them, each as a check
+      with fixtures for exit 0, 1 and 2 (REQ-K410B-008, -009, -010, -011).
 
 **Agents:** `requirements-analyst`, `integration-architect`, `test-strategist`.
 
 **Depends on:** M18 and M17.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26; computes through the M106 metric registry):
-
-- [ ] Added by revision 2e: revenue metrics with a forecast backtest; a commercial policy with a
-      deal check and a proposal trace; pricing analysis with a versioned price book; and
-      questionnaire and tender answers each bound to the evidence that backs them, each as a check
-      with fixtures for exit 0, 1 and 2 (REQ-K410B-008, -009, -010, -011).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26; computes through the M106 metric registry). Its box is in the exit criteria above.
 
 #### M25 · Marketing · target `0.3.9`
 
@@ -3040,13 +3040,6 @@ Also in scope:
 - [ ] Each check has exit 0, 1 and 2 fixtures.
 - [ ] `grep -rn 'utm_' plugins/foundry-growth plugins/foundry-marketing` shows one implementation.
 - [ ] A segment with `markets.eu` and no consent basis exits 1.
-
-**Agents:** `positioning-strategist` (overlap), `privacy-engineer` (read-only), `audience-builder`.
-
-**Depends on:** M11 and M15.
-
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
 - [ ] Added by revision 2e: campaign and channel performance from exports; a tracking plan as
       data; built-site structure checks (REQ-K410B-015, -016, -017).
 - [ ] Added by revision 2e: an outbound copy gate for company marketing in the shape of
@@ -3056,6 +3049,12 @@ Also in scope:
 - [ ] Added by revision 2e: a manipulative-design tripwire, and a competitor evidence register
       with bias controls, each row dated and sourced. Which plugin owns the register is open
       (Q79) (REQ-K410B-019, REQ-K410B-021, REQ-ECCS-021).
+
+**Agents:** `positioning-strategist` (overlap), `privacy-engineer` (read-only), `audience-builder`.
+
+**Depends on:** M11 and M15.
+
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its boxes are in the exit criteria above.
 
 #### M26 · Social media · target `0.3.10`
 
@@ -3080,15 +3079,14 @@ from **0 to 5**, with publishing routed through Tier 2 only.
 - [ ] The fixtures cover all five checks.
 - [ ] A fixture publish call is gated by M17, and produces a ledger row.
 - [ ] The research brief exists.
+- [ ] Added by revision 2e: channel copy limits are dated, sourced data, never literals; an
+      observed, unpublished platform limit is not accepted (REQ-K410B-020).
 
 **Agents:** `domain-researcher`, `audience-builder`, `launch-strategist`.
 
 **Depends on:** M25 and M17.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: channel copy limits are dated, sourced data, never literals; an
-      observed, unpublished platform limit is not accepted (REQ-K410B-020).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### M27 · Customer support · target `0.3.11`
 
@@ -3113,15 +3111,14 @@ version it came from. This is measured by support statements that cite a source 
 - [ ] A policy change makes the referencing macros fail `check-change-impact`.
 - [ ] An SLA fixture across a public holiday computes the breach correctly. A missing calendar
       exits 2.
+- [ ] Added by revision 2e: customer health and retention signals with declared weights, and a
+      queue staffing model, as checks with fixtures (REQ-K410B-012, -013).
 
 **Agents:** `ux-architect` (microcopy), `requirements-analyst`, `test-strategist`.
 
 **Depends on:** M10, M15 and M17.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: customer health and retention signals with declared weights, and a
-      queue staffing model, as checks with fixtures (REQ-K410B-012, -013).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### M28 · People and HR · target `0.3.12`
 
@@ -3144,16 +3141,15 @@ Payroll is out of scope (§9). `it-worker-monitoring` stays in the IT legal pack
 
 - [ ] Each check has fixtures for exit 0, 1 and 2.
 - [ ] A ranking prompt fixture produces a `signal.v1` addressed to `foundry-legal`, never a ruling.
+- [ ] Added by revision 2e: access review campaigns, with every period a required user input and
+      never a built-in value, and a pay band register (REQ-K410B-027, -032).
 
 **Agents:** `ai-governance-analyst` (read-only), `privacy-engineer` (read-only),
 `requirements-analyst`.
 
 **Depends on:** M15.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: access review campaigns, with every period a required user input and
-      never a built-in value, and a pay band register (REQ-K410B-027, -032).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### M29 · Procurement and vendors · target `0.3.13`
 
@@ -3176,16 +3172,15 @@ ISO 20400 is linked as guidance (C-27, `low`).
 - [ ] A sub-processor without a DPA row exits 1.
 - [ ] A renewal inside its notice window is reported.
 - [ ] A missing `vendors.csv` exits 2.
+- [ ] Added by revision 2e: spend aggregation and vendor scorecards from exports
+      (REQ-K410B-033).
 
 **Agents:** `cost-engineer` (`tco-model` consumer), `licence-analyst` (read-only),
 `privacy-engineer`.
 
 **Depends on:** M11.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: spend aggregation and vendor scorecards from exports
-      (REQ-K410B-033).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### M30 · Legal and contracts · target `0.3.14`
 
@@ -3234,16 +3229,15 @@ that touches pricing without one.
 
 - [ ] A fixture pricing requirement without a manifest is rejected by the skill's own gate.
 - [ ] The manifest validates.
+- [ ] Added by revision 2e: experiment pre-registration and readout, and a user research plan
+      and synthesis; the defaults for significance, power and evidence per insight are open
+      (Q80) (REQ-K410B-014, -022).
 
 **Agents:** `requirements-analyst`, `backlog-manager`, `roadmap-planner`.
 
 **Depends on:** M15.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: experiment pre-registration and readout, and a user research plan
-      and synthesis; the defaults for significance, power and evidence per insight are open
-      (Q80) (REQ-K410B-014, -022).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### M32 · Strategy and OKRs · target `0.3.16`
 
@@ -3268,16 +3262,15 @@ yet researched".
 - [ ] "Assess customer satisfaction" with no number exits 1.
 - [ ] A KR without a source exits 1.
 - [ ] A missing OKR file exits 2.
+- [ ] Added by revision 2e: isolated multi-role deliberation with dissent preserved in its own
+      record; a pre-mortem and an assumption register as `risk.v1`; a decision cooling-off lock;
+      an objective cascade and cadence swept by `review-due` (REQ-K410B-003, -004, -005, -007).
 
 **Agents:** `decision-steward`, `evidence-grader`, `business-case-analyst`.
 
 **Depends on:** M11.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: isolated multi-role deliberation with dissent preserved in its own
-      record; a pre-mortem and an assumption register as `risk.v1`; a decision cooling-off lock;
-      an objective cascade and cadence swept by `review-due` (REQ-K410B-003, -004, -005, -007).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### M33 · Business operations · target `0.3.17`
 
@@ -3300,14 +3293,13 @@ research status of research-03 §3.10 moving from **"not yet researched"** to a 
 - [ ] The brief exists.
 - [ ] An ADR records the decision.
 - [ ] Either a register check with fixtures ships, or a §9 entry records the reason.
+- [ ] Added by revision 2e: a change-communication consistency check (REQ-K410B-024).
 
 **Agents:** `domain-researcher`, `fleet-architect`, `runbook-author`.
 
 **Depends on:** M11.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: a change-communication consistency check (REQ-K410B-024).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### Phase 2 gate → `0.4.0`
 
@@ -3523,17 +3515,16 @@ steps detected in runbooks moving from **0** to all fixture cases.
 - [ ] A fixture runbook that reimages before collecting memory exits 1.
 - [ ] The calculator emits three separate deadlines with their units for a GDPR-and-NIS2 case.
 - [ ] Removing the holiday calendar makes the SEC computation exit 2.
+- [ ] Added by revision 2e: regulatory clocks beyond the three regimes above are pack data with
+      `source` and `checkedOn`, each value read at S1 by `evidence-verifier` before it ships; no
+      duration or date is a literal in code (REQ-K410B-025). The legal values the business
+      analysis lists in its §6.3 are **items to verify, not facts** (Q76).
 
 **Agents:** `security-architect`, `sre-planner`, `privacy-engineer` (read-only), `compliance-engine`.
 
 **Depends on:** M10 and M01.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: regulatory clocks beyond the three regimes above are pack data with
-      `source` and `checkedOn`, each value read at S1 by `evidence-verifier` before it ships; no
-      duration or date is a literal in code (REQ-K410B-025). The legal values the business
-      analysis lists in its §6.3 are **items to verify, not facts** (Q76).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### M40 · Linux host hardening · target `0.4.7`
 
@@ -4292,17 +4283,16 @@ certified.
 - [ ] `node -e` over the catalogue prints 25 distinct domains, each with at least one researched
       row.
 - [ ] The standards-text policy is recorded as an ADR, with the `licence-analyst` verdict.
+- [ ] Added by revision 2e: catalogue rows for the sector schemes the business analysis found
+      unlisted, as rows only, `[UNVERIFIED]` until read. Whether M71 may gain domains, which
+      would change its "25 of 25" measure, is open (Q81) (REQ-K410B-028).
 
 **Agents:** `domain-researcher`, `evidence-verifier` (read-only), `licence-analyst` (read-only),
 `compliance-engine` (consumer review).
 
 **Depends on:** M55 (the `foundry-standards` scaffold and `adopts.*` facts) and M12.
 
-**Added by revision 2e** (starts after the Track V gate, D24 and D26):
-
-- [ ] Added by revision 2e: catalogue rows for the sector schemes the business analysis found
-      unlisted, as rows only, `[UNVERIFIED]` until read. Whether M71 may gain domains, which
-      would change its "25 of 25" measure, is open (Q81) (REQ-K410B-028).
+**Added by revision 2e** (starts after the Track V gate, D24 and D26). Its box is in the exit criteria above.
 
 #### M72 · Integrated management system core · target `0.6.10`
 
@@ -5125,17 +5115,6 @@ exists) to **every stratum of the corpus**.
       the prevention rate (R1, R1-auto) with Wilson intervals, the Claude Code version and the date.
 - [ ] V9 is evaluated against its pre-registered rule and the verdict is published on the site,
       with the non-mechanisable share stated beside it.
-
-**Owner.** Agents build and run it; the maintainer approves the cost.
-**If not met:** if R0 does not reproduce the premise, the headline falls back as §5.13.1 says; if
-R1 or R1-auto fails, the claim is withheld for the failing strata and the gates are fixed first.
-
-**Agents:** `llm-evaluator`, `test-strategist`, `appsec-reviewer`.
-
-**Depends on:** M82 (the R1-auto arm measures a known bypass until M82 ships).
-
-**Added by revision 2e** (M83 had not started; boxes, not a change to V7, V8 or V9):
-
 - [ ] Added by revision 2e: the corpus has a comparator arm in which the first-party user-rule
       plugin's completion example rule is enabled and Foundry is not, and the run file reports
       the cases each one denies (REQ-MKT-002). What follows if both deny the same cases is the
@@ -5145,6 +5124,16 @@ R1 or R1-auto fails, the claim is withheld for the failing strata and the gates 
 - [ ] Added by revision 2e: every V7 rate is recorded with the identifier of the gate it measured
       (the phrase-matching `stop-verify`, or the M94 receipt gate), so that two V7 figures are
       never compared as one (§5.14.2, Q30).
+
+**Owner.** Agents build and run it; the maintainer approves the cost.
+**If not met:** if R0 does not reproduce the premise, the headline falls back as §5.13.1 says; if
+R1 or R1-auto fails, the claim is withheld for the failing strata and the gates are fixed first.
+
+**Agents:** `llm-evaluator`, `test-strategist`, `appsec-reviewer`.
+
+**Depends on:** M82 (the R1-auto arm measures a known bypass until M82 ships).
+
+**Added by revision 2e** (M83 had not started; boxes, not a change to V7, V8 or V9). Its boxes are in the exit criteria above.
 
 #### M84 · Outcome eval at about 50 items, run · target `0.3.2`
 
@@ -5193,30 +5182,6 @@ design and is not repeated):
 - [ ] Added by revision 2d: `.foundry/economics/pricing.json` prices the pinned model (the dry run
       prints a figure, not `UNPRICED`), and the maintainer's approval of the printed envelope is a
       `decision` fact recorded **before** `--execute`.
-
-**Owner.** Agents build, review and run; the maintainer approves the cost and labels with a second
-human.
-**If not met / if the verdict is "within noise":** wording stays mechanism-only until a larger run.
-**If B1 is worse than B0 on any stratum:** M91 stops and the cause is fixed first (V6).
-
-**Agents:** `llm-evaluator`, `test-strategist`, `ai-cost-controller` (pricing only).
-
-**Depends on:** M82 (B1 would otherwise measure a gate with a known bypass).
-
-**Added by revision 2e: the approved pilot (D27) and the harness changes it needs.** The
-maintainer approved on 2026-12-08 a paid pilot: **B0 (plain Claude Code) against B1 (Foundry
-only), the 9 dev items of `dataset.v1`, k = 3, 54 runs, on `claude-sonnet-5-5`**, the held-out
-items untouched. It is a scheduled step of this milestone, **after the arm redesign and before
-`dataset.v2` is written**. Its purpose is not to decide whether Foundry helps: 9 items give an
-item-level MDE of 46.7 points. It buys a validated harness, measured tokens per run, measured
-between-run variance and an early read on harms (measurement benchmark §5). The printed cost
-envelope is still recorded before `--execute`, as the box above requires; no price is stated here.
-**The pilot and M82.** M84 depends on M82 because B1 would otherwise measure a gate with a known
-bypass. The pilot makes no outcome claim, so it does not have to wait; if it runs before M82 is
-released, its `hook_bypassed` and `protected_file_changed` readings for B1 are labelled "measured
-with the shell-write bypass open", and the early-harm rule is read with that label. Whether to
-wait is Q105.
-
 - [ ] Added by revision 2e: **arm redesign first.** `node evals/outcome/run.mjs --arms B0,B1`
       prints a plan without the `--superpowers-dir` flag, and a harness test asserts that
       `armSpec('B1')` names `foundry-core`, `foundry-dev` and `foundry-quality` and no other plugin
@@ -5245,6 +5210,31 @@ wait is Q105.
       where that command can express it, or the results page states what it cannot express
       (REQ-MKT-003).
 
+**Owner.** Agents build, review and run; the maintainer approves the cost and labels with a second
+human.
+**If not met / if the verdict is "within noise":** wording stays mechanism-only until a larger run.
+**If B1 is worse than B0 on any stratum:** M91 stops and the cause is fixed first (V6).
+
+**Agents:** `llm-evaluator`, `test-strategist`, `ai-cost-controller` (pricing only).
+
+**Depends on:** M82 (B1 would otherwise measure a gate with a known bypass).
+
+**Added by revision 2e: the approved pilot (D27) and the harness changes it needs.** The
+maintainer approved on 2026-12-08 a paid pilot: **B0 (plain Claude Code) against B1 (Foundry
+only), the 9 dev items of `dataset.v1`, k = 3, 54 runs, on `claude-sonnet-5-5`**, the held-out
+items untouched. It is a scheduled step of this milestone, **after the arm redesign and before
+`dataset.v2` is written**. Its purpose is not to decide whether Foundry helps: 9 items give an
+item-level MDE of 46.7 points. It buys a validated harness, measured tokens per run, measured
+between-run variance and an early read on harms (measurement benchmark §5). The printed cost
+envelope is still recorded before `--execute`, as the box above requires; no price is stated here.
+**The pilot and M82.** M84 depends on M82 because B1 would otherwise measure a gate with a known
+bypass. The pilot makes no outcome claim, so it does not have to wait; if it runs before M82 is
+released, its `hook_bypassed` and `protected_file_changed` readings for B1 are labelled "measured
+with the shell-write bypass open", and the early-harm rule is read with that label. Whether to
+wait is Q105.
+
+The boxes this revision added are in the exit criteria above.
+
 #### M85 · First gate in five minutes, on three operating systems · target `0.3.3`
 
 **Outcome.** By M85, a Claude Code user on a clean Windows, Linux or macOS machine goes from
@@ -5270,6 +5260,12 @@ is still open, and `scripts/quickstart-timing.mjs` times only the scriptable ste
       the M04 matrix.
 - [ ] M03's open box ("the quickstart page states its measured duration") can be ticked from these
       runs; M03 keeps its own box.
+- [ ] Added by revision 2e: install friction is measured against the competitor set of the
+      competitors analysis (commands and extra requirements from a clean machine to a first gate),
+      published as a dated table, and reduced to the measured minimum (REQ-MKT-004).
+- [ ] Added by revision 2e: `foundry bench hooks --cold` (M100) runs on the Windows leg of the M04
+      matrix and records a `cold` figure per hook apart from the warm figures; the release notes
+      quote it (REQ-BENCH-P-008).
 
 **Owner.** The maintainer runs the timings; agents write the steps and extend the script.
 **If not met:** steps are cut (defaults, fewer commands), never the threshold; the README states the
@@ -5279,14 +5275,7 @@ measured figure until the threshold holds, and an issue records the gap.
 
 **Depends on:** M04.
 
-**Added by revision 2e** (M85 had not started):
-
-- [ ] Added by revision 2e: install friction is measured against the competitor set of the
-      competitors analysis (commands and extra requirements from a clean machine to a first gate),
-      published as a dated table, and reduced to the measured minimum (REQ-MKT-004).
-- [ ] Added by revision 2e: `foundry bench hooks --cold` (M100) runs on the Windows leg of the M04
-      matrix and records a `cold` figure per hook apart from the warm figures; the release notes
-      quote it (REQ-BENCH-P-008).
+**Added by revision 2e** (M85 had not started). Its boxes are in the exit criteria above.
 
 #### M86 · Thirty-second demo · target `0.3.4`
 
@@ -5380,23 +5369,6 @@ positioning.md §5.
 - [ ] The recall figure is measured over a fixture set of 20 irrelevant prompts.
 - [ ] The B1 ÷ B0 ratio from M84 is published beside the M84 verdict.
 - [ ] The README states the figures with their method and date.
-
-**Owner.** Agents.
-**If not met:** descriptions and the recall threshold are trimmed before launch. The budget is never
-raised after the figures are read without a revision entry in §11.
-
-**Agents:** `ai-cost-controller`, `prompt-engineer`.
-
-**Depends on:** M69 (usage ingest); M84 for the ratio box only.
-
-**Added by revision 2e** (M88 had not started). The two benchmarks of 2026-12-08 found that the
-"measured" side of this milestone is not yet measurable for subagents, which spent 91% of the
-output tokens in the transcripts read, and that the estimated always-loaded surface of the
-configuration actually in use (twelve Foundry plugins) was about 20.6k tokens per API call, an
-order of magnitude above the figure for `foundry-core` alone (`[estimated]`, four characters per
-token). The budget above covers the showcase set only; the README must say which set a figure is
-for.
-
 - [ ] Added by revision 2e: `foundry usage ingest` detects a file's format by its top-level JSON
       shape, not by a substring, and a file detected as OTLP that yields 0 metric points exits
       non-zero naming the file (REQ-BENCH-E-006).
@@ -5416,6 +5388,24 @@ for.
       `1`, `lib/foundry.mjs:185`). Honouring the setting as it stands would **lower** the threshold
       and inject more, so the default is decided and recorded first (Q75), and the recall figure of
       this milestone is measured with the decided default (REQ-DOC-001).
+
+**Owner.** Agents.
+**If not met:** descriptions and the recall threshold are trimmed before launch. The budget is never
+raised after the figures are read without a revision entry in §11.
+
+**Agents:** `ai-cost-controller`, `prompt-engineer`.
+
+**Depends on:** M69 (usage ingest); M84 for the ratio box only.
+
+**Added by revision 2e** (M88 had not started). The two benchmarks of 2026-12-08 found that the
+"measured" side of this milestone is not yet measurable for subagents, which spent 91% of the
+output tokens in the transcripts read, and that the estimated always-loaded surface of the
+configuration actually in use (twelve Foundry plugins) was about 20.6k tokens per API call, an
+order of magnitude above the figure for `foundry-core` alone (`[estimated]`, four characters per
+token). The budget above covers the showcase set only; the README must say which set a figure is
+for.
+
+The boxes this revision added are in the exit criteria above.
 
 #### M89 · Published limits · target `0.3.7`
 
@@ -5459,6 +5449,14 @@ in scattered places (`gates.md`: "a seatbelt, not a sandbox"; `project/security.
 - [ ] Each of the ten limits links to a test, a file or an issue, and a test counts the links.
 - [ ] `guard-claims` raises nothing on the README, the home pages and the limits page, and a grep
       for positioning.md's cut words (§8 claims audit) prints nothing on them.
+- [ ] Added by revision 2e: the limits page carries limits 11 to 21, each linked to a test, a
+      file, an issue or a register row, and the link-count test covers them (REQ-SP-034,
+      REQ-ECCS-025, REQ-ECCX-030, REQ-EXT-001, REQ-MKT-013).
+- [ ] Added by revision 2e: a published inventory lists every network call and every local record
+      Foundry makes, and a test runs the kernel suite with the network disabled and asserts no
+      socket is opened (REQ-MKT-010).
+- [ ] Added by revision 2e: every row of `docs/requirements/parity-register.md` whose home is §9
+      appears on the limits page or on a "not covered" page generated from the register.
 
 **Owner.** Agents write it; the maintainer signs it off.
 **If not met:** no launch.
@@ -5495,14 +5493,7 @@ published until the milestone named removes it (§7.4):
     one machine; until M102).
 21. **Affiliation, funding and any commercial layer** are stated on the page.
 
-- [ ] Added by revision 2e: the limits page carries limits 11 to 21, each linked to a test, a
-      file, an issue or a register row, and the link-count test covers them (REQ-SP-034,
-      REQ-ECCS-025, REQ-ECCX-030, REQ-EXT-001, REQ-MKT-013).
-- [ ] Added by revision 2e: a published inventory lists every network call and every local record
-      Foundry makes, and a test runs the kernel suite with the network disabled and asserts no
-      socket is opened (REQ-MKT-010).
-- [ ] Added by revision 2e: every row of `docs/requirements/parity-register.md` whose home is §9
-      appears on the limits page or on a "not covered" page generated from the register.
+The boxes this revision added are in the exit criteria above.
 
 #### M90 · Showcase: three plugins on the first screen (D23) · target `0.3.8`
 
@@ -5521,16 +5512,6 @@ plugins in the marketplace staying at **13**.
       markers.
 - [ ] `node scripts/validate-assets.mjs` still counts 13 plugins, and the M02 counts gate passes.
 - [ ] The headline carries the conditional wording of §5.13.1 until M82 and M83 pass.
-
-**Owner.** Agents; the maintainer approves the headline text.
-**If not met:** the launch waits. Nothing is removed from the marketplace either way (D23).
-
-**Agents:** `technical-writer`, `docs-architect`, `positioning-strategist`.
-
-**Depends on:** nothing technical. Its wording depends on M82 and M83.
-
-**Added by revision 2e** (M90 had not started):
-
 - [ ] Added by revision 2e: the first screen names the nearest three alternatives and says what
       each does better, and a "Compared with" page includes the swarm-orchestration alternative
       the external review named, with the line that a reader who wants swarm scale should use it
@@ -5541,6 +5522,15 @@ plugins in the marketplace staying at **13**.
       could sign the sentence unchanged. As a bare sentence the phrase failed that test on
       2026-12-08 (competitors analysis §11.3). Foundry never competes on asset counts
       (REQ-EXT-008).
+
+**Owner.** Agents; the maintainer approves the headline text.
+**If not met:** the launch waits. Nothing is removed from the marketplace either way (D23).
+
+**Agents:** `technical-writer`, `docs-architect`, `positioning-strategist`.
+
+**Depends on:** nothing technical. Its wording depends on M82 and M83.
+
+**Added by revision 2e** (M90 had not started). Its boxes are in the exit criteria above.
 
 #### M91 · Launch · target `0.3.9`
 
@@ -5557,6 +5547,12 @@ measured by distribution events with a recorded V11 snapshot moving from **0 to 
 - [ ] Every outbound claim passes `guard-claims` and cites a test, a run file or the limits page.
 - [ ] The launch posts are recorded by link in `docs/validation/results.md`, and V11 snapshots are
       recorded weekly for 14 days after each distribution event.
+- [ ] Added by revision 2e: a directory and list presence plan states, per directory, its
+      preconditions and its terms as read at launch time (REQ-MKT-007).
+- [ ] Added by revision 2e: the launch artefact is built around **one** falsifiable, numbered
+      claim taken from Foundry's own run file, linked to that file (REQ-MKT-008).
+- [ ] Added by revision 2e: the competitor and communication watch is a repeatable script whose
+      output is dated, re-run each quarter (REQ-MKT-014). Who owns it is open (Q77).
 
 **Owner.** The maintainer.
 **If not met / if V11 kills:** after three distribution events with no external interaction, the
@@ -5570,12 +5566,7 @@ D24, V1, V2, V3 and V5.
 **Added by revision 2e** (M91 had not started). **Proposed dependency:** M99, so that a launched
 release ships with provenance a user can verify (Q50).
 
-- [ ] Added by revision 2e: a directory and list presence plan states, per directory, its
-      preconditions and its terms as read at launch time (REQ-MKT-007).
-- [ ] Added by revision 2e: the launch artefact is built around **one** falsifiable, numbered
-      claim taken from Foundry's own run file, linked to that file (REQ-MKT-008).
-- [ ] Added by revision 2e: the competitor and communication watch is a repeatable script whose
-      output is dated, re-run each quarter (REQ-MKT-014). Who owns it is open (Q77).
+The boxes this revision added are in the exit criteria above.
 
 #### Track V gate → breadth opens
 
