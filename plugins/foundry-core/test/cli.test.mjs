@@ -24,6 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { SUPPORTED_AI_AGENT } from './runtime-fixture.mjs';
 
 // These tests model a person in a terminal. Run from inside Claude Code, CLAUDECODE is set and
 // `foundry profile` withholds loosening changes (lib/profile-guard.mjs); a test that needs that
@@ -80,7 +81,7 @@ after(() => {
  */
 function runCli(cwd, args, extraEnv = {}) {
   try {
-    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, HOME: TEST_HOME, USERPROFILE: TEST_HOME, ...extraEnv };
+    const env = { ...withoutClaudeCode(process.env), AI_AGENT: SUPPORTED_AI_AGENT, FOUNDRY_PROJECT_DIR: cwd, HOME: TEST_HOME, USERPROFILE: TEST_HOME, ...extraEnv };
     disarm(cwd, args);
     const stdout = execFileSync('node', [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, stdout, stderr: '' };

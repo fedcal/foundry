@@ -13,6 +13,7 @@ import path from 'node:path';
 import {
   readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, projectRoot, policyOverride, decide, noOpinion, recordMetric,
 } from '../lib/foundry.mjs';
+import { gateRuntimeBlock } from '../lib/preflight.mjs';
 import { isKnown, sessionDirName } from '../lib/read-ledger.mjs';
 import { SECRETS, DOCUMENTED_EXAMPLES } from '../lib/secrets.mjs';
 
@@ -65,6 +66,14 @@ const policy = gatePolicy(payloadCwd(input));
 if (!policy) noOpinion();
 const { root, cfg } = policy;
 if (cfg.enforcement === 'off') noOpinion();
+// M95: at `runtime.unsupported: "block"` a Claude Code version that does not run a protection
+// this project switched on denies every gated call (lib/preflight.mjs). `enforcement: "warn"`
+// does not soften it (fact-0009); at the default "warn" this line does nothing and starts nothing.
+const runtimeBlock = gateRuntimeBlock(policy);
+if (runtimeBlock) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'runtime-unsupported', tool: String(input.tool_name || 'Write').slice(0, 200) });
+  decide('PreToolUse', 'deny', runtimeBlock.reason);
+}
 if (unreadable) failClosed(root, 'guard-write', unreadable, input);
 if (!file) noOpinion();
 // A relative file_path is relative to the session's working directory, as the tool resolves it,

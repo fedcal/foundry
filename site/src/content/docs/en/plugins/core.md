@@ -105,7 +105,7 @@ Claude Code reads `agent` together with `context: fork`. Where the Forks column 
 <!-- gen:hooks:start -->
 | Event | Matcher | Script | Timeout | On failure | What it does |
 |---|---|---|---|---|---|
-| `SessionStart` | `startup\|resume\|clear\|compact\|fork` | `session-start.mjs` | 15 s |  | Injects the memory index, the runbook list, the count of pending correction candidates, the active model overrides and the branch, dirty-file count and last commit. |
+| `SessionStart` | `startup\|resume\|clear\|compact\|fork` | `session-start.mjs` | 15 s |  | Injects the memory index, the runbook list, the count of pending correction candidates, the active model overrides and the branch, dirty-file count and last commit. Runs the compatibility preflight first: when a protection that is on is not active or not measured on the running Claude Code version, or the version cannot be read, it says so to the user once per session and to Claude on every start; it never blocks. |
 | `UserPromptSubmit` | (every occurrence) | `prompt-context.mjs` | 20 s |  | Retrieves only the facts that match the prompt and flags a runbook whose trigger matches; keyword-based and offline. |
 | `PreToolUse` | `Bash` | `guard-bash.mjs` | 15 s | `block` | Blocks the commands that destroy work or history; every block names its rule and the documented way out. |
 | `PreToolUse` | `PowerShell` | `guard-bash.mjs` | 15 s | `block` | Blocks the commands that destroy work or history; every block names its rule and the documented way out. |
@@ -210,6 +210,7 @@ kept but reported as `unknown setting`. The table is generated from `readConfig(
 | `tokenBudgets` | object | `{}` | Per-workflow token budgets. An entry with `mode: "stop"` is rejected with a message. |
 | `lateral` | { "enabled": boolean } | `{"enabled":false}` | Opt in to the "Scan wide, strike narrow" card injected into pilot subagents. |
 | `lateralStrike` | "off" \| "warn" \| "block" | `"off"` | What `strike-check` does when a pilot agent's reply lacks the `STRIKE:` line. |
+| `runtime` | object { unsupported: "warn" \| "block" } | `{"unsupported":"warn"}` | What happens when the running Claude Code version does not run a protection this project has switched on (the [compatibility preflight](/foundry/en/reference/compatibility/#the-preflight)). `warn`, the default, tells you once per session and in `foundry doctor`. `block` also denies every Bash, PowerShell, file-write and MCP call until Claude Code is upgraded or a person records a dated override for `runtime-unsupported`; it also denies when the version cannot be read. `enforcement: "warn"` does not soften it; `enforcement: "off"` switches it off with every other gate. Across governing `.foundry/` directories one `block` wins. |
 | `scale` | scale id | — | The scale axis (`solo`, `sme`, `enterprise`; see `profiles/scales.json`). No default: an unset scale is reported by `foundry doctor`, never invented. |
 | `connectors` | { gate, toolClasses } | `{}` | `gate: false` switches the connector gate off; `toolClasses` maps `local`, `read`, `outward` and `irreversible` to regular expressions over full `mcp__` tool names. |
 <!-- gen:config:end -->

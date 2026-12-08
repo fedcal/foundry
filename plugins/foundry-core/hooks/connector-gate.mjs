@@ -52,6 +52,7 @@ import { fileURLToPath } from 'node:url';
 import {
   readGateInput, failClosedOnCrash, setGateCwd, payloadCwd, failClosed, gatePolicy, projectRoot, decide, noOpinion, recordMetric, paths,
 } from '../lib/foundry.mjs';
+import { gateRuntimeBlock } from '../lib/preflight.mjs';
 import { loadOutwardTools, classifyTool, compileToolClasses, findApproval, readApprovals } from '../lib/outward-tools.mjs';
 import { SCALES_FILENAME, loadScales, resolveScale, tier2Requirements, evaluateTier2Action } from '../lib/scales.mjs';
 
@@ -148,6 +149,14 @@ const { root } = policy;
 const cfg = policy.cfg || {};
 if (cfg.enforcement === 'off') noOpinion();
 if (cfg.connectors && cfg.connectors.gate === false) noOpinion();
+// M95: at `runtime.unsupported: "block"` a Claude Code version that does not run a protection
+// this project switched on denies every gated call (lib/preflight.mjs). `enforcement: "warn"`
+// does not soften it (fact-0009); at the default "warn" this line does nothing and starts nothing.
+const runtimeBlock = gateRuntimeBlock(policy);
+if (runtimeBlock) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'runtime-unsupported', tool: String(input.tool_name || 'mcp').slice(0, 200) });
+  decide('PreToolUse', 'deny', runtimeBlock.reason);
+}
 // Fail closed (Hazard H1, 2026-12-05): a call whose tool name cannot be read cannot be
 // classified, and this hook only runs for mcp__ calls. Deny, not ask: an `ask` needs the JSON
 // channel, which a harness sending a foreign payload may not read either.

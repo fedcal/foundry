@@ -15,6 +15,31 @@ cannot lag the file. All plugins and the marketplace move in lockstep: one relea
 
 ## [Unreleased]
 
+### Added
+
+- **Compatibility preflight: no protection is silently inactive on an older Claude Code**
+  (ROADMAP M95, REQ-ECCX-032, REQ-EXT-006). Nothing used to check the Claude Code version, so
+  below 2.1.332 the checks on commands that skills inject while loading did not run and nothing
+  said so. Now:
+  - `foundry doctor` prints the Claude Code version it read and one line per protection:
+    `protection active`, `protection INACTIVE on Claude Code <version>` (exit 1) or
+    `protection could-not-measure` (exit 2). **`foundry doctor` now exits 2 when it cannot read
+    the Claude Code version**: run it inside Claude Code or with `claude` on PATH. It also exits 2
+    on 2.1.332 to 2.1.336, where the headless behaviour of `ask` was never measured.
+  - The `session-start` hook tells you once per session which enabled protections are not active
+    or not measured on your version and what to do (upgrade), and gives Claude the same text on
+    every start. It never blocks, and when the version cannot be read it says that instead of
+    implying the protections are active.
+  - New setting `runtime.unsupported`: `"warn"` (default) only tells; `"block"` also denies every
+    Bash, PowerShell, file-write and MCP call while an enabled protection is inactive or the
+    version is unreadable. `enforcement: "warn"` does not soften it; one `block` among governing
+    `.foundry/` directories wins; a dated override for `runtime-unsupported` lifts it.
+  - The floors live in one data file, `plugins/foundry-core/data/runtime-support.json`: 2.1.295
+    (`onFailure: "block"`, documented), 2.1.332 (`PreSkillShellCommand`, traced) and 2.1.337
+    (headless `ask`, one measurement). The compatibility page's floors table is generated from it.
+  - The version is read from the `AI_AGENT` variable Claude Code sets for hooks and tools
+    (measured on 2.1.339; not documented), else from `claude --version` with a 3-second budget.
+
 ## [0.2.10] — 2026-12-08
 
 ### Added

@@ -75,6 +75,7 @@ const stricter = (a, b) => ((STRICTNESS[a] ?? 2) >= (STRICTNESS[b] ?? 2) ? a : b
  *    the same pattern.
  *  - `scale`: the one value set, or, when two configs set different scales, an id no scale has,
  *    which lib/scales.mjs resolves to the strictest.
+ *  - `runtime.unsupported`: `block` when ANY vote is `block` (lib/preflight.mjs).
  *  - overrides and approvals: see policyOverride() and policyApproval(): an entry counts only when
  *    EVERY governing `.foundry/` has it active.
  * `root` (where metrics go) is the nearest `.foundry/` with a config.json; `top` is the outermost.
@@ -103,6 +104,7 @@ export function gatePolicy(cwd) {
     secretScan: onSomewhere((c) => c.secretScan),
     readBeforeWrite: onSomewhere((c) => c.readBeforeWrite),
     connectors: { gate: onSomewhere((c) => c.connectors?.gate), toolClasses },
+    runtime: { unsupported: cfgs.some((c) => c.runtime?.unsupported === 'block') ? 'block' : 'warn' },
   };
   if (scales.length === 1) merged.scale = scales[0];
   else if (scales.length > 1) merged.scale = 'conflicting-scales';
@@ -188,6 +190,10 @@ function configDefaults() {
     // trace check ships switched off. Neither may change without the M13 eval.
     lateral: { enabled: false },
     lateralStrike: 'off', // 'off' | 'warn' | 'block'
+    // M95: what the gates do when the running Claude Code does not run a protection that is
+    // switched on (lib/preflight.mjs). 'warn' tells the user at session start and in doctor;
+    // 'block' also denies every gated call. The default is 'warn'.
+    runtime: { unsupported: 'warn' }, // 'warn' | 'block'
   };
 }
 
@@ -230,6 +236,12 @@ const CONFIG_RULES = {
   // M17: the Tier 2 connector gate. Absent means on; only `gate: false` (or enforcement "off")
   // switches it off (fact-0009). toolClasses maps a class to expressions over full mcp__ names.
   connectors: { check: validConnectors, expected: 'an object { "gate": true|false, "toolClasses": { "local"|"read"|"outward"|"irreversible": ["<regex>", ...] } }' },
+  // M95: the compatibility preflight. An unknown sub-key is refused, as for `lateral`: a typo
+  // beside `unsupported` must not look like a setting that is in force.
+  runtime: {
+    check: (v) => isPlainObject(v) && Object.keys(v).every((k) => k === 'unsupported') && ['warn', 'block'].includes(v.unsupported),
+    expected: 'an object of the form { "unsupported": "warn" } or { "unsupported": "block" }',
+  },
 };
 
 

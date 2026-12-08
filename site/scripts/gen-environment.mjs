@@ -36,6 +36,7 @@ function scan() {
       const text = fs.readFileSync(file, 'utf8');
       for (const m of text.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)/g)) add(m[1], file);
       for (const m of text.matchAll(/\benv\.(CLAUDE_[A-Z0-9_]+)/g)) add(m[1], file);
+      for (const m of text.matchAll(/\benv\.(AI_AGENT)\b/g)) add(m[1], file);
       for (const m of text.matchAll(/\$\{(CLAUDE_[A-Z0-9_]+)\}/g)) add(m[1], file);
     }
   }
@@ -53,6 +54,11 @@ const VARS = [
     name: 'CLAUDE_PROJECT_DIR', audience: 'runtime',
     en: 'Set by Claude Code on every session. Where the CLI, the hooks and the MCP server start the walk-up to the nearest `.foundry/` or `.git/` when no explicit directory is given; the working directory is the fallback. `scripts/install.mjs` sets it for the `foundry` CLI it launches.',
     it: 'Impostata da Claude Code a ogni sessione. È da dove CLI, hook e server MCP iniziano a risalire fino al più vicino `.foundry/` o `.git/` quando non è data una directory esplicita; il fallback è la directory di lavoro. `scripts/install.mjs` la imposta per la CLI `foundry` che avvia.',
+  },
+  {
+    name: 'AI_AGENT', audience: 'runtime',
+    en: 'Set by Claude Code for the hooks and tools it starts, in the form `claude-code_2-1-339_harness` (measured on 2.1.339; the variable is not in the Claude Code documentation). The compatibility preflight reads the running version from it; when it is absent or has another shape, Foundry asks `claude --version` instead. `scripts/quickstart-timing.mjs` sets it for the `foundry doctor` step, because a CI runner has no Claude Code.',
+    it: 'Impostata da Claude Code per gli hook e gli strumenti che avvia, nella forma `claude-code_2-1-339_harness` (misurato sulla 2.1.339; la variabile non è nella documentazione di Claude Code). Il preflight di compatibilità legge da qui la versione in esecuzione; quando manca o ha un\'altra forma, Foundry interroga `claude --version`. `scripts/quickstart-timing.mjs` la imposta per il passo `foundry doctor`, perché un runner di CI non ha Claude Code.',
   },
   {
     name: 'FOUNDRY_PROFILES_DIR', audience: 'user',

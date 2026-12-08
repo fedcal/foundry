@@ -14,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { SUPPORTED_AI_AGENT } from './runtime-fixture.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CORE = path.resolve(HERE, '..');
@@ -41,7 +42,7 @@ function setup(cli = CLI) {
 function run(cli, cwd, args, env) {
   const r = spawnSync(process.execPath, [cli, ...args], {
     cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, FOUNDRY_PROJECT_DIR: cwd, ...env },
+    env: { ...process.env, AI_AGENT: SUPPORTED_AI_AGENT, FOUNDRY_PROJECT_DIR: cwd, ...env },
   });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }

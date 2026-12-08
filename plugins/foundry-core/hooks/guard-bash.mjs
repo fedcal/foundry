@@ -21,6 +21,7 @@
 import {
   readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, policyOverride, decide, noOpinion, recordMetric,
 } from '../lib/foundry.mjs';
+import { gateRuntimeBlock } from '../lib/preflight.mjs';
 import { PWSH_TWINS, normalisePwsh, isPwshMentionOnly } from '../lib/shell-pwsh.mjs';
 import { writesSwitchboard } from '../lib/switchboard-write.mjs';
 
@@ -225,6 +226,14 @@ sessionCwd = payloadCwd(input) || '';
 if (!policy) noOpinion();
 const { root, cfg } = policy;
 if (cfg.enforcement === 'off') noOpinion();
+// M95: at `runtime.unsupported: "block"` a Claude Code version that does not run a protection
+// this project switched on denies every gated call (lib/preflight.mjs). `enforcement: "warn"`
+// does not soften it (fact-0009); at the default "warn" this line does nothing and starts nothing.
+const runtimeBlock = gateRuntimeBlock(policy);
+if (runtimeBlock) {
+  recordMetric(root, { kind: 'gate_blocked', gate: 'runtime-unsupported', tool: tool });
+  decide('PreToolUse', 'deny', runtimeBlock.reason);
+}
 if (unreadable) failClosed(root, 'guard-bash', unreadable, input);
 const command = commandField;
 if (!command) noOpinion();
