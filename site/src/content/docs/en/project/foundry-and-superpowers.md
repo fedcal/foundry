@@ -1,22 +1,26 @@
 ---
 title: Foundry and superpowers
-description: A requirement-by-requirement comparison of Foundry with superpowers 7.0.2, showing what Foundry does today and what is planned, with the milestone for each.
+description: A requirement-by-requirement comparison of Foundry with superpowers 7.0.2, read from the plugin itself, showing what Foundry does today, what is planned with its milestone, and what is not carried over.
 sidebar:
   order: 6
 last_reviewed: "2026-12-08"
 ---
 
-This page compares Foundry with [superpowers](https://github.com/obra/superpowers), an MIT-licensed plugin by Jesse Vincent that gives a coding agent a set of engineering disciplines. It answers one question: has Foundry taken over what superpowers does, and where is each part today?
+## What this page is
+
+This page compares Foundry with [superpowers](https://github.com/obra/superpowers), an MIT-licensed plugin by Jesse Vincent that gives a coding agent a set of engineering disciplines. It answers one question: has Foundry taken over what superpowers does, and where does each part stand today?
+
+The superpowers facts come from two sources. The first is the plugin itself, version 7.0.2, read on 2026-12-08 from the local plugin cache: all fifteen `SKILL.md` files, their companion files, `hooks/`, `scripts/`, `AGENTS.md`, `README.md` and `RELEASE-NOTES.md`. The second is the parity analysis in `docs/research/parity/superpowers.md`, whose requirement ids and verdicts this page reuses. The Foundry facts come from the files named in each row, which were listed and read on the same date.
 
 ## The answer
 
-Foundry has adopted every functional requirement of superpowers as its own requirement. The analysis read superpowers 7.0.2 and recorded fifteen skills, 39 mechanisms and supporting files, and 31 requirements, each with an id of the form `REQ-SP-nnn`. Each requirement has one home in the roadmap: a milestone, or a stated decline. <!-- count-exempt -->
+Foundry has adopted every functional requirement of superpowers as its own requirement. The analysis recorded fifteen skills, 39 mechanisms and supporting files, and 31 requirements with ids of the form `REQ-SP-nnn`. Each requirement has one home in `ROADMAP.md`: a milestone, or a stated decline.
 
-Most of that work is not built yet. As of 2026-12-08, three of the fifteen skills have a base capability in Foundry, and none of the 31 requirements is fully met. Today Foundry still delegates six disciplines to superpowers when it is installed, and 211 lines under `plugins/` name a `superpowers:` skill. Removing that delegation is milestone M92, and the owned replacements are milestone M93. <!-- count-exempt -->
+Most of that work is not built yet. As of 2026-12-08 three of the fifteen skills have a base capability in Foundry and none of the 31 requirements is fully met. Foundry still delegates six disciplines to superpowers when it is installed, and 211 lines under `plugins/` name a `superpowers:` skill. Milestone M92 removes that delegation and milestone M93 ships the owned replacements. Neither milestone has started.
 
 ## Status totals
 
-Counted on 2026-12-08 with the commands below. Re-run them to check the figures.
+Counted on 2026-12-08. Re-run the commands to check the figures.
 
 | What is counted | In Foundry today | Planned | Not carried over | Total |
 |---|---|---|---|---|
@@ -32,106 +36,452 @@ grep '^| REQ-SP-' docs/requirements/parity-register.md | awk -F'|' '{print $7}' 
 grep -rn 'superpowers:' plugins | wc -l                                                              # 211
 ```
 
-The skill and mechanism figures come from `docs/research/parity/superpowers.md`, which counts its own tables with a script. The sister-plugin row follows the register: `episodic-memory` is declined (REQ-SP-030) and `double-shot-latte` is planned (REQ-SP-020). "In Foundry today" means a file exists in this repository that does the capability. "Planned" means a milestone id in `ROADMAP.md` carries it and no code ships yet.
+"In Foundry today" means a file in this repository does the capability. "Planned" means a milestone id in `ROADMAP.md` carries it and no code ships yet. The skill and mechanism figures come from `docs/research/parity/superpowers.md`, which counts its own tables with a script. The sister-plugin row follows the register: `episodic-memory` is declined (REQ-SP-030) and `double-shot-latte` is planned (REQ-SP-020).
 
-## The fifteen skills <!-- count-exempt -->
+## The fifteen skills in detail <!-- count-exempt -->
 
-Each row gives the capability in plain words, the Foundry requirement ids, what exists today, and what is planned. Asset names under "Planned" are those the roadmap gives for the milestone.
+Each subsection says what the skill makes the agent do, when it triggers, what is enforced by a mechanism and what is only asked of the model. It then gives the Foundry requirement ids, what exists in Foundry today, what is planned, and what you keep or lose today if superpowers is absent. Milestone exit criteria are summarised from `ROADMAP.md` section 5.14.
 
-| superpowers skill | What it does | Requirement | In Foundry today | Planned |
-|---|---|---|---|---|
-| `brainstorming` | Elicits intent, compares approaches and writes a design before any code | REQ-SP-011 | Requirement elicitation only: `plugins/foundry-pmo/skills/write-requirements/SKILL.md`. No design-approval step. | M93: `shape-change` skill, `design.v1` record, design gate in `guard-write` |
-| `writing-plans` | Turns a spec into an executable plan with interfaces and test steps | REQ-SP-012 | `plan.v1` holds waves, not tasks with interfaces. | M93: `write-plan` skill, `plan.v2` contract, `foundry plan lint` |
-| `executing-plans` | Runs a plan inline, keeping a ledger of task state | REQ-SP-013, REQ-SP-020 | None. | M93: `execute-plan.js` workflow, ledger that survives compaction |
-| `test-driven-development` | Failing test first, minimal code, whole suite after | REQ-SP-014, REQ-SP-032 | A reduced checklist: `plugins/foundry-quality/references/tdd-fallback.md`. | M93: `test-first` skill. M94: test-order evidence gate |
-| `systematic-debugging` | Four-phase root-cause method, stop after repeated failed fixes | REQ-SP-016 | A reduced checklist in `plugins/foundry-quality/references/tdd-fallback.md`. | M93: `debug-root-cause` skill, `debug.v1` record, failed-fix counter |
-| `verification-before-completion` | Run the check and read the output before claiming success | REQ-SP-015 | The Stop hook `plugins/foundry-core/hooks/stop-verify.mjs` | M94: receipts, a configurable gate, subagent coverage |
-| `requesting-code-review` | Dispatches a fresh reviewer with a package of the change | REQ-SP-017 | Domain reviewers only (for example the `appsec-reviewer` agent). No general spec and quality reviewer. | M93: `request-review` skill, general `code-reviewer` agent |
-| `receiving-code-review` | Verify feedback, then fix or push back with evidence | REQ-SP-018 | None. | M93: `receive-review` skill, recorded disposition per finding |
-| `using-git-worktrees` | Work in an isolated checkout | REQ-SP-022 | `isolation: worktree` for agents (`AUTHORING.md` section 8) and the isolation section of `plugins/foundry-core/skills/orchestrate/SKILL.md` | M101: recorded isolation proof, baseline test run |
-| `subagent-driven-development` | An implementer and a reviewer per plan task, with a capped fix loop | REQ-SP-019, REQ-SP-020 | `plugins/foundry-core/workflows/feature-delivery.js` runs waves, not per-task review loops. | M93: `execute-plan.js` with capped fix loop and model-tier escalation |
-| `dispatching-parallel-agents` | One agent per independent area, run in parallel | REQ-SP-021 | `plugins/foundry-core/skills/orchestrate/SKILL.md` and `plugins/foundry-core/workflows/feature-delivery.js` | M101: refuse a fan-out whose declared file sets overlap |
-| `finishing-a-development-branch` | A fixed decision for merge, pull request or discard, after a green suite | REQ-SP-023 | Only the `publish-release` runbook, which covers releases. | M93: `finish-branch` skill and a `guard-bash` rule |
-| `writing-skills` | Tests a skill with pressure scenarios before it ships | REQ-SP-024, REQ-SP-025 | `scripts/validate-assets.mjs` checks structure, not behaviour. | M93: pressure scenarios per discipline asset |
-| `using-superpowers` | Makes the agent check for a skill before acting | REQ-SP-010, REQ-SP-027 | `plugins/foundry-core/hooks/session-start.mjs` injects project state and runbooks, not discipline routing. | M93: routing injected by `prompt-context.mjs`, budgeted and measured |
-| `diagnosing-superpowers` | Explains from a session transcript why a session went wrong | REQ-SP-026 | None. The `token-budget` skill measures cost only. | M100: `diagnose-session` skill |
+### brainstorming
 
-Three rows have a base capability today: `using-git-worktrees`, `dispatching-parallel-agents` and `verification-before-completion`. Their requirements are enhancements and are still planned.
+**What it does.** The agent first decides whether the request already says everything that matters. If not, it reads the project before asking anything, then opens with a message of about 200 words that restates the request, reports what it found, and asks one question about the reason behind the request. It alternates short play-backs of what it understood with further questions. Before writing anything it lays out two or three real approaches in a message of their own and recommends one. It sizes the work, writes a short or full design document with an Approaches part, and for a full project sends a fresh subagent to read the document as a builder would. It may offer a browser-based visual companion for mockups, and a throwaway spike.
 
-## Where the mechanical difference is real today
+**When it triggers.** Its description says to use it before any creative work. `using-superpowers` also requires it before plan mode.
 
-Only one skill has a Foundry mechanism that differs in kind. `verification-before-completion` is a skill the model is asked to follow. Foundry's `stop-verify.mjs` is a Stop hook: it reads the transcript and blocks a turn that claims the work is done, fixed or passing when no verification command ran in that turn. The gate page is [verify-before-claiming](/foundry/en/reference/gates/verify-before-claiming/).
+**Enforced or asked.** Asked. A block in the skill declares a hard gate ("nothing gets built until the design is approved"), but it is text the model follows. No hook checks it.
 
-The hook has limits. It checks that a command ran, not that the command was the right one or that it passed. M94 plans receipts that check both (REQ-SP-015). Other differences named in the roadmap, such as a counted failed-fix stop or a computed file-overlap check, are planned, and no code for them exists yet.
+**Requirements.** REQ-SP-011 (design before code), REQ-SP-029 (visual companion).
 
-## Hooks, mechanisms and harness packaging
+**In Foundry today.** `plugins/foundry-pmo/skills/write-requirements/SKILL.md` elicits and records requirements as `requirement.v1` artifacts with an ambiguity checklist. It runs the requirements-analyst agent. There is no design-approval step before code.
 
-The analysis inventoried 39 mechanisms and supporting files. This table groups them by what happens to each.
+**Planned.** M93: a `shape-change` skill, a `design.v1` record and a design gate in `guard-write`. The exit criteria require that, with the design discipline at `gate`, a fixture session that edits source before an approved `design.v1` exists is denied, and that the same session below the small-change threshold is not. The visual companion is REQ-SP-029 in M66.
 
-| Group | superpowers mechanism | Foundry status |
-|---|---|---|
-| Session-start injection | A hook injects the skill-routing text at session start | Planned in M93 (REQ-SP-010): injected per prompt, with a token budget and a byte-stable text. Today `session-start.mjs` injects project state and runbooks. |
-| Anti-skip technique | `using-superpowers` and a rationalisation list tell the model not to skip a skill | Planned in M93 (REQ-SP-025): the rationalisations become a data file used by assets and by gates. |
-| Ledger and task scripts, review package, prompt files | Scripts and files that run plans and reviews | Planned in M93 and M94. |
-| Skill testing and size checks | Tests that measure skill behaviour, size and layout | Planned in M93 (REQ-SP-024). The existing outcome eval is in `evals/outcome/`. |
-| Waiting on conditions, version bump | A reference on waiting for state, and a version-sync script | In Foundry today: `plugins/foundry-quality/skills/quarantine-flaky/SKILL.md`, `plugins/foundry-quality/agents/e2e-engineer.md`, `plugins/foundry-oss/skills/version-bump/SKILL.md`. |
-| Multi-harness packaging | Launchers and injectors for Cursor, Codex, Gemini, OpenCode, pi and Hermes | Not carried over. Foundry targets Claude Code. REQ-SP-031 (M105) keeps the lessons: skill text in neutral wording. |
+**Difference in mechanism.** Today there is none. When M93 ships, approval is an artifact a hook reads, not a line in the chat.
 
-The roadmap records the full table, row by row, in section 5.14.3.
+**Without superpowers today.** You keep requirement elicitation (`write-requirements`) and, for role fleets, the four-step `plugins/foundry-business/skills/design-role-fleet/references/brainstorm-fallback.md`. That file asks for a three-sentence intent, three to five non-goals, at most five design-changing questions and recorded assumptions. You lose the approach comparison, the builder check, the written design document and the stop before building.
+
+### writing-plans
+
+**What it does.** The agent turns an approved spec into a plan for an engineer who has not seen the codebase. The plan starts with a header (goal, architecture, spec path), a Global Constraints section copied from the spec, and a Review Focus section naming input classes the tests do not cover. Each task lists its files, an Interfaces block (what it consumes and produces), and steps of one action each: write the failing test, run it, implement, run it, commit. Afterwards the agent runs a five-part self-review: spec coverage, step scan, type consistency, review focus and proportion. It saves the plan under `docs/superpowers/plans/` and asks the human to pick subagent-driven or inline execution.
+
+**When it triggers.** When there is a spec for a multi-step task, before touching code. `brainstorming` hands off to it.
+
+**Enforced or asked.** Asked. The plan is Markdown.
+
+**Requirements.** REQ-SP-012 (plans as a validated contract).
+
+**In Foundry today.** `plan.v1` (`plugins/foundry-core/schemas/plan.v1.schema.json`) describes waves, not tasks with interfaces and test steps.
+
+**Planned.** M93: a `write-plan` skill, a `plan.v2` contract and `foundry plan lint`. The exit criteria require that `plan lint` exits 1 on a task with no test step and on a task that contradicts an accepted decision fact, and exits 0 on a reference plan. `plan.v1` stays byte-identical.
+
+**Difference in mechanism.** Planned: a plan is parsed against a schema, where superpowers relies on Markdown headings and the model's self-review.
+
+**Without superpowers today.** The "planning and elicitation" section of `plugins/foundry-quality/references/tdd-fallback.md` says to shape work into waves, each with a gate a reviewer can run as a command and a numeric threshold, and to put the step most likely to invalidate the plan first. You lose task interfaces, the review-focus list and the structured self-review.
+
+### executing-plans
+
+**What it does.** The agent executes a plan itself, in the current session, without a subagent per task. It creates a per-plan workspace and a ledger file `progress.md`, scans the plan for conflicts between tasks that share interfaces, and loads the test-first skill. For each task it runs `task-start` to get the brief, works the steps in order, compares each command's output with the plan's `Expected:` line, and runs `task-done`, which runs the tests and appends the completion line to the ledger only if they pass. It does not pause between tasks. It records every conflict decision as a `Ruling:` line. Four situations stop it: an irreversible operation, a security-sensitive action, a side effect outside the worktree, and a plan too broken to follow. At the end one fresh reviewer examines the whole branch, the agent fixes Critical and Important findings in one pass with a failing test per fix, and it lists every ruling and deferred minor for the human.
+
+**When it triggers.** When the human chose inline execution, or the harness has no subagent tool.
+
+**Enforced or asked.** Mostly asked. One part is a mechanism: the `task-done` script writes the ledger line only on a passing run. The model still has to call it.
+
+**Requirements.** REQ-SP-013 (machine ledger), REQ-SP-020 (executor with stop conditions), REQ-SP-028 (rulings reach the human and memory).
+
+**In Foundry today.** Nothing. `plugins/foundry-core/workflows/feature-delivery.js` runs waves, not a task ledger.
+
+**Planned.** M93: an `execute-plan.js` workflow and a ledger re-injected after compaction. The exit criteria require that a fixture run interrupted after two tasks resumes at the third from the ledger alone, and that the ledger holds no entry for a task whose check failed.
+
+**Difference in mechanism.** Planned: the ledger is written by code and read back by a hook after compaction. In superpowers the script exists, but the model decides to invoke it.
+
+**Without superpowers today.** You lose the ledger, the pre-flight conflict scan, per-task briefs and the ruling log. The `plugins/foundry-quality/references/tdd-fallback.md` file has no equivalent.
+
+### test-driven-development
+
+**What it does.** The agent writes one failing test, runs it and reads the failure to confirm it fails for the expected reason, writes the smallest code that passes, runs it again, then refactors with the suite green. Code written before its test is deleted and rewritten. The skill requires running the project's whole suite, not only the new test, and reporting any failure that run shows. A companion file, `writing-good-tests.md`, lists rules for honest tests: name the production change that would fail the test, assert on behaviour and not on mocks, keep test-only code out of production classes.
+
+**When it triggers.** Any feature, bug fix, refactor or behaviour change. Throwaway prototypes, generated code and configuration are exceptions the agent raises with the human.
+
+**Enforced or asked.** Asked.
+
+**Requirements.** REQ-SP-014 (gate on test-first evidence), REQ-SP-032 (test-quality checks).
+
+**In Foundry today.** The "Test-first, reduced" section of `plugins/foundry-quality/references/tdd-fallback.md`: six steps from acceptance criterion to refactor, plus a checklist. The playbook `plugins/foundry-core/playbooks/feature-delivery.yaml` names a flag `tests_written_before_implementation`; no `.js` or `.mjs` file under `plugins/` reads it.
+
+**Planned.** M93 ships a `test-first` skill and M94 ships the gate. The M94 exit criteria require that, with the test-first discipline at `gate`, a replayed session that writes source before a failing test run is denied, that the replay prints its false-block count, and that a bug-fix fixture whose test never failed is reported as "no fail-first proof".
+
+**Difference in mechanism.** Planned: the order (test written, failing run, source written, passing run) is read from the transcript by a hook.
+
+**Without superpowers today.** You keep the six-step checklist. You lose the delete-and-restart rule, the rationalisation tables, the test-quality rules and any enforcement.
+
+### systematic-debugging
+
+**What it does.** The agent investigates before it fixes. Phase 1 reads errors completely, reproduces the failure, checks recent changes and, in multi-component systems, adds diagnostic output at each boundary to find where the data goes wrong. Phase 2 finds a working example and lists every difference. Phase 3 states one hypothesis, tests it with the smallest change and, if it fails, forms a new hypothesis instead of stacking fixes. Phase 4 writes a failing test, makes one fix and verifies it. After three failed fixes the agent stops and questions the architecture. Companion files cover backward root-cause tracing, defence in depth, condition-based waiting and a script that finds the test that pollutes state.
+
+**When it triggers.** Any bug, test failure or unexpected behaviour, before proposing a fix, and especially under time pressure.
+
+**Enforced or asked.** Asked. The three-fix limit is counted by the model.
+
+**Requirements.** REQ-SP-016.
+
+**In Foundry today.** The "Debugging without superpowers" section of `plugins/foundry-quality/references/tdd-fallback.md`: seven steps (reproduce, falsifiable belief, cheapest experiment, one change recorded in a file, bisect, prove the cause twice, regression test before the fix). Condition-based waiting is covered by `plugins/foundry-quality/skills/quarantine-flaky/SKILL.md` and `plugins/foundry-quality/agents/e2e-engineer.md`.
+
+**Planned.** M93: a `debug-root-cause` skill, a `debug.v1` record and a failed-fix counter. The exit criteria require that, with the debug discipline at `gate`, the fourth fix attempt after three failed ones is stopped by the hook and a `debug.v1` record with at least one hypothesis exists.
+
+**Difference in mechanism.** Planned: the counter lives in a hook, not in the model's memory.
+
+**Without superpowers today.** You keep the seven-step loop. You lose the multi-component instrumentation guidance, the pattern-analysis phase, the architecture stop and the tracing and polluter-finding companions.
+
+### verification-before-completion
+
+**What it does.** Before the agent says that work is complete, fixed or passing, it identifies the command that proves the claim, runs it in full, reads the output and exit code, and only then states the claim with the evidence. A table maps claims to what proves them (for example "build succeeds" needs the build command, not a linter). The skill also tells the agent to check a subagent's reported success against the version-control diff.
+
+**When it triggers.** Before any success claim, commit, pull request or hand-off.
+
+**Enforced or asked.** Asked.
+
+**Requirements.** REQ-SP-015.
+
+**In Foundry today.** `plugins/foundry-core/hooks/stop-verify.mjs` is a Stop hook. It reads the transcript, looks for a completion phrase in the final message, and blocks the turn if no recognised verification command ran in that turn. A command that only prints or searches (`echo`, `grep`, `git commit`) does not count, and a run whose result is flagged as an error does not count. It stands down when the project is not initialised or the setting is off. The gate page is [verify-before-claiming](/foundry/en/reference/gates/verify-before-claiming/). The "Verification before claiming completion, reduced" checklist is in `plugins/foundry-quality/references/tdd-fallback.md`.
+
+**Planned.** M94: a `verify-completion` skill and a receipt gate. The exit criteria require that a lint-only run plus "all tests pass" is blocked, that a test run before the last edit is blocked, that a subagent returning a completion claim without a verified receipt is stopped at `SubagentStop`, and that a project with no recognised stack prints "verify profile: not detected".
+
+**Difference in mechanism.** This is the one difference that exists in code today: a hook denies the claim, where superpowers asks the model to follow a skill. The hook has limits. It matches a fixed list of completion phrases and runner names, it does not check that the command suits the claim or ran after the last edit, and it covers the main session only. M94 targets those limits.
+
+**Without superpowers today.** You keep the hook and the six-point checklist. You lose the claim-to-evidence table and the rationalisation list.
+
+### requesting-code-review
+
+**What it does.** After a task or before merge, the agent gets the base and head commit hashes, then dispatches a fresh reviewer subagent with a prompt file filled in with a description, the requirements and the two hashes. The reviewer returns strengths, issues graded Critical, Important and Minor, and an assessment. The agent fixes Critical issues at once, fixes Important issues before going on, notes Minor ones, and may push back with evidence.
+
+**When it triggers.** After each task in subagent-driven development, after a major feature, before merge to the main branch.
+
+**Enforced or asked.** Asked.
+
+**Requirements.** REQ-SP-017 (general reviewer from a range-guarded package), REQ-SP-018 (dispositions).
+
+**In Foundry today.** Domain reviewers only: the `appsec-reviewer` agent (`plugins/foundry-dev/agents/appsec-reviewer.md`) and the `security-review` skill (`plugins/foundry-dev/skills/security-review/SKILL.md`). There is no general reviewer for spec compliance and code quality.
+
+**Planned.** M93: a `request-review` skill and a general `code-reviewer` agent working from a range-guarded review package. The exit criteria require a `review.v2` contract and that a `review.v2` with a finding that has no disposition fails `finish-branch`.
+
+**Difference in mechanism.** Planned: the review package is built by code with a fixed commit range, and findings are structured records.
+
+**Without superpowers today.** The table in `tdd-fallback.md` names the reviewing skills as the delegated ones, and the file contains no reduced review procedure. You keep the security reviewers. You lose a general review step.
+
+### receiving-code-review
+
+**What it does.** The agent reads the whole feedback, restates each item, checks it against the codebase and then decides: implement, ask, or push back with technical reasons. It asks about every unclear item before implementing any, because items may be related. It does not open with praise or thanks. When a reviewer asks for a "proper" feature it greps for real use and may propose removing it instead. It implements one item at a time in a set order (blocking, simple, complex) and tests each.
+
+**When it triggers.** When review feedback arrives, before acting on it.
+
+**Enforced or asked.** Asked.
+
+**Requirements.** REQ-SP-018.
+
+**In Foundry today.** Nothing.
+
+**Planned.** M93: a `receive-review` skill and a recorded disposition per finding: accepted, rejected with evidence, or deferred. A finding cannot be dropped silently.
+
+**Difference in mechanism.** Planned: the disposition is a field the finish step checks.
+
+**Without superpowers today.** You lose the whole procedure.
+
+### using-git-worktrees
+
+**What it does.** The agent first checks whether it is already inside a linked worktree and, if so, does not create another. Otherwise it asks consent, then uses the harness's native worktree tool if one exists. Only without one does it run `git worktree add`, choosing `.worktrees/` or `worktrees/`, verifying the directory is ignored, and committing a `.gitignore` entry if not. It then runs project setup and a baseline test run, and reports the result.
+
+**When it triggers.** Before feature work that needs isolation and before executing a plan.
+
+**Enforced or asked.** Asked.
+
+**Requirements.** REQ-SP-022; REQ-ORCH-002 for the recorded-isolation check.
+
+**In Foundry today.** Agents that write files declare `isolation: worktree`, and the runtime creates the worktree ([`AUTHORING.md`](https://github.com/fedcal/foundry/blob/main/AUTHORING.md) section 8). The isolation section of `plugins/foundry-core/skills/orchestrate/SKILL.md` covers when to use it. Foundry does not run a baseline test pass on creation.
+
+**Planned.** M101: recorded isolation proof and a baseline test run. The exit criteria require that an agent dispatched with `isolation: worktree` that writes outside its worktree is reported with both paths. This happened on 2026-12-08.
+
+**Difference in mechanism.** Planned: a hook detects a write outside the worktree. Superpowers relies on the agent's own check.
+
+**Without superpowers today.** You keep agent worktree isolation. You lose the consent step, the ignored-directory check and the baseline run.
+
+### subagent-driven-development
+
+**What it does.** The agent dispatches a fresh implementer subagent per task and a task reviewer after each, then a whole-branch review at the end. It keeps a per-plan workspace with a ledger, runs a pre-flight conflict scan, never pauses between tasks, and records rulings. Each task has a fix loop of at most five rounds: the first three resume the original implementer, rounds four and five use a fresh implementer on a more capable model. Model choice follows the task: a cheap model for mechanical tasks, a capable one for review. Minor findings go to the ledger and never enter the loop.
+
+**When it triggers.** Executing a plan with independent tasks in the current session.
+
+**Enforced or asked.** Mostly asked. The helper scripts (`sdd-workspace`, `task-brief`, `review-package`) are mechanisms the model chooses to call. The five-round cap is prose, and the release notes record a session that lost it after compaction and ran 18 rounds.
+
+**Requirements.** REQ-SP-019 (capped loops), REQ-SP-020 (executor).
+
+**In Foundry today.** `plugins/foundry-core/workflows/feature-delivery.js` runs waves of agents with a review wave. It has no per-task review loop.
+
+**Planned.** M93: `execute-plan.js` with implementer and reviewer per task, a capped fix loop with model-tier escalation and recorded adjudication. The exit criteria require that a fix loop stops at the configured round cap and writes an adjudication record.
+
+**Difference in mechanism.** Planned: the cap is code. In superpowers 7.0.2 it is a prose rule inside a skill that the harness truncates after compaction.
+
+**Without superpowers today.** You keep wave-based delivery and the worktree isolation for writers. You lose task-level review loops.
+
+### dispatching-parallel-agents
+
+**What it does.** For two or more independent problems, such as test files failing for unrelated reasons, the agent writes one focused prompt per problem (scope, goal, constraints, expected output), issues all dispatches in one response so they run in parallel, then reads each summary, checks for conflicts and runs the full suite. It does not use the pattern when failures are related or share state.
+
+**When it triggers.** Two or more independent tasks with no shared state.
+
+**Enforced or asked.** Asked.
+
+**Requirements.** REQ-SP-021.
+
+**In Foundry today.** `plugins/foundry-core/skills/orchestrate/SKILL.md` and `plugins/foundry-core/workflows/feature-delivery.js` (which uses `parallel`). Orchestration is a first-class Foundry feature.
+
+**Planned.** M101: a fan-out whose declared file sets overlap is refused or warned, naming the files.
+
+**Difference in mechanism.** Planned: overlap is computed from declared file sets, not judged by the model.
+
+**Without superpowers today.** Nothing is lost for the core pattern. Foundry owns it.
+
+### finishing-a-development-branch
+
+**What it does.** With work complete, the agent runs the full suite and stops if it fails. It detects whether it is in a normal checkout, a named-branch worktree or a detached HEAD, confirms the base branch, and offers exactly three options: merge locally, push and open a pull request, or keep the branch. For a local merge it re-runs the tests on the merged result before cleaning up. Discarding work happens only when the human asks, after a typed confirmation.
+
+**When it triggers.** Implementation is complete and the tests pass.
+
+**Enforced or asked.** Asked.
+
+**Requirements.** REQ-SP-023.
+
+**In Foundry today.** The `publish-release` runbook (`.foundry/runbooks/publish-release.md`) covers releases, not branch completion. `plugins/foundry-core/hooks/guard-bash.mjs` blocks force-push (`git-push-force`) and remote hard reset (`git-reset-hard-remote`).
+
+**Planned.** M93: a `finish-branch` skill and a `guard-bash` rule. The decision is fixed with evidence: open findings 0, merged result green, rulings listed. A `review.v2` with an undisposed finding fails `finish-branch`.
+
+**Difference in mechanism.** Planned: the finish step reads review records and test results. Today only the destructive-command gates exist.
+
+**Without superpowers today.** You keep the destructive-command gates. You lose the menu, the merged-result test and the cleanup procedure.
+
+### writing-skills
+
+**What it does.** The agent treats a skill as code to be tested. It runs a pressure scenario with a subagent without the skill to record the failure and the excuses the agent gives, writes the skill to address those, re-runs the scenario, and closes new loopholes. A description says only when to use the skill, never what its workflow is, because a model that reads a workflow summary follows the summary. Companion files cover persuasion principles, bulletproofing, flowchart conventions and Anthropic's published best practices.
+
+**When it triggers.** Creating or editing a skill.
+
+**Enforced or asked.** Asked, with automated size and layout tests in the superpowers repository.
+
+**Requirements.** REQ-SP-024 (pressure tests), REQ-SP-025 (rationalisations as data).
+
+**In Foundry today.** `AUTHORING.md` and `scripts/validate-assets.mjs` check structure, not behaviour. Foundry's description rule is the opposite of superpowers': `AUTHORING.md` asks for what the asset does and when to use it.
+
+**Planned.** M93: at least three pressure scenarios per discipline asset under `evals/assets/`, hash-pinned, and a byte ceiling the validator prints. M103 tests whether trigger-only descriptions help on Foundry's own assets before any rule changes.
+
+**Difference in mechanism.** Planned: behaviour evidence lives in the repository and is checked in CI. The rationalisation list is a data file used by assets and by gates.
+
+**Without superpowers today.** You lose nothing at runtime. This skill matters to authors of skills.
+
+### using-superpowers
+
+**What it does.** It sets the rule that if there is even a one percent chance a skill applies, the agent must invoke it before any response, including clarifying questions, and it lists twelve excuses that mean the agent is rationalising. Process skills (brainstorming, debugging) come before implementation skills. Subagents are told to ignore it. User instructions override it.
+
+**When it triggers.** Every session start. The plugin's `hooks/hooks.json` registers a `SessionStart` hook for `startup`, `clear` and `compact`, and `hooks/session-start` embeds this skill's text in the injected context.
+
+**Enforced or asked.** The injection is a mechanism. What it injects is a rule the model is asked to follow.
+
+**Requirements.** REQ-SP-010 (routing injected, budgeted and measured), REQ-SP-027 (settings in the Foundry configuration file).
+
+**In Foundry today.** `plugins/foundry-core/hooks/session-start.mjs` injects a compact project state and the list of runbooks. It does not inject discipline routing. `plugins/foundry-core/hooks/prompt-context.mjs` exists and is where M93 adds routing.
+
+**Planned.** M93. The exit criteria require that on a committed routing corpus the check prints precision and recall with denominators, that the injected text is byte-identical across two runs, and that `foundry doctor` prints a discipline matrix.
+
+**Difference in mechanism.** Planned: routing is injected per prompt, with a token budget, a byte-stable text for prompt caching, and a measured hit rate, and it is not sent to subagents.
+
+**Without superpowers today.** You lose the per-session reminder to look for a skill. Foundry's own skills are found through their descriptions.
+
+### diagnosing-superpowers
+
+**What it does.** When a session went badly, the agent interviews the human until the problem is a statement (which session, what was expected, what happened, what is observable), locates the transcripts on disk, and dispatches one analyst per dimension (skill timeline, plan adherence, repeated work, stumbles, quality evidence, request conflicts, cost and time). Every finding must cite `path:line`. It writes a report, can search GitHub issues for matches, and builds a scrubbed bundle only on request.
+
+**When it triggers.** A superpowers session went wrong and the human wants to know why.
+
+**Enforced or asked.** Asked. The citation rule and the redaction steps are prompts to the model and its subagents.
+
+**Requirements.** REQ-SP-026.
+
+**In Foundry today.** Nothing equivalent. The `token-budget` skill (`plugins/foundry-core/skills/token-budget/SKILL.md`) measures cost only.
+
+**Planned.** M100: a `diagnose-session` skill. The exit criterion requires that on a fixture transcript it cites the line of every claim and its output contains no secret from the fixture.
+
+**Difference in mechanism.** Planned: redaction by allowlist and tested on a fixture. Issue filing is never automatic.
+
+**Without superpowers today.** You lose session diagnosis. Cost measurement remains.
+
+## The 39 mechanisms
+
+The analysis inventoried the hooks, scripts, tests, harness shapes and policy files. Each row gives the verdict and the reason as the register states it, checked against the files in the 7.0.2 cache. "Row" ids M1 to M39 are the analysis's own, written with a letter prefix here only inside this table.
+
+| Row | Mechanism | Verdict | Reason or home |
+|---|---|---|---|
+| M1 | `hooks/session-start` injects the bootstrap skill | Planned | REQ-SP-010, M93. Foundry injects routing, budgeted and measured. |
+| M2 | `hooks/run-hook.cmd` polyglot launcher | Not carried over | Foundry hooks are Node commands with arguments (`plugins/foundry-core/hooks/hooks.json`), so one command runs on three operating systems. |
+| M3 | One JSON output shape per harness | Not carried over | Foundry targets Claude Code (deferred decision D24). The lesson, emit exactly one shape, is kept in REQ-SP-031 (M105). |
+| M4 | `hooks-cursor.json` | Not carried over | Cursor is a different harness; same deferral. |
+| M5 | `executing-plans/scripts/task-start` | Planned | REQ-SP-013, M93. |
+| M6 | `executing-plans/scripts/task-done` | Planned | REQ-SP-013, M93: the ledger is written only on a green check. |
+| M7 | `sdd-repo` | Planned | REQ-SP-013, M93, in Node standard library. |
+| M8 | `sdd-workspace` | Planned | REQ-SP-013, M93: per-plan workspace with an ownership marker. |
+| M9 | `task-brief` | Planned | REQ-SP-012 and REQ-SP-013, M93: Foundry parses a contract, not Markdown headings. |
+| M10 | `review-package` | Planned | REQ-SP-017, M93: range-guarded diff file. |
+| M11 | Implementer, task-reviewer, re-review and code-reviewer prompt files | Planned | REQ-SP-017, 019, 020, M93, as Foundry agents. |
+| M12 | SDD references (fix loop, preflight, batching, resuming, cannot-verify, handling reports, final review) | Planned | REQ-SP-019 and REQ-SP-020, M93. |
+| M13 | Model choice by role, per dispatch, with escalation | Planned | REQ-SP-019 and REQ-SP-020, M93, on top of the model registry of milestone M68, which checks each agent's declared model but does not choose per dispatch. |
+| M14 | `brainstorming/builder-check-prompt.md` | Planned | REQ-SP-011, M93. |
+| M15 | Visual companion server and helper | Planned | REQ-SP-029, M66, after the Track V gate. |
+| M16 | `root-cause-tracing.md`, `defense-in-depth.md` | Planned | REQ-SP-016, M93. |
+| M17 | `condition-based-waiting.md` and example | In Foundry today | `plugins/foundry-quality/skills/quarantine-flaky/SKILL.md` and `plugins/foundry-quality/agents/e2e-engineer.md` (state-based waits, no sleeps). |
+| M18 | `find-polluter.sh` | Planned | REQ-SP-016, M93, as a Node bisector. |
+| M19 | `writing-good-tests.md` | Planned | REQ-SP-014 and REQ-SP-032, M93 and M94. |
+| M20 | Skill-testing references (subagent testing, bulletproofing, CLAUDE.md testing) | Planned | REQ-SP-024 and REQ-SP-025, M93. |
+| M21 | `persuasion-principles.md` | Not carried over | Foundry's design pillar is mechanisms over prompts. Counters to rationalisations come from observed data (REQ-SP-025). |
+| M22 | `anthropic-best-practices.md` (vendored vendor guidance) | Not carried over | `AUTHORING.md` forbids vendored third-party content. Foundry cites, it does not copy. |
+| M23 | `discovery.md` (trigger-only descriptions) | Planned | M103: tested on Foundry's own assets first, because Foundry's rule is the opposite. |
+| M24 | `flowcharts.md`, Graphviz conventions, `render-graphs.js` | Not carried over | Needs Graphviz, an external dependency. The kernel has none. |
+| M25 | `tests/skill-size` (20,000-character cut) | Planned | REQ-SP-024, M93: a byte ceiling in the validator. |
+| M26 | `tests/skill-layout` | Planned | REQ-SP-024, M93. |
+| M27 | `tests/explicit-skill-requests` | Planned | REQ-SP-010, M93: routing acceptance eval. |
+| M28 | External quorum evals (`superpowers-evals`) | In Foundry today | `evals/outcome/` and `evals/lateral-strike/`. REQ-SP-024 adds per-asset scenarios. |
+| M29 | `docs/porting-to-a-new-harness.md` | Not carried over | Multi-harness is deferred (D24). REQ-SP-031 keeps assets port-ready. |
+| M30 | `AGENTS.md` contribution policy for agent-written pull requests | Planned | REQ-SP-033, M92. |
+| M31 | `bump-version.sh` and `.version-bump.json` | In Foundry today | `plugins/foundry-oss/skills/version-bump/SKILL.md` and the version drift checks. |
+| M32 | `lint-shell.sh` | Not carried over | Foundry ships no shell scripts (`AUTHORING.md` section 0, rule 5: Node standard library). |
+| M33 | Codex packaging scripts | Not carried over | Codex is a different harness; deferred (D24). |
+| M34 | `render-antigravity-logo.sh` | Not carried over | Marketplace branding, and it needs `rsvg-convert`. |
+| M35 | OpenCode in-process injector | Not carried over | Deferred (D24). Lesson kept in REQ-SP-010: the routing text must also reach compaction requests. |
+| M36 | pi extension | Not carried over | Deferred (D24). Lesson kept in REQ-SP-010: injected text must be byte-stable so prompt caching is not rewritten. |
+| M37 | Hermes plugin | Not carried over | Deferred (D24). Lesson kept in REQ-SP-010: subagents receive no routing text. |
+| M38 | Tool-mapping references for six other harnesses | Not carried over | Deferred (D24). REQ-SP-031 keeps skill text in action vocabulary. |
+| M39 | `diagnosing-superpowers/templates` and `references/github-issues.md` | Planned | REQ-SP-026, M100. Issue filing is opt-in. |
+
+Counts of this table by command: 3 in Foundry today (M17, M28, M31), 22 planned, 14 not carried over.
+
+```bash
+grep -c '^| M[0-9]* ' site/src/content/docs/en/project/foundry-and-superpowers.md
+```
+
+## Session-start injection, the anti-skip technique and harness packaging
+
+**Session-start injection.** The plugin registers one `SessionStart` hook that runs on `startup`, `clear` and `compact`. The script reads `skills/using-superpowers/SKILL.md` and returns it as extra context, so the rule "check for a skill first" is in context from the first turn. Foundry's `session-start.mjs` injects project state and runbooks. Routing is planned in M93 (REQ-SP-010).
+
+**Anti-skip technique.** Skills carry tables of excuses and their rebuttals ("I'll test after", "just this once") and an instruction that the letter of a rule and its spirit are the same. Foundry plans to keep the rebuttals as one data file used by both assets and gates (REQ-SP-025, M93), so that a gate and a skill cite the same list.
+
+**Multi-harness packaging.** The 7.0.2 README lists installation for Claude Code, Antigravity, the Codex app and CLI, Cursor, Devin CLI, Factory Droid, Gemini CLI, GitHub Copilot CLI, Grok Build CLI, Kimi Code, OpenCode, Pi, Qwen Code, Hermes Agent and Muse. Foundry targets Claude Code only. Milestone M105 decides on evidence whether to change that and keeps the lessons meanwhile (REQ-SP-031).
 
 ## Sister plugins
 
-The analysis covered the nine other plugins in the superpowers marketplace. It read only `episodic-memory` (version 1.6.0) in full. The other eight were read from the marketplace description alone, so those verdicts rest on less evidence.
+Two plugins of the `superpowers-marketplace` cache are present locally: `superpowers` and `episodic-memory`. The other eight are described from the marketplace listing only, and none of them was installed or read.
 
-| Plugin | What it does | Foundry status |
-|---|---|---|
-| `episodic-memory` | Indexes past transcripts for search | Not carried over (REQ-SP-030); see the section on what is not carried over. Foundry's own recall is over its curated facts. |
-| `double-shot-latte` | Decides whether the agent should continue instead of asking | Planned in M93 as deterministic stop conditions (REQ-SP-020). |
-| Seven others: browser control, writing style, lab experiments, plugin-development docs, a development channel, a session driver, a private journal | Browser, prose, tooling and journaling | Not carried over. |
+**`episodic-memory` 1.6.0 (read in full, MIT, same author).** It indexes past conversations from Claude Code, Codex, Cursor, opencode and Oh My Pi into a local searchable store, runs a background sync from a `SessionStart` hook on `startup`, `resume` and `clear`, exposes search and read tools over MCP, and ships a `remembering-conversations` skill and a `search-conversations` agent. Verdict: not carried over as written (REQ-SP-030). It depends on native modules and embedding models, which the Foundry kernel does not allow, and reading raw transcripts adds a privacy surface that roadmap section 9 records as a deliberately deferred trade. Recall over Foundry's own curated records is planned separately in M102.
 
-## All 31 requirements
+**`superpowers-chrome` 3.0.5 (marketplace listing only).** Browser control through the Chrome DevTools Protocol. Not carried over: browser automation is outside the discipline scope, and Claude-in-Chrome and Playwright are already available.
 
-Each requirement has one home. "Planned" means the milestone carries it and no code ships yet.
+**`elements-of-style` 1.0.0 (marketplace listing only).** Writing guidance from a 1918 style book. Not carried over: Foundry's `technical-writer` agent carries its own house style, and this is not a discipline gap.
 
-| Id | Requirement | Home | Status |
+**`superpowers-lab` 0.5.0 (marketplace listing only).** Experimental tools: tmux automation for interactive command-line programs, MCP discovery, duplicate-function detection and a headless Windows VM. Not carried over: it is experimental and the analysis marks it for a re-check at a later release.
+
+**`superpowers-developing-for-claude-code` 0.3.1 (marketplace listing only).** Plugin, skill and MCP development documentation with self-update. Not carried over: `AUTHORING.md` and the `design-agent-tools` skill are the owned equivalents, and vendored official documentation is forbidden.
+
+**`superpowers-dev` (marketplace listing only).** The development channel of superpowers. Not carried over: it is a distribution channel, not a capability.
+
+**`claude-session-driver` 4.0.1 (marketplace listing only).** Launches and monitors other Claude Code sessions as tmux workers. Not carried over: Foundry orchestrates with subagents and workflows; process-level workers are a harness concern. The analysis marks it for a re-check.
+
+**`private-journal-mcp` 2.0.2 (marketplace listing only).** A private journal with local embeddings. Not carried over: it overlaps governed memory and embeddings need runtime dependencies.
+
+**`double-shot-latte` 1.2.0 (marketplace listing only).** Decides on the agent's behalf whether to continue instead of asking "continue?". Planned: REQ-SP-020 in M93 provides continuous execution with deterministic stop conditions instead of a model-judged decision.
+
+## Where Foundry delegates today
+
+Counted on 2026-12-08 over `plugins/`. M92 has to replace every one of these lines, and its exit criterion is that the count reaches 0.
+
+```bash
+grep -rn 'superpowers:' plugins | wc -l                       # 211 lines
+grep -rl 'superpowers:' plugins | wc -l                       # 132 files
+grep -rl 'superpowers' plugins | wc -l                        # 144 files name superpowers in any form
+grep -rno 'superpowers:[a-z-]*' plugins | wc -l               # 213 occurrences (some lines name two skills)
+```
+
+By Foundry plugin:
+
+| Plugin | Lines | Files | Representative paths |
 |---|---|---|---|
-| REQ-SP-001 | Normative texts no longer declare a superpowers dependency | M92 | Planned |
-| REQ-SP-002 | No asset invokes a `superpowers:` skill | M92 | Planned |
-| REQ-SP-003 | Fallback files are retired once owned skills exist | M92 | Planned |
-| REQ-SP-004 | Outcome-eval arms measure Foundry without superpowers | M84 | Planned |
-| REQ-SP-005 | Coexistence with an installed superpowers is detected and configurable | Declined | Not carried over |
-| REQ-SP-006 | Site, README and NOTICE describe Foundry as self-contained | M92 | Planned |
-| REQ-SP-010 | Discipline routing is injected, budgeted and measured | M93 | Planned |
-| REQ-SP-011 | A change needing design cannot reach code before an approved design record | M93 | Planned |
-| REQ-SP-012 | Plans are a validated contract (`plan.v2`) | M93 | Planned |
-| REQ-SP-013 | Plan execution keeps a ledger that survives compaction | M93 | Planned |
-| REQ-SP-014 | Test-first evidence is checked by a gate, per project | M94 | Planned |
-| REQ-SP-015 | The completion gate is fresh, configurable and covers subagents | M94 | Planned |
-| REQ-SP-016 | Debugging records hypotheses and stops after N failed fixes | M93 | Planned |
-| REQ-SP-017 | A general reviewer works from a range-guarded review package | M93 | Planned |
-| REQ-SP-018 | Every review finding gets a recorded disposition | M93 | Planned |
-| REQ-SP-019 | Fix loops are capped, escalate by model tier, end in adjudication | M93 | Planned |
-| REQ-SP-020 | A plan executor runs tasks with per-task review and stop conditions | M93 | Planned |
-| REQ-SP-021 | Parallel fan-out is refused when file sets overlap | M101 | Planned |
-| REQ-SP-022 | Worktree creation records isolation proof and a baseline test run | M101 | Planned |
-| REQ-SP-023 | Finishing a branch is a fixed, evidence-gated decision | M93 | Planned |
-| REQ-SP-024 | Discipline assets ship with behavioural pressure tests | M93 | Planned |
-| REQ-SP-025 | Rationalisations are a data file used by assets and gates | M93 | Planned |
-| REQ-SP-026 | Session diagnosis with cited evidence and redaction | M100 | Planned |
-| REQ-SP-027 | Discipline settings live in the Foundry configuration file, with profiles | M93 | Planned |
-| REQ-SP-028 | Rulings made on the human's behalf reach the human and memory | M93 | Planned |
-| REQ-SP-029 | Visual companion for design decisions | M66 | Planned |
-| REQ-SP-030 | Optional transcript recall without runtime dependencies | Declined | Not carried over |
-| REQ-SP-031 | Discipline assets are harness-neutral in wording | M105 | Planned |
-| REQ-SP-032 | Test-quality checks (mirror and mock assertions) | M94 | Planned |
-| REQ-SP-033 | Contribution policy for agent-authored pull requests | M92 | Planned |
-| REQ-SP-034 | Published limits name what the disciplines cannot enforce | M89 | Planned |
+| `foundry-dev` | 54 | 33 | `plugins/foundry-dev/agents/fastapi-engineer.md`, `plugins/foundry-dev/agents/domain-modeler.md` |
+| `foundry-quality` | 33 | 12 | `plugins/foundry-quality/agents/test-strategist.md`, `plugins/foundry-quality/references/tdd-fallback.md` |
+| `foundry-growth` | 26 | 13 | `plugins/foundry-growth/agents/audience-builder.md`, `plugins/foundry-growth/agents/launch-strategist.md` |
+| `foundry-pmo` | 16 | 9 | `plugins/foundry-pmo/agents/risk-manager.md`, `plugins/foundry-pmo/skills/roadmap/SKILL.md` |
+| `foundry-ops` | 14 | 12 | `plugins/foundry-ops/agents/cloud-architect.md`, `plugins/foundry-ops/skills/containerise/SKILL.md` |
+| `foundry-economics` | 13 | 9 | `plugins/foundry-economics/agents/business-case-analyst.md`, `plugins/foundry-economics/skills/ai-spend-report/SKILL.md` |
+| `foundry-data` | 13 | 8 | `plugins/foundry-data/agents/mlops-engineer.md`, `plugins/foundry-data/agents/model-evaluator.md` |
+| `foundry-ai` | 12 | 8 | `plugins/foundry-ai/agents/llm-evaluator.md`, `plugins/foundry-ai/skills/build-rag-pipeline/SKILL.md` |
+| `foundry-oss` | 11 | 9 | `plugins/foundry-oss/agents/community-manager.md`, `plugins/foundry-oss/agents/governance-architect.md` |
+| `foundry-research` | 10 | 10 | `plugins/foundry-research/agents/technical-writer.md`, `plugins/foundry-research/agents/domain-researcher.md` |
+| `foundry-business` | 5 | 5 | `plugins/foundry-business/agents/evidence-grader.md`, `plugins/foundry-business/skills/design-role-fleet/SKILL.md` |
+| `foundry-legal` | 2 | 2 | `plugins/foundry-legal/agents/privacy-engineer.md`, `plugins/foundry-legal/agents/compliance-engine.md` |
+| `foundry-core` | 2 | 2 | `plugins/foundry-core/workflows/feature-delivery.js`, `plugins/foundry-core/test/outcome-judge.test.mjs` |
+| Total | 211 | 132 | |
+
+By superpowers skill:
+
+| Skill named | Occurrences | Files | Representative paths | Foundry replacement |
+|---|---|---|---|---|
+| `superpowers:verification-before-completion` | 64 | 64 | `plugins/foundry-economics/agents/business-case-analyst.md`, `plugins/foundry-economics/skills/ai-spend-report/SKILL.md` | `verify-completion`, M94 |
+| `superpowers:brainstorming` | 46 | 43 | `plugins/foundry-economics/skills/business-plan/SKILL.md`, `plugins/foundry-economics/agents/cost-engineer.md` | `shape-change`, M93 |
+| `superpowers:systematic-debugging` | 39 | 34 | `plugins/foundry-ops/agents/container-engineer.md`, `plugins/foundry-ops/agents/kubernetes-engineer.md` | `debug-root-cause`, M93 |
+| `superpowers:test-driven-development` | 27 | 24 | `plugins/foundry-core/workflows/feature-delivery.js`, `plugins/foundry-dev/agents/angular-engineer.md` | `test-first`, M93 and M94 |
+| `superpowers:writing-plans` | 24 | 23 | `plugins/foundry-ops/skills/provision-environment/SKILL.md`, `plugins/foundry-dev/agents/identity-engineer.md` | `write-plan`, M93 |
+| `superpowers:requesting-code-review` | 11 | 11 | `plugins/foundry-dev/agents/appsec-reviewer.md`, `plugins/foundry-ops/agents/iac-engineer.md` | `request-review`, M93 |
+| `superpowers:receiving-code-review` | 1 | 1 | `plugins/foundry-quality/references/tdd-fallback.md` | `receive-review`, M93 |
+| `superpowers:` with no skill name | 1 | 1 | `plugins/foundry-quality/references/tdd-fallback.md` (the detection command prints "superpowers: not installed") | none needed |
+
+By file kind, the 132 files are 66 agent files, 63 skill files, 1 reference file (`tdd-fallback.md`), 1 workflow (`feature-delivery.js`) and 1 test. Seventy more lines name superpowers without the colon form, for example in prose. The validator rule that M92 adds fails on `superpowers:` under `plugins/` and keeps a shrinking list of allowed sites.
+
+## How Foundry improves each requirement
+
+Each row ties a requirement to the text of `docs/research/parity/superpowers.md` section 4 and says whether the improvement exists in code today. "Planned" always carries the milestone id.
+
+| Id | Improvement over what superpowers does | In code today? |
+|---|---|---|
+| REQ-SP-001 | The texts that govern contributors say Foundry owns its disciplines, instead of declaring a dependency. | Planned, M92 |
+| REQ-SP-002 | No asset names a `superpowers:` skill, and the validator fails if one does. | Planned, M92 |
+| REQ-SP-003 | The two fallback files are deleted once the owned skills exist, so no reduced path remains. | Planned, M92 |
+| REQ-SP-004 | The outcome eval compares Foundry with and without itself, not Foundry plus superpowers. | Planned, M84 |
+| REQ-SP-005 | Declined: no coexistence detection (D28). | Not carried over |
+| REQ-SP-006 | Site, README and NOTICE describe Foundry as self-contained. | Planned, M92 |
+| REQ-SP-010 | Routing text is injected per prompt, budgeted in tokens, byte-stable, measured for precision and recall, and withheld from subagents. | Planned, M93 |
+| REQ-SP-011 | Design approval is a validated record that a hook reads, not a chat line. | Planned, M93 |
+| REQ-SP-012 | A plan is parsed and linted against `plan.v2`, so a malformed plan fails before execution. | Planned, M93 |
+| REQ-SP-013 | The execution ledger is machine-written and re-injected after compaction. | Planned, M93 |
+| REQ-SP-014 | Test-first order is read from the transcript by a gate, and its false-block count is printed. | Planned, M94 |
+| REQ-SP-015 | A completion claim needs a receipt: the right kind of command, success, started after the last edit, subagents covered. The base Stop gate is in code today. | Base gate in code today (`plugins/foundry-core/hooks/stop-verify.mjs`); receipts planned, M94 |
+| REQ-SP-016 | Hypotheses are recorded and the stop after N failed fixes is counted by a hook. | Planned, M93 |
+| REQ-SP-017 | One reviewer covers spec and quality from a review package with a fixed commit range. | Planned, M93 |
+| REQ-SP-018 | Each finding ends as accepted, rejected with evidence, or deferred. | Planned, M93 |
+| REQ-SP-019 | Fix loops have a cap in code, escalate model tier, and end in a recorded adjudication. | Planned, M93 |
+| REQ-SP-020 | The plan executor has per-task review and deterministic stop conditions. | Planned, M93 |
+| REQ-SP-021 | Overlapping file sets in a parallel fan-out are refused or warned, naming the files. Fan-out itself is in code today. | Fan-out in code today (`plugins/foundry-core/skills/orchestrate/SKILL.md`); overlap check planned, M101 |
+| REQ-SP-022 | Worktree creation records isolation proof and a baseline test run. Isolation itself is in code today. | Isolation in code today (`AUTHORING.md` section 8); proof planned, M101 |
+| REQ-SP-023 | Finishing is a fixed decision with evidence: open findings 0, merged result green, rulings listed. | Planned, M93 |
+| REQ-SP-024 | Each discipline asset ships hash-pinned pressure scenarios, run in CI. | Planned, M93 |
+| REQ-SP-025 | Rationalisation rebuttals are one data file shared by assets and gates. | Planned, M93 |
+| REQ-SP-026 | Session diagnosis cites evidence, redacts by allowlist and never files an issue automatically. | Planned, M100 |
+| REQ-SP-027 | All discipline settings sit under one key in the Foundry configuration file, with profiles. | Planned, M93 |
+| REQ-SP-028 | Decisions made on the human's behalf are listed to the human and written to memory. | Planned, M93 |
+| REQ-SP-029 | A visual companion reusing the office server pattern. | Planned, M66 |
+| REQ-SP-030 | Declined on privacy grounds. | Not carried over |
+| REQ-SP-031 | Discipline assets use harness-neutral wording so a later port is cheap. | Planned, M105 |
+| REQ-SP-032 | Test-quality checks (mirror assertions, mock assertions) feed the test-first gate. | Planned, M94 |
+| REQ-SP-033 | `CONTRIBUTING.md` gains a policy for agent-authored pull requests. | Planned, M92 |
+| REQ-SP-034 | Published limits name what the disciplines cannot enforce. | Planned, M89 |
 
 The ids 007 to 009 were never issued by the analysis.
 
 ## What Foundry has that superpowers does not
 
-These exist in the repository today. They are different scope, not a claim that one plugin is better.
+These exist in the repository today. They are a different scope, not a claim that one plugin is better.
 
 - **Gates as hooks.** Foundry's guard hooks (`plugins/foundry-core/hooks/guard-bash.mjs`, `plugins/foundry-core/hooks/guard-write.mjs`, `plugins/foundry-core/hooks/stop-verify.mjs`) deny an action in code instead of asking the model to refrain. Each gate has a reference page. Start from the [gate reference](/foundry/en/reference/gates/) and the [gates concept page](/foundry/en/concepts/gates/).
 - **Governed memory.** Facts are stored with a type and a status, indexed first and retrieved on demand. See [memory](/foundry/en/concepts/memory/).
@@ -141,31 +491,41 @@ These exist in the repository today. They are different scope, not a claim that 
 ## What is not carried over, and why
 
 - **REQ-SP-005, coexistence.** The maintainer decided Foundry does not detect, test or configure itself around an installed superpowers (roadmap D28).
-- **REQ-SP-030, transcript recall.** Reading raw transcripts adds a privacy surface. Foundry recalls over its own curated records instead. Roadmap section 9 records it as a deliberately deferred trade.
-- **Multi-harness packaging** (nine mechanisms). Foundry targets Claude Code. REQ-SP-031 keeps the wording portable.
-- **Persuasion principles.** Foundry's rule is mechanisms over prompts, so counters come from observed data (REQ-SP-025).
-- **Vendored vendor guidance.** `AUTHORING.md` forbids vendored third-party content.
-- **Graphviz flowcharts.** They need an external dependency, and the kernel has none.
-- **Shell lint.** Foundry ships no shell scripts.
-- **Logo rendering.** It is marketplace branding, not a capability.
-- **Seven sister plugins.** They fall outside the discipline scope, duplicate Foundry assets, or need runtime dependencies the kernel does not allow.
+- **REQ-SP-030, transcript recall.** Reading raw transcripts adds a privacy surface. Roadmap section 9 records it as a deliberately deferred trade, to be revisited after a threat model.
+- **Multi-harness packaging, nine mechanisms (M2, M3, M4, M29, M33, M35, M36, M37, M38).** Foundry targets Claude Code (D24). REQ-SP-031 keeps the wording portable.
+- **M21, persuasion principles.** Foundry's rule is mechanisms over prompts, so counters come from observed data.
+- **M22, vendored vendor guidance.** `AUTHORING.md` forbids vendored third-party content.
+- **M24, Graphviz flowcharts.** They need an external dependency, and the kernel has none.
+- **M32, shell lint.** Foundry ships no shell scripts.
+- **M34, logo rendering.** It is marketplace branding, not a capability.
+- **Eight sister plugins.** Each reason is in the section on sister plugins above.
+
+## Evidence and measurements
+
+Neither project has published an outcome measurement that this page can cite to say one is better.
+
+- **superpowers.** The 7.0.2 `README.md` names an external evaluation harness, `superpowers-evals`, for skill-behaviour tests and contains no comparison of task outcomes with and without the plugin. `RELEASE-NOTES.md` records observed incidents that drove changes, such as a session where subagent-driven development lost its five-round limit after compaction and ran 18 fix rounds. The `episodic-memory` README carries a testimonial written by a model, which is not a measurement.
+- **Foundry.** `evals/outcome/README.md` states the status plainly: designed, not run. No arm has been executed, no result exists, and no claim about Foundry's effect on task outcomes may be made from that directory. Milestone M84 plans the run and says the answer may be "within noise" or "worse". The Foundry gates in this page are mechanisms that exist; whether they improve outcomes is unmeasured.
+
+This page therefore compares mechanisms and requirements, not results.
 
 ## Using Foundry without superpowers today
 
-Foundry detects superpowers at run time. When it is installed, the quality assets delegate to it. When it is absent, they follow reduced checklists and say which path they took.
+Foundry detects superpowers at run time. When it is installed, the quality assets delegate to it. When it is absent, they follow reduced checklists and say which path they took. Two fallback files ship:
 
-- `plugins/foundry-quality/references/tdd-fallback.md` covers test-first, debugging, completion claims, and planning and elicitation. It is thinner than the superpowers skills and says so.
-- `plugins/foundry-business/skills/design-role-fleet/references/brainstorm-fallback.md` covers elicitation for the role fleet.
+- `plugins/foundry-quality/references/tdd-fallback.md`. It holds a delegation table and four reduced procedures: test-first (six steps and a checklist), debugging (seven steps), verification before claiming completion (six checks, with a `partial` hand-off when one fails), and planning and elicitation (concrete-example questions, given/when/then criteria, waves with runnable gates). It is thinner than the superpowers skills and says so.
+- `plugins/foundry-business/skills/design-role-fleet/references/brainstorm-fallback.md`. It holds a four-step procedure for settling intent before drawing a role fleet: three intent sentences, three to five non-goals, at most five design-changing questions, and recorded assumptions. It does not replace a full brainstorming session, and the skill's report says so.
 
-You keep memory, contracts, gates and every vertical. You lose the depth of the full test-first and debugging methods until M93 ships the owned skills. The [FAQ](/foundry/en/project/faq/) answers the same question briefly.
+You keep memory, contracts, every gate, orchestration, worktree isolation for agents, and every vertical. You lose the depth of the full test-first and debugging methods, the design-approval stop, task plans with interfaces, the execution ledger, the review loops and session diagnosis, until the milestones named above ship. The [FAQ](/foundry/en/project/faq/) answers the same question briefly.
 
 ## Versions compared
 
 | Item | Value |
 |---|---|
-| superpowers | 7.0.2, read on 2026-12-08 from the installed plugin cache. The commit is not recorded. |
+| superpowers | 7.0.2, read on 2026-12-08 from the local plugin cache. The commit is not recorded because the cache holds no git history. |
 | superpowers licence | MIT, author Jesse Vincent. No superpowers code is copied into Foundry, and `NOTICE` carries the attribution. |
 | Marketplace | `superpowers-marketplace`, metadata version 1.0.13 |
+| `episodic-memory` | 1.6.0, read on 2026-12-08 |
 | Foundry | `main` at version 0.2.10 on 2026-12-08 |
 | Source of the requirements | `docs/research/parity/superpowers.md` and `docs/requirements/parity-register.md` |
 | Source of the mapping | `ROADMAP.md` section 5.14 |
