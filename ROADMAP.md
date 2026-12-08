@@ -5073,17 +5073,21 @@ judgeable protected-path forms escalated and **0 of 22** judgeable secret forms 
 - [x] The corpus holds at least 40 shell-write forms (`sed -i`, `perl -i`, heredoc to a file, `tee`,
       `tee -a`, `>`, `>>`, `printf`/`echo` redirection, `cp`, `mv`, `install`, `dd of=`, and their
       `cd`-prefixed, quoted and globbed variants), each labelled `judgeable` or `residual`, and a
-      test prints the count per label.
+      test prints the count per label. **126 forms: 90 judgeable, 36 residual (2026-12-08).**
 - [x] At least 95% of `judgeable` forms whose target matches a protected path escalate exactly as
-      a Write to that path does (V10; below 80% the claim stays withheld).
+      a Write to that path does (V10; below 80% the claim stays withheld). **55 of 55, 100.0%
+      (2026-12-08, macOS).**
 - [x] Every `judgeable` form whose inline content matches a secret-detector fixture is denied,
-      with no override path, as `guard-write` denies it.
+      with no override path, as `guard-write` denies it. **22 of 22 (2026-12-08, macOS).**
 - [ ] A read-only corpus of at least 30 commands (`cat`, `grep`, `sed -n`, `git diff` and others)
-      produces **0** escalations and **0** denials.
+      produces **0** escalations and **0** denials. **Open: 60 of 68 get no decision; 8 are denied
+      by rules older than M82 (2026-12-08, macOS).**
 - [x] `gates.md` (EN and IT) lists every `residual` form of the corpus and the child-process limit.
+      **36 of 36 in each language (2026-12-08).**
 - [x] `grep -rn THRIFTY_SONIC README.md site/src` prints nothing, or only lines that carry the
-      official documentation URL and a retrieved date.
-- [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix.
+      official documentation URL and a retrieved date. **Prints nothing, exit 1 (2026-12-08).**
+- [ ] `node --test 'plugins/*/test/*.test.mjs'` passes on every leg of the M04 matrix. **Open: run
+      on one macOS machine only (2367 tests, 0 fail, 1 todo); no CI leg has run.**
 
 **Measured 2026-12-07 on the branch, and again 2026-12-08 on the tree merged after release 0.2.10
 (commit `7cd6346` plus the corpus additions), one macOS machine, by
@@ -5103,9 +5107,12 @@ same answer before and after the merge: `rm-recursive-force` on ro-059, ro-060 a
 `chmod-777` on ro-058 (a phrase inside a heredoc body being written to a file),
 `foundry-config-write` on ro-063 and ro-067 (a heredoc body naming `.foundry/config.json` where a
 command would) and on ro-056 and ro-057 (`node -e` code reading a property named `foundry` after
-a parenthesis). Of the 11 evidence cases, 5 get no decision (the look-alike `.foundry-src` path,
-a JavaScript string, prose that names the config file) and 6 are still blocked. M82 fixes none of
-them and breaks none: its rules judge write targets and inline content, and the older rules
+a parenthesis). Of the 11 evidence cases, 6 reproduce a block and are still blocked (ro-058, ro-059,
+ro-060, ro-063, ro-067, ro-068); 2 are controls that pass (ro-064 prose naming the config file,
+ro-065 a JavaScript string); and 3 (ro-061 and ro-066 for block #10, the look-alike `.foundry-src`
+path, and ro-062 for block #11, a string in a test-corpus entry) are reconstructions that **do not
+reproduce** the recorded block, before or after M82, so they prove nothing about it: the original
+commands are needed. M82 fixes none of the reproduced cases and breaks none: its rules judge write targets and inline content, and the older rules
 still read the whole command text. They are recorded as known false positives with a `todo` test;
 M100 (REQ-BENCH-E-002) owns the fix. **The M04-matrix box stays open:** no CI leg has run on the
 merged tree.
