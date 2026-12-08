@@ -59,4 +59,4 @@ Al 2026-12-08 nessuno dei dodici test ha prodotto un risultato. Il 2026-12-05 la
 - Non è una fonte di pareri legali, certificati di conformità o calcolo delle buste paga. La roadmap rinvia buste paga, penetration test fisici e una dashboard ospitata, ciascuno con la sua ragione.
 - Non è un sistema che trasforma il testo del tuo `CLAUDE.md` in regole. Fa rispettare i propri gate.
 
-Le prime quattro voci vengono dall'elenco «non per» del README. Le altre vengono dalla tabella «Non ora» della roadmap, sezione 9.
+Le prime quattro voci vengono dall'elenco «non per» del README. Le altre vengono dalla tabella «Non ora» della roadmap, sezione 9, riprodotta nella [pagina della roadmap](/foundry/it/project/roadmap/#non-ora).

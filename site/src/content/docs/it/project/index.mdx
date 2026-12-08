@@ -6,6 +6,8 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
+import status from '../../../data/project-status.json';
+
 Foundry è un framework per Claude Code che riproduce i dipartimenti di una grande società di consulenza informatica e li fa comunicare tra loro, così che una persona sola possa sviluppare e rafforzare un progetto personale con tutti. È costruito su Claude e integra idee di altri plugin. Non è [foundry-rs](https://github.com/foundry-rs/foundry), il toolkit per Ethereum.
 
 Le ragioni e lo scopo sono in [Missione e visione](/foundry/it/project/mission/). Questa pagina dice che cosa esiste oggi e a che punto è.
@@ -62,15 +64,15 @@ Le cifre seguenti sono del 2026-12-08.
 | Maintainer | Uno. La roadmap classifica la perdita del maintainer come rischio R1, «esistenziale». | `ROADMAP.md` sezione 7 |
 | Utenti esterni | Nessuno documentato. Il 2026-12-05 la roadmap registrava 0 stelle, 0 fork e ogni issue aperta dal maintainer. | `ROADMAP.md` sezione 5.13 |
 | Valutazione dei risultati | Progettata, non eseguita. La milestone M84 ne pianifica l'esecuzione. | `ROADMAP.md` M84 |
-| Avanzamento della roadmap | 75 caselle di criteri di uscita su 558 spuntate | riconteggio sotto |
+| Avanzamento della roadmap | {status.roadmap.ticked} caselle di criteri di uscita su {status.roadmap.total} spuntate, vedi la [roadmap](/foundry/it/project/roadmap/) | riconteggio sotto |
 
-La tabella della roadmap dice 74 su 558 e attende il riconteggio che richiede a ogni rilascio. Per riprodurre la cifra, conta le righe che iniziano, dopo spazi opzionali, con `- [x]` o `- [ ]` sotto ogni titolo `### 5.n` di `ROADMAP.md`, come dice la sua regola:
+La tabella della roadmap viene confrontata con questo riconteggio a ogni build. Per riprodurre la cifra, conta le righe che iniziano, dopo spazi opzionali, con `- [x]` o `- [ ]` sotto ogni titolo `### 5.n` di `ROADMAP.md`, come dice la sua regola:
 
 ```bash
 awk '/^### 5\.[0-9]/{s=1} /^## [0-9]/&&!/^## 5/{s=0} s&&/^ *- \[x\]/{x++} s&&/^ *- \[ \]/{o++} END{print x, o, x+o}' ROADMAP.md
 ```
 
-Eseguito sul repository il 2026-12-08, stampa `75 483 558`.
+Eseguito sul repository alla revisione {status.roadmap.revised} della roadmap, stampa <code>{status.roadmap.ticked} {status.roadmap.total - status.roadmap.ticked} {status.roadmap.total}</code>.
 
 ## Da leggere dopo
 

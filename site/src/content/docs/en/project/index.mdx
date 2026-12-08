@@ -6,6 +6,8 @@ sidebar:
 last_reviewed: "2026-12-08"
 ---
 
+import status from '../../../data/project-status.json';
+
 Foundry is a framework for Claude Code that reproduces the departments of a large IT consulting company and makes them communicate, so that one person can develop and strengthen a personal project with all of them. It is built on Claude and integrates ideas from other plugins. It is not [foundry-rs](https://github.com/foundry-rs/foundry), the Ethereum toolkit.
 
 The reasons and the aim are on [Mission and vision](/foundry/en/project/mission/). This page says what exists today and how far along it is.
@@ -62,15 +64,15 @@ Figures below were taken on 2026-12-08.
 | Maintainers | One. The roadmap rates the loss of the maintainer as risk R1, "existential". | `ROADMAP.md` section 7 |
 | External users | None evidenced. On 2026-12-05 the roadmap recorded 0 stars, 0 forks and every issue filed by the maintainer. | `ROADMAP.md` section 5.13 |
 | Outcome evaluation | Designed, not run. Milestone M84 plans the run. | `ROADMAP.md` M84 |
-| Roadmap progress | 75 of 558 exit-criteria boxes ticked | recount below |
+| Roadmap progress | {status.roadmap.ticked} of {status.roadmap.total} exit-criteria boxes ticked, see the [roadmap](/foundry/en/project/roadmap/) | recount below |
 
-The roadmap's own table says 74 of 558 and awaits the recount it asks for at each release. To reproduce the figure, count the lines that start, after optional spaces, with `- [x]` or `- [ ]` under each `### 5.n` heading of `ROADMAP.md`, as its rule states:
+The roadmap's own table is checked against this recount on every build. To reproduce the figure, count the lines that start, after optional spaces, with `- [x]` or `- [ ]` under each `### 5.n` heading of `ROADMAP.md`, as its rule states:
 
 ```bash
 awk '/^### 5\.[0-9]/{s=1} /^## [0-9]/&&!/^## 5/{s=0} s&&/^ *- \[x\]/{x++} s&&/^ *- \[ \]/{o++} END{print x, o, x+o}' ROADMAP.md
 ```
 
-Run on the repository on 2026-12-08, it prints `75 483 558`.
+Run on the repository at roadmap revision {status.roadmap.revised}, it prints <code>{status.roadmap.ticked} {status.roadmap.total - status.roadmap.ticked} {status.roadmap.total}</code>.
 
 ## Read next
 

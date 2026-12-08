@@ -13,6 +13,9 @@ hero:
     - text: Limiti
       link: /foundry/it/start/limits/
       variant: secondary
+    - text: Roadmap
+      link: /foundry/it/project/roadmap/
+      variant: minimal
     - text: Vedi su GitHub
       link: https://github.com/fedcal/foundry
       icon: external
@@ -58,8 +61,9 @@ gira a ogni chiamata di strumento o a ogni turno, che il modello ricordi o no il
 
 Tre fatti sono veri oggi, ciascuno ricavato con un comando:
 
-- La suite di test del repository contava 2461 test superati e 0 fallimenti il 2026-12-08
-  (`node --test 'plugins/*/test/*.test.mjs'`, macOS).
+- La suite di test del repository contava {status.tests.passed} test superati e {status.tests.failed} fallimenti il {status.tests.date}
+  (`node --test 'plugins/*/test/*.test.mjs'`, {status.tests.platform}).
+- {status.roadmap.ticked} criteri di uscita su {status.roadmap.total} della [roadmap](/foundry/it/project/roadmap/) sono soddisfatti.
 - Il kernel non ha dipendenze a runtime.
 - Il numero di gate indicato sopra è letto dall'[indice dei gate](/foundry/it/reference/gates/) generato.
 

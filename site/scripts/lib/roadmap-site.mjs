@@ -7,7 +7,9 @@ export const REPO_URL = 'https://github.com/fedcal/foundry';
 export const ROADMAP_URL = `${REPO_URL}/blob/main/ROADMAP.md`;
 
 /** The five values the start-now table may use (ROADMAP.md §5.14.1). */
-export const ORDER_STATES = ['now', 'after-m107-measurement', 'after-track-v-gate', 'later', 'open'];
+export const ORDER_STATES = ['now', 'after-track-v-gate', 'later', 'open'];
+/** The four fixed states, and one family: after-mNN-measurement. */
+export const isOrderState = (s) => ORDER_STATES.includes(s) || /^after-m\d+-measurement$/.test(s);
 
 const lineList = (text) => text.replace(/\r\n/g, '\n').split('\n');
 
@@ -274,7 +276,7 @@ export function modelProblems(model) {
     if (!ids.has(id)) problems.push(`the start-now table lists ${id}, which has no milestone heading`);
   }
   for (const m of model.milestones) if (!seen.has(m.id)) problems.push(`${m.id} is missing from the start-now table`);
-  for (const r of model.startNow) if (!ORDER_STATES.includes(r.state)) problems.push(`the start-now table gives ${r.id} the state "${r.state}", which is not one of ${ORDER_STATES.join(', ')}`);
+  for (const r of model.startNow) if (!isOrderState(r.state)) problems.push(`the start-now table gives ${r.id} the state "${r.state}", which is not one of ${ORDER_STATES.join(', ')} or after-mNN-measurement`);
   if (model.notNow.length === 0) problems.push('the "Not now" table of §9 was not found');
   if (!model.revision) problems.push('no "### Revision N, YYYY-MM-DD" heading found in §11');
   return problems;

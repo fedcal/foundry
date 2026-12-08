@@ -53,10 +53,10 @@ Il conteggio segue la regola della roadmap: ogni riga che inizia, dopo spazi fac
 | Ordine | Milestone | Numero |
 | --- | --- | --- |
 | lavoro in corso | M01–M62, M66, M68–M104, M106, M107, M110 | 103 |
-| dopo la misura dei token di M107 | M108 | 1 |
 | dopo il gate della Track V | M105 | 1 |
 | più avanti, con un proprio gate o trigger | M63–M65, M67 | 4 |
 | ordine ancora da decidere (domanda aperta) | M109 | 1 |
+| dopo la misura dei token di M107 | M108 | 1 |
 
 ### Che cosa ordina il lavoro in corso
 

@@ -59,4 +59,4 @@ As of 2026-12-08 none of the twelve tests has produced a result. On 2026-12-05 t
 - Not a source of legal rulings, compliance certificates or payroll computation. The roadmap defers payroll, physical penetration testing and a hosted dashboard, each with a stated reason.
 - Not a system that turns the text of your `CLAUDE.md` into rules. It enforces its own gates.
 
-The first four items come from the README's "not for" list. The rest come from the roadmap's "Not now" table, section 9.
+The first four items come from the README's "not for" list. The rest come from the roadmap's "Not now" table, section 9, reproduced on the [roadmap page](/foundry/en/project/roadmap/#not-now).

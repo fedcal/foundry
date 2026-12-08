@@ -53,10 +53,10 @@ The count follows the roadmap's own rule: every line that starts, after optional
 | Order | Milestones | Count |
 | --- | --- | --- |
 | current work | M01–M62, M66, M68–M104, M106, M107, M110 | 103 |
-| after the token measurement of M107 | M108 | 1 |
 | after the Track V gate | M105 | 1 |
 | later, ordered by its own gate or trigger | M63–M65, M67 | 4 |
 | order is an open question | M109 | 1 |
+| after the token measurement of M107 | M108 | 1 |
 
 ### What orders the current work
 

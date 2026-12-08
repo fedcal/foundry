@@ -172,7 +172,8 @@ export function renderRoadmap(model, lang) {
   // Now
   const nowIds = model.startNow.filter((x) => x.state === 'now').map((x) => x.id);
   lines.push(`## ${s.nowTitle}`, '', s.nowIntro(nowIds.length, model.startNow.length), '');
-  const stateRows = ORDER_STATES.map((state) => {
+  const states = [...new Set([...ORDER_STATES, ...model.startNow.map((x) => x.state)])];
+  const stateRows = states.map((state) => {
     const group = model.startNow.filter((x) => x.state === state).map((x) => x.id);
     return group.length ? [orderLabel(s, state), compressIds(group), String(group.length)] : null;
   }).filter(Boolean);

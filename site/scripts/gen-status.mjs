@@ -7,6 +7,7 @@
 import { readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { emit, readRepo, repoRoot } from './lib/gen-util.mjs';
+import { countSections, newestRevisionDate } from './lib/roadmap-site.mjs';
 
 const core = JSON.parse(readRepo('plugins/foundry-core/.claude-plugin/plugin.json'));
 const version = core.version;
@@ -41,10 +42,32 @@ const plugins = readdirSync(join(repoRoot, 'plugins'), { withFileTypes: true })
 const gatesIndex = readRepo('site/src/content/docs/en/reference/gates/index.md');
 const gates = (gatesIndex.match(/^\| \[`[^`]+`\]\(\/foundry\/en\/reference\/gates\//gm) ?? []).length;
 
+// Roadmap progress, recounted from ROADMAP.md by the roadmap's own rule (the same count gen-roadmap checks).
+const roadmapText = readRepo('ROADMAP.md');
+const roadmapTotals = countSections(roadmapText).reduce((a, s) => ({ ticked: a.ticked + s.ticked, total: a.total + s.total }), { ticked: 0, total: 0 });
+
+// Test count: recorded by `npm run refresh:tests` (site/scripts/refresh-test-count.mjs), never by a build.
+const tests = JSON.parse(readRepo('site/scripts/data/test-count.json'));
+
+// Hand-typed counts elsewhere must match the recorded one, or the check fails.
+const stale = [];
+for (const file of ['README.md', 'README.it.md', 'site/src/content/docs/en/start/why-foundry.md', 'site/src/content/docs/it/start/why-foundry.md']) {
+  for (const m of readRepo(file).matchAll(/\b(\d{3,5}) (?:tests, 0 failures|passing tests|test superati)/g)) {
+    if (Number(m[1]) !== tests.passed) stale.push(`${file}: says ${m[1]}, the recorded count is ${tests.passed}`);
+  }
+}
+if (stale.length > 0 && process.argv.includes('--check')) {
+  console.error('gen-status: a test count typed by hand disagrees with site/scripts/data/test-count.json (run `npm run refresh:tests` in site/, then update the text):');
+  for (const s of stale) console.error('  ' + s);
+  process.exit(1);
+}
+
 const status = {
   version,
   releaseDate: heading[1],
   preRelease: /^0\./.test(version),
+  roadmap: { ticked: roadmapTotals.ticked, total: roadmapTotals.total, revised: newestRevisionDate(roadmapText) },
+  tests: { passed: tests.passed, failed: tests.failed, date: tests.date, platform: tests.platform, node: tests.node, seconds: tests.seconds },
   gates,
   pluginCount: plugins.length,
   plugins,

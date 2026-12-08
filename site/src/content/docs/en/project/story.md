@@ -66,4 +66,5 @@ Also on 2026-12-08 the maintainer restated the mission and put it first in the p
 
 - Releases: [Changelog](/foundry/en/project/changelog/) and `git tag --sort=creatordate`.
 - Roadmap revisions: section 11 of [`ROADMAP.md`](https://github.com/fedcal/foundry/blob/main/ROADMAP.md).
-- Decisions: section 7.2 of the roadmap and the [ADR index](https://github.com/fedcal/foundry/blob/main/docs/adr/README.md).
+- Decisions: the [decision log](/foundry/en/project/decisions/) and the [ADR index](https://github.com/fedcal/foundry/blob/main/docs/adr/README.md).
+- Plans and progress: the [roadmap](/foundry/en/project/roadmap/).

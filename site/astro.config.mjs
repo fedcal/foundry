@@ -14,6 +14,8 @@ export default defineConfig({
     '/it/explanation/task-coverage': '/foundry/it/concepts/task-coverage/',
     '/en/about': '/foundry/en/project/',
     '/it/about': '/foundry/it/project/',
+    '/en/roadmap': '/foundry/en/project/roadmap/',
+    '/it/roadmap': '/foundry/it/project/roadmap/',
   },
   integrations: [
     starlight({
@@ -100,7 +102,7 @@ export default defineConfig({
             {
               label: 'Direction',
               translations: { it: 'Direzione' },
-              items: [{ slug: 'project/governance' }],
+              items: [{ slug: 'project/roadmap' }, { slug: 'project/decisions' }, { slug: 'project/governance' }],
             },
             {
               label: 'Compared',

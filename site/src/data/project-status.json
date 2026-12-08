@@ -2,6 +2,19 @@
   "version": "0.2.10",
   "releaseDate": "2026-12-08",
   "preRelease": true,
+  "roadmap": {
+    "ticked": 81,
+    "total": 586,
+    "revised": "2026-12-08"
+  },
+  "tests": {
+    "passed": 2639,
+    "failed": 3,
+    "date": "2026-12-08",
+    "platform": "macOS",
+    "node": "v26.13.1",
+    "seconds": 23
+  },
   "gates": 20,
   "pluginCount": 13,
   "plugins": [

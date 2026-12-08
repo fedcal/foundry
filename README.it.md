@@ -11,7 +11,7 @@ Foundry è un framework costruito su Claude. Riproduce i reparti tecnici, econom
 [Guida rapida](https://fedcal.github.io/foundry/it/start/quickstart/) ·
 [FAQ](https://fedcal.github.io/foundry/it/project/faq/) ·
 [Risoluzione dei problemi](https://fedcal.github.io/foundry/it/how-to/troubleshooting/) ·
-[Roadmap](./ROADMAP.md) ·
+[Roadmap](https://fedcal.github.io/foundry/it/project/roadmap/) ·
 [English](./README.md)
 
 [![Validate](https://github.com/fedcal/foundry/actions/workflows/validate.yml/badge.svg)](https://github.com/fedcal/foundry/actions/workflows/validate.yml)
@@ -144,7 +144,7 @@ Il conteggio dei test è stato misurato il 2026-12-08 (macOS, Node v26.13.1, 16 
 - Verificare che cosa un gate non vede: [Limiti](https://fedcal.github.io/foundry/it/start/limits/)
 - Aggiornare un plugin installato: [Aggiornare Foundry](https://fedcal.github.io/foundry/it/start/updating/)
 - Fare una domanda rapida: [FAQ](https://fedcal.github.io/foundry/it/project/faq/)
-- Vedere che cosa è pianificato: [Roadmap](./ROADMAP.md)
+- Vedere che cosa è pianificato e a che punto è: [Roadmap](https://fedcal.github.io/foundry/it/project/roadmap/)
 - Segnalare un problema di sicurezza: [SECURITY.md](./SECURITY.md)
 
 ## Contribuire
