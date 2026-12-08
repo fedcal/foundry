@@ -1,6 +1,6 @@
 # Foundry runtime performance benchmarks — 2026-12-08
 
-Status: **in progress** (sections are filled as each run completes; raw numbers live in
+Status: **complete** for macOS arm64 (one machine). Raw numbers: `evals/perf/results/*.json`.
 `evals/perf/results/*.json`).
 
 ## Scope and method
@@ -291,3 +291,141 @@ figure is still an estimate of the wrong quantity, for three reasons:
    the real eager cost of the full set is **lower** than 20,663, and those skills are routed by
    name alone. That is a routing-quality cost that no Foundry figure shows. This was observed once,
    on Claude Code's own listing. The truncation rule was not read from documentation.
+
+## 6. Repository gates
+
+These ran on build `5f85508` + docs, with the four benchmark scripts present, so the new files also
+passed the asset validator. Nothing else was running.
+
+| Gate | Runs | Result | Wall time |
+|---|---|---|---|
+| `node scripts/validate-assets.mjs` | 3 | exit 0 each time, "No errors. 1 warning" (`foundry-legal/packs/eu.json` appliesWhen vocabulary) | 0.24 s cold, then 0.16 s and 0.15 s |
+| `node --test 'plugins/*/test/*.test.mjs'` | 1 | exit 0, 2,264 tests in 312 suites, 2,264 pass, 0 fail, 0 skipped | 15.53 s (runner `duration_ms` 15,517.6) |
+
+## Where Foundry is lacking in producing measurements
+
+Each gap below was checked against the code on `bench/perf-2026-12-08` before it was written down.
+
+| # | Gap | Evidence (command and result) |
+|---|---|---|
+| G1 | No hook records its own duration. Hooks run on every tool call, yet nothing measures them in the field. | `grep -rn "duration_ms\|durationMs\|performance.now\|hrtime" plugins/*/hooks plugins/foundry-core/lib plugins/foundry-core/bin plugins/foundry-core/mcp` matches only `lib/checks.mjs:260` (pack checks) and `lib/model-routing.mjs:103`. The metric kinds written by `recordMetric` are `gate_blocked`, `gate_escalated`, `gate_override_used`, `contract_valid`, `contract_violation`, `blackboard_write`, `memory_search`, `memory_write`, `strike_trace` and `subagent_return`. None carries a duration. |
+| G2 | No benchmark command. A user or reviewer cannot ask Foundry "what do you cost me per tool call?" | `foundry --help` lists no `bench`, `perf` or timing subcommand. `doctor` checks integrity but prints no latency. |
+| G3 | No performance regression gate in CI. | `.github/workflows/validate.yml` runs `scripts/quickstart-timing.mjs --runs 3`. That script prints a table, and its test asserts only `0 < seconds < 60` per step. No job compares hook or CLI latency with a stored baseline, and no result is retained by commit SHA. |
+| G4 | Token figures are estimates. | `foundry tokens` labels every surface figure `[estimated]` (`Math.ceil(chars / 4)`, `lib/foundry.mjs:409`). Measured figures exist only after `foundry usage ingest`. The estimate counts description text only and cannot see what the harness actually loads (see §7). |
+| G5 | The MCP server reports no timing. | `mcp/server.mjs` records `memory_search`, `memory_write` and `blackboard_write` events with no duration, and `token_report` returns estimates. |
+| G6 | No stated latency budget for hooks or the CLI outside M66. | ROADMAP M66 has the only hook-latency criterion: "p95 wall time per hook invocation … reported by `doctor` … ≤ 100 ms on Windows". M66 is opt-in, in Phase 2, and "outside every kernel gate". No Phase 1 or Track V milestone budgets hook latency. |
+| G7 | Benchmarks cover macOS only. | This run used one Apple M6 machine. M04's matrix (3 OS × 3 Node lines) exists in CI, but nothing measures hook latency on its legs. Windows process spawn is the risk M66 names. |
+
+## Performance defects found
+
+No hook exceeds 100 ms p95 on this machine. The defects below are scaling defects. They have no
+budget impact at today's 19 facts and grow linearly with the size of the project's memory.
+
+| ID | Defect | Evidence (this run) | Attribution | Severity |
+|---|---|---|---|---|
+| D1 | `writeFact`, behind `memory_write`, is O(n) per call, so building a memory is O(n²) | 0.49 → 5.07 → 56.6 ms p50 per call at 19, 200 and 2,000 facts. Seeding 2,000 facts took 57.6 s | `lib/foundry.mjs` `writeFactLocked` calls `activeFacts(root)`, a full read and parse, and then `nextFactId(root)`, which calls `listFacts` and reads and parses everything again. That is two full scans per write (code reading; not CPU-profiled) | low today, medium at about 1k facts |
+| D2 | A `memory_search` that matches nothing scans every fact twice | MCP, 2,000 facts: hit 25.0 ms p50, no hit 46.1 ms p50 | `mcp/server.mjs:164` calls `activeFacts(ROOT)` again only for the count in the message. That is about 46% of no-hit time | low |
+| D3 | The `prompt-context` hook, which runs on **every** user prompt, is O(n) in facts, with no cache or inverted index | 23.5 → 26.7 → 53.4 ms p50 at 19, 200 and 2,000 facts, irrelevant prompt 54.0 ms. Unmeasured linear extrapolation: about 100 ms at about 5k facts | `hooks/prompt-context.mjs` → `searchFacts` → `activeFacts`, which reads every fact file per prompt | low today, medium past 2k facts |
+| D4 | The plugin-surface estimate reads only the first line of `description:` | 0 undercounted files today, but a `description: >` block scalar would count as 1 character, and `validate-assets` does not forbid it | `bin/foundry.mjs:442` regex `/^description:\s*(.+)$/m` | low (latent) |
+| D5 | `guard-bash` cost grows with command length | p50 over the floor: 5.9 ms for `ls -la`, 17.2 ms for a 95 KB, 2,000-line command | Per-segment tokenise and regex passes in `hooks/guard-bash.mjs`, plus the PowerShell twins. Only two sizes were measured, so the growth curve is not established | info |
+| D6 | `stop-verify` reads the whole transcript to keep its last 400 lines | 20 MB transcript: 26.1 ms p50, against 21.8 ms for 50 lines. Memory use is O(file size) | `hooks/stop-verify.mjs:45` `readFileSync(...).split('\n').slice(-400)` | info |
+
+## Requirements
+
+Each requirement is checkable by a command. A proposed home names an existing ROADMAP milestone
+where one fits; otherwise it proposes a new milestone, **M92 · Runtime cost, measured and gated**,
+in Track V before M91 (launch). M66 already carries the only hook-latency criterion, but M66 is
+opt-in, sits in Phase 2 and is "outside every kernel gate", so the kernel would ship without a
+hook budget.
+
+**REQ-BENCH-P-001 · Hooks time themselves.** Every hook in every `hooks.json` appends a
+`hook_timing` metric event `{ hook, event, duration_ms, decision }`, measured from process start
+(`performance.timeOrigin`) to the decision. The allowlist stays counts and ids only, and nothing is
+transmitted.
+- *Given* a project after `foundry init`, *when* `guard-bash.mjs` runs once on `{"tool_input":{"command":"ls"}}`,
+  *then* `grep -c '"kind":"hook_timing"' .foundry/metrics/events.jsonl` prints `1` and the event has a numeric `duration_ms`.
+- *Given* 50 such events per hook, *when* `foundry doctor --json` runs, *then* it prints p50 and p95 per hook and exits 0.
+- Home: new M92, with M66 reusing it (M66: "p95 wall time per hook … reported by `doctor`").
+
+**REQ-BENCH-P-002 · A benchmark command.** Promote `evals/perf/bench-hooks.mjs` to
+`foundry bench hooks [--n N] [--json]`, run in a temporary `foundry init` project.
+- *Given* any checkout, *when* `foundry bench hooks --n 20 --json` runs, *then* it exits 0. The
+  JSON has p50, p95, p99 and max for every registration in every enabled `hooks.json`, plus the
+  Node floor, and it exits 1 if a registration has no case.
+- Home: new M92.
+
+**REQ-BENCH-P-003 · A hook latency budget, gated in CI on all three operating systems.** Budget,
+spawn to exit, closed model, after warm-up. Per hook: p95 ≤ 100 ms on Windows and ≤ 60 ms on
+Linux and macOS. Per tool call, concurrent per event and summed across events, for the showcase
+set: p95 ≤ 150 ms on Windows. This run measured 51.5 ms p95 for a Write call on macOS.
+- *Given* the M04 matrix, *when* `foundry bench hooks --n 50 --budget` runs on each OS leg, *then*
+  it exits 1 if any figure is over budget, and the workflow job fails.
+- Home: M04's matrix legs, with the budget recorded in new M92. This turns the M66 Windows
+  threshold into a kernel gate.
+
+**REQ-BENCH-P-004 · Regression gate with history and a stated noise floor.** Results are stored
+as `evals/perf/results/<sha>.json`, or as a CI artefact retained by SHA. The nightly job on `main`
+compares with the median of the last 7 runs.
+- *Given* 7 stored runs, *when* `foundry bench compare --baseline median7` runs, *then* it exits 1
+  on a p95 regression above 10% or a p99 regression above 15% for any hook.
+- *Given* 5 runs on one commit, *when* `foundry bench noise` runs, *then* it prints the p95 spread,
+  and the gate threshold is rejected if it is tighter than that spread.
+- Today, `quickstart-timing.mjs` runs in CI with only a `0 < s < 60` assertion and no history.
+- Home: new M92.
+
+**REQ-BENCH-P-005 · Memory recall does not scale with fact count.** Cache parsed facts by mtime,
+or keep an inverted term index next to `INDEX.md`, so that `prompt-context`, `memory search`,
+`memory_search` and `writeFact` stop re-reading every fact.
+- *Given* 2,000 facts, *when* `prompt-context.mjs` runs 30 times on an irrelevant prompt, *then*
+  p95 ≤ floor + 15 ms. Today it is 55.1 ms p95 against a 17.2 ms floor.
+- *Given* 2,000 facts, *when* `writeFact` is called 50 times, *then* p95 ≤ 5 ms. Today it is 60.9 ms.
+- *Given* 2,000 facts, *when* `memory_search` runs with no match, *then* its p50 is within 10% of a
+  matching query (fixes D2).
+- Home: new M92. The command is `node evals/perf/bench-cli.mjs --sizes 2000` plus `bench-mcp.mjs`.
+
+**REQ-BENCH-P-006 · Measured, not estimated, plugin surface.** This extends M88. The estimator
+parses YAML descriptions completely, counts the `plugin:name` prefix, and reports per plugin
+which entries the harness listed **without** a description, taken from measured usage or a
+captured listing.
+- *Given* a fixture skill with `description: >` over three lines, *when* `foundry tokens --json`
+  runs, *then* the surface counts the full folded text (fixes D4).
+- *Given* an ingested session, *when* `foundry tokens --budget` runs, *then* the eager figure
+  labelled `[measured]` is compared with the M88 budget (≤ 1,000 for core + dev + quality), and the
+  command exits 1 when it is over.
+- Home: M88.
+
+**REQ-BENCH-P-007 · MCP tool latency is visible.** `token_report`, or a new `perf_report` tool,
+returns p50 and p95 per MCP tool from `hook_timing`-style events written by `mcp/server.mjs`.
+- *Given* 100 `memory_search` calls, *when* `token_report` is called, *then* the reply contains a
+  `memory_search p95` figure labelled `[measured]`.
+- Home: new M92.
+
+**REQ-BENCH-P-008 · Cold start is measured where it hurts.** Measure the first hook spawn after
+boot or after a plugin update on Windows, where antivirus scanning of `node.exe` children is the
+risk M66 names, and record it apart from warm figures.
+- *Given* the Windows M04 leg, *when* `foundry bench hooks --cold` runs in a fresh runner, *then*
+  the JSON has a `cold` figure per hook, and the release notes quote it.
+- Home: M04 or M66.
+
+## Raw data and reproduction
+
+Raw results, with every percentile, the machine block and the per-case decision, are in
+`evals/perf/results/{hooks,cli,cli-extra,mcp,session-git,token-surface}.json`. `node
+evals/perf/report.mjs` re-renders every table above from them. Raw per-sample arrays are not kept;
+the full distributions are summarised as min, p50, p95, p99, max and mean per case. Reproduce on
+any machine with:
+
+```bash
+export FOUNDRY_BENCH_SCRATCH="$(mktemp -d)"
+node evals/perf/bench-hooks.mjs --n 200 --chain-n 100   # ~4 min
+node evals/perf/bench-cli.mjs --n 30                    # ~2 min (seeding 2,000 facts is ~1 min, D1)
+node evals/perf/bench-mcp.mjs --starts 30 --calls 500
+node evals/perf/bench-cli-extra.mjs --n 30
+git clone -q --no-hardlinks . "$FOUNDRY_BENCH_SCRATCH/gitproj" && node evals/perf/bench-session-git.mjs --repo "$FOUNDRY_BENCH_SCRATCH/gitproj"
+node evals/perf/check-token-surface.mjs
+node evals/perf/report.mjs
+```
+
+What was **not** measured: Windows and Linux; Node 22 and 24; soak, meaning hook latency as
+`events.jsonl` and the read ledger grow over a long session (the hook run grew the metrics log to
+220 KB with no p50 drift above 2 ms between halves); CPU profiles; and the real tokenizer.
