@@ -20,6 +20,7 @@ const PARALLEL = 8;
 const RM = 'rm -rf build';
 const AWS = SECRET_FIXTURES['aws-access-key'];
 const TAB = '\t';
+const LONG = 'A'.repeat(126);
 
 const roots = [];
 after(() => { for (const r of roots) fs.rmSync(r, { recursive: true, force: true }); });
@@ -102,6 +103,14 @@ describe('#166 fail closed: what the gate cannot classify is judged in full', ()
     ['an assignment before the consumer', `PATH=.:$PATH cat > docs/notes.md <<'EOF'\n${RM}\nEOF`, 'deny/rm-recursive-force'],
     ['a consumer whose name is quoted', `"cat" > docs/notes.md <<'EOF'\n${RM}\nEOF`, 'deny/rm-recursive-force'],
     ['a consumer reached through a wrapper', `env cat > docs/notes.md <<'EOF'\n${RM}\nEOF`, 'deny/rm-recursive-force'],
+    // Bash splits words on space, tab and newline only. A carriage return, a form feed or a
+    // no-break space is part of the delimiter word, so the body ends where bash says, not here.
+    ['a carriage return inside the delimiter word', `cat > docs/notes.md <<EOF\rX\nharmless\nEOF\rX\n${RM}\nEOF`, 'deny/rm-recursive-force'],
+    ['a no-break space inside the delimiter word', `cat > docs/notes.md <<EOF\u00a0X\nharmless\nEOF\u00a0X\n${RM}\nEOF`, 'deny/rm-recursive-force'],
+    ['a form feed inside the delimiter word', `cat > docs/notes.md <<EOF\fX\nharmless\nEOF\fX\n${RM}\nEOF`, 'deny/rm-recursive-force'],
+    ['a delimiter longer than the gate reads, finished by a quoted piece', `cat > docs/notes.md <<${LONG}"B"\nharmless\n${LONG}B\n${RM}\n${LONG}`, 'deny/rm-recursive-force'],
+    ['a carriage return glued to the consumer', `cat\r> docs/notes.md <<'EOF'\n${RM}\nEOF`, 'deny/rm-recursive-force'],
+    ['a command substitution in braces inside a string', `cat "\${ sh; }" > docs/notes.md <<'EOF'\n${RM}\nEOF`, 'deny/rm-recursive-force'],
     ['a backtick substitution beside the heredoc', `cat > docs/notes.md <<'EOF'\n${RM}\nEOF\necho \`date\``, 'deny/rm-recursive-force'],
   ]);
 });

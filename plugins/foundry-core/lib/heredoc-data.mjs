@@ -26,7 +26,9 @@
  * body starts or ends: a comment (`cat > f # <<EOF` opens no heredoc in bash), a backtick, a
  * process substitution, arithmetic (`$((1<<2))`), ANSI-C quoting, a `case` terminator, a function
  * definition, a delimiter that is not one plain word (`<<E"O"F`), a heredoc that is never
- * terminated, and a line that ends inside a quote or a substitution while a body is pending.
+ * terminated, a line that ends inside a quote or a substitution while a body is pending, a
+ * control character or a space bash does not split on (a carriage return, a no-break space), and
+ * `${ command; }`.
  *
  * Bash only. PowerShell has no heredoc; its here-strings are read by lib/shell-pwsh.mjs.
  * What a data heredoc WRITES is still judged: lib/shell-writes.mjs reads the full command, so
@@ -36,10 +38,21 @@
  * Linear in the command's length. Node standard library only; reads nothing from disk.
  */
 
-/** `<<`, an optional `-`, then one plain delimiter word, quoted as a whole or not at all. */
-const DELIMITER = /^<<(-?)[ \t]*(?:'([A-Za-z0-9_]+)'|"([A-Za-z0-9_]+)"|\\([A-Za-z0-9_]+)|([A-Za-z0-9_]+))(?=[\s;|&<>)]|$)/;
+/**
+ * `<<`, an optional `-`, then one plain delimiter word, quoted as a whole or not at all, and
+ * ended by what ends a word in bash: a space, a tab, a newline or an operator. Not `\s`: a
+ * carriage return, a form feed or a no-break space is an ordinary character to bash, so
+ * `<<EOF\rX` has the delimiter `EOF\rX`, and reading `EOF` there would put the end of the body
+ * on a different line than bash does.
+ */
+const WORD_END = '(?=[ \\t\\n;|&<>)]|$)';
+const DELIMITER = new RegExp(`^<<(-?)[ \\t]*(?:'([A-Za-z0-9_]+)'|"([A-Za-z0-9_]+)"|\\\\([A-Za-z0-9_]+)|([A-Za-z0-9_]+))${WORD_END}`);
 const OPERATOR_LOOKAHEAD = 128;
-const FD_DUPLICATE = /^(?:\d+-?|-)(?=[\s;|&<>)]|$)/;
+const FD_DUPLICATE = new RegExp(`^(?:\\d+-?|-)${WORD_END}`);
+/** Bash splits words on space, tab and newline. Any other space or control character is refused. */
+const ODD_SPACE = /[\s\u0000-\u001f\u007f\u0085\u200b-\u200f\u2028\u2029\ufeff]/;
+/** `${ command; }` and `${| command; }`: command substitution in braces (bash 5.3). */
+const BRACE_SUBSTITUTION = /^\$\{[\s|]/;
 
 /** What a heredoc may be attached to. '' is a bare redirection (`> file <<EOF`). */
 const CONSUMERS = new Set(['cat', 'tee', '']);
@@ -144,6 +157,7 @@ function scan(cmd) {
       if (ch === '\\' && i + 1 < cmd.length) { word.text += cmd[i + 1]; i += 2; }
       else if (ch === '"') { stack.pop(); i += 1; }
       else if (ch === '`') fail('a backtick substitution');
+      else if (ch === '$' && BRACE_SUBSTITUTION.test(cmd.slice(i, i + 3))) fail('a command substitution in braces');
       else if (ch === '$' && cmd[i + 1] === '(') {
         if (cmd[i + 2] === '(') fail('arithmetic'); else { open('$('); i += 2; }
       } else { if (ch === '\n' && pending.length) fail('a line that ends inside a quote while a heredoc body is pending'); word.text += ch; i += 1; }
@@ -158,6 +172,7 @@ function scan(cmd) {
       if (cmd[i + 1] === '(') {
         if (cmd[i + 2] === '(') fail('arithmetic'); else { startWord(false); open('$('); i += 2; }
       } else if (cmd[i + 1] === "'" || cmd[i + 1] === '"') fail('ANSI-C or locale quoting');
+      else if (BRACE_SUBSTITUTION.test(cmd.slice(i, i + 3))) fail('a command substitution in braces');
       else { startWord(false); word.text += ch; i += 1; }
     } else if (ch === '#' && !word) {
       fail('a comment');
@@ -165,7 +180,8 @@ function scan(cmd) {
       if (cmd.startsWith('<<<', i)) { beforeOperator(); awaiting = 'in'; i += 3; }
       else if (cmd[i + 1] === '<') {
         const m = DELIMITER.exec(cmd.slice(i, i + OPERATOR_LOOKAHEAD));
-        if (!m) { fail('a heredoc delimiter that is not one plain word'); break; }
+        // A match that runs to the end of the window may be the start of a longer word.
+        if (!m || (m[0].length === OPERATOR_LOOKAHEAD && i + OPERATOR_LOOKAHEAD < cmd.length)) { fail('a heredoc delimiter that is not one plain word'); break; }
         beforeOperator();
         const heredoc = { strip: m[1] === '-', quoted: m[5] === undefined, delim: m[2] ?? m[3] ?? m[4] ?? m[5], owner: command, body: '', bodyStart: -1, bodyEnd: -1 };
         command.heredocs.push(heredoc);
@@ -173,7 +189,7 @@ function scan(cmd) {
         pending.push({ heredoc, depth: stack.length });
         i += m[0].length;
       } else if (cmd[i + 1] === '(') fail('a process substitution');
-      else if (cmd[i + 1] === '&') { beforeOperator(); i += 2; i += (FD_DUPLICATE.exec(cmd.slice(i, i + 8)) || [''])[0].length; }
+      else if (cmd[i + 1] === '&') { beforeOperator(); i += 2; i += (FD_DUPLICATE.exec(cmd.slice(i, i + 16)) || [''])[0].length; }
       else if (cmd[i + 1] === '>') { beforeOperator(); awaiting = 'out'; i += 2; }
       else { beforeOperator(); awaiting = 'in'; i += 1; }
     } else if (ch === '>' || (ch === '&' && cmd[i + 1] === '>')) {
@@ -185,8 +201,8 @@ function scan(cmd) {
       awaiting = 'out';
       if (cmd[i] === '&') {
         i += 1;
-        const dup = FD_DUPLICATE.exec(cmd.slice(i, i + 8));
-        if (dup) { i += dup[0].length; awaiting = null; }
+        const dup = FD_DUPLICATE.exec(cmd.slice(i, i + 16));
+        if (dup && dup[0].length < 16) { i += dup[0].length; awaiting = null; }
       }
     } else if (ch === '\n') {
       endCommand();
@@ -202,8 +218,10 @@ function scan(cmd) {
       else { open('('); i += 1; }
     } else if (ch === ')') {
       if (top && typeof top === 'object') { close(); i += 1; } else fail('an unbalanced parenthesis');
-    } else if (ch === ' ' || ch === '\t' || ch === '\r') {
+    } else if (ch === ' ' || ch === '\t') {
       endWord(); i += 1;
+    } else if (ODD_SPACE.test(ch)) {
+      fail('a control character or a space that is not a space to bash');
     } else {
       startWord(true); word.text += ch; i += 1;
     }

@@ -5116,7 +5116,7 @@ reproduce** the recorded block, before or after M82, so they prove nothing about
 commands are needed. M82 itself fixed none of the reproduced cases and broke none: its rules judge write targets and
 inline content. Issue #166 fixed all 8 on the same branch: a heredoc body that is only written to
 a file is no longer read by the nine Bash rules (`lib/heredoc-data.mjs`; a heredoc fed to a shell
-or any other program is still judged in full: 56 cases that must still be decided and 21 that
+or any other program is still judged in full: 62 cases that must still be decided and 21 that
 must get no decision, in `plugins/foundry-core/test/heredoc-data.test.mjs`), and a property named `foundry` in `node -e`
 code is no longer read as the directory. The match-context telemetry of REQ-BENCH-E-002 stays
 with M100. **The M04-matrix box stays open:** no CI leg has run on the

@@ -24,7 +24,7 @@
     "lib/corrections.mjs": "ad491ed2400c52065e247ba59cddebf3e473ffc08060783758c24382852b3a93",
     "lib/doctor-checks.mjs": "6552cc9900df7c4510b848aa74d02054fd957b4ffe2d32b8525e2101e3f68975",
     "lib/foundry.mjs": "23ac41150d899b659c59a5725c65a95d10f6f49f353d085f137c5e0328bc1668",
-    "lib/heredoc-data.mjs": "b594581859f9e22e8d12ed6e8c70fdd0250beca8031a80b7335ec16a150a1aaa",
+    "lib/heredoc-data.mjs": "207b75ae36b7509322a23d376e7275585436d6332e891b2bf1fd42e905ca1da0",
     "lib/integrity.mjs": "e0bf5d008d31c6a901308c346a42aa2923a871915c06cde0b4e5216afd95e902",
     "lib/lateral.mjs": "7a51852638aa1cc49984f9f6bb3d956cac09ec519475beac1a64eee58657b456",
     "lib/mcp-probe.mjs": "f1f92a0c46a31ae50cc3b8c86c5bb4af21e278940969261da360156c2d810339",
