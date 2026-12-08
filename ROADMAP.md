@@ -72,8 +72,8 @@ follows; recount with the same rule at each release). No tick state changed in r
 |---|---|---|---|
 | Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | |
 | Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | `0.2.4`–`0.2.10` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
-| **Track V · Market validation** (§5.13) | 2 of 89 | 2% | current work. Since D39 it gates the launch (M91) and every claim about outcomes, not the phases. The two ticked boxes are M87's. 54 boxes at revision 2d; 27 added by 2e; 8 more in 2f: seven pilot-readiness boxes on M84 (D35), and M90 has 7 boxes where it had 6 (three superseded by D30 and kept as text, four written for D30) |
-| **Revision 2e milestones** (§5.14, M92–M110) | 0 of 160 | 0% | M92–M104, M106, M107 and M110 are current work (D26, D31, D39; the start-now table, §5.14.1); M108 follows M107's token measurement; M105 (pilot harness) stays behind the Track V gate until Q131 is answered; M109's order is Q121; M110 has no boxes until its research merges. 140 boxes at revision 2e; 2 added to M95 (D34) and 18 on M109 (D32) in 2f |
+| **Track V · Market validation** (§5.13) | 8 of 89 | 9% | current work. Since D39 it gates the launch (M91) and every claim about outcomes, not the phases. Two ticked boxes are M87's; the other six are M82's, ticked when M82 merged. 54 boxes at revision 2d; 27 added by 2e; 8 more in 2f: seven pilot-readiness boxes on M84 (D35), and M90 has 7 boxes where it had 6 (three superseded by D30 and kept as text, four written for D30) |
+| **Revision 2e milestones** (§5.14, M92–M110) | 1 of 160 | 1% | M92–M104, M106, M107 and M110 are current work (D26, D31, D39; the start-now table, §5.14.1); M108 follows M107's token measurement; M105 (pilot harness) stays behind the Track V gate until Q131 is answered; M109's order is Q121; M110 has no boxes until its research merges. 140 boxes at revision 2e; 2 added to M95 (D34) and 18 on M109 (D32) in 2f |
 | Phase 2 · Business departments → `0.4.0` | 0 of 76 | 0% | current work since D39 (revision 2f); until then it waited on the Track V gate (D24) |
 | Phase 3 · Security and infrastructure → `0.5.0` | 0 of 38 | 0% | current work since D39 (revision 2f) |
 | Phase 4 · Stacks and mobile → `0.6.0` | 0 of 29 | 0% | current work since D39 (revision 2f) |
@@ -81,7 +81,7 @@ follows; recount with the same rule at each release). No tick state changed in r
 | Phase 6 · Stabilisation → `1.0.0` | 0 of 5 | 0% | |
 | Track E · Real-world evidence | 1 of 9 | 11% | E3 met |
 | `1.0.0` | 0 of 6 | 0% | |
-| **All of §5** | 74 of 586 | 13% | 74 of 374 at revision 2d; 74 of 558 at revision 2e |
+| **All of §5** | 81 of 586 | 14% | 74 of 374 at revision 2d; 74 of 558 at revision 2e; 81 of 586 once the M95 version-preflight box and M82's six boxes were ticked, recounted on 2026-12-08 |
 
 
 ---

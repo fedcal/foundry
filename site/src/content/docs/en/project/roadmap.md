@@ -1,0 +1,294 @@
+---
+title: "Roadmap"
+description: "What Foundry plans to build, in what order, and how many exit criteria are met, generated from ROADMAP.md at build time."
+editUrl: "https://github.com/fedcal/foundry/edit/main/ROADMAP.md"
+last_reviewed: "2026-12-08"
+---
+
+<!-- Generated from ROADMAP.md by site/scripts/gen-roadmap.mjs. Do not edit; edit ROADMAP.md. -->
+
+This page is generated from [`ROADMAP.md`](https://github.com/fedcal/foundry/blob/main/ROADMAP.md) on every build, so it cannot lag the file. The roadmap was last revised on 2026-12-08. Every figure below is recounted from the file's checkboxes during the build, and the build fails when the table at the top of the file disagrees with the recount.
+
+## How to read this roadmap
+
+1. Foundry has one maintainer, and this page shows what the maintainer plans to build.
+2. A milestone is one deliverable with an id such as `M82`; phases and tracks group milestones (110 milestones today).
+3. A milestone lists its exit criteria as boxes. A box is ticked only when the work is merged on `main`.
+4. A milestone is done when every one of its boxes is ticked.
+5. A target such as `0.3.0` is the release a milestone is expected to ship in. It states an order, not a date.
+6. Progress counts criteria met. It does not measure whether a project becomes stronger with Foundry.
+
+### What ids, targets and boxes mean
+
+- **Milestone ids** (M01–M110) are stable: an id is never renumbered or reused. A milestone that dies moves to "Not now" with its reason. Ids that start with E and V name evidence items and validation tests, not milestones.
+- **Targets** are version numbers or "unassigned" with the decision that orders the milestone. Each milestone reached is a patch release, so an unplanned fix shifts the targets after it. Cite a milestone by its id.
+- **Boxes** are lines that start with `- [x]` (met, with the figure or command output that met it) or `- [ ]` (not met). A partly met box says which part is done.
+- **Status** on this page comes only from a milestone's boxes and headings: done, in progress with the count, not started, or reserved while a milestone has no criteria yet.
+
+## Progress
+
+81 of 586 exit-criteria boxes are ticked (14%).
+
+The count follows the roadmap's own rule: every line that starts, after optional spaces, with `- [x]` or `- [ ]`, counted under the `### 5.n` heading it follows. Gate boxes belong to their section, so the milestone column is lower than the section column.
+
+| Section | Ticked | Boxes | Share | In milestones (ticked of boxes) |
+| --- | --- | --- | --- | --- |
+| 5.0 Released | 5 | 5 | 100% | — |
+| 5.3 Phase 1: Foundation (0.2.2 → 0.3.0) | 66 | 109 | 61% | 66 / 102 |
+| 5.4 Phase 2: Business departments (0.3.1 → 0.4.0) | 0 | 76 | 0% | 0 / 70 |
+| 5.5 Phase 3: Security and infrastructure (0.4.1 → 0.5.0) | 0 | 38 | 0% | 0 / 33 |
+| 5.6 Phase 4: Stacks and mobile (0.5.1 → 0.6.0) | 0 | 29 | 0% | 0 / 23 |
+| 5.7 Phase 5: Standards (0.6.1 → 0.7.0) | 0 | 60 | 0% | 0 / 52 |
+| 5.8 Phase 6: Stabilisation (0.7.1 → 1.0.0) | 0 | 5 | 0% | 0 / 5 |
+| 5.9 Track E: real-world evidence (parallel; gates stable promotions and 1.0.0) | 1 | 9 | 11% | — |
+| 5.10 1.0.0: Declare stability | 0 | 6 | 0% | — |
+| 5.13 Track V: market validation (revision 2d; gates Phases 2–5, the standards work and multi-harness breadth) | 8 | 89 | 9% | 8 / 84 |
+| 5.14 Revision 2e milestones: owned disciplines, evidence and trust (M92–M110) | 1 | 160 | 1% | 1 / 160 |
+| **All of section 5** | **81** | **586** | **14%** | **75 / 529** |
+
+## Being worked on now
+
+103 of 110 milestones are current work. The start-now table of ROADMAP.md (section 5.14.1) is the one place that says so; whether a milestone is finished is read from its boxes, not from that table.
+
+| Order | Milestones | Count |
+| --- | --- | --- |
+| current work | M01–M62, M66, M68–M104, M106, M107, M110 | 103 |
+| after the token measurement of M107 | M108 | 1 |
+| after the Track V gate | M105 | 1 |
+| later, ordered by its own gate or trigger | M63–M65, M67 | 4 |
+| order is an open question | M109 | 1 |
+
+### What orders the current work
+
+| Ordered by | Milestones |
+| --- | --- |
+| D26, D28 | M93 |
+| D26, D28, D33 | M92 |
+| D26, D29, D34 | M95 |
+| D38, D39 | M110 |
+| D26 | M94, M100 |
+| D31 | M96–M99, M101–M103, M107 |
+| D24 | M82–M91 |
+| the roadmap's base order | M01–M17, M68–M70, M73 |
+| D39 | M18–M62, M66, M71, M72, M74–M81, M104, M106 |
+
+The P0 set, marked in the milestone headings: M92–M95, M100.
+
+## Milestones
+
+110 milestones (M01–M110), grouped by the section of ROADMAP.md that holds them. The issue link searches GitHub issues whose title starts with the id; a milestone with no match has not been synced yet. The section link opens the milestone in ROADMAP.md.
+
+### 5.3 Phase 1: Foundation (0.2.2 → 0.3.0)
+
+22 milestones; 66 of 102 milestone boxes ticked.
+
+| Id | Milestone | Status | Order | Target | Depends on | GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| <a id="m01"></a>**M01** | Truthful surface | done | current work | `0.2.2` | none | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M01+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m01--truthful-surface--target-022) |
+| <a id="m02"></a>**M02** | Drift gates | done | current work | `0.2.3` | [M01](#m01) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M02+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m02--drift-gates--target-023) |
+| <a id="m03"></a>**M03** | Why Foundry | in progress, 3 of 4 | current work | `0.2.4` | [M02](#m02) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M03+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m03--why-foundry--target-024) |
+| <a id="m04"></a>**M04** | OS × Node matrix | in progress, 2 of 4 | current work | `0.2.5` | [M01](#m01) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M04+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m04--os--node-matrix--target-025) |
+| <a id="m05"></a>**M05** | PowerShell gate | in progress, 3 of 4 | current work | `0.2.6` | [M04](#m04), [M34](#m34) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M05+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m05--powershell-gate--target-026) |
+| <a id="m06"></a>**M06** | Install record | done | current work | `0.2.7` | [M04](#m04) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M06+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m06--install-record--target-027) |
+| <a id="m07"></a>**M07** | Doctor coexistence | done | current work | `0.2.8` | [M04](#m04) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M07+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m07--doctor-coexistence--target-028) |
+| <a id="m08"></a>**M08** | Read-before-write gate | done | current work | `0.2.9` | [M04](#m04) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M08+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m08--read-before-write-gate--target-029) |
+| <a id="m09"></a>**M09** | Correction candidates | done | current work | `0.2.10` | [M04](#m04) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M09+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m09--correction-candidates--target-0210) |
+| <a id="m10"></a>**M10** | Stdlib parsers | in progress, 3 of 4 | current work | `0.2.11` | [M04](#m04) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M10+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m10--stdlib-parsers--target-0211) |
+| <a id="m11"></a>**M11** | Check runner | done | current work | `0.2.12` | [M10](#m10) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M11+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m11--check-runner--target-0212) |
+| <a id="m12"></a>**M12** | `pack.v2` | done | current work | `0.2.13` | [M11](#m11) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M12+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m12--packv2--target-0213) |
+| <a id="m13"></a>**M13** | Lateral pilot | in progress, 1 of 5 | current work | `0.2.14` | [M11](#m11) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M13+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m13--lateral-pilot--target-0214) |
+| <a id="m14"></a>**M14** | Lateral rollout | in progress, 2 of 5 | current work | `0.2.15` | [M13](#m13) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M14+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m14--lateral-rollout--target-0215) |
+| <a id="m67"></a>**M67** | Lateral default on | not started, 0 of 3 | later, ordered by its own gate or trigger | the patch after its trigger holds | [M14](#m14), `E1` | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M67+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m67--lateral-default-on--target-the-patch-after-its-trigger-holds) |
+| <a id="m15"></a>**M15** | Signals and change-impact | not started, 0 of 3 | current work | `0.2.16` | [M11](#m11), [M14](#m14) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M15+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m15--signals-and-change-impact--target-0216) |
+| <a id="m16"></a>**M16** | Scale profiles | done | current work | `0.2.17` | [M11](#m11) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M16+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m16--scale-profiles--target-0217) |
+| <a id="m17"></a>**M17** | Connector tiers | done | current work | `0.2.18` | [M05](#m05), [M16](#m16) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M17+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m17--connector-tiers--target-0218) |
+| <a id="m68"></a>**M68** | Model registry and routing policy | in progress, 6 of 8 | current work | `0.2.19` | [M11](#m11), [M13](#m13), [M16](#m16) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M68+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m68--model-registry-and-routing-policy--target-0219) |
+| <a id="m69"></a>**M69** | Measured token accounting and budgets | in progress, 9 of 11 | current work | `0.2.20` | [M11](#m11), [M68](#m68) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M69+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m69--measured-token-accounting-and-budgets--target-0220) |
+| <a id="m70"></a>**M70** | Connector catalogue | not started, 0 of 7 | current work | `0.2.21` | [M17](#m17) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M70+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m70--connector-catalogue--target-0221) |
+| <a id="m73"></a>**M73** | Code-side flows | not started, 0 of 7 | current work | `0.2.22` | [M11](#m11), [M12](#m12), [M15](#m15), [M17](#m17) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M73+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m73--code-side-flows--target-0222) |
+
+### 5.4 Phase 2: Business departments (0.3.1 → 0.4.0)
+
+17 milestones; 0 of 70 milestone boxes ticked.
+
+| Id | Milestone | Status | Order | Target | Depends on | GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| <a id="m66"></a>**M66** | Agent office | not started, 0 of 13 | current work | `0.3.1` | [M04](#m04), [M06](#m06), [M07](#m07) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M66+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m66--agent-office--target-031) |
+| <a id="m18"></a>**M18** | Accounting core | not started, 0 of 3 | current work | `0.3.2` | [M11](#m11), [M12](#m12) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M18+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m18--accounting-core--target-032) |
+| <a id="m19"></a>**M19** | Accounting EU | not started, 0 of 3 | current work | `0.3.3` | [M18](#m18) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M19+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m19--accounting-eu--target-033) |
+| <a id="m20"></a>**M20** | Accounting Italy | not started, 0 of 4 | current work | `0.3.4` | [M19](#m19) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M20+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m20--accounting-italy--target-034) |
+| <a id="m21"></a>**M21** | Accounting UK | not started, 0 of 2 | current work | `0.3.5` | [M18](#m18) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M21+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m21--accounting-uk--target-035) |
+| <a id="m22"></a>**M22** | Accounting US | not started, 0 of 3 | current work | `0.3.6` | [M18](#m18) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M22+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m22--accounting-us--target-036) |
+| <a id="m23"></a>**M23** | Finance and controlling | not started, 0 of 3 | current work | `0.3.7` | [M18](#m18) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M23+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m23--finance-and-controlling--target-037) |
+| <a id="m24"></a>**M24** | Sales and CRM | not started, 0 of 4 | current work | `0.3.8` | [M18](#m18), [M17](#m17) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M24+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m24--sales-and-crm--target-038) |
+| <a id="m25"></a>**M25** | Marketing | not started, 0 of 6 | current work | `0.3.9` | [M11](#m11), [M15](#m15) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M25+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m25--marketing--target-039) |
+| <a id="m26"></a>**M26** | Social media | not started, 0 of 4 | current work | `0.3.10` | [M25](#m25), [M17](#m17) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M26+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m26--social-media--target-0310) |
+| <a id="m27"></a>**M27** | Customer support | not started, 0 of 4 | current work | `0.3.11` | [M10](#m10), [M15](#m15), [M17](#m17) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M27+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m27--customer-support--target-0311) |
+| <a id="m28"></a>**M28** | People and HR | not started, 0 of 3 | current work | `0.3.12` | [M15](#m15) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M28+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m28--people-and-hr--target-0312) |
+| <a id="m29"></a>**M29** | Procurement and vendors | not started, 0 of 4 | current work | `0.3.13` | [M11](#m11) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M29+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m29--procurement-and-vendors--target-0313) |
+| <a id="m30"></a>**M30** | Legal and contracts | not started, 0 of 3 | current work | `0.3.14` | [M12](#m12) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M30+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m30--legal-and-contracts--target-0314) |
+| <a id="m31"></a>**M31** | Product management | not started, 0 of 3 | current work | `0.3.15` | [M15](#m15) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M31+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m31--product-management--target-0315) |
+| <a id="m32"></a>**M32** | Strategy and OKRs | not started, 0 of 4 | current work | `0.3.16` | [M11](#m11) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M32+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m32--strategy-and-okrs--target-0316) |
+| <a id="m33"></a>**M33** | Business operations | not started, 0 of 4 | current work | `0.3.17` | [M11](#m11) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M33+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m33--business-operations--target-0317) |
+
+### 5.5 Phase 3: Security and infrastructure (0.4.1 → 0.5.0)
+
+10 milestones; 0 of 33 milestone boxes ticked.
+
+| Id | Milestone | Status | Order | Target | Depends on | GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| <a id="m34"></a>**M34** | Engagement gate | not started, 0 of 6 | current work | `0.4.1` | [M05](#m05), [M10](#m10) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M34+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m34--engagement-gate--target-041) |
+| <a id="m35"></a>**M35** | Red-team process | not started, 0 of 2 | current work | `0.4.2` | [M34](#m34) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M35+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m35--red-team-process--target-042) |
+| <a id="m36"></a>**M36** | Red-team depth | not started, 0 of 3 | current work | `0.4.3` | [M35](#m35) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M36+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m36--red-team-depth--target-043) |
+| <a id="m37"></a>**M37** | Vulnerability triage | not started, 0 of 3 | current work | `0.4.4` | [M10](#m10) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M37+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m37--vulnerability-triage--target-044) |
+| <a id="m38"></a>**M38** | Detection engineering | not started, 0 of 4 | current work | `0.4.5` | [M10](#m10) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M38+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m38--detection-engineering--target-045) |
+| <a id="m39"></a>**M39** | Incident response and DFIR | not started, 0 of 4 | current work | `0.4.6` | [M10](#m10), [M01](#m01) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M39+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m39--incident-response-and-dfir--target-046) |
+| <a id="m40"></a>**M40** | Linux host hardening | not started, 0 of 3 | current work | `0.4.7` | [M10](#m10) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M40+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m40--linux-host-hardening--target-047) |
+| <a id="m41"></a>**M41** | Windows Server and AD | not started, 0 of 3 | current work | `0.4.8` | [M40](#m40) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M41+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m41--windows-server-and-ad--target-048) |
+| <a id="m42"></a>**M42** | VPS first boot | not started, 0 of 2 | current work | `0.4.9` | [M40](#m40) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M42+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m42--vps-first-boot--target-049) |
+| <a id="m43"></a>**M43** | Backup and recovery evidence | not started, 0 of 3 | current work | `0.4.10` | [M41](#m41) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M43+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m43--backup-and-recovery-evidence--target-0410) |
+
+### 5.6 Phase 4: Stacks and mobile (0.5.1 → 0.6.0)
+
+11 milestones; 0 of 23 milestone boxes ticked.
+
+| Id | Milestone | Status | Order | Target | Depends on | GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| <a id="m44"></a>**M44** | Stack lifecycle data | not started, 0 of 3 | current work | `0.5.1` | [M11](#m11) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M44+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m44--stack-lifecycle-data--target-051) |
+| <a id="m45"></a>**M45** | React and Next.js | not started, 0 of 2 | current work | `0.5.2` | [M44](#m44) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M45+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m45--react-and-nextjs--target-052) |
+| <a id="m46"></a>**M46** | Node and TypeScript | not started, 0 of 2 | current work | `0.5.3` | [M44](#m44) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M46+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m46--node-and-typescript--target-053) |
+| <a id="m47"></a>**M47** | Go | not started, 0 of 2 | current work | `0.5.4` | [M44](#m44) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M47+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m47--go--target-054) |
+| <a id="m48"></a>**M48** | .NET and C# | not started, 0 of 2 | current work | `0.5.5` | [M44](#m44) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M48+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m48--net-and-c--target-055) |
+| <a id="m49"></a>**M49** | JVM beyond Spring | not started, 0 of 3 | current work | `0.5.6` | [M44](#m44) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M49+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m49--jvm-beyond-spring--target-056) |
+| <a id="m50"></a>**M50** | Python gaps | not started, 0 of 2 | current work | `0.5.7` | [M44](#m44) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M50+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m50--python-gaps--target-057) |
+| <a id="m51"></a>**M51** | Android | not started, 0 of 2 | current work | `0.5.8` | [M44](#m44), [M10](#m10) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M51+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m51--android--target-058) |
+| <a id="m52"></a>**M52** | iOS | not started, 0 of 1 | current work | `0.5.9` | [M51](#m51) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M52+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m52--ios--target-059) |
+| <a id="m53"></a>**M53** | React Native and Flutter | not started, 0 of 2 | current work | `0.5.10` | [M51](#m51) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M53+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m53--react-native-and-flutter--target-0510) |
+| <a id="m54"></a>**M54** | Store release | not started, 0 of 2 | current work | `0.5.11` | [M52](#m52), [M53](#m53) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M54+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m54--store-release--target-0511) |
+
+### 5.7 Phase 5: Standards (0.6.1 → 0.7.0)
+
+18 milestones; 0 of 52 milestone boxes ticked.
+
+| Id | Milestone | Status | Order | Target | Depends on | GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| <a id="m55"></a>**M55** | Secure development standards | not started, 0 of 3 | current work | `0.6.1` | [M12](#m12) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M55+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m55--secure-development-standards--target-061) |
+| <a id="m56"></a>**M56** | Information security | not started, 0 of 2 | current work | `0.6.2` | [M55](#m55) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M56+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m56--information-security--target-062) |
+| <a id="m57"></a>**M57** | Assurance schemes | not started, 0 of 2 | current work | `0.6.3` | [M55](#m55) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M57+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m57--assurance-schemes--target-063) |
+| <a id="m58"></a>**M58** | Quality and engineering | not started, 0 of 1 | current work | `0.6.4` | [M55](#m55) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M58+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m58--quality-and-engineering--target-064) |
+| <a id="m59"></a>**M59** | Continuity and risk | not started, 0 of 1 | current work | `0.6.5` | [M55](#m55), [M43](#m43) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M59+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m59--continuity-and-risk--target-065) |
+| <a id="m60"></a>**M60** | AI management | not started, 0 of 1 | current work | `0.6.6` | [M55](#m55), [M01](#m01) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M60+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m60--ai-management--target-066) |
+| <a id="m61"></a>**M61** | ESG and integrity | not started, 0 of 1 | current work | `0.6.7` | [M55](#m55) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M61+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m61--esg-and-integrity--target-067) |
+| <a id="m62"></a>**M62** | EU instruments re-read | not started, 0 of 1 | current work | `0.6.8` | [M30](#m30) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M62+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m62--eu-instruments-re-read--target-068) |
+| <a id="m71"></a>**M71** | Standards catalogue | not started, 0 of 6 | current work | `0.6.9` | [M55](#m55), [M12](#m12) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M71+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m71--standards-catalogue--target-069) |
+| <a id="m72"></a>**M72** | Integrated management system core | not started, 0 of 6 | current work | `0.6.10` | [M71](#m71), [M32](#m32), [M33](#m33), [M59](#m59), [M17](#m17) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M72+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m72--integrated-management-system-core--target-0610) |
+| <a id="m74"></a>**M74** | Product-domain flows: AI, data, accessibility, privacy, mobile | not started, 0 of 4 | current work | `0.6.12` | [M73](#m73), [M60](#m60), [M62](#m62), [M58](#m58), [M54](#m54) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M74+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m74--product-domain-flows-ai-data-accessibility-privacy-mobile--target-0612) |
+| <a id="m75"></a>**M75** | Infrastructure and operations flows | not started, 0 of 4 | current work | `0.6.13` | [M72](#m72), [M39](#m39), [M40](#m40), [M41](#m41), [M42](#m42), [M43](#m43), [M28](#m28), [M59](#m59) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M75+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m75--infrastructure-and-operations-flows--target-0613) |
+| <a id="m76"></a>**M76** | Finance and procurement flows | not started, 0 of 3 | current work | `0.6.14` | [M72](#m72), [M18](#m18), [M19](#m19), [M23](#m23), [M29](#m29), [M61](#m61) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M76+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m76--finance-and-procurement-flows--target-0614) |
+| <a id="m77"></a>**M77** | Customer-facing flows: sales, marketing, social, support | not started, 0 of 3 | current work | `0.6.15` | [M72](#m72), [M24](#m24), [M25](#m25), [M26](#m26), [M27](#m27) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M77+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m77--customer-facing-flows-sales-marketing-social-support--target-0615) |
+| <a id="m78"></a>**M78** | People, legal and integrity flows | not started, 0 of 3 | current work | `0.6.16` | [M72](#m72), [M28](#m28), [M30](#m30), [M61](#m61) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M78+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m78--people-legal-and-integrity-flows--target-0616) |
+| <a id="m79"></a>**M79** | Product, strategy, operations, projects and ESG flows | not started, 0 of 3 | current work | `0.6.17` | [M72](#m72), [M31](#m31), [M32](#m32), [M33](#m33), [M61](#m61) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M79+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m79--product-strategy-operations-projects-and-esg-flows--target-0617) |
+| <a id="m80"></a>**M80** | Certification readiness | not started, 0 of 5 | current work | `0.6.18` | [M72](#m72), [M73](#m73), [M56](#m56) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M80+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m80--certification-readiness--target-0618) |
+| <a id="m81"></a>**M81** | Edition watch | not started, 0 of 3 | current work | `0.6.19` | [M71](#m71), [M44](#m44) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M81+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m81--edition-watch--target-0619) |
+
+### 5.8 Phase 6: Stabilisation (0.7.1 → 1.0.0)
+
+3 milestones; 0 of 5 milestone boxes ticked.
+
+| Id | Milestone | Status | Order | Target | Depends on | GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| <a id="m63"></a>**M63** | Contract v2 decisions | not started, 0 of 2 | later, ordered by its own gate or trigger | `0.7.1` | `E2` | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M63+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m63--contract-v2-decisions--target-071) |
+| <a id="m64"></a>**M64** | Compatibility promise | not started, 0 of 2 | later, ordered by its own gate or trigger | `0.7.2` | [M63](#m63) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M64+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m64--compatibility-promise--target-072) |
+| <a id="m65"></a>**M65** | Stable promotions | not started, 0 of 1 | later, ordered by its own gate or trigger | `0.7.3` and later | `E1`, `E9` | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M65+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m65--stable-promotions--target-073-and-later) |
+
+### 5.13 Track V: market validation (revision 2d; gates Phases 2–5, the standards work and multi-harness breadth)
+
+10 milestones; 8 of 84 milestone boxes ticked.
+
+| Id | Milestone | Status | Order | Target | Depends on | GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| <a id="m82"></a>**M82** | Shell writes judged by the same rules as Write/Edit | in progress, 6 of 7 | current work | the first Track V patch (whether it ships before Phase 1 closes is Q130) | [M05](#m05) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M82+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m82--shell-writes-judged-by-the-same-rules-as-writeedit--target-the-first-track-v-patch-whether-it-ships-before-phase-1-closes-is-q130) |
+| <a id="m83"></a>**M83** | Rule-enforcement proof | not started, 0 of 9 | current work | `0.3.1` | [M82](#m82) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M83+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m83--rule-enforcement-proof--target-031) |
+| <a id="m84"></a>**M84** | Outcome eval at about 50 items, run | not started, 0 of 23 | current work | `0.3.2` | [M82](#m82) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M84+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m84--outcome-eval-at-about-50-items-run--target-032) |
+| <a id="m85"></a>**M85** | First gate in five minutes, on three operating systems | not started, 0 of 6 | current work | `0.3.3` | [M04](#m04) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M85+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m85--first-gate-in-five-minutes-on-three-operating-systems--target-033) |
+| <a id="m86"></a>**M86** | Thirty-second demo | not started, 0 of 3 | current work | `0.3.4` | [M83](#m83), [M85](#m85) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M86+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m86--thirty-second-demo--target-034) |
+| <a id="m87"></a>**M87** | Interview kit and tester kit | in progress, 2 of 4 | current work | `0.3.5` | [M85](#m85) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M87+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m87--interview-kit-and-tester-kit--target-035) |
+| <a id="m88"></a>**M88** | Foundry's own token overhead, budgeted and measured | not started, 0 of 12 | current work | `0.3.6` | [M69](#m69), [M84](#m84) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M88+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m88--foundrys-own-token-overhead-budgeted-and-measured--target-036) |
+| <a id="m89"></a>**M89** | Published limits | not started, 0 of 6 | current work | `0.3.7` | [M82](#m82) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M89+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m89--published-limits--target-037) |
+| <a id="m90"></a>**M90** | Home page: the mission leads, the proof follows, every department is shown (D30) | not started, 0 of 7 | current work | `0.3.8` | [M82](#m82), [M83](#m83) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M90+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m90--home-page-the-mission-leads-the-proof-follows-every-department-is-shown-d30--target-038) |
+| <a id="m91"></a>**M91** | Launch | not started, 0 of 7 | current work | `0.3.9` | [M83](#m83), [M84](#m84), [M85](#m85), [M86](#m86), [M87](#m87), [M88](#m88), [M89](#m89), [M90](#m90), `V1`, `V2`, `V3`, `V5` | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M91+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m91--launch--target-039) |
+
+### 5.14 Revision 2e milestones: owned disciplines, evidence and trust (M92–M110)
+
+19 milestones; 1 of 160 milestone boxes ticked.
+
+| Id | Milestone | Status | Order | Target | Depends on | GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| <a id="m92"></a>**M92** | Independence from superpowers | not started, 0 of 7 | current work | unassigned (D26: starts now) · P0 | [M93](#m93), [M92](#m92) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M92+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m92--independence-from-superpowers--target-unassigned-d26-starts-now--p0) |
+| <a id="m93"></a>**M93** | Foundry-owned discipline pipeline | not started, 0 of 11 | current work | unassigned (D26: starts now) · P0 | [M82](#m82), [M68](#m68), [M16](#m16), [M100](#m100) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M93+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m93--foundry-owned-discipline-pipeline--target-unassigned-d26-starts-now--p0) |
+| <a id="m94"></a>**M94** | Verification receipts and the stack-aware completion gate | not started, 0 of 8 | current work | unassigned (D26: starts now) · P0 | [M82](#m82), [M11](#m11), [M83](#m83) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M94+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m94--verification-receipts-and-the-stack-aware-completion-gate--target-unassigned-d26-starts-now--p0) |
+| <a id="m95"></a>**M95** | Every protection and setting visibly true: preflight, configuration for teams, hook registry | in progress, 1 of 14 | current work | unassigned (D26: starts now) · P0 | [M82](#m82), [M06](#m06), [M07](#m07), [M97](#m97) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M95+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m95--every-protection-and-setting-visibly-true-preflight-configuration-for-teams-hook-registry--target-unassigned-d26-starts-now--p0) |
+| <a id="m96"></a>**M96** | Agent-surface scanner in code (`foundry scan`) | not started, 0 of 9 | current work | unassigned (D31: starts now) | [M82](#m82), [M63](#m63), [M11](#m11) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M96+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m96--agent-surface-scanner-in-code-foundry-scan--target-unassigned-d31-starts-now) |
+| <a id="m97"></a>**M97** | Security levels per category, and the gates behind the strict cells | not started, 0 of 8 | current work | unassigned (D31: starts now) | [M82](#m82), [M95](#m95), [M100](#m100) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M97+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m97--security-levels-per-category-and-the-gates-behind-the-strict-cells--target-unassigned-d31-starts-now) |
+| <a id="m98"></a>**M98** | Your rules, enforced: user rules as data, and the CLAUDE.md enforcement audit | not started, 0 of 7 | current work | unassigned (D31: starts now) | [M82](#m82), [M95](#m95), [M83](#m83), [M09](#m09) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M98+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m98--your-rules-enforced-user-rules-as-data-and-the-claudemd-enforcement-audit--target-unassigned-d31-starts-now) |
+| <a id="m99"></a>**M99** | Signed provenance and tamper-evident records | not started, 0 of 4 | current work | unassigned (D31: starts now) | [M07](#m07), [M17](#m17) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M99+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m99--signed-provenance-and-tamper-evident-records--target-unassigned-d31-starts-now) |
+| <a id="m100"></a>**M100** | Gate telemetry and runtime cost, measured: "did the gate help?" | not started, 0 of 10 | current work | unassigned (D26: starts now) · P0 | [M87](#m87), [M04](#m04), [M69](#m69), [M83](#m83), [M93](#m93), [M97](#m97), `V4` | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M100+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m100--gate-telemetry-and-runtime-cost-measured-did-the-gate-help--target-unassigned-d26-starts-now--p0) |
+| <a id="m101"></a>**M101** | Orchestration that stops safely: budgets, checkpoints, stop reasons, salvage | not started, 0 of 8 | current work | unassigned (D31: starts now) | [M69](#m69), [M100](#m100) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M101+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m101--orchestration-that-stops-safely-budgets-checkpoints-stop-reasons-salvage--target-unassigned-d31-starts-now) |
+| <a id="m102"></a>**M102** | Learning within the one memory model, and memory that stays fast | not started, 0 of 6 | current work | unassigned (D31: starts now) | [M09](#m09), [M69](#m69), [M100](#m100) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M102+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m102--learning-within-the-one-memory-model-and-memory-that-stays-fast--target-unassigned-d31-starts-now) |
+| <a id="m103"></a>**M103** | Catalogue quality gates: activation testing, collisions, freshness | not started, 0 of 8 | current work | unassigned (D31: starts now) | [M84](#m84), [M88](#m88), [M104](#m104), [M105](#m105) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M103+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m103--catalogue-quality-gates-activation-testing-collisions-freshness--target-unassigned-d31-starts-now) |
+| <a id="m104"></a>**M104** | Stack packs as data | not started, 0 of 5 | current work | unassigned (D39: starts now) | [M12](#m12), [M44](#m44), [M94](#m94), [M93](#m93), [M103](#m103) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M104+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m104--stack-packs-as-data--target-unassigned-d39-starts-now) |
+| <a id="m105"></a>**M105** | Pilot harness, and the portability decision | not started, 0 of 4 | after the Track V gate | unassigned (after the Track V gate, D24) | [M103](#m103), [M96](#m96) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M105+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m105--pilot-harness-and-the-portability-decision--target-unassigned-after-the-track-v-gate-d24) |
+| <a id="m106"></a>**M106** | Business shared context: organisation profile, metric registry, readable artefacts | not started, 0 of 4 | current work | unassigned (D39: starts now; opens Phase 2) | [M16](#m16), [M17](#m17), [M24](#m24), [M27](#m27), [M31](#m31), [M32](#m32) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M106+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m106--business-shared-context-organisation-profile-metric-registry-readable-artefacts--target-unassigned-d39-starts-now-opens-phase-2) |
+| <a id="m107"></a>**M107** | Project graph, the walking skeleton (`foundry-graph`) | not started, 0 of 15 | current work | unassigned (D31: starts now) | [M04](#m04), [M06](#m06), [M07](#m07), [M10](#m10), [M11](#m11), [M69](#m69), [M95](#m95), [M82](#m82) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M107+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m107--project-graph-the-walking-skeleton-foundry-graph--target-unassigned-d31-starts-now) |
+| <a id="m108"></a>**M108** | Project graph: depth, consumers and outputs | not started, 0 of 14 | after the token measurement of M107 | unassigned (D31: after M107's token measurement) | [M107](#m107), [M82](#m82), [M95](#m95), [M100](#m100), [M93](#m93), [M13](#m13), [M14](#m14), [M66](#m66), [M15](#m15) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M108+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m108--project-graph-depth-consumers-and-outputs--target-unassigned-d31-after-m107s-token-measurement) |
+| <a id="m109"></a>**M109** | Project graph: the rest of the source's surface, with consented sending | not started, 0 of 18 | order is an open question | unassigned (order: Q121) | [M107](#m107), [M108](#m108), [M95](#m95), [M17](#m17), [M100](#m100), [M102](#m102), [M105](#m105) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M109+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m109--project-graph-the-rest-of-the-sources-surface-with-consented-sending--target-unassigned-order-q121) |
+| <a id="m110"></a>**M110** | How the departments work together: the operating model | reserved, no criteria yet | current work | unassigned (D38, D39: starts now with its research) | [M15](#m15), [M16](#m16) | [Issue search](https://github.com/fedcal/foundry/issues?q=in%3Atitle+%22M110+%C2%B7%22) · [Section](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#m110--how-the-departments-work-together-the-operating-model--target-unassigned-d38-d39-starts-now-with-its-research) |
+
+## Not now
+
+38 items are deliberately not planned now, each with its reason and the condition that reopens it, as section 9 of ROADMAP.md records them. A row marked as superseded says so in its own text.
+
+| Item | Not now because | Revisit when |
+| --- | --- | --- |
+| Multi-harness support (Cursor, Codex, OpenCode, Gemini and others) | **deliberately deferred trade**: it multiplies the surface 1.0 must freeze (ECC report, excluded) | `1.0.0` has shipped and at least two external issues ask for one named harness  **Superseded in part (revision 2d):** an unwritten 2026-12-05 decision to support all major harnesses was itself superseded by D24; see the row below and §7.2. |
+| Jurisdiction packs beyond IT, EU, UK and US | **beyond planning horizon** | the four first-wave packs are stable and an E1 project needs another country |
+| US state sales-tax packs | **blocked by unresolved dependency**: no state was researched (M22) | a state research brief exists with sources read at S1 |
+| XML schema validation of FatturaPA, UBL/CII and Peppol Schematron | **blocked by unresolved dependency**: Node has no XML parser, and the kernel has zero dependencies | Node ships a standard-library XML parser, or the maintainer grants an ADR exception scoped to one plugin |
+| Payroll computation | **deliberately deferred trade**: it is a connector or provider domain, and its errors are legal | a Tier 1 payroll connector is verified and an E1 project asks for it |
+| Physical penetration testing | **deliberately deferred trade**: no hook can gate a physical action, and the failure record is arrests (C36) | a lawyer has reviewed an engagement process for physical work |
+| Runnable checks for ISO 14001, 45001 and 50001 | **insufficient evidence of value**: not repository-observable (research-04 §3.5) | `site.*` facts show a real user needs them and an evidence source exists |
+| ISO/IEC 330xx beyond 33001/33002 | **insufficient evidence of value**: not researched | an E1 user asks for process assessment |
+| Kotlin Multiplatform, .NET MAUI, Xamarin | **beyond planning horizon** | M49 and M53 are stable |
+| Automatic skills learned from logged prompts (ECC "instincts") | **deliberately deferred trade**: a privacy and injection risk. M09 keeps corrections as reviewed candidates only. | never automatically. Only through `memory-curator`. **Note (revision 2e):** M102 derives learning *candidates* from Foundry's own counted events, reads no prompts and installs nothing; whether that is outside this row is Q57. |
+| Foundry-authored MCP servers for platforms with no server | **deliberately deferred trade**: each one is a credential-holding network component the kernel would have to maintain | a catalogue entry is `none`, a consumer check needs a live read, and a Tier 0 export has proved insufficient on a real project (E1) |
+| Reconciling measured token usage against the vendor's invoice | **insufficient evidence of value**: `foundry-economics` already prices usage from `pricing.json` | a real project reports a gap between `ai-spend-report` and its bill |
+| A web dashboard or hosted service for Foundry data | **deliberately deferred trade**: the network surface and data custody. M66 stays local-only: 127.0.0.1 and an in-process mod pane. | after 1.0, with a threat model **Note (revision 2e):** the M66 extensions of revision 2e stay inside this row: loopback only, read-only, nothing hosted. **Note (revision 2f):** REQ-GRAPH-045 (hosted continuous graphs, accepted by D32) meets this row; which governs is Q124. |
+| A pack or runnable checks for every catalogued standard | **insufficient evidence of value**: most of the long tail is `repoObservable: none`, and a pack with no evidence source can only report `undetermined` (§4.14.1) | a real user (E1) adopts the standard and an evidence source exists for at least one control |
+| Sector-specific standards: medical-device software, automotive functional safety, industrial control security, food safety, aerospace and medical-device quality systems | **beyond planning horizon**: none was researched, and each needs a sector practitioner | an E1 project in that sector asks for it **Note (revision 2f):** D41 makes industry verticals a priority, healthcare and robotics named. This row stays until `research/consulting-industries` merges and a revision entry says which of these sectors it covers; nothing is asserted here about any of them. |
+| National adoptions of international standards (UNI, BSI, DIN, AFNOR and others) and national accounting standards beyond IT, EU, UK and US | **beyond planning horizon** | the first-wave catalogue rows are researched and an E1 project needs one |
+| Certification-scheme rules (accreditation mandatory documents, audit-day calculation, transition rules set by accreditation bodies) | **blocked by unresolved dependency**: none was read; research-04's IAF source returned 404 | a scheme document is read at S1 and a readiness user needs it |
+| Acting as, or replacing, the auditor or certification body: sampling, opinions, certificates | **deliberately deferred trade**, permanently: Foundry prepares evidence and never certifies (§10, `fact-0006`) | never |
+| Shipping or reproducing the text of a standard, or a licensed copy | **deliberately deferred trade**, permanently: copyright (§2.6 rule 2, R19) | never; users point checks at their own licensed copy |
+| Multi-harness waves beyond 1–2 pilot harnesses (revision 2d) | **deliberately deferred trade** (D24): every harness multiplies the surface and the support load before anyone has confirmed the pain | the Track V gate passes; a pilot-harness milestone is then added with its own research (none exists today) **Updated by revision 2e:** that milestone now exists as M105, still after the gate; the harness choice is Q68. **Note (revision 2f):** D39 does not name multi-harness work; whether it releases it is Q131. |
+| Phase 2 department expansion (M66, M18–M33) and Phases 3–5 (revision 2d) | **deliberately deferred trade** (D24): breadth for a segment not yet shown to exist | the Track V gate passes (§5.13) **No longer "not now": superseded by D39 (revision 2f).** The departments are current work. |
+| Standards milestones M71, M72 and M74–M81 (revision 2d) | **deliberately deferred trade** (D24); M73 stays in Phase 1 | the Track V gate passes **No longer "not now": superseded by D39 (revision 2f).** |
+| The ten extension plugins on the README or home first screen (revision 2d) | **deliberately deferred trade** (D23): breadth hides the headline mechanism | an extension plugin is promoted to stable and Track V-style evidence (a confirmed V1 for its own segment) exists **Superseded by D30 (revision 2f):** the home shows every department; this row no longer applies. |
+| Any "better work", "more secure" or "the only" wording (revision 2d) | **blocked by unresolved dependency**: M84 has no run file, and M82 and M83 have not passed | M84's verdict says so, and only in its words |
+| Renaming Foundry (revision 2d) | **insufficient evidence of value**: the crowding (R25) is measured only on GitHub and npm; web, trademark and domain checks were not run | V11 interactions show name confusion, or `foundry-legal` reports a trademark conflict |
+| Coexistence with an installed superpowers, detected and configurable (REQ-SP-005), and reading superpowers artefacts as an optional interop input (REQ-MKT-015) (revision 2e) | **deliberately deferred trade**, permanently (D28, D33): superpowers is removed totally, with no coexistence testing and no optional interop | never for superpowers. Name collisions with any third-party asset are still reported (REQ-ECCS-001, M103); reading another method's artefacts may be proposed again only as a new requirement after the Track V gate |
+| Recall over raw local transcripts (REQ-SP-030, REQ-ECCP-011) and a user-scope fact root in the home directory (REQ-ECCP-013) (revision 2e) | **deliberately deferred trade**: both widen the privacy surface, and trust and privacy is pain cluster #1 of Track V | after `1.0.0`, with a threat model, and the maintainer's answer to Q97 |
+| Unattended runs: governed scheduling (REQ-K410B-029), a stop path and a heartbeat (REQ-ECCX-020) (revision 2e) | **insufficient evidence of value**: whether they are in the mission is open (Q88) | a Track V interview or an E1 project shows a user running Foundry with no human present |
+| Epic coordination across agents and people (REQ-ECCA-013); specialist reviewers for regulated, network-device and text-processing domains (REQ-ECCA-014) (revision 2e) | **insufficient evidence of value**: no user or interview has asked for either | a Track V interview or an E1 project names the need |
+| Code-level impact analysis with a downstream regression ledger (REQ-ECCS-012); post-deploy verification of a live target (REQ-ECCS-017) (revision 2e) | **no capacity in horizon** | M15 is released and a user asks for code-level impact; M94 has shipped and an E1 project deploys with Foundry |
+| General cited research with a reproducible search log (REQ-ECCS-020); a systematic literature review mode (REQ-K410B-031); visual UI review with screenshot evidence (REQ-ECCS-029) (revision 2e) | **insufficient evidence of value**: `research-domain` and `ux-review` ship today | a user asks for the search log or the screenshots as evidence |
+| Feature-flag lifecycle checks (REQ-K410E-020); a technical-debt register from code signals (REQ-K410E-023) (revision 2e) | **beyond planning horizon** (flags) and **insufficient evidence of value** (debt register) | M54 (kill switch) is released; an E1 project asks for a debt register |
+| Resilience experiments with abort criteria (REQ-K410E-021) (revision 2e) | **deliberately deferred trade**: an experiment that affects production needs the authorization model of M34 | M34 is released |
+| Data-pipeline engineering (REQ-K410E-024) (revision 2e) | **blocked by unresolved dependency**: no owner passes the plugin test yet (Q92) | the maintainer names the owner |
+| The items the analyses themselves declined: cross-provider commands that send code to other vendors; skills with payment authority, one-time-code reading or people scraping; executive personas and self-grading; composite readiness scores; instinct export, import and promotion; persuasion principles as a design method; and the others listed row by row in each analysis's appendix (revision 2e) | **deliberately deferred trade**: each conflicts with a pillar (evidence over claims, mechanisms over prompts, no data leaving the machine) | the maintainer names one to reopen (Q86); each is input to the limits page (M89) |
+| Stack packs, the pilot harness and the business shared context (M104, M105, M106), and the revision 2e boxes on M66, M24–M33, M39 and M71 (revision 2e) | **deliberately deferred trade** (D24, kept by D26): catalogue breadth | the Track V gate passes **Superseded in part by D39 (revision 2f):** M104, M106 and those boxes are current work; M105 stays here until Q131 is answered. |
+| The 29 graphify capabilities its analysis declined (`graphify.md` §3.3) (revision 2e) | **No longer "not now": superseded by D32 (revision 2f).** All 29 are requirements REQ-GRAPH-034 to -062 in M109. The row is kept so that the reversal can be read | not applicable; M109's order is Q121 |
+| The breadth of the project graph (M108) (revision 2e) | **No longer "not now": superseded by D31 (revision 2f).** M108 starts after M107's token measurement and does not wait for the Track V gate | not applicable |
+
+## Open questions
+
+106 questions are open. Each is stated as a question with the milestone it blocks; none is answered until the maintainer answers it. They are listed in [section 7.2 of ROADMAP.md](https://github.com/fedcal/foundry/blob/main/ROADMAP.md#72-maintainer-decisions-and-remaining-open-questions).

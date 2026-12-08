@@ -225,9 +225,9 @@ const DSTR = {
   en: {
     title: 'Decision log',
     description: 'Every maintainer decision recorded in ROADMAP.md, what each supersedes, and the accepted architecture decision records.',
-    intro: (n, rev, url) => `This page is generated from section 7.2 of ${roadmapLink('`ROADMAP.md`')} and from the index of ${'`docs/adr/README.md`'} on every build. It lists the ${n} decisions the roadmap records, numbered D1 and up; the roadmap revised on ${rev} is the newest source. A decision that was replaced stays here, marked, because the roadmap deletes nothing. [Section 7.2](${url}) holds the open questions.`,
+    intro: (n, rev, url) => `This page is generated from section 7.2 of ${roadmapLink('`ROADMAP.md`')} and from the index of ${'`docs/adr/README.md`'} on every build. It lists the ${n} decisions the roadmap records, numbered from D1. The roadmap was last revised on ${rev}. A decision that was replaced stays here, marked, because the roadmap deletes nothing. [Section 7.2](${url}) holds the open questions.`,
     decisionsTitle: 'Maintainer decisions',
-    decisionsIntro: (n, cur, sup) => `${n} decisions: ${cur} current, ${sup} superseded or narrowed. Numbers that do not appear (see the gaps in the Id column) were never recorded as decisions in the roadmap.`,
+    decisionsIntro: (n, cur, sup) => `${n} decisions: ${cur} current, ${sup} superseded or narrowed. A number missing from the Id column is not in the roadmap's decision table.`,
     cols: ['Id', 'Date', 'Topic', 'Decision', 'Supersession'],
     states: { current: 'current', superseded: 'superseded', partial: 'superseded or narrowed in part' },
     supersededBy: 'Superseded by',
@@ -241,9 +241,9 @@ const DSTR = {
   it: {
     title: 'Registro delle decisioni',
     description: 'Ogni decisione del maintainer registrata in ROADMAP.md, che cosa sostituisce, e i registri delle decisioni architetturali accettati.',
-    intro: (n, rev, url) => `Questa pagina è generata dalla sezione 7.2 di ${roadmapLink('`ROADMAP.md`')} e dall'indice di ${'`docs/adr/README.md`'} a ogni build. Elenca le ${n} decisioni che la roadmap registra, numerate da D1; la roadmap rivista il ${rev} è la fonte più recente. Una decisione sostituita resta qui, segnata, perché la roadmap non cancella nulla. La [sezione 7.2](${url}) contiene le domande aperte.`,
+    intro: (n, rev, url) => `Questa pagina è generata dalla sezione 7.2 di ${roadmapLink('`ROADMAP.md`')} e dall'indice di ${'`docs/adr/README.md`'} a ogni build. Elenca le ${n} decisioni che la roadmap registra, numerate da D1. La roadmap è stata rivista l'ultima volta il ${rev}. Una decisione sostituita resta qui, segnata, perché la roadmap non cancella nulla. La [sezione 7.2](${url}) contiene le domande aperte.`,
     decisionsTitle: 'Decisioni del maintainer',
-    decisionsIntro: (n, cur, sup) => `${n} decisioni: ${cur} in vigore, ${sup} superate o ristrette. I numeri che non compaiono (vedi i salti nella colonna Id) non sono mai stati registrati come decisioni nella roadmap.`,
+    decisionsIntro: (n, cur, sup) => `${n} decisioni: ${cur} in vigore, ${sup} superate o ristrette. Un numero mancante nella colonna Id non è nella tabella delle decisioni della roadmap.`,
     cols: ['Id', 'Data', 'Argomento', 'Decisione', 'Sostituzione'],
     states: { current: 'in vigore', superseded: 'superata', partial: 'superata o ristretta in parte' },
     supersededBy: 'Superata da',
