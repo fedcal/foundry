@@ -214,12 +214,16 @@ Valida ogni asset rispetto a `AUTHORING.md`, inclusi gli enum di modello ed effo
 **Le versioni dei plugin si muovono in lockstep** dalla `0.2.1`: ogni manifest di plugin e la voce
 del marketplace riportano lo stesso numero, e un solo tag `vX.Y.Z` copre il repository. Prima le
 versioni avanzavano in modo indipendente: la `0.2.0` aveva `foundry-core` alla `0.2.0` e le verticali
-alla `0.1.1`. Ogni traguardo è un rilascio di patch; un rilascio minor avviene solo quando una fase
-della roadmap è completata. In caso di dubbio leggi il `.claude-plugin/plugin.json` del plugin.
+alla `0.1.1`. La numerazione
+riparte dopo la patch 10: `0.2.9`, `0.2.10`, `0.3.0`, `0.3.1` … `0.3.10`, `0.4.0` …, quindi un minore
+contiene al massimo undici rilasci. Un numero di versione non indica una fase della roadmap: le fasi
+hanno un nome nella roadmap. In caso di dubbio leggi il `.claude-plugin/plugin.json` del plugin.
 
-Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`. Il
-caret su una versione `0.x` fissa il **minore**, quindi `^0.2.0` significa `>=0.2.0 <0.3.0`: una
-verticale fissata a `^0.1.0` **non** è soddisfatta da un kernel `0.2.0`. Tutte e dodici le
+Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.3.0" }]`. Il
+caret su una versione `0.x` fissa il **minore**, quindi `^0.3.0` significa `>=0.3.0 <0.4.0`: una
+verticale fissata a `^0.2.0` **non** è soddisfatta da un kernel `0.3.0`. Ogni intervallo viene
+riscritto a ogni minore, nello stesso commit dell'aumento di versione, quindi **aggiorna insieme il
+kernel e le verticali** quando cambia il minore. Tutte e dodici le
 verticali hanno dichiarato `^0.1.0` per un certo tempo dopo che il kernel era passato alla
 `0.2.0`, ed è per questo che qui i range sono scritti in modo esplicito.
 

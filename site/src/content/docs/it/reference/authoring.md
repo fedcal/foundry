@@ -171,7 +171,7 @@ missing.
   "license": "Apache-2.0",
   "keywords": ["claude-code", "..."],
   "metadata": { "foundry": { "status": "incubating" } },
-  "dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }],
+  "dependencies": [{ "name": "foundry-core", "version": "^0.3.0" }],
   "defaultEnabled": false
 }
 ```

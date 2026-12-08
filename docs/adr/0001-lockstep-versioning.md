@@ -2,12 +2,12 @@
 
 <!-- adr.v1: number + title -->
 
-- **Status:** accepted
+- **Status:** accepted; the rule that a minor is cut only when a phase is complete is superseded by ADR-0007
 - **Date:** 2026-11-29
 - **Deciders:** maintainer
 - **Decision class:** two-way door for future releases; versions already published cannot be withdrawn
 - **Supersedes:** —
-- **Superseded by:** —
+- **Superseded by:** ADR-0007, in part (2026-12-08): a minor is no longer tied to a phase; lockstep, one tag and the range rewrite at each minor stand
 - **Review by:** the Phase 1 gate (`0.3.0`), when the first minor bump rewrites every range
 
 ## Context

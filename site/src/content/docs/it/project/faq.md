@@ -8,7 +8,7 @@ last_reviewed: "2026-12-08"
 
 ## Foundry è pronto per la produzione?
 
-Non ancora. Foundry è alla 0.2.11, quindi pre-1.0, e le sue interfacce possono cambiare tra un rilascio e l'altro. Lo costruisce un solo maintainer, non risultano utenti esterni e la valutazione dei risultati non è stata eseguita, quindi nulla mostra che migliori il lavoro. I gate sono una cintura di sicurezza, non una sandbox né un controllo certificato. Leggi [Limiti](/foundry/it/start/limits/) e [Il progetto Foundry](/foundry/it/project/) prima di farvi affidamento.
+Non ancora. Foundry è alla 0.3.0, quindi pre-1.0, e le sue interfacce possono cambiare tra un rilascio e l'altro. Lo costruisce un solo maintainer, non risultano utenti esterni e la valutazione dei risultati non è stata eseguita, quindi nulla mostra che migliori il lavoro. I gate sono una cintura di sicurezza, non una sandbox né un controllo certificato. Leggi [Limiti](/foundry/it/start/limits/) e [Il progetto Foundry](/foundry/it/project/) prima di farvi affidamento.
 
 ## Che cosa succede se il maintainer si ferma?
 
@@ -73,7 +73,7 @@ relazione è tutta qui.
 
 Sì — più il kernel, che arriva in automatico.
 
-Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.2.0" }]`, quindi
+Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "^0.3.0" }]`, quindi
 installandone una arriva anche `foundry-core`. Non c'è altro accoppiamento: le verticali non
 dipendono l'una dall'altra.
 

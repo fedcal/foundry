@@ -214,6 +214,10 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
   when the tree starts using something newer. A red `Validate` on `main` blocks tagging.
 - **`git branch -d` skips branches checked out in a worktree** (marked `+` in `git branch`).
   Remove the worktree first (`git worktree remove`) or leave the branch.
+- **A merged release was numbered `0.2.11` and had to be renumbered `0.3.0` before it was tagged.**
+  The number was not computed from the rule. Decide it from the versioning policy (the minor rolls
+  over after patch 10) before the bump commit, and check it against the last tag. Renumbering touches
+  the manifests, the 12 ranges, the READMEs, the status data, the changelog, the roadmap and the site.
 - **A released changelog bullet reappears under the new version** (hit twice: 0.2.5 and 0.2.9).
   A bullet that was already released (0.2.9: the M16 "Scale profiles" entry) and was edited later
   on the integration branch looks new after `main` is merged in, so the cut script files it under
@@ -264,15 +268,21 @@ caches and archives all copy it within minutes. A secret pushed here must be rot
 Steps 2, 3 and 5 of the first publication (`git init`, `gh repo create`, enable Pages) do not
 apply once `fedcal/foundry` exists. Use this section for every release after `v0.1.0`.
 
-### Versioning policy (maintainer decision, 2026-11-29)
+### Versioning policy (maintainer decision, 2026-12-08)
 
-- Every milestone is a **patch** release: 0.2.1, 0.2.2, ... 0.2.10, ... A **minor** release happens
-  only when a `ROADMAP.md` phase is complete.
+- **The minor rolls over after patch 10.** The sequence is 0.2.9, 0.2.10, 0.3.0, 0.3.1 ... 0.3.10,
+  0.4.0 ...; a minor holds releases `.0` to `.10`. Each milestone reached or verified improvement is
+  the next number. **A version no longer marks a roadmap phase**: phases are named in the roadmap.
+  Compute the next number from the last tag with this rule *before* the bump commit (ADR-0007).
+- Superseded history (2026-11-29): a patch per milestone and a minor only when a roadmap phase is
+  complete (ADR-0001, in part).
 - Every `plugins/*/.claude-plugin/plugin.json` and the `metadata.version` in
   `.claude-plugin/marketplace.json` move in **lockstep** to the release number. One tag `vX.Y.Z`
   covers the repository.
-- The verticals' `foundry-core` dependency range stays `^0.2.0`; a caret on `0.x` pins the minor,
-  so it is valid for every `0.2.x` and must change only with a minor release.
+- The verticals' `foundry-core` dependency range is `^<current minor>.0` (now `^0.3.0`); a caret on
+  `0.x` pins the minor, so it is valid for every patch of that minor and **must be rewritten in the
+  bump commit of every minor** (`^0.4.0` at the next one). A vertical pinned to the old minor does
+  not accept the new kernel, so users update the kernel and the verticals together.
 - `0.2.0` predates lockstep: at its commit the verticals are still `0.1.1`. That is a fact of the
   history, not something to rewrite.
 
@@ -311,14 +321,20 @@ Performed for every release in the 2026-12-05 session:
 ### Lockstep bump checklist
 
 1. Set `version` in every `plugins/*/.claude-plugin/plugin.json` (`grep -n '"version"'` lists
-   them; skip the `^0.2.0` dependency lines) and `metadata.version` in the marketplace.
+   them; skip the `foundry-core` dependency lines) and `metadata.version` in the marketplace.
+   **At a minor bump also rewrite all 12 `"version": "^X.Y.0"` ranges** in the verticals'
+   `plugin.json`, and the places that print the range: `AUTHORING.md` (the manifest example),
+   `site/src/content/docs/{en,it}/concepts/architecture.mdx`, `reference/authoring.md`,
+   `reference/compatibility.md`, `start/updating.md`, `project/faq.md` and `project/releasing.md`,
+   the comment in `scripts/release-tags.mjs`, and the check
+   `grep -h '"version": "\^' plugins/*/.claude-plugin/plugin.json | sort -u` must print one line.
 2. In `CHANGELOG.md` turn `## [Unreleased]` into `## [X.Y.Z] — YYYY-MM-DD` and add an empty
    `## [Unreleased]` above it.
 3. Mirror it in `site/src/content/docs/en/project/changelog.md` and `.../it/project/changelog.md`
    (the Italian page must be correct Italian, with accents).
 4. `grep -rn '<previous version>'` for present-tense "current version" claims (`ROADMAP.md`,
    `site/.../reference/compatibility.md`, READMEs). Update those only; leave history and
-   `^0.2.0` ranges.
+   the old-minor ranges quoted as history.
    Since M02 this includes `site/src/content/docs/{en,it}/project/security.md` ("Foundry is at
    X.Y.Z"), which 0.2.2 missed. From M02 on, `validate-assets` fails on a stale version figure, so
    run it after the bump rather than trusting the grep alone.
@@ -374,7 +390,7 @@ Performed for every release in the 2026-12-05 session:
    `CLAUDE_CONFIG_DIR`, `marketplace add fedcal/foundry#vX.Y.Z`, install `foundry-core` and
    `foundry-dev`, `plugin list --json` must report X.Y.Z for both). Re-running is idempotent. To
    re-run: `gh workflow run release.yml -f version=vX.Y.Z`. Why the per-plugin tags: a dependency
-   range (`foundry-core ^0.2.0` in twelve plugins) resolves against git tags `<plugin>--v<version>`
+   range (`foundry-core ^0.3.0` in twelve plugins) resolves against git tags `<plugin>--v<version>`
    on the repository hosting the plugin; for relative-path sources that is this repository
    (https://code.claude.com/docs/en/plugins/dependencies, retrieved 2026-12-07). Manual fallback,
    from the tagged commit: `node scripts/release-tags.mjs --create --push --commit <sha>`

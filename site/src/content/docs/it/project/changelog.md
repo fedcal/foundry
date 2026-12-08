@@ -19,7 +19,7 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
 
 ## [Unreleased]
 
-## [0.2.11] — 2026-12-08
+## [0.3.0] — 2026-12-08
 
 ### Added
 
@@ -71,6 +71,20 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
 
 ### Changed
 
+- **Numbering rule: the minor rolls over after patch 10, and a version no longer marks a phase.**
+  The sequence is `0.2.9`, `0.2.10`, `0.3.0`, `0.3.1` … `0.3.10`, `0.4.0` …, so a minor holds at
+  most eleven releases (`.0` to `.10`). This release was merged as `0.2.11` and never tagged; the
+  maintainer renumbered it to `0.3.0` on 2026-12-08, and there will be no `0.2.11`. Phases are named
+  ("Phase 1 · Foundation", "the Phase 1 gate") and no longer correspond to a minor. It supersedes
+  the 2026-11-29 rule ("patch per milestone, minor when a phase is complete"); ADR-0007 records the
+  decision and ADR-0001 is marked partly superseded. Migration: nothing to do for a user, except
+  the dependency range below.
+- **Dependency ranges move with the minor: every vertical now declares `foundry-core` `^0.3.0`.**
+  A caret on `0.x` pins the minor, so a vertical pinned `^0.2.0` does not accept kernel `0.3.0`.
+  Migration: update `foundry-core` and every vertical you have installed together
+  (`claude plugin marketplace update foundry`, then `claude plugin update` for each); updating only
+  the kernel leaves the verticals disabled with `Requires "foundry-core@foundry"`. The ranges are
+  rewritten in the same commit as every minor bump (`^0.4.0` at the next minor).
 - **Support policy stated.** `SECURITY.md` and `SUPPORT.md` no longer carry proposal blocks: security
   fixes land in the latest released version only, and a security report gets a first response
   within 7 days. No time is promised for assessment or for a fix, and everything else is best effort.
