@@ -11,13 +11,17 @@ business domain nobody on the team speaks, choosing a technology you will have t
 verifying a claim before it becomes load-bearing, and turning documentation from a folder of
 markdown into a system with owners and a build.
 
-## Install
+## Enable it
 
-```bash
+<!-- gen:enable:start -->
+Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
+
+```text
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-research@foundry
+/plugin enable foundry-research@foundry
 ```
-
-Requires `foundry-core`, which is installed automatically as a dependency.
+<!-- gen:enable:end -->
 
 ## When to install it
 
@@ -40,40 +44,59 @@ Requires `foundry-core`, which is installed automatically as a dependency.
 
 ## Agents
 
-| Agent | What it does | Model | Effort |
-|---|---|---|---|
-| `domain-researcher` | Establishes who the users actually are, the manual or incumbent workflow being replaced, and the domain vocabulary, before any code, schema or UI exists. | `opus` | `high` |
-| `tech-scout` | Evaluates candidate technologies when living with the wrong choice would be expensive, and produces a recommendation with the losing options recorded. | `opus` | `high` |
-| `evidence-verifier` | Attempts to **refute** a single load-bearing claim rather than confirm it, chases every citation to its origin, and returns `refuted` when the claim cannot be established. | `opus` | `xhigh` |
-| `docs-architect` | Designs the information architecture, maps audiences to Diátaxis quadrants, wires the docs-as-code toolchain, and assigns an owner and review cadence to every page. Also audits an existing site. | `opus` | `high` |
-| `technical-writer` | Writes or revises one documentation page to a stated house style: task-oriented titles, one idea per paragraph, examples that run. Runs with `isolation: worktree`. | `sonnet` | `medium` |
+<!-- gen:agents:start -->
+| Agent | Model | Effort | Max turns | Tools | Notes |
+|---|---|---|---|---|---|
+| `docs-architect` | `opus` | `high` | 40 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `domain-researcher` | `opus` | `high` | 45 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `evidence-verifier` | `opus` | `xhigh` | 40 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `tech-scout` | `opus` | `high` | 45 | all tools except `Write`, `Edit`, `NotebookEdit` | memory: project |
+| `technical-writer` | `sonnet` | `medium` | 30 | all tools | isolation: worktree, memory: project |
 
-`domain-researcher`, `tech-scout`, `evidence-verifier` and `docs-architect` all declare
-`disallowedTools: Write, Edit, NotebookEdit` — they are read-only by construction and write their
-output through the blackboard.
+| Agent | Use it when | Writes |
+|---|---|---|
+| `docs-architect` | Use when documentation must become a system rather than a folder of markdown — designing the information architecture, mapping audiences to Diátaxis quadrants, choosing and wiring the docs-as-code toolchain, defining versioning and translation strategy, and assigning a named owner and review cadence to every page. Also use to audit an existing docs site against those criteria. Do not use to write or edit page prose; that is technical-writer. | `plan.v1` → `.foundry/blackboard/<wave>/docs-architect.json` |
+| `domain-researcher` | Use before any code, schema or UI exists, when the team does not yet speak the language of the business it is automating. Establishes who the users actually are, the manual or incumbent workflow being replaced, the domain vocabulary with its real definitions, the regulatory frame, what practitioners themselves call good work, and the documented ways software in this domain has failed before. Emits a domain brief plus fact.v1 entries of type domain and glossary. Do not use for competitor pricing analysis, technology selection, or user-interface research on an existing product. | `fact.v1` → `.foundry/blackboard/<wave>/domain-researcher.json` |
+| `evidence-verifier` | Use when a single claim is about to become load-bearing — a benchmark number in an ADR, a regulatory obligation, a compatibility guarantee, a vendor SLA, a "framework X supports Y" assertion, or any statistic quoted into a decision. Attempts to refute the claim rather than confirm it, chases every citation to its origin, and returns refuted whenever the claim cannot be established. Do not use to review whole documents, audit code, or check style; it verifies one claim at a time. | `finding.v1` → `.foundry/blackboard/<wave>/evidence-verifier.json` |
+| `tech-scout` | Use when a technology must be chosen and living with the wrong choice would be expensive — a framework, database, queue, auth provider, observability vendor, or a dependency that will end up in every module. Scores candidates against maintenance signals, licence compatibility, operational burden and exit cost, then emits an adr.v1 recommendation that names the strongest argument against itself. Do not use for picking a formatter, a one-file utility library, or anything reversible in an afternoon. | `adr.v1` → `.foundry/blackboard/<wave>/tech-scout.json` |
+| `technical-writer` | Use to write or revise a documentation page to a stated house style — task-oriented titles, one idea per paragraph, examples that actually run, no marketing language, terminology drawn from the project glossary. Works on a page whose Diátaxis quadrant and audience are already assigned. Do not use to decide site structure, navigation or ownership, and never to hand-write reference documentation that should be generated. | `review.v1` → `.foundry/blackboard/<wave>/technical-writer.json` |
+<!-- gen:agents:end -->
 
 ## Skills
 
-| Skill | When it fires |
-|---|---|
-| `research-domain` | An unfamiliar business domain must be swept from multiple sources before design starts. |
-| `evaluate-technology` | A framework, database, queue, auth provider or observability vendor is being chosen. |
-| `docs-site` | Bootstrapping or auditing a documentation site — structure, navigation, search, versioning, translation, ownership and the CI that fails when docs rot. |
-| `write-readme` | A project has no README, or one that does not get a reader to first success. |
-| `api-reference` | Reference documentation must be generated from the source of truth and kept verified against the code in CI. |
-
-`research-domain` and `evaluate-technology` accept a `--budget-searches N` argument, so a research
-sweep has a cost ceiling you set rather than one the agent discovers.
-
-## Output contracts
-
-| Agent | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocation | Example |
 |---|---|---|
-| `domain-researcher` | `requirement.v1` | `fact.v1` entries plus a `handoff.v1` |
-| `tech-scout` | `requirement.v1` | `adr.v1` |
-| `evidence-verifier` | `finding.v1` — one claim | `finding.v1` with `verdict` set to `confirmed`, `plausible` or `refuted` |
-| `docs-architect` | `requirement.v1` | `plan.v1` |
-| `technical-writer` | `plan.v1` | `review.v1` |
+| `api-reference` | `/foundry-research:api-reference [--audit \| --generate] [--source openapi\|javadoc\|typedoc\|cli]` | `/foundry-research:api-reference --audit --source openapi` |
+| `docs-site` | `/foundry-research:docs-site [--audit \| --bootstrap] [--path docs/]` | `/foundry-research:docs-site --audit --path docs/` |
+| `evaluate-technology` | `/foundry-research:evaluate-technology <decision to make> [--candidates a,b,c] [--budget-searches N]` | `/foundry-research:evaluate-technology "message queue for order events" --candidates kafka,rabbitmq,sqs` |
+| `research-domain` | `/foundry-research:research-domain <domain or research question> [--jurisdiction XX] [--budget-searches N]` | `/foundry-research:research-domain "freight invoicing" --jurisdiction IT` |
+| `write-readme` | `/foundry-research:write-readme [path/to/README.md] [--audit]` | `/foundry-research:write-readme README.md --audit` |
+
+| Skill | Use it when | Input → output |
+|---|---|---|
+| `api-reference` | Use when reference material is hand-written, drifting, incomplete, or when a public API has no machine-readable contract. Enforces the rule that reference is generated and never hand-maintained. Not for tutorials, how-to guides or explanation pages. | source of truth -> generated reference + review.v1 |
+| `docs-site` | Use when a project has scattered markdown, a wiki nobody trusts, or a docs site with no owner and no build gates. Produces a plan.v1 with machine-checkable gates, or a review.v1 when auditing. Not for writing page prose and not for generating API reference. | repository -> plan.v1 \| review.v1 |
+| `evaluate-technology` | Use when choosing a framework, database, queue, auth provider, observability vendor or any dependency that will be expensive to remove. Fixes weights before scoring, measures maintenance signals instead of citing popularity, resolves licence compatibility from the repository LICENSE, prices operational burden and exit cost in days, then attacks its own result. Not for reversible choices like a formatter or a one-file utility. | requirement.v1 -> adr.v1 + fact.v1[constraint] |
+| `research-domain` | Use when the team cannot name the users, the workflow being replaced, or the domain vocabulary. Fixes the questions first, searches several distinct angles, records every claim with a source tier and two dates, resolves contradictions by rule, and synthesises a domain brief plus fact.v1 entries of type domain and glossary. Not for competitor analysis, pricing, or usability research on an existing product. | research question -> domain brief + fact.v1[] |
+| `write-readme` | Use when a project has no README, a README that is a wall of badges and marketing, or one where a newcomer cannot get a working result. Includes an anti-pattern list and a measurable first-success gate. Not for full documentation sites and not for API reference. | repository -> README.md + review.v1 |
+
+| Skill | Model | Effort | Invoked by | Tools | Declared agent | Forks |
+|---|---|---|---|---|---|---|
+| `api-reference` | `sonnet` | `medium` | you or Claude | all tools |  | no |
+| `docs-site` | `sonnet` | `medium` | you or Claude | all tools |  | no |
+| `evaluate-technology` | `opus` | `high` | you or Claude | Disallowed tools: `Write`, `Edit`, `NotebookEdit` |  | no |
+| `research-domain` | `opus` | `high` | you or Claude | Disallowed tools: `Write`, `Edit`, `NotebookEdit` | `foundry-research:domain-researcher` | yes |
+| `write-readme` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+
+Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
+<!-- gen:skills:end -->
+
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
 
 ## Limits
 

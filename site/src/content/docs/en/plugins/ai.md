@@ -15,13 +15,17 @@ It does **not** teach prompt writing by example. Foundry is opinionated about me
 gates, not about which instruction style wins on a leaderboard; every recommendation is grounded
 in the system under test, not in public benchmarks on different data.
 
-## Install
+## Enable it
 
-```bash
+<!-- gen:enable:start -->
+Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
+
+```text
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-ai@foundry
+/plugin enable foundry-ai@foundry
 ```
-
-Requires `foundry-core`, which is installed automatically as a dependency.
+<!-- gen:enable:end -->
 
 ## When to install it
 
@@ -42,30 +46,54 @@ Requires `foundry-core`, which is installed automatically as a dependency.
 
 ## Agents
 
-| Agent | What it does | Model | Effort |
-|---|---|---|---|
-| `rag-engineer` | Retrieval as a search problem: corpus audit, chunking strategy, embedding model choice with reindex consequences, hybrid lexical+dense retrieval with rank fusion, reranking, and retrieval metrics (recall@k, MRR, nDCG) measured on a labelled query set before any prompt touches generation. | `sonnet` | `medium` |
-| `llm-evaluator` | Measurement discipline for LLM systems: failure taxonomy from real traces, frozen reference datasets, deterministic checks before judged ones, binary rubrics, judge calibration against human labels, non-flaky regression suites in CI, and differences reported with confidence intervals rather than as single numbers. | `opus` | `high` |
-| `agent-architect` | Designs LLM agent and multi-agent systems: topology selection (single loop, router, supervisor, pipeline, blackboard), state modelling and checkpointing, tool contract design, side-effect classification, budgets and termination conditions, human-in-the-loop gates, tracing and replay. | `opus` | `high` |
-| `prompt-engineer` | Treats prompts as source code: structure and instruction ordering, few-shot example selection, schema-constrained structured output with boundary validation and bounded repair, context budgeting with a truncation policy that cannot drop instructions, explicit abstention behaviour, injection resistance for untrusted text, versioning and eval diffs required before any change ships. | `sonnet` | `medium` |
+<!-- gen:agents:start -->
+| Agent | Model | Effort | Max turns | Tools | Notes |
+|---|---|---|---|---|---|
+| `agent-architect` | `opus` | `high` | 40 | all tools | memory: project |
+| `llm-evaluator` | `opus` | `high` | 40 | all tools | memory: project |
+| `prompt-engineer` | `sonnet` | `medium` | 30 | all tools | memory: project |
+| `rag-engineer` | `sonnet` | `medium` | 40 | all tools | memory: project |
+
+| Agent | Use it when | Writes |
+|---|---|---|
+| `agent-architect` | Use before building an agent, when an agent loops, stalls, burns budget or corrupts state, or when someone proposes adding a second agent to fix the first. | `adr.v1` → `.foundry/blackboard/<wave>/agent-architect.json` |
+| `llm-evaluator` | Use before claiming a model, prompt or pipeline change is an improvement, when quality is discussed anecdotally, when a judge score is about to be trusted, or when a release needs a quality gate. | `finding.v1` → `.foundry/blackboard/<wave>/llm-evaluator.json` |
+| `prompt-engineer` | Use when writing or changing a production prompt, when output parsing fails intermittently, when a prompt is embedded as a string literal in application code, or before A/B testing a prompt change. | `review.v1` → `.foundry/blackboard/<wave>/prompt-engineer.json` |
+| `rag-engineer` | Use when answers are wrong or missing from a RAG system, when designing an index, when choosing or changing an embedding model, or when someone proposes fixing retrieval quality by editing the prompt. | `review.v1` → `.foundry/blackboard/<wave>/rag-engineer.json` |
+<!-- gen:agents:end -->
 
 ## Skills
 
-| Skill | When it fires |
-|---|---|
-| `build-rag-pipeline` | Starting a RAG feature, when a RAG system returns wrong or empty answers, before changing an embedding model or chunker, or when someone proposes fixing retrieval by editing the prompt. Produces a versioned query set, a measurable baseline and a CI retrieval gate. |
-| `build-eval-suite` | Before claiming a prompt, model or pipeline change is an improvement; when quality is discussed anecdotally; before a first release of an AI feature; or when a judge score is about to be trusted as a gate. Produces evals/ and a CI job. |
-| `design-agent-tools` | Before giving an agent its first tool; when an agent loops, retries, misuses arguments or takes an action nobody authorised; or when adding write capability to an existing agent. Produces docs/agents/ tooling and budgets. |
-| `harden-prompt` | Before changing a live prompt, when output parsing fails intermittently, when a prompt lives inline in application code, or when a model upgrade is planned. Extracts the prompt to prompts/<name>/v<N>.md and gates it with an eval diff. |
-
-## Output contracts
-
-| Agent | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocation | Example |
 |---|---|---|
-| `rag-engineer` | `requirement.v1` | `review.v1` |
-| `llm-evaluator` | `requirement.v1` | `finding.v1[]` |
-| `agent-architect` | `requirement.v1` | `adr.v1` |
-| `prompt-engineer` | `requirement.v1` | `review.v1` |
+| `build-eval-suite` | `/foundry-ai:build-eval-suite [suite-name] [--from-traces path]` | `/foundry-ai:build-eval-suite support-bot --from-traces .foundry/traces/support-2026-11.jsonl` |
+| `build-rag-pipeline` | `/foundry-ai:build-rag-pipeline [corpus-path] [--diagnose]` | `/foundry-ai:build-rag-pipeline docs/handbook --diagnose` |
+| `design-agent-tools` | `/foundry-ai:design-agent-tools [agent-or-module-path]` | `/foundry-ai:design-agent-tools src/agents/billing` |
+| `harden-prompt` | `/foundry-ai:harden-prompt [prompt-path-or-name]` | `/foundry-ai:harden-prompt prompts/summarise-ticket.md` |
+
+| Skill | Use it when | Input → output |
+|---|---|---|
+| `build-eval-suite` | Use before claiming a prompt, model or pipeline change is an improvement, when quality is argued anecdotally, before a first release of an AI feature, or when a judge score is about to be trusted as a gate. Produces evals/<suite>/ and a CI job. | requirement.v1 -> plan.v1 + evals/<suite>/ |
+| `build-rag-pipeline` | Use when starting a RAG feature, when a RAG system returns wrong or empty answers, before changing an embedding model or chunker, or when someone proposes fixing retrieval by editing the prompt. Produces docs/rag/<index>.md, a versioned query set and a CI retrieval gate. | requirement.v1 -> plan.v1 + docs/rag/<index>.md |
+| `design-agent-tools` | Use before giving an agent its first tool, when an agent loops, retries, misuses arguments or takes an action nobody authorised, or when adding a write capability to an existing agent. | requirement.v1 -> plan.v1 + docs/agents/<agent>-tools.md |
+| `harden-prompt` | Use before changing a live prompt, when output parsing fails intermittently, when a prompt lives inline in application code, or when a model upgrade is planned. | requirement.v1 -> review.v1 + prompts/<name>/v<N>.md |
+
+| Skill | Model | Effort | Invoked by | Tools | Declared agent | Forks |
+|---|---|---|---|---|---|---|
+| `build-eval-suite` | `opus` | `high` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `build-rag-pipeline` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `design-agent-tools` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `harden-prompt` | `sonnet` | `medium` | you or Claude | all tools |  | no |
+
+Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
+<!-- gen:skills:end -->
+
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
 
 ## What else it ships
 

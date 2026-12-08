@@ -36,15 +36,17 @@ un terzo esito, "impossibile da misurare", che non viene mai riportato come supe
 Lo stesso file delle evidenze riporta anche osservazioni sull'ecosistema pubblico. Qui non vengono
 citate, perché non sono state verificate in modo indipendente.
 
-## Installazione
+## Abilitarlo
 
-```bash
+<!-- gen:enable:start -->
+Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
+
+```text
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-business@foundry
+/plugin enable foundry-business@foundry
 ```
-
-Richiede `foundry-core`, installato automaticamente come dipendenza. Il plugin è spedito con
-`defaultEnabled` impostato a `false`, come ogni verticale tranne `foundry-core`. Il suo hook non
-fa nulla finché non è stato eseguito `foundry init` (vedi sotto).
+<!-- gen:enable:end -->
 
 ## Quando installarlo
 
@@ -74,38 +76,58 @@ fa nulla finché non è stato eseguito `foundry init` (vedi sotto).
 
 ## Agenti
 
-| Agente | Che cosa fa | Modello | Effort |
-|---|---|---|---|
-| `fleet-architect` | Decide quali ruoli esistono, e si oppone ad aggiungerne. Ricava ogni ruolo da un artefatto che produce, gli assegna un perimetro di scrittura, un destinatario di escalation e uno stato, e dà a ogni ruolo dormiente un trigger con una clausola `verify:`. Produce `plan.v1`. Non assume persone, non orchestra ondate e non scrive i file di ruolo. | `opus` | `high` |
-| `evidence-grader` | Valuta da A a E ogni affermazione di business prima che possa influenzare una decisione. Marca come `synthetic` l'input generato da un modello o da una simulazione, che non riceve mai un voto e non entra mai in un elenco di evidenze. Dichiara `unknown` quando nulla sostiene né smentisce un'affermazione. Produce `finding.v1`. Non raccoglie evidenze, non fa statistica e non conduce interviste. | `sonnet` | `medium` |
-| `decision-steward` | Porta una decisione fino al suo risultato misurato. Prima che venga presa, la rende verificabile. Alla data di revisione esegue il comando indicato dal risultato atteso, e registra l'esito reale e una lezione. Quando l'esito contraddice la decisione, ne apre una nuova che la sostituisce, invece di modificare la vecchia. Produce `adr.v1`. Non scrive l'ADR e non dà pareri legali o finanziari. | `opus` | `high` |
+<!-- gen:agents:start -->
+| Agente | Modello | Effort | Turni max | Strumenti | Note |
+|---|---|---|---|---|---|
+| `decision-steward` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
+| `evidence-grader` | `sonnet` | `medium` | 30 | tutti gli strumenti | memory: project |
+| `fleet-architect` | `opus` | `high` | 40 | tutti gli strumenti | memory: project |
 
-Ogni file di agente termina con una sezione "cosa questo agente non copre". I limiti qui sopra sono
-ripresi da quelle sezioni.
+| Agente | Quando usarlo | Scrive |
+|---|---|---|
+| `decision-steward` | Use to drive a business decision to its measured outcome — before it is taken, to make it reviewable (what must become true, the command or source that measures it, the review date or verifiable trigger); at the due date, to measure it, record the real outcome and a one-line lesson; and when the outcome contradicts the decision, to open a superseding decision instead of editing the old one. Also the reader of review-due.mjs output. Emits adr.v1. Do not use to write the ADR itself, to give legal advice, or to model money. | `adr.v1` → `.foundry/blackboard/<wave>/decision-steward.json` |
+| `evidence-grader` | Use before a business claim is allowed to inform a decision — a market-size figure, a customer-demand statement, an interview quote, a competitor assertion, a survey result. Grades the evidence behind each claim A to E, marks model-generated or simulated input as synthetic (which can never carry a grade or enter an evidence list), and says "unknown" when nothing supports or refutes the claim. Emits finding.v1. Do not use to substantiate outbound marketing copy, to run statistics, or to conduct interviews. | `finding.v1` → `.foundry/blackboard/<wave>/evidence-grader.json` |
+| `fleet-architect` | Use to design, shrink or repair the set of agent roles that runs a project's business functions — deriving each role from work that exists (an artifact, a recurring task, a named owner), giving it a write perimeter and an escalation target, and giving every dormant role a falsifiable wake-up trigger. Also use when a fleet has grown past what anyone launches, when a roster disagrees with the files on disk, or before adding a role. Emits plan.v1. Do not use to hire people, to orchestrate a wave, or to write the role files themselves. | `plan.v1` → `.foundry/blackboard/<wave>/fleet-architect.json` |
+<!-- gen:agents:end -->
 
 ## Skill
 
-| Skill | Quando si attiva |
-|---|---|
-| `design-role-fleet` | Prima di aggiungere, dividere o unire ruoli, quando una funzione di business non ha un responsabile, o quando un ruolo proposto non sa nominare l'artefatto che produrrà in questo mese. Restituisce una tabella dei ruoli e un piano di implementazione `plan.v1`. Non scrive alcun file di ruolo. |
-| `audit-agent-fleet` | Quando si eredita o si rivede un insieme di file di ruolo, prima di aggiungerne, o dopo un cambio di protocollo, per misurare la deriva. Esegue entrambi gli script, riporta ogni classe di deriva con il proprio denominatore, e segna come `UNKNOWN` ciò che non ha potuto misurare. In sola lettura per intenzione: il rapporto torna in conversazione. |
-| `review-decisions` | Il passaggio ricorrente sulle decisioni la cui data `reviewOn` è passata, e prima che una decisione venga citata come chiusa. Ogni elemento scaduto viene chiuso, rinnovato con una motivazione datata o sostituito. Non scrive nulla senza una misura. |
-| `grade-evidence` | Prima che un'affermazione su dimensione del mercato, domanda, concorrenti o prezzi venga usata per decidere qualcosa. Riceve un file `claims.json` e restituisce in conversazione una sola tabella dei voti. Gli elementi sintetici sono esclusi, e `UNKNOWN` resta una categoria a sé. |
-
-## Contratti di output
-
-| Agente o skill | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocazione | Esempio |
 |---|---|---|
-| `fleet-architect` | `plan.v1`, oppure un brief in prosa | `plan.v1` |
-| `evidence-grader` | un elenco di affermazioni, oppure `finding.v1` | `finding.v1`, un artefatto per affermazione |
-| `decision-steward` | `adr.v1` | `adr.v1`, e un fatto `memory_write` per ogni revisione chiusa |
-| `design-role-fleet` | un inventario di funzioni di business | tabella dei ruoli in conversazione, e un `plan.v1` tramite `blackboard_write` |
-| `audit-agent-fleet` | una directory di agenti e una radice di progetto | rapporto in conversazione |
-| `review-decisions` | l'elenco prodotto da `review-due.mjs` | righe di revisione nei file di decisione sotto `docs/adr`, e fatti tramite `memory_write` |
-| `grade-evidence` | `claims.json` | tabella dei voti in conversazione, non un artefatto |
+| `audit-agent-fleet` | `/foundry-business:audit-agent-fleet [<agents-dir>...] [--roster <file>] [--root <project>] [--names <file>]` | `/foundry-business:audit-agent-fleet .claude/agents --roster fleet-roster.json --root .` |
+| `design-role-fleet` | `/foundry-business:design-role-fleet [--wave <id>] [--functions <file>]` | `/foundry-business:design-role-fleet --wave w1 --functions functions.json` |
+| `grade-evidence` | `/foundry-business:grade-evidence <claims.json>` | `/foundry-business:grade-evidence claims.json` |
+| `review-decisions` | `/foundry-business:review-decisions [--root <project>] [--on YYYY-MM-DD]` | `/foundry-business:review-decisions --root . --on 2026-12-08` |
 
-Il registro delle azioni non ha un contratto. Le sue righe non hanno uno schema in `schemas/`, e il
-loro formato è fissato dal commento di intestazione dell'hook stesso.
+| Skill | Quando usarlo | Input → output |
+|---|---|---|
+| `audit-agent-fleet` | Use when you inherit or review a multi-agent setup, before adding roles, after a protocol change to check how many files still carry the old rule, or on a schedule. Not for permission rules, hooks or MCP configuration (use foundry-core audit-agent-surface), application code, or designing new roles (use design-role-fleet). | agent definitions + parked items -> measured drift report |
+| `design-role-fleet` | Use before adding, splitting or merging roles in a multi-agent setup, when a business function has no owner, or when a proposed role cannot name the artifact it will produce this month. Not for writing role files, hiring people, orchestrating waves or auditing an existing fleet (use audit-agent-fleet). | work inventory -> plan.v1 (roles, perimeters, dormancy) |
+| `grade-evidence` | Use before a claim about market size, demand, competitors or a pricing assumption is used to decide anything, when an evidence list is being assembled or reviewed, or when a claim's source is unclear. Not for substantiating outbound marketing copy (the foundry-growth guard-claims hook), statistical analysis (foundry-data) or running interviews. | claims.json -> grade table with UNKNOWN and exclusions |
+| `review-decisions` | Use on a weekly schedule, when review-due reports overdue items, or before a decision is cited as settled. Writes nothing without a measurement. Not for authoring architecture decisions (foundry-dev write-adr), legal conclusions (foundry-legal) or financial verification (foundry-economics). | docs/adr + parked items -> measured outcomes and dispositions |
+
+| Skill | Modello | Effort | Invocata da | Strumenti | Agente dichiarato | Fork |
+|---|---|---|---|---|---|---|
+| `audit-agent-fleet` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`; Strumenti vietati: `Write`, `Edit` |  | no |
+| `design-role-fleet` | `opus` | `high` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `mcp:blackboard_write`; Strumenti vietati: `Write`, `Edit` |  | no |
+| `grade-evidence` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`; Strumenti vietati: `Write`, `Edit` |  | no |
+| `review-decisions` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `mcp:memory_write` |  | no |
+
+Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
+<!-- gen:skills:end -->
+
+## Hook
+
+<!-- gen:hooks:start -->
+| Evento | Matcher | Script | Timeout | In caso di errore | Cosa fa |
+|---|---|---|---|---|---|
+| `PostToolUse` | `Bash\|Write\|Edit\|WebFetch` | `action-ledger.mjs` | 10 s |  | Aggiunge una riga di registro per ogni azione outward o irreversibile; registra soltanto, non blocca e non stampa. |
+| `PostToolUse` | `mcp__.*` | `action-ledger.mjs` | 10 s |  | Aggiunge una riga di registro per ogni azione outward o irreversibile; registra soltanto, non blocca e non stampa. |
+| `PostToolUseFailure` | `Bash\|Write\|Edit\|WebFetch` | `action-ledger.mjs` | 10 s |  | Aggiunge una riga di registro per ogni azione outward o irreversibile; registra soltanto, non blocca e non stampa. |
+| `PostToolUseFailure` | `mcp__.*` | `action-ledger.mjs` | 10 s |  | Aggiunge una riga di registro per ogni azione outward o irreversibile; registra soltanto, non blocca e non stampa. |
+| `PreSkillShellCommand` | `Bash\|PowerShell` | `action-ledger.mjs` | 10 s |  | Aggiunge una riga di registro per ogni azione outward o irreversibile; registra soltanto, non blocca e non stampa. |
+<!-- gen:hooks:end -->
 
 ## Il registro delle azioni
 

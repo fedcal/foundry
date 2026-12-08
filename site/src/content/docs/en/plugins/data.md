@@ -16,13 +16,17 @@ trees, regression trees, pattern miners — as it is a pandas notebook, and ever
 ecosystem check before it chooses tools or vocabulary. R and SQL-only pipelines are recognised
 too.
 
-## Install
+## Enable it
 
-```bash
+<!-- gen:enable:start -->
+Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
+
+```text
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-data@foundry
+/plugin enable foundry-data@foundry
 ```
-
-Requires `foundry-core`, which is installed automatically as a dependency.
+<!-- gen:enable:end -->
 
 ## When to install it
 
@@ -44,34 +48,54 @@ Requires `foundry-core`, which is installed automatically as a dependency.
 
 ## Agents
 
-| Agent | What it does | Model | Effort |
-|---|---|---|---|
-| `data-analyst` | Exploratory analysis as a discipline: dataset profiling, integrity and quality checks, missingness characterised by mechanism rather than percentage, outlier method chosen per column family, target and temporal leakage hunted deliberately, and statistics reported with effect size, confidence interval and sample size instead of a bare p-value. Reaches an explicit verdict on whether the data can answer the stated question. | `sonnet` | `medium` |
-| `ml-engineer` | Model building that generalises: a trivial baseline before anything complex, split strategy chosen for the data's real structure (i.i.d., grouped or temporal, treated as three different cases), leakage-safe pipelines with in-fold feature engineering, tuning that never touches the test set, and seeds, package versions and data snapshots recorded so the number can be reproduced. | `sonnet` | `medium` |
-| `model-evaluator` | Evaluation beyond accuracy: metric family matched to the problem and its cost structure, confusion matrix and error analysis on real misses, probability calibration, performance broken out per subgroup with row counts, comparison against a trivial baseline restated with uncertainty, and drift between training and current data. | `sonnet` | `medium` |
-| `mlops-engineer` | The gap between "it works on my machine" and "it keeps working unattended": data and model versioning, experiment tracking, reproducible runs, serving pattern chosen for how it will actually run, monitoring for both system health and model quality, retraining triggers, and a rollback path that has been exercised rather than documented. | `sonnet` | `medium` |
+<!-- gen:agents:start -->
+| Agent | Model | Effort | Max turns | Tools | Notes |
+|---|---|---|---|---|---|
+| `data-analyst` | `sonnet` | `medium` | 40 | all tools | memory: project |
+| `ml-engineer` | `sonnet` | `medium` | 40 | all tools | memory: project |
+| `mlops-engineer` | `sonnet` | `medium` | 40 | all tools | memory: project |
+| `model-evaluator` | `sonnet` | `medium` | 40 | all tools | memory: project |
+
+| Agent | Use it when | Writes |
+|---|---|---|
+| `data-analyst` | Use before any feature engineering or model is proposed, when a dataset is new or has changed, when a stakeholder asks "what does the data show", or when a result is about to be reported as significant. | `review.v1` → `.foundry/blackboard/<wave>/data-analyst.json` |
+| `ml-engineer` | Use when a model is about to be trained, when a notebook trains a model with no baseline or no held-out set, or when a reported accuracy cannot be reproduced. | `review.v1` → `.foundry/blackboard/<wave>/ml-engineer.json` |
+| `mlops-engineer` | Use when a notebook or a one-off training script is about to become a service, when nobody can say which model version is currently serving, when a production model has no monitoring, or when a bad deployment has no way back. | `review.v1` → `.foundry/blackboard/<wave>/mlops-engineer.json` |
+| `model-evaluator` | Use before a model is approved for deployment, when only accuracy has been reported, when a model's error rate might differ by subgroup, or when a live model's inputs may have shifted since training. | `review.v1` → `.foundry/blackboard/<wave>/model-evaluator.json` |
+<!-- gen:agents:end -->
 
 ## Skills
 
-| Skill | When it fires |
-|---|---|
-| `explore-dataset` | Starting a new analysis or ML project, when a dataset is handed over undocumented, before any pipeline is built on top of it, or when a suspiciously high accuracy needs an explanation. Produces `docs/data/<dataset>.profile.md` and a leakage checklist. |
-| `train-model` | After a dataset has been explored and judged sufficient, before writing "the model achieves X%" anywhere, or when someone proposes more model complexity without a baseline comparison. Produces `docs/models/<model>.card.md` and a versioned training run. |
-| `evaluate-model` | Before a model is approved for production, before a stakeholder repeats an accuracy or R² figure in a meeting, when the metric was picked before the problem was understood, or when subgroup performance has never been checked. Produces `docs/models/<model>.evaluation.md`. |
-| `productionise-notebook` | When a notebook produces a result someone wants to rely on repeatedly, when it cannot be re-run top to bottom and reproduce its own output, or when there is no plan for noticing that a shipped model has gone stale. Produces modules with tests, a pinned environment manifest and a monitoring checklist. |
-
-## Output contracts
-
-| Agent | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocation | Example |
 |---|---|---|
-| `data-analyst` | `requirement.v1` | `review.v1` |
-| `ml-engineer` | `plan.v1` | `review.v1` |
-| `model-evaluator` | `review.v1` | `review.v1` |
-| `mlops-engineer` | `review.v1` | `review.v1` |
+| `evaluate-model` | `/foundry-data:evaluate-model [model-card] [--subgroup column]` | `/foundry-data:evaluate-model models/churn-v3.md --subgroup region` |
+| `explore-dataset` | `/foundry-data:explore-dataset [dataset-path] [--question "..."]` | `/foundry-data:explore-dataset data/orders.csv --question "does the refund rate differ by channel?"` |
+| `productionise-notebook` | `/foundry-data:productionise-notebook [notebook-or-script-path] [--target batch\|service\|scheduled\|jar]` | `/foundry-data:productionise-notebook notebooks/churn.ipynb --target batch` |
+| `train-model` | `/foundry-data:train-model [dataset-profile] [--task classification\|regression\|forecasting\|ranking]` | `/foundry-data:train-model data/orders.profile.md --task classification` |
 
-The chain is deliberate: `data-analyst` profiles, `ml-engineer` trains against that profile,
-`model-evaluator` independently re-derives what `ml-engineer` reported, and `mlops-engineer`
-refuses to ship without the evaluator's sign-off — or ships explicitly marked conditional on it.
+| Skill | Use it when | Input → output |
+|---|---|---|
+| `evaluate-model` | Use before a model is approved for production, before a stakeholder repeats an accuracy or R² number in a meeting, when a metric was picked before the problem was understood, or when subgroup or fairness performance has never been checked. Produces docs/models/<model>.evaluation.md. | plan.v1 (from train-model) -> review.v1 + docs/models/<model>.evaluation.md |
+| `explore-dataset` | Use when starting a new analysis or ML project, when someone hands over a dataset with no documentation, before any modelling pipeline is built on top of it, or when a model's suspiciously high accuracy needs an explanation. Produces docs/data/<dataset>.profile.md and a leakage checklist. | requirement.v1 -> plan.v1 + docs/data/<dataset>.profile.md |
+| `productionise-notebook` | Use when a notebook produces a result someone wants to rely on repeatedly, before a model or analysis moves from "someone's laptop" to a shared or scheduled environment, when a notebook cannot be re-run top-to-bottom and reproduce its own output, or when there is no plan for noticing when a shipped model goes stale. Produces src/<module>/, tests, a pinned environment manifest, and a monitoring checklist. | docs/models/<model>.card.md -> src/<module>/ + .foundry/runbooks/<model>-monitoring.md |
+| `train-model` | Use when a dataset has already been explored and judged sufficient, before writing "the model achieves X%" anywhere, when someone proposes adding model complexity without a baseline comparison, or when a Java data-mining pipeline (regression trees, pattern mining) needs the same rigour as a Python one. Produces docs/models/<model>.card.md and a versioned training run. | plan.v1 (from explore-dataset) -> plan.v1 + docs/models/<model>.card.md |
+
+| Skill | Model | Effort | Invoked by | Tools | Declared agent | Forks |
+|---|---|---|---|---|---|---|
+| `evaluate-model` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `mcp:blackboard_read` | `foundry-data:model-evaluator` | yes |
+| `explore-dataset` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | `foundry-data:data-analyst` | yes |
+| `productionise-notebook` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | `foundry-data:mlops-engineer` | no |
+| `train-model` | `sonnet` | `medium` | you or Claude | Allowed tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | `foundry-data:ml-engineer` | no |
+
+Claude Code reads `agent` together with `context: fork`. Where the Forks column says no, the skill only names the agent in its own text.
+<!-- gen:skills:end -->
+
+## Hooks
+
+<!-- gen:hooks:start -->
+This plugin registers no hooks.
+<!-- gen:hooks:end -->
 
 ## What else it ships
 

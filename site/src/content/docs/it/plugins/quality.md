@@ -15,13 +15,17 @@ Non reimplementa il test-driven development. Foundry dichiara una dipendenza deb
 sistematico e la verifica prima del completamento. Quando `superpowers` è assente vale la checklist
 ridotta in `references/tdd-fallback.md`.
 
-## Installazione
+## Abilitarlo
 
-```bash
+<!-- gen:enable:start -->
+Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
+
+```text
+/plugin marketplace add fedcal/foundry
 /plugin install foundry-quality@foundry
+/plugin enable foundry-quality@foundry
 ```
-
-Richiede `foundry-core`, installato automaticamente come dipendenza.
+<!-- gen:enable:end -->
 
 ## Quando installarlo
 
@@ -43,41 +47,61 @@ Richiede `foundry-core`, installato automaticamente come dipendenza.
 
 ## Agenti
 
-| Agente | Che cosa fa | Modello | Effort |
-|---|---|---|---|
-| `test-strategist` | Decide che cosa testare, a quale livello e che cosa lasciare fuori — strategia guidata dal rischio per una codebase specifica, scegliendo forma a piramide o a trofeo dalla struttura reale del codice. | `opus` | `high` |
-| `performance-engineer` | Prestazioni di backend e di sistema guidate dalla misura: budget e SLI fissati prima di toccare il codice, profiling che attribuisce il costo a un frame o a una query con un nome. | `opus` | `high` |
-| `sre-planner` | Trasforma i percorsi utente in SLI, SLO con obiettivi motivati e una policy di error budget con conseguenze reali; progetta allarmi multi-finestra e multi-burn-rate invece di soglie grezze. | `opus` | `high` |
-| `contract-tester` | Contract testing guidato dal consumatore fra servizi e fra frontend e backend, con la verifica del provider collegata alla CI del provider stesso. | `sonnet` | `medium` |
-| `e2e-engineer` | Costruisce suite end-to-end che restano verdi per ragioni reali: il piccolo insieme di percorsi che vale il costo, dati di test deterministici e isolati, una policy di stubbing esplicita. | `sonnet` | `medium` |
-| `observability-engineer` | Strumenta con OpenTelemetry perché gli incidenti siano diagnosticabili: log strutturati che portano trace e correlation id, metriche RED per i servizi a richiesta e USE per le risorse. | `sonnet` | `medium` |
+<!-- gen:agents:start -->
+| Agente | Modello | Effort | Turni max | Strumenti | Note |
+|---|---|---|---|---|---|
+| `contract-tester` | `sonnet` | `medium` | 35 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
+| `e2e-engineer` | `sonnet` | `medium` | 35 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` | memory: project |
+| `observability-engineer` | `sonnet` | `medium` | 35 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch` | memory: project |
+| `performance-engineer` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `Skill` | memory: project |
+| `sre-planner` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`, `WebFetch`, `Skill` | memory: project |
+| `test-strategist` | `opus` | `high` | 40 | solo `Read`, `Grep`, `Glob`, `Bash`, `Write`, `WebFetch`, `Skill`, `mcp:blackboard_write`; strumenti vietati: `Edit` | memory: project |
+
+| Agente | Quando usarlo | Scrive |
+|---|---|---|
+| `contract-tester` | Use when two independently deployed components exchange data, when an API change is about to ship, when integration environments are the only place bugs surface, or when E2E tests are being used as a de-facto integration check. Not for end-to-end journeys and not for load testing. | `review.v1` → `.foundry/blackboard/<wave>/contract-tester.json` |
+| `e2e-engineer` | Use when E2E tests are slow, flaky or distrusted, when adding a critical journey, or when a release is gated on browser tests. Not for unit or contract testing and not for load testing. | `review.v1` → `.foundry/blackboard/<wave>/e2e-engineer.json` |
+| `observability-engineer` | Use when an incident could not be diagnosed from telemetry, when adding a service, when logs are unsearchable, when metric cardinality is exploding, or when alerts are being ignored. Not for SLO targets and not for load testing. | `review.v1` → `.foundry/blackboard/<wave>/observability-engineer.json` |
+| `performance-engineer` | Use before a launch, when latency regressed, when capacity planning, or when someone proposes an optimisation. Not for frontend Core Web Vitals and not for functional testing. | `finding.v1` → `.foundry/blackboard/<wave>/performance-engineer.json` |
+| `sre-planner` | Use when reliability is discussed without numbers, when alerts are noisy or ignored, when on-call is unsustainable, after an incident, or before committing to an availability figure. Not for instrumentation mechanics and not for load testing. | `plan.v1` → `.foundry/blackboard/<wave>/sre-planner.json` |
+| `test-strategist` | Use before writing a test suite, when a suite is slow or distrusted, when coverage is being argued about, or when a bug class keeps escaping. Not for writing the tests themselves and not for TDD discipline. | `plan.v1` → `.foundry/blackboard/<wave>/test-strategist.json` |
+<!-- gen:agents:end -->
 
 ## Skill
 
-| Skill | Quando si attiva |
-|---|---|
-| `test-plan` | Si avvia una suite di test, o un rilascio ha bisogno di un piano difendibile legato riga per riga ai criteri di accettazione di `requirement.v1`. |
-| `perf-budget` | Prima di un lancio, dopo una regressione di latenza, o quando le prestazioni hanno bisogno di un gate in CI che faccia davvero fallire la build. |
-| `define-slo` | L'affidabilità si discute senza un obiettivo — trasforma un percorso in SLI, uno SLO, una policy di error budget e allarmi di burn rate. |
-| `quarantine-flaky` | La CI è rossa senza motivo, si rilanciano le build, o i retry stanno nascondendo instabilità. |
-| `postmortem` | Dopo un incidente — una cronologia con orari, più fattori concomitanti, e azioni ciascuna con una persona e una scadenza. |
-
-`quarantine-flaky` include `scripts/flake-report.mjs` per il passaggio di rilevamento, così
-l'instabilità viene quantificata dallo storico delle esecuzioni anziché asserita.
-
-## Contratti di output
-
-| Agente | Input | Output |
+<!-- gen:skills:start -->
+| Skill | Invocazione | Esempio |
 |---|---|---|
-| `test-strategist` | `requirement.v1` | `plan.v1` |
-| `performance-engineer` | `requirement.v1` | `plan.v1` e `finding.v1` |
-| `sre-planner` | `requirement.v1` | `plan.v1` |
-| `contract-tester` | `requirement.v1` | `review.v1` |
-| `e2e-engineer` | `plan.v1` | `review.v1` |
-| `observability-engineer` | `requirement.v1` | `review.v1` |
+| `define-slo` | `/foundry-quality:define-slo [journey-name] [--window 28]` | `/foundry-quality:define-slo checkout --window 28` |
+| `perf-budget` | `/foundry-quality:perf-budget [--baseline] [--gate] [--service <name>]` | `/foundry-quality:perf-budget --baseline --service orders-service` |
+| `postmortem` | `/foundry-quality:postmortem [incident-id] [--sev 1]` | `/foundry-quality:postmortem INC-142 --sev 1` |
+| `quarantine-flaky` | `/foundry-quality:quarantine-flaky [--detect] [--quarantine <spec>] [--audit]` | `/foundry-quality:quarantine-flaky --detect` |
+| `test-plan` | `/foundry-quality:test-plan [requirements-path] [--area src/billing]` | `/foundry-quality:test-plan docs/requirements.md --area src/billing` |
 
-`postmortem` scrive inoltre un runbook Foundry, così lo stesso incidente la volta successiva ha una
-procedura da seguire.
+| Skill | Quando usarlo | Input → output |
+|---|---|---|
+| `define-slo` | Use when reliability is discussed without numbers, before promising an availability figure, when alerts are noisy or ignored, or when an SLA is being drafted. Produces docs/slo/<journey>.md plus alert definitions and runbook stubs. Do not use for component-level SLOs nobody's journey depends on. | requirement.v1 -> plan.v1 + docs/slo/<journey>.md |
+| `perf-budget` | Use before a launch, after a latency regression, when performance work keeps being given back, or when someone asks "is this fast enough" without a number to answer it. Produces budgets.json, a measured noise floor, and a failing gate you can demonstrate. Do not use to profile or to design a load test. | measurements -> budgets.json + CI gate + finding.v1 |
+| `postmortem` | Use after any SEV1, any SEV2 that ran long, any incident consuming more than 20% of an error budget, or any near miss worth learning from. Do not use to assign responsibility for an outage. | incident record -> docs/postmortems/<id>.md + .foundry/runbooks/<slug>.md + finding.v1 |
+| `quarantine-flaky` | Use when CI is red for no reason, when people re-run builds to get them green, when retries are hiding instability, or before adding tests to a suite nobody trusts. Every quarantine entry gets a named owner, a 14-day deadline and one of exactly three exits. Do not use to make a build green by disabling tests. | ci history -> quarantine.json + finding.v1 |
+| `test-plan` | Use when starting a test suite, when a release needs a defensible test scope, when coverage is being argued about without data, or when the suite is large but bugs still escape. Produces the not-tested list with a compensating control for every entry. Do not use for writing individual tests or for TDD discipline. | requirement.v1 -> plan.v1 |
+
+| Skill | Modello | Effort | Invocata da | Strumenti | Agente dichiarato | Fork |
+|---|---|---|---|---|---|---|
+| `define-slo` | `opus` | `high` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `perf-budget` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `postmortem` | `opus` | `high` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `quarantine-flaky` | `sonnet` | `medium` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit` |  | no |
+| `test-plan` | `opus` | `high` | tu o Claude | Strumenti consentiti: `Read`, `Grep`, `Glob`, `Bash`, `Write` |  | no |
+
+Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice no, la skill nomina l'agente soltanto nel proprio testo.
+<!-- gen:skills:end -->
+
+## Hook
+
+<!-- gen:hooks:start -->
+Questo plugin non registra hook.
+<!-- gen:hooks:end -->
 
 ## Che cos'altro contiene
 
