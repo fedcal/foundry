@@ -61,7 +61,7 @@ Run from the repository root:
 
 ```bash
 F=docs/research/consulting/technology.md
-grep -c '^| [A-Z]*-[0-9][0-9] ' $F          # source rows (grades P, S and N together)
+grep -c '^| [A-Z]*-[0-9][0-9] .*| 2026-12-08 |$' $F   # retrieval-log rows (section 2.2)
 grep -c '^| TEC-[0-9]' $F                    # inventory rows
 for v in EXISTS PLANNED GAP OUT-OF-REACH; do printf '%s %s\n' $v "$(grep -c "^| TEC-[0-9].*| $v |" $F)"; done
 grep -c '^#### REQ-CONS-TECH-[0-9]' $F       # requirements
@@ -574,4 +574,308 @@ other part is.
 | TEC-171 | Blockchain and digital assets | "Blockchain & Web3"; "Digital Assets" | ACN-08, REP-W1 | GAP | No requirement is written: recorded as `wont` in §10 |
 | TEC-172 | Spatial computing and immersive experience | "Industrial Spatial Computing"; "Consumer Spatial Computing"; "Metaverse"; "3D & Mixed Reality" | ACN-08, REP-W1 | GAP | No requirement is written: recorded as `wont` in §10 |
 
-<!--END-INVENTORY-->
+---
+
+## 4. How the firms deliver: roles, engagement steps, inputs, controls
+
+Service pages are written to sell outcomes. Only some state how the work is done. Everything a
+page read today did state is collected here, with its source, because these are the sequences the
+departments in §6 reproduce. Where no page stated a thing, the cell says so.
+
+### 4.1 Engagement steps, as published
+
+| Service line | Firm and source | Steps, in the firm's own order |
+|---|---|---|
+| Application modernisation | DXC, DXC-17 | 1 Assess (portfolio, technical debt, total cost of ownership) → 2 Plan the roadmap (one path per application: rehost, replatform, refactor, rearchitect, or replace with SaaS) → 3 Pilot (ideation sessions, pilots, proofs of concept) → 4 Deliver (at scale through a "Modernization Factory") → 5 Optimize (performance and cost after go-live) |
+| Cloud and infrastructure | DXC, DXC-03 | 1 Align (connect infrastructure strategy to business outcomes; assess governance, risk and compliance; build the business case) → 2 Simplify (refresh, consolidate, automate) → 3 Modernize (move workloads to the right platforms) → 4 Operate |
+| Managed public cloud | DXC, DXC-18 | Seven operational pillars: 1 Configure (environment setup, infrastructure as code) · 2 Monitor (monitoring, alerting) · 3 Govern (policy, cost governance, compliance tracking) · 4 Protect (backup, disaster recovery, business continuity) · 5 Secure (threat protection, identity and access, zero-trust enforcement) · 6 Optimize (FinOps, performance tuning, right-sizing) · 7 Respond (incident management, automated remediation) |
+| Cloud operations centre | Atos, ATO-13 | 24/7 monitoring and incident remediation · technical service management · proactive break/fix with anomaly and trend reporting · cost intelligence · continuous improvement with committed improvement hours |
+| Security operations | DXC, DXC-11 | "Advise, Implement, Operate, Improve … an integrated cycle": Advise (posture assessment; deliverables named as baseline, roadmap, business-aligned strategy) → Implement (tool selection, integration, customisation, team training) → Operate (24x7 monitoring, detection, response, threat hunting, operational metrics) → Improve (regular assessments, playbook refinement, upskilling) |
+| Security testing | Atos, ATO-08 | 1 Assessment and planning (aligned with business goals, compliance needs, risk tolerance) → 2 Tailored testing (a plan defining scope, methodologies, tools, timelines) → 3 Expert implementation (testing that simulates real attacks) → 4 Actionable reporting (prioritised findings, impact, remediation recommendations) → 5 Ongoing support (knowledge transfer, remediation support) |
+| Threat detection, investigation, response | Atos, ATO-09 | Understand your needs → Tailor our services → Seamless integration → Continuous improvement |
+| Cyber resilience | Cognizant, CTS-04 | "Assess, Architect, Act and Assure" (the "4A" methodology) |
+| ServiceNow delivery | DXC, DXC-13 | Assessment against the vendor's practice → automated scanning of code and configuration (against ServiceNow, JavaScript and OWASP standards) with technical debt quantified and ranked → alignment to the platform's common data model → agile delivery with a jointly agreed backlog → continual service improvement in governance from the start |
+| ServiceNow offerings | Atos, ATO-15 | Offerings grouped as Discover (advisory, "AI Insight") → Transform (core, "Autonomous IT", "AI Ignite") → Run (managed support services) |
+| Application delivery | Capgemini, CAP-08 | Three dimensions: Run smarter (ticket triage, routing and resolution; predictive monitoring; unified observability; a stated shift "from SLA-centric delivery to experience- and outcome-driven operations") · Build faster · Transform deeper |
+| Workplace support | NTT DATA, NTT-16 | Principles: consumer-grade experiences (self-service, self-help) · operational efficiencies (device and application monitoring) · cost to serve (shift-left and remote support, automation) |
+| Technology strategy | NTT DATA, NTT-12 | Reduce technical debt ("make invisible things visible") · align value streams on real data · business outcomes |
+| Cloud financial management | FinOps Foundation, STD-02 (neutral) | Phases Inform → Optimize → Operate |
+| Technical security testing | NIST SP 800-115, STD-04 (neutral) | The abstract read today gives the scope (plan and conduct tests, analyse findings, develop mitigations). The four phases — planning, discovery, attack, reporting — are taken from the roadmap's verified claim C02 (M35), not from today's read |
+
+**The common shape.** Most of the firm sequences above reduce to the same four moves: *assess the
+current state → agree a plan with a named path per item → deliver in a controlled way → run and
+improve*. The departments in §6 keep that shape: each begins with a register or assessment that a
+script can check, and each ends in a run record.
+
+### 4.2 Roles and seniority, as published
+
+| Source | What it states |
+|---|---|
+| DXC-02 | A product engineering squad is a cross-functional agile pod of architects, engineers, designers and quality engineers, embedded with the client's teams |
+| ATO-13 | Cloud operations are staffed by "dedicated or leveraged DevOps/SRE squads" |
+| ATO-14 | A chief information security officer can be supplied as a service ("CISO as a service") |
+| DXC-08 | The page presents software agents as "new security team members" doing alert triage, investigation and policy-governed response, with human experts providing "24/7 expert-level coverage" |
+| STD-02 (neutral) | A FinOps practice has core personas — practitioner, engineering, finance, leadership, procurement, product — and allied personas — IT asset management, IT financial management, IT service management, security, sustainability |
+| STD-01 (neutral) | SFIA 9 defines seven levels of responsibility: 1 Follow, 2 Assist, 3 Apply, 4 Enable, 5 Ensure and advise, 6 Initiate and influence, 7 Set strategy, inspire, mobilise |
+| CAP-11 | Career paths are presented by experience: students and graduates, experienced professionals, executives. No grade ladder is published on the page |
+| ACN-10, TW-08 | Accenture's technology careers page lists no grades; the Thoughtworks roles page returned 404 |
+
+**Not stated by any page read:** the grade ladder of any firm, staffing ratios, or which grade
+signs off which deliverable. The organisation-model slice (`cons-orgmodel`) owns that question.
+This document uses the SFIA levels as the only sourced seniority scale and maps them to Foundry's
+model classes in §6.0.
+
+### 4.3 Inputs the firms ask for, as published
+
+| Service line | Inputs named on the pages | Source |
+|---|---|---|
+| Application modernisation | the application portfolio, technical-debt data, total cost of ownership | DXC-17 |
+| Cloud and infrastructure | infrastructure strategy, governance-risk-compliance position, business case | DXC-03 |
+| Security testing | business goals, compliance needs, risk tolerance; scope, methodologies, tools and timelines agreed before testing | ATO-08 |
+| Security operations | current security posture, threat landscape, priorities | DXC-11 |
+| Platform delivery | the client's business requirements; the platform's existing code and configuration (scanned) | DXC-13 |
+| Detection and response | the client's environment, challenges, priorities and budget | ATO-09 |
+
+No page stated a data-request list, an access checklist or a contract form. Those are "not stated".
+
+### 4.4 Quality and risk controls, as published
+
+| Control | Where it appears |
+|---|---|
+| Scope, methodology, tools and timeline fixed in a plan before offensive testing starts | ATO-08 step 2 |
+| Findings reported with impact and a remediation recommendation, in priority order | ATO-08 step 4 |
+| Third-party certification of the testing practice (CREST, for penetration testing and vulnerability assessment) | EPAM-02 (the firm's claim) |
+| Automated response in a SOC is "policy-governed" | DXC-08 |
+| Operational metrics visible to the client during the Operate phase | DXC-11 |
+| Code and configuration scanned against named standards before platform delivery; technical debt ranked | DXC-13 |
+| Backlog priority agreed jointly with the client, "so you keep control of what gets built" | DXC-13 |
+| Continual service improvement placed in governance from the start, with committed improvement hours | DXC-13, ATO-13 |
+| A stated response target for the highest-priority incident | DXC-18 (the figure is the firm's marketing claim and is not reproduced as a benchmark) |
+| An AI principle set applied to delivery (ten named principles) | KPMG-07 |
+| Independent assurance over AI through attestation or certification | EY-04 |
+| Tabletop exercises to test readiness | DXC-04 |
+
+**Not stated by any page read:** the firms' internal engagement-quality reviews, independence
+checks, sign-off chains or risk-acceptance procedures. None was published on a page retrieved
+today, so this document does not describe them.
+
+---
+
+## 5. Story map of the slice
+
+The user is one person or a small team running their own project, in the order they meet each
+need. This is the backbone the requirements hang from.
+
+```
+Backbone   :  Decide  →  Build / modernise  →  Move  →  Protect  →  Run  →  Improve
+
+Walking skeleton (thinnest slice through every activity):
+  Decide   : a landscape register with one row per system, checked          REQ-CONS-TECH-003
+  Build    : a disposition per legacy application, and a behaviour baseline  REQ-CONS-TECH-010, -011
+  Move     : a migration plan whose waves each have a rollback step          REQ-CONS-TECH-020
+  Protect  : a security programme plan; an alert queue with dispositions     REQ-CONS-TECH-050, -052
+  Run      : a service definition; a readiness review before go-live         REQ-CONS-TECH-040, -041
+  Improve  : a service-level report computed from tracker timestamps         REQ-CONS-TECH-042
+
+Below the line (later): technology roadmap, debt register, residency register, cut-over rehearsal,
+  paved path, data products and quality rules, change gate, live verification, problem records,
+  cloud posture, hunting, tabletop, purple loop, cryptographic inventory, enterprise platforms
+  beyond the profile and the customisation register, workstation check, embedded software.
+
+Deliberately empty cells (out of scope, with the reason in §3): 24x7 monitoring, data centres,
+  networks, field services, capability centres, hardware design, audit opinions, OT security.
+```
+
+Ideation for this map was unassisted: the brief fixed the method, and under the maintainer's
+decision of 2026-12-08 Foundry no longer depends on the `superpowers` brainstorming skill.
+
+---
+
+## 6. Department design
+
+### 6.0 Rules that hold for every department
+
+1. **Check first, then contract or gate, then agent** (`ROADMAP.md` §2.3). Each requirement below
+   names a script with the three exits the kernel check runner uses: 0 pass, 1 finding, 2 could
+   not measure. An agent is proposed only where judgement remains after the check.
+2. **Zero runtime dependencies.** Each script uses the Node standard library only. One consequence,
+   stated once: Node has no XML parser (`ROADMAP.md` §9), so an enterprise-platform export that
+   exists only as XML is `could-not-measure` until the user converts it to JSON or CSV with the
+   vendor's own tool.
+3. **No new contract unless a record cannot be carried by an existing one.** The designs use
+   `plan.v1`, `review.v1`, `finding.v1`, `risk.v1`, `adr.v1`, `requirement.v1`, `estimate.v1`,
+   `handoff.v2`, `check-result.v1`, `tracker-item.v1`, `fact.v1`, and the roadmap's planned
+   `engagement.v1` (M34), `signal.v1` and `change-impact.v1` (M15). Registers are **data files
+   checked by a script**, the pattern `ROADMAP.md` §4.11 already uses for the standards catalogue.
+   One new contract is proposed, in §6.5 (`change-record.v1`), and it is an open question (Q4).
+4. **Gates live in `foundry-core`.** A gate must not disappear when a department plugin is
+   disabled (`ROADMAP.md` §3.4). The one new gate proposed here follows that rule.
+5. **Agent frontmatter** follows `AUTHORING.md` §1.3 and §2: `model:` and `effort:` on each agent;
+   no `permissionMode`, `mcpServers` or `hooks`; an agent that writes to the blackboard omits
+   `tools:` so that the `foundry` MCP tools stay reachable; a read-heavy agent returns the artifact
+   path and at most 300 tokens.
+6. **Seniority to model class.** The firms publish no grade ladder (§4.2). The mapping below joins
+   the SFIA levels (STD-01) to the `AUTHORING.md` §2 routing table. It is a proposal.
+
+   | SFIA level (STD-01) | Kind of work | Foundry class |
+   |---|---|---|
+   | 1–2 Follow, Assist | extraction, classification, lint triage | `haiku` / `low` |
+   | 3–4 Apply, Enable | implementation, review, test authoring | `sonnet` / `medium` |
+   | 5–6 Ensure/advise, Initiate/influence | architecture, threat modelling, economic modelling, synthesis | `opus` / `high` |
+   | (no SFIA level) | adversarial verification of a high-stakes finding | `opus` / `xhigh` |
+   | 7 Set strategy | **the human owner.** No agent holds this level |
+
+7. **Usage signal** (brief §6, from the 2026-10-29 audit: 47 of 121 role files never used). Each
+   new agent states the task it is the only fit for and the event that counts as a use.
+   REQ-CONS-TECH-090 makes the count and the retirement rule mechanical.
+8. **Owner.** The person who decides whether a requirement is satisfied is Federico Calò,
+   maintainer, for each requirement in this document.
+9. **Configuration** keys named below are proposed additions to the project configuration file
+   under the `.foundry` directory. No default value is asserted for a policy number: where a
+   requirement needs one, the check exits 2 and asks for it.
+
+### 6.1 Department D1 — Technology office (strategy and architecture)
+
+**Reproduces:** TEC-001 … TEC-007. **Host:** no new plugin. The roadmap skill joins
+`foundry-research` (owner: research and discovery, where `tech-scout` already lives); the landscape
+and debt registers join `foundry-dev` (owner: the application engineer who keeps them true). The
+owner test of `ROADMAP.md` §3.1 passes: the person who opens `evaluate-technology` today would run
+a technology roadmap as part of the same job.
+
+| Asset | Type | Detail |
+|---|---|---|
+| `technology-strategist` | agent, `foundry-research` | **When:** a project needs a dated view of which technologies it adopts, holds or retires over its planning horizon. **Class:** `opus` / `high`. **Tools:** all except Write, Edit, NotebookEdit (as its siblings); output through `blackboard_write`. **Only fit for:** turning several `adr.v1` decisions and lifecycle dates into one sequenced `plan.v1`; `tech-scout` decides one choice at a time. **Use event:** a `plan.v1` written under the agent name with `tracesTo` naming at least one ADR |
+| `landscape-architect` | agent, `foundry-dev` | **When:** a project has more than one deployable system or one external integration. **Class:** `opus` / `high`. **Tools:** inherit. **Only fit for:** the system-level register and its disposition column; `solution-architect` decides inside one system. **Use event:** a change to `docs/architecture/landscape.json` in a session where the agent ran |
+| `/foundry-research:technology-roadmap` | skill | Returns `plan.v1` at `.foundry/blackboard/<wave>/technology-strategist.json` and renders `docs/architecture/technology-roadmap.md` |
+| `/foundry-dev:map-landscape` | skill | Returns `docs/architecture/landscape.json` and a `review.v1` of what could not be determined |
+| `/foundry-dev:debt-register` | skill | Returns `docs/architecture/debt-register.json` and one `risk.v1` per entry past its review date |
+| `/foundry-ops:map-data-residency` | skill | Returns `docs/architecture/residency.json`; hands the list to `foundry-legal:privacy-review` |
+| `roadmap-check.mjs`, `landscape-check.mjs`, `debt-register-check.mjs`, `residency-check.mjs` | checks | `check-result.v1`, exits 0 / 1 / 2 |
+
+**Consumes:** `adr.v1` (from `solution-architect`, `tech-scout`), `fact.v1` of type `constraint`.
+**Emits:** `plan.v1`, `review.v1`, `risk.v1`. **Hands to:** D2 (dispositions `refactor`,
+`rearchitect`, `replace`), D3 (dispositions `rehost`, `replatform`),
+`foundry-economics:cost-engineer` (roadmap items needing an estimate), `foundry-legal`
+(residency). **Receives from:** D6 (problem records that name a system), D5 (risks that name a
+system). **Configuration:** `architecture.landscape.path`, `architecture.roadmap.horizonMonths`,
+`architecture.residency.allowedRegions`.
+
+#### REQ-CONS-TECH-001 — Technology roadmap with a dated decision per technology
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-001; ACN-06, KPMG-02, NTT-12
+- **Story:** As the maintainer of a project with three or more accepted ADRs, I want one sequenced plan of what I adopt, hold and retire, so that a dependency reaching end of life is a planned task.
+- **Given** a repository with `docs/adr/` holding three accepted ADRs, **when** `/foundry-research:technology-roadmap` runs, **then** a `plan.v1` validates and each task carries one of `adopt`, `hold`, `retire`, a target month and a `tracesTo` entry.
+- **Given** a roadmap task whose lifecycle date has no `source` and `checkedOn`, **when** `node plugins/foundry-research/scripts/roadmap-check.mjs` runs, **then** it exits 1 and names the task.
+- **Given** a repository with no ADR, **when** the same script runs, **then** it exits 2 with reason `no-decisions`.
+
+#### REQ-CONS-TECH-002 — Technical-debt register with evidence and a review date per entry
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-002; DXC-17, ACN-06; `ROADMAP.md` §9 (REQ-K410E-023, deferred)
+- **Story:** As a maintainer, I want each known shortcut recorded with its evidence and the date I will look at it again, so that the register tells me when repayment is due.
+- **Given** a register entry with `item`, `evidence` (a file path, or a command and its output), `interest` (hours per month, with the basis of the estimate) and `reviewBy`, **when** `debt-register-check.mjs` runs before `reviewBy`, **then** it exits 0.
+- **Given** an entry whose `reviewBy` is in the past, **when** the check runs, **then** it exits 1 and prints the entry id and the number of days overdue.
+- **Given** an entry whose `evidence` path no longer exists, **when** the check runs, **then** it exits 1 with reason `evidence-missing`; **given** no register file, it exits 2.
+
+#### REQ-CONS-TECH-003 — Landscape register with one row per system and a disposition
+
+- **Kind:** functional · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-005, TEC-006; KPMG-02, NTT-12, DXC-17
+- **Story:** As a maintainer with more than one system, I want a single list of systems, their interfaces, owners and lifecycle state, so that a change in one is checked against the others before it ships.
+- **Given** `landscape.json` in which each system has `id`, `owner`, `lifecycle` (`plan`, `build`, `run`, `retire`), `disposition` (`keep`, `rehost`, `replatform`, `refactor`, `rearchitect`, `replace`, `retire`) and `interfaces[]`, **when** `landscape-check.mjs` runs, **then** it exits 0.
+- **Given** an interface that names a system id absent from the file, **when** the check runs, **then** it exits 1 and names both ends.
+- **Given** a repository whose deployable units (found from container, pipeline and infrastructure files) outnumber the systems registered, **when** the check runs, **then** it exits 1 listing the unregistered units; **given** no deployable unit can be detected, it exits 2.
+
+#### REQ-CONS-TECH-004 — Residency register of where each data class is stored and processed
+
+- **Kind:** constraint · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-007; ACN-02, CAP-01, ATO-01, NTT-09
+- **Authority for the constraint:** the user's own declared policy in configuration key `architecture.residency.allowedRegions`. Foundry asserts no legal requirement.
+- **Given** a register listing each data class with provider, region and the provider's legal entity as the user entered them, **when** `residency-check.mjs` runs and each region is inside `allowedRegions`, **then** it exits 0.
+- **Given** an infrastructure file that declares a region outside `allowedRegions`, **when** the check runs, **then** it exits 1 naming the file and line.
+- **Given** no `allowedRegions` key, **when** the check runs, **then** it exits 2 with `ask: declare the regions you accept`. The output never contains the words "sovereign" or "compliant".
+
+### 6.2 Department D2 — Application engineering and modernisation
+
+**Reproduces:** TEC-010 … TEC-018. **Host:** `foundry-dev` (exists; 19 agents, 17 skills). Five of
+the nine offerings are `EXISTS`. What is missing is the front of a modernisation, which the firms
+sell as its own offering (DXC-17, ACN-02, TW-02).
+
+| Asset | Type | Detail |
+|---|---|---|
+| `modernisation-engineer` | agent, `foundry-dev` | **When:** existing code must change platform, framework or structure while its behaviour is preserved. **Class:** `opus` / `high`. **Tools:** inherit. **Only fit for:** choosing one disposition for an application from evidence in its code, then sequencing the work behind a behaviour baseline. `decompose-service` answers only the split-or-not question. **Use event:** a `review.v1` under the agent name with a `disposition` per application |
+| `/foundry-dev:assess-legacy` | skill | Returns `review.v1` plus an update to the `disposition` column of `landscape.json` |
+| `/foundry-dev:plan-modernisation` | skill | Returns `plan.v1` whose first wave is the behaviour baseline |
+| `disposition-check.mjs`, `baseline-check.mjs` | checks | `check-result.v1` |
+
+**Consumes:** `landscape.json` (D1), `review.v1` (from `appsec-reviewer`, `test-strategist`).
+**Emits:** `review.v1`, `plan.v1`, `adr.v1`. **Hands to:** D3 when the disposition is `rehost` or
+`replatform`; `foundry-quality:test-strategist` for the baseline; `foundry-economics:cost-engineer`
+for the estimate. **Receives from:** D1, D7 (a platform customisation to be replaced by code).
+**Configuration:** `modernisation.baseline.testCommand`.
+
+#### REQ-CONS-TECH-010 — Legacy assessment that assigns one disposition per application, with evidence
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-011; DXC-17 (five paths), ACN-02, TW-02, IBM-03
+- **Story:** As someone who inherited an application, I want a stated path for it with the evidence behind the choice, so that I do not start a rewrite where a rehost would have settled it.
+- **Given** an application directory, **when** `/foundry-dev:assess-legacy` runs, **then** a `review.v1` validates, names exactly one disposition, and each supporting finding cites a file path or a command with its output.
+- **Given** an assessment whose disposition is `rearchitect` or `replace` and which records fewer than two alternatives considered, **when** `disposition-check.mjs` runs, **then** it exits 1.
+- **Given** an application with no build file and no dependency manifest the script recognises, **when** the check runs, **then** it exits 2 with reason `stack-not-detected`, and the assessment states what could not be read.
+
+#### REQ-CONS-TECH-011 — Behaviour baseline recorded before a modernisation task starts
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-011; DXC-17 step 3 (pilot before delivery)
+- **Story:** As a maintainer changing code I did not write, I want the current behaviour recorded as tests that pass on the old code, so that "it still works" is a test result.
+- **Given** a `plan.v1` produced by `/foundry-dev:plan-modernisation`, **when** it is validated, **then** wave 0 contains only baseline tasks and its gate names the test command.
+- **Given** a plan whose wave 1 has a task marked started while the wave 0 gate has no recorded passing run on the pre-change commit, **when** `baseline-check.mjs` runs, **then** it exits 1 naming the task.
+- **Given** a baseline whose recorded run is on a commit that is not an ancestor of the current branch, **when** the check runs, **then** it exits 1 with reason `baseline-not-on-this-history`; **given** no plan file, it exits 2.
+
+### 6.3 Department D3 — Cloud and platform engineering
+
+**Reproduces:** TEC-020 … TEC-028, TEC-017, TEC-140 … TEC-142. **Host:** `foundry-ops` (exists; 6
+agents, 5 skills) for cloud and pipelines, with `foundry-economics:finops-analyst` as the FinOps
+function. STD-02 names engineering and finance as core personas of one practice, which is why the
+department spans two plugins and does not move the analyst.
+
+| Asset | Type | Detail |
+|---|---|---|
+| `cloud-migration-engineer` | agent, `foundry-ops` | **When:** a running system moves between hosts, providers or accounts. **Class:** `sonnet` / `medium`. **Tools:** inherit. **Only fit for:** wave plans with a cut-over and a rollback per wave; `cloud-architect` chooses the target and cannot write files, `iac-engineer` builds the target. **Use event:** a `plan.v1` under the agent name in which each wave has a `rollback` task |
+| `developer-platform-engineer` | agent, `foundry-ops` | **When:** a second repository needs the same pipeline, container and environment conventions as the first. **Class:** `sonnet` / `medium`. **Only fit for:** extracting a paved path (STD-15: a platform curates capabilities for internal users) and proving a second project can adopt it unchanged. **Use event:** a run of `paved-path-check.mjs` in a repository other than the one that defines the path |
+| `/foundry-ops:plan-cloud-migration` | skill | Returns `plan.v1` (waves, cut-over, rollback, data-move order) |
+| `/foundry-ops:rehearse-cutover` | skill | Returns `review.v1` with the timed steps of a rehearsal |
+| `/foundry-ops:paved-path` | skill | Returns a template directory plus `paved-path.json` |
+| `cutover-check.mjs`, `paved-path-check.mjs` | checks | `check-result.v1` |
+
+**Consumes:** `adr.v1` (target choice), `landscape.json`, `estimate.v1`. **Emits:** `plan.v1`,
+`review.v1`. **Hands to:** D6 (transition to run after the last wave), D5 (posture check of the new
+target), `finops-analyst` (the cost baseline after the move). **Receives from:** D1, D2.
+**Configuration:** `migration.rehearsal.maxAgeDays`, `migration.targets` (named environments).
+
+#### REQ-CONS-TECH-020 — Migration plan in which each wave has a cut-over and a rollback step
+
+- **Kind:** functional · **Priority:** must · **Owner:** Federico Calò · **Traces to:** TEC-021; DXC-18, DXC-03, ATO-02, REP-04
+- **Story:** As a maintainer moving a live system, I want each wave to say how it is undone, so that a failed cut-over ends at the previous state.
+- **Given** a system registered in `landscape.json` with disposition `rehost` or `replatform`, **when** `/foundry-ops:plan-cloud-migration` runs, **then** a `plan.v1` validates and each wave contains tasks tagged `cutover`, `verify` and `rollback`.
+- **Given** a wave that moves a data store and has no task tagged `data-reconcile`, **when** `cutover-check.mjs` runs, **then** it exits 1 naming the wave.
+- **Given** a wave with no rollback because the source is being deleted, **when** the check runs, **then** it exits 1 unless the wave carries `irreversible: true` with a `reason` and a dated backup reference; **given** no plan, it exits 2.
+
+#### REQ-CONS-TECH-021 — Cut-over rehearsal recorded with timed steps before the real cut-over
+
+- **Kind:** non-functional (recoverability) · **Priority:** should · **Owner:** Federico Calò · **Traces to:** TEC-021, TEC-028; DXC-18 pillar 4
+- **Measure:** the age of the newest rehearsal record for the wave, in days, must be ≤ `migration.rehearsal.maxAgeDays` at the moment the `cutover` task is marked started, measured by `cutover-check.mjs` from the record's timestamp. The value is the user's policy (rejection list R-03).
+- **Given** a rehearsal record inside the configured age, with a start and end time per step and a rollback step that was executed, **when** the check runs, **then** it exits 0 and prints the rehearsed duration.
+- **Given** a rehearsal in which the rollback step was skipped, **when** the check runs, **then** it exits 1 with reason `rollback-not-rehearsed`.
+- **Given** the key is absent from configuration, **when** the check runs, **then** it exits 2 with `ask: how old may a rehearsal be?`.
+
+#### REQ-CONS-TECH-022 — Paved path that a second repository adopts without edits
+
+- **Kind:** functional · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-017; DEL-05, ACN-02, STD-15
+- **Given** a `paved-path.json` listing the pipeline, container and environment files it provides, **when** `paved-path-check.mjs` runs in a consuming repository whose copies are byte-identical or carry a recorded `deviation` with a reason, **then** it exits 0.
+- **Given** a consuming repository with an edited copy and no recorded deviation, **when** the check runs, **then** it exits 1 and prints the file and the diff size in lines.
+- **Given** a path version in the consumer older than the provider's current version, **when** the check runs, **then** it exits 1 with reason `path-behind` and the two versions; **given** no manifest, it exits 2.
+
+#### REQ-CONS-TECH-023 — Delivery-metric vocabulary verified against the publisher's current model
+
+- **Kind:** constraint · **Priority:** could · **Owner:** Federico Calò · **Traces to:** TEC-141; STD-11
+- **Authority:** DORA's own metrics guide, read 2026-12-08, groups its software delivery metrics as throughput and instability, describes a five-metric model that replaced the "four keys", and says MTTR was replaced by failed deployment recovery time. `plugins/foundry-pmo/agents/flow-analyst.md` describes "DORA's four keys".
+- **Given** the agent file and the publisher's page, **when** `foundry-research:evidence-verifier` checks the claim "DORA defines four key metrics", **then** its verdict and the page's retrieval date are recorded as a `fact.v1`, and the agent text is changed only if the verdict is `refuted`.
+- **Given** the publisher's page cannot be retrieved, **when** the verification runs, **then** the claim is recorded as `could-not-verify` and the agent text is left unchanged.
+
+<!--PART-3-->
