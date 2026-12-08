@@ -16,7 +16,7 @@ every source in this document: **2026-12-08** (the date each fetch command wrote
 | Requirements written | 70 (`REQ-CONS-IND-001` … `-071`, with gaps in the numbering between groups) |
 | By priority | must 25 · should 20 · could 25 (must share 36 % of 70) |
 | Departments designed | 2 new plugins (`foundry-industry`: 3 agents, 6 skills, 0 hooks; `foundry-robotics`: 2 agents, 4 skills, 0 hooks), 5 kernel gates and checks, 14 industry packs (2 in depth, 12 in outline) |
-| Open questions | 15 |
+| Open questions | 16 |
 
 ## 1. Method and sources
 
@@ -42,7 +42,7 @@ every source in this document: **2026-12-08** (the date each fetch command wrote
 Twenty-four firms have at least one page retrieved (Tata Elxsi by its home page only, so it is absent from the matrix of §2.2); four firms the brief names could not be
 retrieved at all and are listed so that nobody reads their absence as "no offering".
 
-| Firm | Home region | Type | Pages retrieved | Status |
+| Firm | Home region *(analyst's classification, not read)* | Type *(analyst's classification, not read)* | Pages retrieved | Status |
 |---|---|---|---|---|
 | Accenture | Ireland / global | consulting and SI | ACN-IND, ACN-HEALTH, ACN-LS, ACN-INDEQ, ACN-IX, ACN-BANK, ACN-PUB, ACN-AUTO, ACN-AD, ACN-UTIL, ACN-RETAIL, ACN-CM, ACN-INS, ACN-CAPM, ACN-TRAVEL, ACN-ENERGY, ACN-CGS | retrieved |
 | Deloitte | UK / global network | professional services | DEL-IND, DEL-HC, DEL-LS, DEL-IPC, DEL-RE | retrieved |
@@ -62,7 +62,7 @@ retrieved at all and are listed so that nobody reads their absence as "no offeri
 | Sopra Steria | France | SI | SOPRA-IND | retrieved (index only) |
 | IQVIA | USA | life-sciences specialist | IQV-SOL, IQV-RD, IQV-COMP, IQV-REG, IQV-QUAL, IQV-RWE | retrieved |
 | Bertrandt | Germany | engineering services | BER-IND, BER-ROBO, BER-MED, BER-SMART, BER-AUTO, BER-CAREERS | retrieved |
-| Akkodis | Switzerland (Adecco Group brand, as the page presents it) | engineering services | AKK-IND, AKK-LSH, AKK-MFG, AKK-ROBO | retrieved |
+| Akkodis | Switzerland (its pages mention the Adecco Group, AKK-IND) | engineering services | AKK-IND, AKK-LSH, AKK-MFG, AKK-ROBO | retrieved |
 | L&T Technology Services (LTTS) | India | engineering services | LTTS-IND, LTTS-MED, LTTS-I40, LTTS-IM, LTTS-AUTO | retrieved |
 | Cyient | India | engineering services | CYI-IND, CYI-HLS, CYI-AD, CYI-RAIL | retrieved |
 | Expleo | France | engineering services | EXPLEO-IND, EXPLEO-LS, EXPLEO-AERO | retrieved |
@@ -77,7 +77,8 @@ retrieved at all and are listed so that nobody reads their absence as "no offeri
 | EPAM | USA | engineering services | EPAM-IND | not retrieved (HTTP 403) |
 | Fujitsu | Japan | SI | FUJ-IND | not retrieved (HTTP 429) |
 
-The four firms in bold are named in the brief. No statement in this document describes them.
+The four firms in bold are named in the brief. Apart from the two classification columns above,
+which are the analyst's and were not read anywhere, no statement in this document describes them.
 Open question Q1 asks the maintainer how to close that gap.
 
 ### 1.3 Source ledger — firm pages
@@ -503,8 +504,11 @@ cell means the name was not on the pages read; it does not mean the firm has no 
    IEC 60601, IEC 62366, EU MDR, IVDR and 21 CFR Part 820 occur on LTTS-MED and BER-MED; GxP, CSV
    and CSA on IQV-QUAL; eCTD on IQV-REG and DXC-LS; IATF 16949 on AKK-MFG; ASPICE on ELXSI-HOME;
    ISA-95 on CGI-LS; HIPAA on IBM-HC, NTT-HC, AKK-LSH and HCL-LSH; FHIR on CTS-HC. The strategy
-   firms' and Big Four pages read name none of these. **No retrieved firm page names functional
-   safety, IEC 61508, ISO 26262, ISO 10218, ISO 13849 or IEC 62443.**
+   firms' and Big Four pages read name none of these. For road vehicles, DXC's
+   automotive page asks "How do we ensure compliance with ASPICE, ISO 26262 and ISO/SAE 21434?" and
+   names SOTIF (DXC-AUTO), and LTTS names AUTOSAR and a "functional safety framework" (LTTS-AUTO).
+   **No retrieved firm page names IEC 61508, ISO 10218, ISO 13849, IEC 62061, IEC 62443, DO-178 or
+   the EN 5012x rail family** (scan over every firm page retrieved, link text included; §12).
 5. **Robotics is published as a practice by few firms.** Bertrandt lists Robotics as an industry
    cluster with a four-step approach (BER-ROBO); Reply publishes "Robotics & Autonomous Things"
    (REPLY-ROBO); Accenture lists "Advanced automation & robotics" under digital engineering and
@@ -533,7 +537,7 @@ do it; the reason is in the row). *(norm.)* marks a cell that is the analyst's n
 | HC-04 | Payer–provider interoperability interfaces, electronic prior authorisation | API-based exchange between payer and provider workflows | integration engineers *(norm.)* | Cognizant ("Electronic Prior Authorization is the first solution to go live", CTS-HC) | GAP | REQ-CONS-IND-033 (interface conformance evidence against the exchange standard the project declares) |
 | HC-05 | Clinical-coding automation | machine-learning assisted medical coding | data scientists, coding specialists *(norm.)* | DXC ("Medical Coding ML", DXC-HC) | GAP | REQ-CONS-IND-032 (terminology and code-system provenance checks); model evaluation itself EXISTS (`plugins/foundry-data/agents/model-evaluator.md`) |
 | HC-06 | Health data, analytics and AI | data platforms, analytics, AI use cases | data engineers, data scientists, AI governance leads *(norm.)* | EY ("Unlocking insights with secure data and responsible AI", EY-HEALTH), KPMG ("Intelligent healthcare", KPMG-HC), IBM (IBM-HC), CGI (CGI-HEALTH), Accenture (ACN-HEALTH) | EXISTS | generic level: `plugins/foundry-data/agents/model-evaluator.md`, `plugins/foundry-legal/agents/ai-governance-analyst.md`, `plugins/foundry-legal/agents/privacy-engineer.md`. Health-specific limits are HC-07 |
-| HC-07 | Health-data protection and security compliance | compliant platforms and controls for health information | security and privacy engineers, compliance officers *(norm.)* | IBM (names HIPAA, IBM-HC), NTT DATA (names HIPAA, NTT-HC), DXC ("Security and compliance", DXC-HC), Akkodis (names HIPAA, AKK-LSH), HCLTech (names HIPAA, HCL-LSH) | EXISTS | controls keyed on `sector.health` and `data.health` in `plugins/foundry-legal/packs/eu.json`, `it.json`, `north-america.json` (counts in §5.2); depth is REQ-CONS-IND-030 |
+| HC-07 | Health-data protection and security compliance | compliant platforms and controls for health information | security and privacy engineers, compliance officers *(norm.)* | IBM (names HIPAA, IBM-HC), NTT DATA (names HIPAA, NTT-HC), DXC ("Security and compliance", DXC-HC), Akkodis (names HIPAA, AKK-LSH), HCLTech (names HIPAA, HCL-LSH) | EXISTS | `eu-gdpr-9-special-category`, `eu-gdpr-35-dpia` (`plugins/foundry-legal/packs/eu.json`), `na-hipaa-security-rule`, `na-hipaa-privacy-baa`, `na-hipaa-breach-notification`, `na-state-health-data` (`north-america.json`), each keyed on `data.health` (§5.2); depth is REQ-CONS-IND-030 |
 | HC-08 | Public-health and health-and-human-services programmes | programme delivery for national, state and local bodies | public-sector programme teams *(norm.)* | Accenture (Public Health, ACN-HEALTH), Deloitte (Health & Human Services, DEL-IND), Capgemini (Health and social care, CAP-HC, CAP-PUB) | OUT OF REACH | public programme delivery under procurement and statutory duties |
 | HC-09 | Provider finance, ERP and operational savings | cash-saving programmes, ERP transformation | finance consultants, ERP teams *(norm.)* | KPMG ("Delivering Rapid Cash Savings", ERP transformation case, KPMG-HC), EY ("Achieving financial sustainability under rising pressures", EY-HEALTH) | OUT OF REACH | hospital finance and vendor ERP programmes |
 | HC-10 | Healthcare platform, cloud and infrastructure services | hosted platforms, cloud migration, managed services | cloud architects, platform engineers *(norm.)* | IBM ("Healthcare platform services", IBM-HC), DXC ("Healthcare in the cloud", DXC-HC), Capgemini (public-cloud case, CAP-HC) | EXISTS | generic level: `plugins/foundry-ops/agents/cloud-architect.md`, `plugins/foundry-ops/skills/provision-environment` |
@@ -572,7 +576,7 @@ do it; the reason is in the row). *(norm.)* marks a cell that is the analyst's n
 | MR-05 | Robotics use-case assessment and proof of concept | use-case shortlist, potential assessment, digital PoC, physical PoC, rollout plan, KPI-based results | robotics consultants, process analysts | Bertrandt — the only page read that publishes its **steps**: "1. Robotics Assessment", "2. Digital Robotics PoC", "3. Physical Robotics PoC", "4. Rollout & Scaling" (BER-ROBO); Accenture ("Advanced automation & robotics", ACN-IX) | GAP | REQ-CONS-IND-050 (`assess-robot-use-case` skill and its artifact) |
 | MR-06 | Robot software engineering | perception, path planning and motion prediction, fleet management, edge software, mission configuration, integration | robotics software engineers, ML engineers *(norm.)* | Reply ("Cloud robotics", "fleet management for the Internet of Robotic Things", "Computer vision and deep learning … path planning and motion prediction", names ROS 2, REPLY-ROBO), HCLTech ("Autonomous mobility and robotics", HCL-ENG; Physical AI Solution Stack, HCL-PHYS), Wipro ("Deploy AI for drones, robots, inspection, asset management and operations", WIP-ENG) | GAP | REQ-CONS-IND-051, -053, -054 (robotics pack); the pack-as-data mechanism for stacks is PLANNED (M104) |
 | MR-07 | Embedded systems and firmware engineering | embedded software, firmware integration and maintenance, electronics | embedded engineers *(norm.)* | Capgemini Engineering ("Embedded systems engineering", CAPE-BRAND), Bertrandt ("Integration and customization of firmware", BER-MED), Wipro (WIP-ENG), HCLTech ("From silicon to software to the shop floor", HCL-ENG), LTTS (LTTS-IND), Tata Elxsi (ELXSI-HOME headlines) | GAP | REQ-CONS-IND-055 (embedded profile of the robotics pack). No embedded stack appears among the Phase 4 stack milestones M45–M53 |
-| MR-08 | Regulatory-compliance and product-safety engineering for machinery and plants | compliance engineering, worker-safety solutions | compliance and safety engineers *(norm.)* | LTTS ("Regulatory Compliance Engineering"; "AI-powered Worker Safety"; SafeX, LTTS-IND) | GAP | REQ-CONS-IND-056 (machinery-safety evidence index); no retrieved firm page describes functional-safety services in detail (§2.3 item 4) |
+| MR-08 | Regulatory-compliance and product-safety engineering for machinery and plants | compliance engineering, worker-safety solutions | compliance and safety engineers *(norm.)* | LTTS ("Regulatory Compliance Engineering"; "AI-powered Worker Safety"; SafeX, LTTS-IND) | GAP | REQ-CONS-IND-056 (machinery-safety evidence index); no retrieved firm page names a machinery functional-safety standard (§2.3 item 4) |
 | MR-09 | Industrial IoT, asset health and predictive maintenance | connected-asset platforms, condition models | IoT and data engineers *(norm.)* | LTTS (Asset Health Framework; Asset Reliability Center, LTTS-IND), Wipro (Industrial Asset AI, WIP-ENG), Cognizant ("How industrial IoT is transforming manufacturing", CTS-MFG), Atos ("Connected products and services", ATOS-MFG), Reply ("Predictive Maintenance with SPOT", REPLY-ROBO) | EXISTS | generic level: `plugins/foundry-data/agents/ml-engineer.md`, `plugins/foundry-data/agents/mlops-engineer.md`, `plugins/foundry-quality/agents/observability-engineer.md` |
 | MR-10 | Automated visual inspection and quality AI | inspection models, quality analytics | ML engineers *(norm.)* | HCLTech (VisionX; Kinetic AI.Inspect; Kinetic AI.QA, HCL-PHYS), Reply ("Automated Visual Inspection", REPLY-ROBO), LTTS ("Predictive Quality", LTTS-MED) | EXISTS | generic level: `plugins/foundry-data/skills/evaluate-model`, `plugins/foundry-data/agents/model-evaluator.md` |
 | MR-11 | Industrial and operational-technology cybersecurity | security for plants and connected machines | OT security engineers *(norm.)* | Atos ("End-to-end Cyber Security for Manufacturing", ATOS-MFG), Reply ("Physical AI Cybersecurity", REPLY-ROBO), LTTS (Connected Security; CySAF, LTTS-IND), DXC ("Who do you trust? In manufacturing, the answer is no one", DXC-MFG) | GAP | REQ-CONS-IND-057. ROADMAP §9 lists "industrial control security" as not now: Q2 |
@@ -595,7 +599,7 @@ do it; the reason is in the row). *(norm.)* marks a cell that is the analyst's n
 | FS-05 | Wealth and asset-management technology | wealth platforms | wealth-tech teams *(norm.)* | DXC ("Wealth management technology", DXC-BANK), CGI (CGI Wealth360, CGI-IND), EY (Wealth & Asset Management, EY-IND) | OUT OF REACH | regulated investment services; any output would touch financial advice |
 | FS-06 | Insurance core platforms, underwriting and claims | policy administration modernisation, underwriting AI, claims | insurance platform teams, actuaries *(norm.)* | Accenture ("AI is the transformative technology for underwriting", ACN-INS), DXC (DXC Assure, London Market, DXC-INS), Capgemini (Insurance, CAP-IND) | OUT OF REACH | licensed insurers' platforms and actuarial judgement |
 | FS-07 | Credit and trade-finance platforms | lending and trade platforms | banking product teams *(norm.)* | CGI (CGI Credit Studio; CGI Trade360, CGI-IND) | OUT OF REACH | proprietary bank platforms |
-| FS-08 | Risk, regulation and operational resilience | compliance and resilience programmes | risk and compliance consultants *(norm.)* | Capgemini ("Digital sovereignty enables organizations to protect data, ensure compliance", CAP-BANK), Deloitte (Financial Services group, DEL-IND), EY (EY-IND) | EXISTS | controls keyed on `sector.finance`, `sector.insurance` and `org.financial-entity` in `plugins/foundry-legal/packs/eu.json` and `north-america.json`; re-read PLANNED in M62 |
+| FS-08 | Risk, regulation and operational resilience | compliance and resilience programmes | risk and compliance consultants *(norm.)* | Capgemini ("Digital sovereignty enables organizations to protect data, ensure compliance", CAP-BANK), Deloitte (Financial Services group, DEL-IND), EY (EY-IND) | EXISTS | `eu-dora-ict-risk`, `eu-dora-third-party`, `eu-dora-resilience-testing` (`plugins/foundry-legal/packs/eu.json`, keyed on `sector.finance`, `sector.insurance`, `org.financial-entity`) and `na-glba-safeguards` (`north-america.json`); re-read PLANNED in M62 |
 | FS-09 | Sustainable finance | sustainability services for financial institutions | ESG specialists *(norm.)* | EY ("Sustainable finance", EY-IND) | PLANNED | M61 (ESG and integrity) |
 | FS-10 | Fintech and insurtech builds | new digital financial products | product engineering teams *(norm.)* | BCG (Fintech; Insurtech, BCG-IND), HCLTech (Fintech, HCL-HOME) | GAP | REQ-CONS-IND-061; the licensing question is §9 |
 
@@ -639,7 +643,7 @@ do it; the reason is in the row). *(norm.)* marks a cell that is the analyst's n
 | TE-01 | Network transformation and autonomous networks | network programmes, self-healing network operations | network engineers *(norm.)* | Capgemini ("Network transformation", CAP-TEL), Wipro (Telco Autonomous Network Operations, WIP-ENG), Accenture ("Drive growth with your network transformation", ACN-CM) | OUT OF REACH | operator networks |
 | TE-02 | Customer, service and business-support systems | customer experience and service platforms | telecom IT teams *(norm.)* | Accenture ("Engage customers with service and experience", ACN-CM), Capgemini ("Intelligent telecoms", CAP-TEL) | OUT OF REACH | operator platforms |
 | TE-03 | Network-equipment and connectivity engineering | product engineering for equipment providers | telecom R&D engineers *(norm.)* | Capgemini ("Network equipment provider (NEP) services", CAP-TEL; "Network engineering and product sustenance", CAPE-BRAND), LTTS (NexGen Comms, LTTS-IND), Cyient (Connectivity, CYI-IND) | OUT OF REACH | equipment R&D with conformance laboratories |
-| TE-04 | Telecom risk and regulation | regulatory programmes | compliance consultants *(norm.)* | Capgemini ("Risk and regulation", CAP-TEL) | GAP | REQ-CONS-IND-065 (telecom outline pack); `sector.telecom` controls EXIST in `eu.json` and `it.json` |
+| TE-04 | Telecom risk and regulation | regulatory programmes | compliance consultants *(norm.)* | Capgemini ("Risk and regulation", CAP-TEL) | GAP | REQ-CONS-IND-065 (telecom outline pack); the NIS2 controls of `eu.json` and `it.json` list `sector.telecom` among eight sectors (§5.2) |
 | TE-05 | Enterprise services and private networks | services for enterprises, private 5G | telecom solution architects *(norm.)* | Accenture ("Deliver new services to enterprises and SMBs", ACN-CM), Capgemini (5G private networks, CAP-II) | OUT OF REACH | licensed spectrum and operator services |
 
 ### 3.9 Media and entertainment
@@ -659,7 +663,7 @@ do it; the reason is in the row). *(norm.)* marks a cell that is the analyst's n
 | AU-03 | Connected mobility, cockpit and user experience | connected services, digital cockpit | automotive UX and cloud engineers *(norm.)* | DXC ("Digital Cockpit", "Connected Mobility", "User Experience", DXC-AUTO), LTTS ("Smart & Intelligent Cockpit System", LTTS-AUTO), Accenture ("driving experiences", ACN-AUTO) | EXISTS | cloud and UX side at generic level: `plugins/foundry-dev/agents/ux-architect.md`, `plugins/foundry-dev/agents/integration-architect.md` |
 | AU-04 | Electrification and charging | electrification engineering, charging services | powertrain and energy engineers *(norm.)* | LTTS ("Vehicle Electrification", LTTS-AUTO), Bertrandt (Electric mobility, BER-AUTO), Reply (charging case, REPLY-HOME) | OUT OF REACH | vehicle and charging hardware |
 | AU-05 | Vehicle engineering | body, lighting, vehicle dynamics | mechanical engineers | Bertrandt (vehicle lighting; surfacing; body-in-white, BER-AUTO), LTTS ("Body & Vehicle Dynamics", "Vehicle Engineering", LTTS-AUTO) | OUT OF REACH | mechanical engineering |
-| AU-06 | Process-conformant automotive software engineering | engineering to the sector's process-assessment model and quality-system standard | software process and quality engineers *(norm.)* | Tata Elxsi ("ASPICE-Aligned GenAI Platform to Accelerate Automotive Software Engineering", ELXSI-HOME), Akkodis (names IATF 16949, AKK-MFG) | GAP | REQ-CONS-IND-066 |
+| AU-06 | Process-conformant automotive software engineering | engineering to the sector's process-assessment model and quality-system standard | software process and quality engineers *(norm.)* | DXC ("DXC embeds ASPICE and ISO 26262 compliance throughout the software development lifecycle, from advisory and test maturity assessments to GenAI-powered validation and traceability", DXC-AUTO), LTTS ("functional safety framework and test scheduler", LTTS-AUTO), Tata Elxsi ("ASPICE-Aligned GenAI Platform to Accelerate Automotive Software Engineering", ELXSI-HOME), Akkodis (names IATF 16949, AKK-MFG) | GAP | REQ-CONS-IND-066 |
 | AU-07 | Automotive manufacturing services | plant and manufacturing services | manufacturing engineers *(norm.)* | Capgemini ("Intelligent Manufacturing Services for Automotive", CAP-AUTO), DXC (robotics case, DXC-AUTO) | OUT OF REACH | plant operations |
 
 ### 3.11 Aerospace
@@ -782,7 +786,7 @@ assessor, actuary, internal auditor. None was read on a page today.
 | US defence supplier maturity | CMMC — `[UNVERIFIED]` | **Not retrieved** (403) | req |
 | EU electronic identification and trust services | eIDAS Regulation | Commission page retrieved (STD-EC-EIDAS) | law |
 | Accessibility of public services | WCAG 2.2; EN 301 549 | Not re-read; ROADMAP §4.14.5 and M62 | req |
-| Network and information security | NIS2 | Commission page retrieved (STD-EC-NIS2); controls keyed on `sector.public` exist in `eu.json` and `it.json` | law |
+| Network and information security | NIS2 | Commission page retrieved (STD-EC-NIS2); the NIS2 controls of `eu.json` and `it.json` list `sector.public` among eight sectors | law |
 | Export control, classified information | national regimes | none read; named only as a reason for OUT OF REACH (PS-03) | law |
 
 ### 4.5 Energy, utilities and resources
@@ -794,7 +798,7 @@ assessor, actuary, internal auditor. None was read on a page today.
 | Control-system security | IEC 62443 | see §4.2 | req |
 | EU electricity network codes | ENTSO-E network codes | Page retrieved (STD-ENTSOE-NC) | law |
 | Energy management | ISO 50001 | ROADMAP §4.14.5 (2018); not repository-observable (ROADMAP §9) | mss |
-| Network and information security | NIS2 | `sector.energy` and `sector.water` controls exist in `eu.json` and `it.json` | law |
+| Network and information security | NIS2 | the NIS2 controls of `eu.json` and `it.json` list `sector.energy` and `sector.water` | law |
 
 ### 4.6 Retail and consumer goods
 
@@ -812,7 +816,7 @@ assessor, actuary, internal auditor. None was read on a page today.
 | Mobile system specifications | 3GPP releases | Release page retrieved; it lists descriptions for Release 15 to Release 19 (STD-3GPP) | req |
 | European telecom standards | ETSI | Standards page retrieved (STD-ETSI) | req |
 | Operator architecture and security practice | TM Forum Open Digital Architecture; GSMA security — `[UNVERIFIED]` | **Not retrieved** (403 on both) | fwk |
-| Network and information security | NIS2 | `sector.telecom`, `sector.digital-infrastructure` controls exist in `eu.json` and `it.json` | law |
+| Network and information security | NIS2 | the NIS2 controls of `eu.json` and `it.json` list `sector.telecom` and `sector.digital-infrastructure` | law |
 | Content provenance | C2PA specifications | Specification site retrieved at the 2.2 path (STD-C2PA) | req |
 | Online platforms; audiovisual media | Digital Services Act; Audiovisual Media Services Directive | Commission pages retrieved (STD-EC-DSA, STD-EC-AVMSD) | law |
 
@@ -824,7 +828,7 @@ assessor, actuary, internal auditor. None was read on a page today.
 | Automotive software architecture | AUTOSAR | Standards page retrieved (STD-AUTOSAR) | req |
 | Automotive quality management | IATF 16949 — `[UNVERIFIED]` | **Not retrieved** (no response). Named on a firm page (AKK-MFG) | mss; certification |
 | Automotive information-security assessment | TISAX (ENX Association) | Page retrieved (STD-ENX-TISAX) | assessment |
-| Road-vehicle functional safety, cybersecurity engineering, safety of the intended functionality | ISO 26262; ISO/SAE 21434; ISO 21448 — `[UNVERIFIED]` | **None read** (ISO catalogue 403) | req |
+| Road-vehicle functional safety, cybersecurity engineering, safety of the intended functionality | ISO 26262; ISO/SAE 21434; ISO 21448 | **None read at the publisher** (ISO catalogue 403). ISO 26262 and ISO/SAE 21434 are named on a firm page, which also names SOTIF (DXC-AUTO); the designation ISO 21448 is `[UNVERIFIED]` | req |
 | Vehicle type-approval rules on cybersecurity and software update | UNECE WP.29 regulations — `[UNVERIFIED]` | **Not retrieved** (403) | law |
 | Autonomous products | UL 4600 | see §4.2 | req |
 | Airborne software | RTCA DO-178C and supplements | "The current version, DO-178C, was published in 2011"; "DO-331, DO-332 and DO-333 are intended to be used with either DO-178C or DO-278A" (STD-RTCA). EASA pages: not retrieved | req; accepted by aviation authorities as a means of compliance — acceptance text not read |
@@ -870,7 +874,7 @@ Counts are taken by the command in §12 over the tables of §3.
 | Existing or planned element | Where | Consequence for this slice |
 |---|---|---|
 | A `sector.` fact namespace with eleven facts: `health`, `finance`, `insurance`, `public`, `education`, `energy`, `transport`, `telecom`, `water`, `digital-infrastructure`, `manufacturing` | `plugins/foundry-legal/packs/PACK-FORMAT.md` §4 | Industry membership is **already** a profile fact. The mechanism extends this vocabulary; it does not invent a parallel one |
-| Controls keyed on those facts. Occurrences of the fact string by `grep` (§12): `sector.health` 2 in `eu.json`, 1 in `it.json`, 3 in `north-america.json`; `sector.finance` 3 and 1 (`eu.json`, `north-america.json`); `sector.insurance` 3 (`eu.json`); `sector.public`, `energy`, `transport`, `telecom`, `water`, `digital-infrastructure`, `manufacturing` 2 each in `eu.json` and 1 each in `it.json`; `sector.education` 0 | `plugins/foundry-legal/packs/*.json` | Sector law is already loaded by sector fact. An industry pack must **link** to these controls (D21), never restate them |
+| Controls whose predicate names an industry fact, read from the pack files (§12). `eu-nis2-risk-measures` and `eu-nis2-incident-reporting` (`eu.json`) and `it-nis2-transposition` (`it.json`) list eight sectors together: energy, transport, health, water, digital-infrastructure, public, telecom, manufacturing. `eu-dora-ict-risk`, `eu-dora-third-party`, `eu-dora-resilience-testing` name `sector.finance`, `sector.insurance`, `org.financial-entity`. `na-hipaa-security-rule`, `na-hipaa-privacy-baa`, `na-hipaa-breach-notification` name `data.health` and `sector.health`. `na-state-health-data`, `eu-gdpr-9-special-category`, `eu-gdpr-35-dpia`, `gbl-iso27001-a8-12-leakage` name `data.health`. `na-glba-safeguards` names `sector.finance` and `product.payments`. No control names `sector.education` | `plugins/foundry-legal/packs/*.json` | Sector law is already loaded by fact: fourteen controls today. **None is specific to one non-financial sector**: the eight sectors share the NIS2 controls, and the health controls are keyed on the data, not on the industry. An industry pack must **link** to these controls (D21), never restate them |
 | `pack.v2` with a closed `kind` enum: `jurisdiction`, `tax`, `standard` | `plugins/foundry-core/schemas/pack.v2.schema.json` | An industry kind needs a new pack version; `pack.v2` is published and never edited (CLAUDE.md, ROADMAP §4.7) |
 | Kernel pack loader, pack rules and check runner | `plugins/foundry-core/lib/packs.mjs`, `pack-rules.mjs`, `checks.mjs`; `foundry packs list`, `foundry packs show` | Any plugin can ship packs; no cross-plugin dependency is needed |
 | The compliance engine and its project profile | `plugins/foundry-legal/agents/compliance-engine.md`; `.foundry/compliance/profile.json` | The profile file is where sector facts live today |
@@ -1016,7 +1020,7 @@ Later: lenses, glossary, pack authoring, init proposal, limits page, robotics en
 - **Requirement:** The profile vocabulary gains these facts, added to the vocabulary table and to the profile section of `compliance-engine.md` in the same change. `sector.`: `life-sciences`, `medical-device`, `robotics`, `automotive`, `aerospace`, `retail`, `consumer-goods`, `media`, `logistics`, `real-estate`, `construction`, `agriculture`, `food`. `product.`: `medical-purpose` (a human has declared an intended medical purpose), `physical-actuation` (the software commands motion or energy in the physical world), `safety-function` (a named human has declared that the software fulfils a safety function), `embedded-firmware`, `autonomous-mobile`, `aerial`, `learning-component` (behaviour changes with data after release). `data.`: `real-patient` (records of identifiable patients are present in the working tree or reachable from it). `users.`: `near-machine` (people other than the developer are within reach of the machine while it runs). `org.`: `gxp-system` (the software creates, changes or keeps records a medicines or device regulator requires; REQ-CONS-IND-042). The eleven existing `sector.` facts are unchanged.
 - **Configuration surface:** `.foundry/compliance/profile.json`, the existing file.
 - **Acceptance criteria:**
-  - Given a profile with `sector.medical-device: true`, When `foundry packs list --json --profile .foundry/compliance/profile.json` runs, Then the healthcare industry pack is listed as loaded and names the deciding fact.
+  - Given a profile with `sector.medical-device: true`, When `foundry packs show industry/healthcare --profile .foundry/compliance/profile.json` runs, Then the output states that the pack applies and names the deciding fact.
   - Given a pack that references `sector.medtech`, a fact absent from the vocabulary, When `node scripts/validate-assets.mjs` runs, Then it exits non-zero and names the pack and the fact.
   - Given a profile where `product.safety-function` is absent, When any pack predicate that names it is evaluated, Then the result is `undetermined` and the output lists the question that would settle it; it is not treated as `false`.
 
@@ -1095,7 +1099,7 @@ Later: lenses, glossary, pack authoring, init proposal, limits page, robotics en
 #### REQ-CONS-IND-010 · Decisions that belong to a human are recorded with a human name, and nothing else satisfies them
 
 - **Kind / priority:** functional / must. **tracesTo:** brief §5; STD-CELLAR-MDR (manufacturer's intended purpose and classification); STD-CELLAR-MACH (risk assessment).
-- **Requirement:** `decisions[]` rows in a pack name the decisions Foundry never takes: intended purpose; whether the product is a device or a machine in the legal sense; its class; the regulatory route; whether a hazard's residual risk is acceptable; whether a function is a safety function and at what integrity target; release for use on people or near people. Each has a record file under `.foundry/industry/decisions/` **(new, tracked in git)** with front matter `decision`, `decidedBy`, `role`, `decidedOn`, `basis[]`. A check `human-decision` fails a record whose `decidedBy` is empty, equals an agent name from an enabled plugin, or equals the literal strings `claude`, `assistant`, `agent` or `foundry` in any letter case.
+- **Requirement:** `decisions[]` rows in a pack name the decisions Foundry never takes: intended purpose; whether the product is a device or a machine in the legal sense; its class; the regulatory route; whether a hazard's residual risk is acceptable; whether a function is a safety function and at what integrity target; release for use on people or near people. Each has a record file under `.foundry/industry/decisions/` **(new, tracked in git; new public surface, Q16)** with front matter `decision`, `decidedBy`, `role`, `decidedOn`, `basis[]`. A check `human-decision` fails a record whose `decidedBy` is empty, equals an agent name from an enabled plugin, or equals the literal strings `claude`, `assistant`, `agent` or `foundry` in any letter case.
 - **Acceptance criteria:**
   - Given a classification record with `decidedBy: product-assurance-engineer`, When the check runs, Then it exits 1 naming the record.
   - Given a record with a person's name and a date not in the future, When the check runs, Then it exits 0.
@@ -1426,10 +1430,10 @@ risk; D5 release for use with patients; D6 adequacy of clinical evidence.
 | `launch-strategist`, `positioning-strategist` | copy passes `industry-claims`; a medical claim in copy can change D1 and D2, so new copy re-opens the question |
 | `business-case-analyst`, `cost-engineer` | external assessment, testing and professional review appear as cost lines with no price until the user supplies quotes |
 
-**What a personal project in health actually needs.** (a) An honest answer to D1 before any
-feature work: most personal health projects are wellness, logistics or data-exchange software and
-are not devices, but only the person placing them on the market can say so, and marketing copy can
-change the answer. (b) H16 and H17 from the first commit: no real patient data in the repository,
+**What a personal project in health actually needs.** (a) A recorded answer to D1 before any
+feature work. Whether a given personal health project is a device is the question Foundry does not
+answer: the person placing it on the market does, with a professional where it is not clear, and
+marketing copy can change the answer. (b) H16 and H17 from the first commit: no real patient data in the repository,
 and a stated provenance for every fixture. (c) If D1 is "yes" or unknown: the trace discipline of
 H05–H11 from the start, because it cannot be reconstructed later. (d) A professional — a
 regulatory consultant or a notified body, a privacy counsel — for D2, D3 and D6; Foundry's output
@@ -1546,7 +1550,7 @@ is what that person reads first.
 | `product.physical-actuation` | "Can this software cause motion, force, heat or electrical energy in the physical world?" (engineering lead) | actuation rule class (REQ-CONS-IND-012); records B02–B08 |
 | `product.safety-function` | "Has anyone relied on this software to keep a person from harm — a stop, a speed or force limit, a zone, an interlock?" (the person responsible for the machine's risk assessment) | B04–B05, decision D3 |
 | `users.near-machine` **(new fact)** | "Who is within reach of the machine while it runs: only you, trained operators, the public?" (the same person) | which reference rows apply; whether B15 applies |
-| `markets.eu`, `markets.us` | where the machine is placed on the market or put into service, including for own use | machinery-law references (two dated readings of the EU application date, §4.2) |
+| `markets.eu`, `markets.us` | where the machine is placed on the market or put into service (the regulation text lists among manufacturers one who "puts those products into service for its own use", STD-CELLAR-MACH) | machinery-law references (two dated readings of the EU application date, §4.2) |
 | `product.learning-component` | as §8.1 | B14; the machinery text's provisions on self-evolving behaviour are linked |
 | `product.aerial` | "Does it fly?" | B16: a `law` reference only |
 
@@ -1594,9 +1598,12 @@ release to run near people; D6 any claim of conformity to a safety standard.
 the control path changes (B07): it is the only gate a coding agent can enforce. (b) A written
 answer to "who is near it" (B02) and a physical way to stop it that does not depend on the software
 under development — Foundry can record that the user says one exists; it cannot check it. (c) The
-actuation prompt on every flash and every launch against hardware. (d) If the machine leaves the
-maker's own bench — lent, sold, shown in public, used at work — machinery law questions D2 open and
-need a professional. (e) B09–B11 from the first commit, because toolchain and parameter drift is
+actuation prompt on every flash and every launch against hardware. (d) D2 recorded early, with a
+professional. The regulation text as published says in a recital that "A person who manufactures
+machinery or related products for his or her own use is considered as to be a manufacturer", and in
+its articles that a non-professional user who substantially modifies his or her machinery "for his
+or her own use, shall not be considered to be a manufacturer" (STD-CELLAR-MACH). What either
+sentence means for a particular bench project is not Foundry's to say. (e) B09–B11 from the first commit, because toolchain and parameter drift is
 the common untraceable cause of changed behaviour.
 
 #### REQ-CONS-IND-050 · A robot use case is assessed in four gated steps
@@ -1647,7 +1654,7 @@ the common untraceable cause of changed behaviour.
 - **Acceptance criteria:**
   - Given two builds of one commit with different artefact digests, When the index is built, Then B10 carries a finding "build not reproducible: digests differ".
 
-#### REQ-CONS-IND-056 · A machinery-safety evidence index exists for projects that leave the bench
+#### REQ-CONS-IND-056 · A machinery-safety evidence index exists once a person has recorded that machinery law applies
 
 - **Kind / priority:** functional / should. **tracesTo:** STD-CELLAR-MACH; STD-EC-MACH; STD-OSHA-ROBOT-STD; LTTS-IND.
 - **Requirement:** When D2 is recorded as "machinery placed on the market or put into service", the pack's `routes[]` row for that jurisdiction lists the expected documents as labels with `author: human` or `derivable` (REQ-CONS-IND-040). The EU row carries **both** application-date readings of §4.2 with their sources until Q7 is closed, and the index header shows them.
@@ -1755,7 +1762,7 @@ flash / launch on hardware ⇒ guard-bash class physical-actuation ⇒ ASK (alwa
 B08 physical test log, signed by the person present ──▶ evidence-index.v1 ──▶ foundry-ops release
                  │
 foundry-economics cost-engineer ◀── list of external services (assessment, safety components) with no price
-foundry-legal ◀── "the robot will be lent to another workshop" ⇒ D2 opens; route rows undetermined
+foundry-legal ◀── D2 (legal qualification) is open from the start; route rows undetermined until signed
 ```
 
 What crosses: `plan.v1`, `requirement.v1`, `review.v1`, `check-result.v1`, `risk.v1`,
@@ -1839,9 +1846,10 @@ draft a derivable document marked for a professional's review. It never means de
 6. **No backdating.** A record created after the fact says so in its own text ("reconstructed on
    <date> from the commit history"). Foundry does not produce a record that reads as if it had been
    written at the time of the work.
-7. **Foundry is not a qualified or validated tool.** The lifecycle and functional-safety standards
-   referenced in §4 have provisions about the tools used in development; Foundry makes no claim
-   under any of them, and no licensed text of those provisions was read for this document. An
+7. **Foundry is not a qualified or validated tool.** Lifecycle and functional-safety
+   standards of the kind referenced in §4 are understood to contain provisions about the tools used
+   in development (`[UNVERIFIED]`: no licensed text was read for this document). Foundry makes no
+   claim under any of them. An
    agent's review is the output of a language model: it is not independent verification, it is
    not reproducible run to run, and a pack never counts an agent's review as the verification of a
    safety function or a clinical requirement. Whether and how such output may be used inside a
@@ -1941,6 +1949,7 @@ healthcare 18 of 24; robotics 15 of 17.
 | Q13 | The `must` share is controlled by count because no effort estimate exists. Does the maintainer accept the count as the proxy, or should `backlog-manager` estimate before priorities are fixed? | priorities |
 | Q14 | The industry list has fourteen entries drawn from the brief (§3.1–§3.12). Is that the closed list, or should technology, chemicals and private equity (present in the firms' taxonomies, §2.1) be added? | REQ-CONS-IND-017 |
 | Q15 | Should `freshnessDays` have a default, or stay unset so that freshness is event-based only? | REQ-CONS-IND-007, -028 |
+| Q16 | This design adds public surface: a tracked directory `.foundry/industry/` in the user's project, two configuration blocks (`industry`, `robotics`), new profile facts, and a kernel rule on `Read`. Does the maintainer accept each, as D19 accepted `.foundry/ims/`? | REQ-CONS-IND-001, -010, -011, -028, -047 |
 
 ### 11.3 Rejection list — intents that did not become requirements
 
@@ -1967,7 +1976,8 @@ All run on 2026-12-08 in the worktree `.claude/worktrees/cons-industries`.
 | Requirements | `grep -c '^#### REQ-CONS-IND-'` plus the twelve outline rows of §8.3 | 70 |
 | Requirements by priority | `grep -c 'Kind / priority:.*/ <p>'`, outline rows counted as `could` | must 25 · should 20 · could 25 (must share 36 % of 70) |
 | Requirements by kind | the same on the kind word | functional 68 · constraint 1 · non-functional 1 |
-| Standards named on firm pages (§2.3 item 4) | a case-insensitive `grep -oE` for the designations over the extracted page text | as listed in §2.3 |
+| Standards named on firm pages (§2.3 item 4) | a case-insensitive `grep -oE` for the designations over the extracted text of every firm page retrieved, link text included | as listed in §2.3; matches of one four-letter automotive integrity term inside ordinary words were discarded as false positives |
+| Legal-pack controls whose predicate names an industry fact | a Node one-liner over `plugins/foundry-legal/packs/*.json` printing `controlId`, `instrument` and the facts in `appliesWhen` | 14 controls, listed in §5.2 |
 | Records at `solo` scale | count of rows with `solo` in the Scale column of §8.1 and §8.2 | healthcare 18 of 24; robotics 15 of 17 |
 | Blocked-word scan over §7 and §8 | the `write-requirements` step 5 pattern | 0 hits |
 | Tests tagged with a requirement of this document | `grep -rEo 'REQ-CONS-IND-[0-9]{3}' --include='*.test.*' --include='*.spec.*' plugins scripts evals` | 0 |
@@ -1990,7 +2000,8 @@ an issue.
 - Every `must` has one rejection path and one boundary criterion. Non-`must` requirements carry one
   or two criteria; the twelve outline requirements share two.
 - Effort was not estimated, so the 60 % rule is applied to the count (Q13).
-- Role names, engagement steps and controls on the firm side are largely the analyst's
-  normalisation (§1.1), because the offering pages retrieved do not publish them and the careers
-  pages retrieved (BER-CAREERS, EXPLEO-CAREERS, CYI-CAREERS) list no role families; IQVIA's
-  returned 404.
+- Firm-side engagement steps, inputs and quality controls are **absent** from the inventory, with
+  one exception: Bertrandt's four robotics steps (MR-05). The offering pages retrieved do not
+  publish them, and writing them from recall would break §1.1. Role names in the "Who does it"
+  column are the analyst's normalisation and are marked. The careers pages retrieved (BER-CAREERS,
+  EXPLEO-CAREERS, CYI-CAREERS) list no role families; IQVIA's returned 404.
