@@ -183,3 +183,71 @@ rows time the discovery path only. §3b times them again with real inputs.
 - **`gates report` is linear in log size: about 4 ms per MB plus a 25 ms floor.** The log rolls at
   5 MB and the report reads two generations, so the worst case is bounded. At 10 MB (123,002
   events) it costs 68 ms p50.
+
+### 3b. Commands that need real inputs (N = 30; ms)
+
+`evals/perf/bench-cli-extra.mjs` runs `models audit` with `--agents` pointed at every plugin's
+`agents/` directory (13 directories, 81 agents). It runs `packs` against the `pack.v2` fixtures in
+`foundry-core/test/fixtures/packs`, because no shipped pack declares `checks[]` today
+(`grep -rl '"checks"' plugins` matches only fixtures and the schema).
+
+| command | exit | p50 | p95 | p99 | max | first output |
+| --- | --- | --- | --- | --- | --- | --- |
+| `foundry models audit --agents x13` | 0 | 36.35 | 38.55 | 47.53 | 47.53 | Model audit: 81 agent(s); registry checked 2026-11-30, expires 2027-02-28 / scal |
+| `foundry packs list (fixtures)` | 0 | 27.8 | 31.08 | 33.57 | 33.57 | jurisdiction/fx-na pack.v2 1 controls fx-legal / standard/fx-std pack.v2 2 contr |
+| `foundry packs check standard/fx-std (fixtures)` | 1 | 49.74 | 52.7 | 53.86 | 53.86 | [ / { |
+| `foundry packs check tax/it (fixtures)` | 2 | 28.51 | 31.34 | 34.2 | 34.2 | [ / { |
+
+`packs check standard/fx-std` exits 1 because the fixture's checks find gaps, so that run did the
+real work: 49.7 ms p50. `tax/it` exits 2 by fixture design.
+
+### 1b. `session-start` in a real git repository (N = 50; ms)
+
+`evals/perf/bench-session-git.mjs` ran the hook in a throwaway `git clone --no-hardlinks` of this
+repository (974 tracked files, 32 MB `.git`). Clean tree: p50 43.48, p95 47.86, p99 197.56 (a
+single outlier), max 197.56. With 2,000 untracked files: p50 43.45, p95 44.93, max 45.77. Compared
+with the non-repository case in §1 (28.3 ms p50), the three `git` subprocesses
+(`rev-parse`, `status --porcelain`, `log -1`) add about 15 ms. Run alone, one
+`git status --porcelain` took 33 ms. SessionStart fires once per session, on resume, on clear and
+on compact, so this is not a per-tool-call cost.
+
+## 4. MCP server
+
+Workload: `node plugins/foundry-core/mcp/server.mjs` with newline-delimited JSON-RPC over stdio,
+framed as `test/mcp.test.mjs` frames it, and `FOUNDRY_PROJECT_DIR` pointing at a throwaway
+project with 19 facts and one runbook. Start-up was measured over 30 fresh processes. The first
+call on each fresh server is reported apart from steady state. Steady state is one warm server
+with sequential calls (one in flight, closed model) after a discarded warm-up call. Each reply
+was checked: errors count JSON-RPC errors and `isError: true`. The scaling rows reuse the 19-,
+200- and 2,000-fact projects from §5.
+
+
+| measure | N | errors | p50 | p95 | p99 | max |
+| --- | --- | --- | --- | --- | --- | --- |
+| start-up (spawn → initialize reply) | 30 | 0 | 21.59 | 23.23 | 33.95 | 33.95 |
+| first memory_search on a fresh server | 30 | — | 1.61 | 1.84 | 2 | 2 |
+| memory_search (warm) | 500 | 0 | 0.31 | 0.35 | 0.49 | 0.65 |
+| runbook_get (warm) | 500 | 0 | 0.05 | 0.06 | 0.08 | 0.15 |
+| runbook_list (warm) | 500 | 0 | 0.06 | 0.08 | 0.11 | 0.16 |
+| contract_validate (warm) | 500 | 0 | 0.04 | 0.06 | 0.09 | 0.13 |
+| blackboard_write (warm) | 500 | 0 | 0.17 | 0.34 | 1.39 | 2.09 |
+| token_report (warm) | 100 | 0 | 0.92 | 1.25 | 1.34 | 1.54 |
+| memory_search @ 19 facts, 1% hit | 200 | 0 | 0.32 | 0.42 | 0.5 | 0.75 |
+| memory_search @ 19 facts, no hit | 200 | 0 | 0.55 | 0.61 | 0.83 | 0.89 |
+| memory_search @ 200 facts, 1% hit | 200 | 0 | 2.33 | 2.6 | 2.97 | 3.06 |
+| memory_search @ 200 facts, no hit | 200 | 0 | 4.44 | 5.03 | 5.42 | 7.47 |
+| memory_search @ 2000 facts, 1% hit | 200 | 0 | 25 | 28.46 | 30.12 | 31.76 |
+| memory_search @ 2000 facts, no hit | 200 | 0 | 46.06 | 50.74 | 54.17 | 56.98 |
+
+
+**Reading.**
+
+- **Start-up costs 21.6 ms p50, close to the Node floor.** Once the server is warm, every tool
+  answers in under 1 ms p50 at 19 facts.
+- **`memory_search` is O(n) in facts on every call.** Nothing is cached between calls: each call
+  re-reads and re-parses every fact file through `searchFacts` → `activeFacts`. A matching query
+  costs 0.32 ms at 19 facts, 2.33 ms at 200 and 25.0 ms at 2,000.
+- **Defect D2: a query that matches nothing costs about twice as much** (46.1 ms at 2,000
+  facts). `mcp/server.mjs:164` calls `activeFacts(ROOT)` a second time only to print the count
+  in the "no match" message. That repeated scan is about 46% of the no-hit time, from
+  (46.06 − 25.00) / 46.06.
