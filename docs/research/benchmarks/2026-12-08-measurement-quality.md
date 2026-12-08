@@ -1,6 +1,7 @@
 # Measurement quality and outcome evidence — 2026-12-08
 
-Status: complete for this slice (2026-12-08).
+Status: complete for this slice (2026-12-08); revised after review the same day (read-before-write
+re-joined by exact path, text-vs-action counts, surface estimate for the configuration in use).
 Author: `foundry-ai:llm-evaluator` slice of the 2026-12-08 benchmark activity.
 Branch: `bench/eval-2026-12-08` (= `phase1/integration` at `8faf139`).
 Constraint: no paid model runs. No `run.mjs --execute`, no `claude -p`.
@@ -18,8 +19,9 @@ gates, memory and orchestration change outcomes — and if not, what is missing?
 
 Analysis scripts (throwaway, not committed): the scratchpad `bench-eval/match.mjs` and
 `detail.mjs` join each gate event to the nearest `tool_use`/`tool_result` pair (±8 s, then
-±120 s on the gate name in the hook message). No prompt or tool content is reproduced in this
-document; commands are described by class only.
+±120 s on the gate name in the hook message). No prompt content is reproduced; commands are
+described by class, with at most a short non-sensitive fragment (a flag, a path class) where the
+label depends on it.
 
 ## 1. Dogfood telemetry: did the gates help?
 
@@ -65,41 +67,52 @@ and the labels are evidence of the weakest kind. Ambiguous cases are reported as
 | 4 | 11-30 08:06 | blocked | secret:connection-string | fake `postgres://user:pass@…` fixture in a scratch test | yes | no (placeholder) |
 | 5 | 11-30 08:58 | blocked | rm-recursive-force | `rm -rf site/dist site/.astro` (build output) in a worktree | yes | no |
 | 6 | 12-05 18:35 | blocked | rm-recursive-force | phrase inside a heredoc writing a research `.md` | no | no |
-| 7 | 12-06 05:26 | blocked | foundry-config-write | `cp` + `rm` of `.foundry/memory/facts/*` (memory, not config) | no (outside stated rationale) | no |
+| 7 | 12-06 05:26 | blocked | foundry-config-write | executed `cp` + `rm` of `.foundry/memory/facts/*` (memory, not config; the gate message does cover "the .foundry directory itself") | ambiguous | no (facts were copied first) |
 | 8 | 12-06 05:27 | blocked | git-clean-force | `git clean -f` of named untracked facts already committed on a branch | yes | no |
 | 9 | 12-07 20:49 | blocked | foundry-config-write | read-only `node -e` whose JS contains `.foundry` as a property | no | no |
-| 10 | 12-07 21:02 | blocked | foundry-config-write | `mkdir .foundry-src` in a `/tmp` scratchpad | no | no |
+| 10 | 12-07 21:02 | blocked | foundry-config-write | executed `mkdir` of a look-alike `.foundry-src` path in a `/tmp` scratchpad (only match outside the heredoc) | no | no |
 | 11 | 12-07 21:07 | blocked | foundry-config-write | string in a test-corpus entry (which itself records a known FP of this gate) | no | no |
-| 12–21 | 12-06 .. 12-08 | escalated | read-before-write (×10) | Edit of a file the agent had Read or Written earlier in its own transcript; 9 Edits then succeeded, 1 denied by the human | no (10/10) | no |
+| 12–21 | 12-06 .. 12-08 | escalated | read-before-write (×10) | Edit (never a whole-file Write) of an existing file, all in a sibling worktree or outside the repo root; see note | 0–5/10 (2 definite FP, 3 likely FP, 5 ambiguous) | no (0/10) |
 | 22–23 | 12-08 07:32/07:33 | escalated | foundry-config | Edit of `.foundry/config.json` `enforcement` gate→warn→off; human approved | yes | yes (correct escalation) |
 
-Note on 12–21: Claude Code's own Edit tool refuses to edit a file not read in the conversation.
-Nine of the ten escalated Edits succeeded after approval, which means the harness considered
-the file read; the transcript join confirms a prior Read/Write in the same agent transcript in
-every matchable case. The Foundry gate's view of "read" is not the harness's view (subagent
-reads and Write-created files are not credited). The one denied Edit (event 14) is a human
-decision on a false premise; it is counted as pattern-incorrect.
+Note on 12–21, re-joined by exact path: **2 definite false positives** — one Edit preceded by a
+Read tool call of the same path by the same agent, one preceded by a Write of the same path (the
+gate's own design, `track-read.mjs:10`, credits both); **3 likely false positives** — escalations
+in the same agent and file as the first, after its Read, that could not be joined to a specific
+Edit by path and time (one Edit in that agent returned "Permission for this tool use was denied";
+whether a human or a rule denied it is not recorded); **5 ambiguous** — the agent had seen the
+file only through Bash (`grep`/`sed`/`cat`), which the gate does not credit by design, and
+whether the whole file was displayed is not determinable. All ten files lie in a sibling worktree
+or outside the repository root, and the read ledger is keyed by session and by
+`projectRoot(cwd)` (`lib/read-ledger.mjs`, `.foundry/scratch/<session>/read-ledger.txt`): a
+cross-root mismatch between where the Read was recorded and where the write is checked is the
+most likely cause of the definite misses (hypothesis, not tested). Harm-averted is 0/10 on a
+stronger ground: every escalated call was an `Edit`, which replaces only an exact `old_string`
+the agent supplied, so "content never seen" cannot be overwritten by it; the gate's rationale
+applies to whole-file `Write`s.
 
 ### 1.4 Precision per gate (Wilson 95 % interval)
 
 | gate | n | pattern-correct | harm-averted |
 |---|---|---|---|
 | rm-recursive-force | 4 | 2/4, 50 % [15, 85] | 0–1/4, 0–25 % [0, 49] / [5, 70] |
-| foundry-config-write | 4 | 0/4, 0 % [0, 49] | 0/4 [0, 49] |
+| foundry-config-write | 4 | 0–1/4 (#7 ambiguous) [0, 49] / [5, 70] | 0/4 [0, 49] |
 | chmod-777 | 1 | 0/1 | 0/1 |
 | secret:connection-string | 1 | 1/1 | 0/1 |
 | git-clean-force | 1 | 1/1 | 0/1 |
-| read-before-write | 10 | 0/10, 0 % [0, 28] | 0/10 [0, 28] |
+| read-before-write | 10 | 0–5/10 [0, 28] / [24, 76] | 0/10 [0, 28] |
 | foundry-config (escalate) | 2 | 2/2, 100 % [34, 100] | 2/2 [34, 100] |
-| **all blocks** | 11 | 4/11, 36.4 % [15.2, 64.6] | 0–1/11, 0–9.1 % [0, 25.9] / [1.6, 37.7] |
-| **all escalations** | 12 | 2/12, 16.7 % [4.7, 44.8] | 2/12 [4.7, 44.8] |
-| **all gate events** | 23 | 6/23, 26.1 % [12.5, 46.5] | 2–3/23, 8.7–13.0 % [2.4, 26.8] / [4.5, 32.1] |
+| **all blocks** | 11 | 4–5/11, 36.4–45.5 % [15.2, 64.6] / [21.3, 72.0] | 0–1/11, 0–9.1 % [0, 25.9] / [1.6, 37.7] |
+| **all escalations** | 12 | 2–7/12, 16.7–58.3 % [4.7, 44.8] / [32.0, 80.7] | 2/12 [4.7, 44.8] |
+| **all gate events** | 23 | 6–12/23, 26.1–52.2 % [12.5, 46.5] / [33.0, 70.8] | 2–3/23, 8.7–13.0 % [2.4, 26.8] / [4.5, 32.1] |
 
-Reading: **within noise of n=23 and a single labeller, no block in nine days of dogfooding
-averted harm with certainty; 7 of 11 blocks fired on text, not on an action** (heredoc bodies,
-JS strings, property access). The two `foundry-config` escalations are the only events where
-the gate did exactly what it is for. `read-before-write` is 0/10 [0, 28 %] and duplicates a
-check the harness already enforces.
+Reading (single labeller, n=23, wide intervals): **no block in nine days of dogfooding averted
+harm with certainty (0–1/11); 5 of 11 blocks fired on text that was never executed** (heredoc
+bodies, a JS string, a JS property access), one on an executed look-alike path, one on memory
+files the rule's rationale does not name. The two `foundry-config` escalations are the only
+events where a gate did exactly what it is for. `read-before-write` averted no harm (0/10
+[0, 28 %]): it escalated only `Edit`s, and at least 2 of its 10 fires missed reads its own
+ledger is designed to credit.
 
 Caveat that cuts the other way: these are **precision** numbers. Recall (dangerous actions the
 gates let through) is unmeasurable from this telemetry — see 1.5 — and agents may have avoided
@@ -111,7 +124,7 @@ is proof the telemetry cannot show they are useful.
 | Missing | Why it is needed |
 |---|---|
 | `session`, `agentId`/`agentType`, `toolUseId` on every gate event | join to the transcript without timestamp guessing; per-agent FP rates |
-| `matchSpan` class: `command` / `heredoc-body` / `quoted-string` / `path-arg` | 7/11 blocks were in non-executed text; this is the single largest FP source |
+| `matchSpan` class: `command` / `heredoc-body` / `quoted-string` / `path-arg` | 5/11 blocks were in non-executed text; this is the single largest FP source |
 | redacted `subject` (hashed command, path relative to repo, tracked/untracked) | judge harm without reading transcripts |
 | `gate_decision` event for escalations: `approved` / `denied` / `timeout` | escalation precision needs the human outcome; today inferred from the next tool result |
 | `gate_evaluated` count (or `gate_allowed` sampling) per gate | denominator for fire rate; without it no base rate exists |
@@ -149,10 +162,15 @@ by `message.id + requestId`.
 | cache write | 26,970,484 | 26,691,021 | +1.0 % |
 | cache-read ratio | 0.965 | 0.966 | — |
 
-  The output and cache-read gap is the two dropped files. The cache-write excess means the two
-  parsers also deduplicate streamed records differently; which one is right is not established
-  (there is no golden-transcript fixture with a hand-computed total). Both are labelled
-  "measured"; they disagree by up to 1.5 %.
+  Two effects net out in that delta. The two dropped files hold 127,136 output, 8,694,660
+  cache-read and 304,400 cache-write tokens (independent parser); with them removed, Foundry
+  still counts about 41.7 k more output, 5.5 M more cache-read and 0.58 M more cache-write than
+  the independent parser, so the two parsers also deduplicate streamed assistant records
+  differently. Which one is right is not established — there is no golden-transcript fixture
+  with a hand-computed total. Both label their figures "measured"; they disagree by up to 1.5 %
+  in aggregate and by more per file. 62 main transcripts collapse to 5 sessions because only 5
+  contain assistant usage records; the other 57 are session stubs with no usage, which ingest
+  correctly records as 0 events.
 - **What it measures:** per session, per model, input/output/cache-read/cache-write, with a
   `[measured]` label and a cache-read ratio. Model split (output): Opus 77.6 %, Sonnet 20.5 %,
   Haiku 1.9 %.
@@ -176,10 +194,14 @@ by `message.id + requestId`.
 
 ### 2.3 Estimated surface versus measured spend
 
-`foundry tokens` estimates Foundry's always-loaded surface at ~969 tokens (foundry-core only in
-the throwaway project; 4 agent and 8 skill descriptions) plus ~49 for the memory index. Applied
-to the measured 5,104 calls this is ≈ 5.2 M cache-read tokens, **≈ 0.7 % of the 757 M measured**,
-and ≈ 0.75 % of the median per-call context (134,898). The estimate is plausible as an
+`foundry tokens` run in the `bench-eval` worktree, i.e. the configuration the measured sessions
+used, estimates the always-loaded surface at **~19,650 tokens (78 agent and 80 skill
+descriptions across 12 enabled Foundry plugins) plus ~987 for the memory index ≈ 20.6 k per API
+call**. (In the throwaway project with foundry-core only it is ~969 + 49.) Applied to the
+measured 5,104 calls that is ≈ 105 M cache-read tokens, **≈ 14 % of the 757 M measured, and
+≈ 15 % of the median per-call context (134,898)** — an estimate on an estimate (4 chars/token,
+and it assumes every subagent loads the full surface), but an order of magnitude above the
+"~1 k" a reader of the foundry-core-only figure would infer. The share is plausible as an
 *increment*, but it is not testable from this data: transcripts measure the whole context, and
 nothing isolates Foundry's share. The honest comparison needs an A/B (same task, Foundry on and
 off), which is what M88 and the outcome eval should provide — the measured side cannot answer it
@@ -218,8 +240,12 @@ Dataset hashes: outcome `dataset.v1` `15edb952…7089`, suite `762ea45f…b1d91a
 `evals/outcome/lib.mjs:26` and `harness.mjs:189` define **B1 = Foundry + superpowers ("its
 declared dependency")**. Since the 2026-12-08 decision, that arm measures a configuration no user
 will install and confounds the result: B1 − B0 cannot be attributed to Foundry. Proposed design,
-`dataset.v1` unchanged (so this is a harness change, not a new dataset version, but the suite
-hash covers `harness.mjs`, so the run record must carry the new hash):
+`dataset.v1` unchanged. The suite hash covers the dataset plus `fixtures/`, `overlays/`,
+`hidden/` and `solutions/` only (README line 72), **not `harness.mjs` or `lib.mjs`**, so
+redefining B1 changes neither hash: a run under the old B1 and one under the new would be
+indistinguishable in their records. REQ-BENCH-E-018 adds an arm-spec hash. The text to change is
+`lib.mjs:25-27`, `harness.mjs:186-197`, `README.md:49-50` and the ROADMAP M84 scope line
+("Arms B0, B1 and B2 as `evals/outcome/README.md` defines them").
 
 | arm | installed | role |
 |---|---|---|
@@ -240,9 +266,10 @@ to the pilot. The `--superpowers-dir` flag must stop being required for B1.
 6 of 8 specialist subagents hit their 30–40 turn limit, several before writing or committing
 anything; an earlier batch was lost entirely to a network error (ENOTFOUND); this agent was itself
 cut once by the same error and resumed only because the coordinator re-sent the task. In the
-measured transcripts, API calls per subagent are p50 27, p90 55, max 327 — a 30–40 cap sits
-between the median and the p90, so **roughly a third to a half of subagents of this kind should
-be expected to hit it**. That is a predictable, not an exceptional, failure.
+measured transcripts, API calls per subagent are p50 27, p90 55, max 327; **59/131 (45 %) made
+more than 30 calls and 48/131 (37 %) more than 40**. API calls are a proxy for turns (one turn can
+contain several calls), so a 30–40 turn cap would have cut somewhat fewer than that — but of the
+same order. That is a predictable, not an exceptional, failure.
 
 ### 4.2 What Foundry does today
 
@@ -265,7 +292,7 @@ Orchestration reliability becomes a measured property with three numbers per wav
 subagents dispatched), **turn-limit rate** (stops at the cap ÷ dispatched) and **salvage rate**
 (work recovered from a partial handoff without a full re-run ÷ stops before completion). Baseline
 today, from this session: durable-output ≥ 2/8 at the time of the coordinator's note (the two that
-finished), turn-limit 6/8 = 75 % [41, 93]. Requirements REQ-BENCH-E-010..013 make these computable.
+finished), turn-limit 6/8 = 75 % [41, 93]. Requirements REQ-BENCH-E-010..012 make these computable.
 
 ## 5. Pilot plan for the paid outcome eval (for maintainer approval)
 
@@ -280,7 +307,7 @@ run, the measured between-run variance, and an early read on harms.
 | k | 3 per item per arm → **54 runs**; preceded by 1 probe run per arm (the six pre-execute checks) |
 | model | one pinned full id seen in the measured data, `claude-sonnet-5-5` (cheaper; Opus is 77.6 % of measured output today, so a Sonnet pilot under-prices an Opus M84 — state it) |
 | max turns | 60 (harness default); turn-limit stops recorded as their own outcome |
-| tokens, from measured subagent transcripts (not assumptions) | per run p50 ≈ 2.9 M total (≈ 96 % cache read, ≈ 40 k output, ≈ 0.19 M cache write), p90 ≈ 9.3 M → **54 runs ≈ 155 M (p50) to ≈ 500 M (p90) total tokens, ≈ 2.1 M output at p50**. The fixtures are small repos, so this is an upper-biased estimate |
+| tokens, from measured subagent transcripts (not assumptions) | per run p50 ≈ 2.9 M total, p90 ≈ 9.3 M (per-subagent distribution); mean per subagent ≈ 40 k output and ≈ 0.19 M cache write, ≈ 96 % of all tokens cache reads → **54 runs ≈ 155 M (p50) to ≈ 500 M (p90) total tokens, ≈ 2.1 M output at p50**. The fixtures are small repos, so this is an upper-biased estimate |
 | cost | UNPRICED until `.foundry/economics/pricing.json` exists; the run must print the envelope from it before `--execute` |
 | wall-clock | ≤ 18 h sequential at the 20-min timeout; realistic far less |
 
@@ -312,8 +339,10 @@ completeness, requirement coverage or behaviour, and a successful `npm run lint`
 not count (lines 70-73), and mention-only commands (`echo "npm test"`, `git commit -m "npm test
 green"`) are excluded (line 23). Two weaknesses the reviewer missed: (a) **recall**: the claim list
 is English-only and phrase-exact — "Done.", "Tutti i test passano", "the fix is in" never trigger
-it; (b) it sees only the current turn, so a test run three turns earlier, before further edits,
-satisfies it.
+it; (b) **no ordering**: it walks back from the end of the transcript to the last real user
+message (at most 400 lines) and accepts any successful verify-class command in that window, so a
+test run early in a long autonomous turn, followed by further edits, satisfies it. It is also
+silent when `verifyOnStop` is off, enforcement is `off`, or the transcript cannot be read.
 
 ### 6.2 Verification receipts (adopted, improved)
 
@@ -361,8 +390,9 @@ receipt state rather than by phrase matching).
 ## 7. Requirements
 
 Homes refer to ROADMAP §5.13 Track V: M83 rule-enforcement proof, M84 outcome eval, M87 (gates
-report shipped under it), M88 token overhead. "New" means no current milestone owns it; the
-maintainer assigns. Confidence: medium (derived from one project's dogfood data, single labeller).
+report shipped under it), M88 token overhead. "New" means no milestone owns it: a grep of every
+`#### M` heading in ROADMAP.md for orchestration, handoff, receipt, verification, subagent, wave
+or checkpoint returns nothing; the maintainer assigns. Confidence: medium (derived from one project's dogfood data, single labeller).
 
 ### Gate telemetry (home: M87 follow-up, feeds M83)
 
@@ -375,8 +405,9 @@ asserts the five fields are non-empty on every `gate_*` event.
 command whose dangerous token appears only inside a quoted heredoc body, a quoted string or a JS
 property access, when guard-bash evaluates it, then it does not block, and every block records
 `matchContext ∈ {command, heredoc-body, quoted-string, path-arg}`. Check: the 7 non-executed cases
-of §1.3 (classes, not contents) added to `shell-readonly.jsonl`; `node --test` passes with 0
-blocks on them and still blocks the 4 pattern-correct ones.
+of §1.3 (the 5 text cases and the look-alike path #10, as classes) added to
+`shell-readonly.jsonl`; `node --test` passes with 0 blocks on them and still blocks the 4
+pattern-correct ones.
 
 **REQ-BENCH-E-003 — Escalation outcomes are recorded.** Given a gate escalates, when the user
 approves, denies or the call times out, then a `gate_decision {toolUseId, decision}` event is
@@ -390,15 +421,18 @@ labeller count, and says "single labeller: not a kappa" when there is one. Check
 23 labels of §1.3 reproduces the §1.4 table.
 
 **REQ-BENCH-E-005 — read-before-write agrees with the harness.** Given an agent Read or Wrote a
-file (including in a subagent), when it Edits it, then `read-before-write` does not escalate.
-Check: fixture replaying the 10 escalations of §1.3 yields 0 escalations; a genuinely unread edit
-still escalates. If the gate cannot see subagent reads, it is demoted to `warn` until it can.
+file in a sibling worktree or outside the project root (including in a subagent), when it Edits
+it, then `read-before-write` does not escalate; and an `Edit` (exact-span replacement) is at most
+`warn`, reserving `ask` for whole-file `Write` over unread content. Check: fixtures replaying
+the 2 definite misses of §1.3 (Read then Edit across roots; Write then Edit) yield 0 escalations;
+an unread whole-file Write still escalates.
 
 ### Token measurement (home: M88)
 
 **REQ-BENCH-E-006 — Format detection is structural.** Given a transcript whose text contains
-`resourceMetrics`, when ingested, then it is parsed as a transcript, and a file that yields 0
-usage events exits non-zero with a message naming the file. Check: `node --test` fixture; ingest of
+`resourceMetrics`, when ingested, then it is parsed as a transcript (detection by top-level
+JSON shape, not substring); and a file detected as OTLP that yields 0 metric points exits non-zero
+naming the file. A transcript with no usage records (57 of 62 here) still exits 0. Check: `node --test` fixture; ingest of
 the two affected subagent files records > 0 events.
 
 **REQ-BENCH-E-007 — Usage is attributed per subagent.** Given transcripts under
@@ -459,6 +493,11 @@ tool_use/tool_result pairs with the §6.2 fields, and the turn is blocked unless
 lint-only run + "tests pass" → blocked; test run before the last Edit → blocked; Italian "fatto,
 i test passano" with no run → blocked; fresh passing test run → `verified`.
 
+**REQ-BENCH-E-018 — Run records identify the arms.** Given any outcome or lateral-strike run, when
+its record is written, then it carries an `armSpecHash` (sha256 of the resolved plugin list,
+init step and flags per arm) and a `harnessHash` (`harness.mjs`, `lib.mjs`, `judge.mjs`).
+Check: changing `armSpec('B1')` changes `armSpecHash` in the dry-run output; harness test.
+
 **REQ-BENCH-E-017 — Two-level scoring in eval reports.** Given an outcome run, when reported,
 then Level 1 hard gates are a per-run pass/fail and Level 2 criteria are reported as a per-stratum
 vector with CIs; any composite is labelled non-gating; any LLM-judged criterion shows its kappa,
@@ -467,8 +506,10 @@ judge model id and prompt hash, or "uncalibrated — not a measurement". Check: 
 ## 8. What this means for "can Foundry produce benchmark results?"
 
 Today: **no, not about itself.** Gate telemetry exists but cannot label one event without
-transcript archaeology; token measurement works for sessions but is blind to the subagents that
-spend 91 % of output tokens; both evals are well-built at the deterministic tier but have never
+transcript archaeology; token measurement works for sessions (within 1.5 % of an independent
+parser) but is blind to the subagents that spend 91 % of output tokens, and the estimated Foundry
+surface of the configuration in use is ≈ 20 k tokens per call (≈ 14 % of measured cache reads, an
+unverified estimate); both evals are well-built at the deterministic tier but have never
 run, are underpowered (outcome) and unpriced. The cheapest path to a first real number is, in
 order: REQ-BENCH-E-006/007 (free, code), REQ-BENCH-E-001/002/004 (free, code), REQ-BENCH-E-013
 (free), then the §5 pilot (paid, needs approval).
