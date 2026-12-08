@@ -120,7 +120,7 @@ The test count was measured on 2026-12-08 (macOS, Node v26.13.1, 16 s). CI runs 
 
 ## Requirements
 
-- Claude Code **2.1.332**, the runtime Foundry is verified against. Only 2.1.247, 2.1.250, 2.1.330 and 2.1.332 were ever checked, so no minimum version is claimed. Gating commands that skills inject while they load (`PreSkillShellCommand`) needs 2.1.332 or later; older versions run them ungated.
+- Claude Code **2.1.332**, the runtime Foundry is verified against. Only 2.1.247, 2.1.250, 2.1.330, 2.1.332, 2.1.337 and 2.1.339 were ever checked, so no minimum version is claimed. Gating commands that skills inject while they load (`PreSkillShellCommand`) needs 2.1.332 or later; older versions run them ungated, and `foundry doctor` and the session start say so (the compatibility preflight).
 - Node.js **22+**. The kernel has no runtime dependencies, and `npm install` is never required to use Foundry.
 - Optional: [superpowers](https://github.com/obra/superpowers). Today, Foundry delegates test-driven development, systematic debugging and completion verification to it when it is installed, and degrades to a reduced checklist when it is absent. Changing: the maintainer decided on 2026-12-08 to remove this dependency and absorb those disciplines into Foundry. No version is promised.
 

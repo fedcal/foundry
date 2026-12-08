@@ -25,6 +25,7 @@ import {
 import { spawnSync } from 'node:child_process';
 import { guardConfig, guardPermissions, withheldEdits, unsafeProjectRoot } from '../lib/profile-guard.mjs';
 import { coexistenceChecks } from '../lib/doctor-checks.mjs';
+import { runPreflight, doctorPreflightChecks } from '../lib/preflight.mjs';
 
 // Node 22 is the oldest LTS line CI runs (site: start/installation).
 const NODE_FLOOR = 22;
@@ -196,6 +197,13 @@ async function doctor() {
 
   const cfg = config(ROOT);
   add(['gate', 'warn', 'off'].includes(cfg.enforcement), `enforcement level is valid ("${cfg.enforcement}")`);
+
+  // M95: the compatibility preflight. One line per protection: active, INACTIVE on this Claude
+  // Code version (exit 1), or could-not-measure (exit 2). The flags are the merged ones the gates
+  // read, so a protection another governing `.foundry/` keeps on is reported as on.
+  let gateCfg = cfg;
+  try { gateCfg = gatePolicy(ROOT)?.cfg ?? cfg; } catch { /* the nearest configuration then */ }
+  checks.push(...doctorPreflightChecks(runPreflight({ cfg: gateCfg })));
 
   // M16 / M68: the active scale, what it drives, and every model override in effect.
   checks.push(...scaleChecks(cfg));

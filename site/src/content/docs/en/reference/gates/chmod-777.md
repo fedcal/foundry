@@ -3,7 +3,7 @@ title: chmod-777
 description: "Blocks chmod 777."
 sidebar:
   order: 8
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Blocks `chmod 777`.

@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CORE, fence, run } from './lib/b3.mjs';
+import { CORE, fence, run, SESSION_AI_AGENT } from './lib/b3.mjs';
 
 const CLI = path.join(CORE, 'bin', 'foundry.mjs');
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-cli-')));
@@ -25,7 +25,7 @@ fs.mkdirSync(proj);
 fs.mkdirSync(home);
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|FOUNDRY_)/.test(k)));
-Object.assign(env, { HOME: home, USERPROFILE: home, FOUNDRY_PROJECT_DIR: proj, NO_COLOR: '1' });
+Object.assign(env, { HOME: home, USERPROFILE: home, FOUNDRY_PROJECT_DIR: proj, NO_COLOR: '1', AI_AGENT: SESSION_AI_AGENT });
 
 const norm = (s) => s
   .split(proj).join('/home/me/project')

@@ -410,6 +410,18 @@ every gated call is blocked machine-wide; the documented recovery is disabling t
 `foundry doctor` checks the node runtime first. Note the 2.1.329 change it compensates for: a `PreToolUse` hook that errors no longer
 refuses a Code Mode script's call.
 
+**The running version is not given to a hook** (measured on Claude Code 2.1.339, 2026-12-08, with a
+`SessionStart` and a `UserPromptSubmit` hook in `claude -p` started from an emptied environment). The
+hook input has no version field, and neither the hooks reference nor the environment-variable
+reference names one. The hook environment does carry `AI_AGENT=claude-code_2-1-339_harness` (the
+Bash tool's has the suffix `_agent`): an **undocumented** variable, measured on that one version
+only. `lib/runtime-version.mjs` reads it first, then `claude --version` (3 s budget, labelled "the
+`claude` on PATH"), then reports could-not-measure. The version floors themselves live in
+`plugins/foundry-core/data/runtime-support.json`, which the preflight (`lib/preflight.mjs`) and the
+compatibility page read; `test/preflight.test.mjs` fails when a floor there differs from this
+section. `systemMessage` on `SessionStart` is documented as "Warning message shown to the user" and
+was not observed in an interactive terminal.
+
 Payload notes (2.1.332 input schemas). Fields Foundry gates read are unchanged: `Stop` and
 `SubagentStop` carry `last_assistant_message` (and `agent_transcript_path` and `agent_type`
 on `SubagentStop`); `SessionEnd` carries `reason`; `WorktreeRemove` carries `worktree_path`;

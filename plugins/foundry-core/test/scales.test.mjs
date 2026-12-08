@@ -19,6 +19,7 @@ import {
 } from '../lib/scales.mjs';
 import { loadRegistry, loadClasses, ADVERSARIAL_CLASS } from '../lib/models.mjs';
 import { readConfig } from '../lib/foundry.mjs';
+import { SUPPORTED_AI_AGENT } from './runtime-fixture.mjs';
 
 // A temporary HOME, never the real one and never the project: the CLI refuses to apply a
 // profile to the home directory (re-review of 03a6e37, F1d).
@@ -55,7 +56,7 @@ function makeProject() {
 }
 function runCli(cwd, args, extraEnv = {}) {
   try {
-    const env = { ...withoutClaudeCode(process.env), FOUNDRY_PROJECT_DIR: cwd, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME, ...extraEnv };
+    const env = { ...withoutClaudeCode(process.env), AI_AGENT: SUPPORTED_AI_AGENT, FOUNDRY_PROJECT_DIR: cwd, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME, ...extraEnv };
     delete env.CLAUDE_PROJECT_DIR;
     const stdout = execFileSync('node', [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, stdout, stderr: '' };

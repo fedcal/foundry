@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CORE, REPO, fence, run } from './lib/b3.mjs';
+import { CORE, REPO, fence, run, SESSION_AI_AGENT } from './lib/b3.mjs';
 import { writeFact } from '../../plugins/foundry-core/lib/foundry.mjs';
 
 const CLI = path.join(CORE, 'bin', 'foundry.mjs');
@@ -24,7 +24,7 @@ fs.mkdirSync(home);
 
 const env = (proj) => {
   const e = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|FOUNDRY_)/.test(k)));
-  return Object.assign(e, { HOME: home, USERPROFILE: home, FOUNDRY_PROJECT_DIR: proj, NO_COLOR: '1' });
+  return Object.assign(e, { HOME: home, USERPROFILE: home, FOUNDRY_PROJECT_DIR: proj, NO_COLOR: '1', AI_AGENT: SESSION_AI_AGENT });
 };
 const norm = (proj) => (s) => s
   .split(proj).join('/home/me/acme-api')

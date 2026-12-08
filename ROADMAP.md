@@ -6029,9 +6029,14 @@ payload cap (may be lowered, never raised: Q40).
 
 **Exit criteria:**
 
-- [ ] With a Claude Code version below the supported floor in the runtime-support data, a session
+- [x] With a Claude Code version below the supported floor in the runtime-support data, a session
       start prints the preflight line, `foundry doctor` exits non-zero for that check, and at the
       `block` setting the first gated tool call is denied with the reason.
+      Proved 2026-12-08 (commit 76cb835): `node --test plugins/foundry-core/test/preflight.test.mjs
+      plugins/foundry-core/test/preflight-cli.test.mjs` gives 78 pass, 0 fail. On a fixture
+      2.1.330: `foundry doctor` exits 1 with `protection INACTIVE on Claude Code 2.1.330`, and 2
+      when the version cannot be read; SessionStart returns the preflight message; at
+      `runtime.unsupported: "block"` Bash, Write and MCP calls are denied with the reason.
 - [ ] `node plugins/foundry-core/bin/foundry.mjs hooks list --json` **(new)** lists every
       registration of every enabled `hooks.json`, and a test fails if a registration is missing
       from the registry or `gates.md` differs from the generated text.

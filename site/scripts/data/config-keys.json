@@ -63,5 +63,10 @@
     "type": "{ gate, toolClasses }",
     "en": "`gate: false` switches the connector gate off; `toolClasses` maps `local`, `read`, `outward` and `irreversible` to regular expressions over full `mcp__` tool names.",
     "it": "`gate: false` disattiva il connector gate; `toolClasses` associa `local`, `read`, `outward` e `irreversible` a espressioni regolari sui nomi completi `mcp__` degli strumenti."
+  },
+  "runtime": {
+    "type": "object { unsupported: \"warn\" | \"block\" }",
+    "en": "What happens when the running Claude Code version does not run a protection this project has switched on (the [compatibility preflight](/foundry/en/reference/compatibility/#the-preflight)). `warn`, the default, tells you once per session and in `foundry doctor`. `block` also denies every Bash, PowerShell, file-write and MCP call until Claude Code is upgraded or a person records a dated override for `runtime-unsupported`; it also denies when the version cannot be read. `enforcement: \"warn\"` does not soften it; `enforcement: \"off\"` switches it off with every other gate. Across governing `.foundry/` directories one `block` wins.",
+    "it": "Cosa succede quando la versione di Claude Code in esecuzione non esegue una protezione che il progetto ha attivato (il [preflight di compatibilità](/foundry/it/reference/compatibility/#il-preflight)). `warn`, il valore predefinito, lo dice una volta per sessione e in `foundry doctor`. `block` in più nega ogni chiamata Bash, PowerShell, di scrittura file e MCP finché Claude Code non viene aggiornato o una persona non registra un override con scadenza per `runtime-unsupported`; nega anche quando la versione non può essere letta. `enforcement: \"warn\"` non lo attenua; `enforcement: \"off\"` lo spegne insieme a ogni altro gate. Tra più directory `.foundry/` che governano, un solo `block` vince."
   }
 }

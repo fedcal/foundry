@@ -3,7 +3,7 @@ title: secrets
 description: "Nega una Write, Edit o NotebookEdit il cui testo contiene una credenziale in uno di dieci formati."
 sidebar:
   order: 14
-last_reviewed: "2026-12-07"
+last_reviewed: "2026-12-08"
 ---
 
 Nega una Write, Edit o NotebookEdit il cui testo contiene una credenziale in uno di dieci formati.
