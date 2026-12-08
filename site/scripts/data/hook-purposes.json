@@ -1,7 +1,7 @@
 {
   "session-start.mjs": {
-    "en": "Injects a compact project state (the memory index and the project's git state) so Claude does not rediscover the project.",
-    "it": "Inietta uno stato di progetto compatto (l'indice di memoria e lo stato git) così Claude non riscopre il progetto da zero."
+    "en": "Injects the memory index, the runbook list, the count of pending correction candidates, the active model overrides and the branch, dirty-file count and last commit.",
+    "it": "Inietta l'indice di memoria, l'elenco dei runbook, il numero di candidati di correzione in attesa, gli override di modello attivi e branch, file modificati e ultimo commit."
   },
   "prompt-context.mjs": {
     "en": "Retrieves only the facts that match the prompt and flags a runbook whose trigger matches; keyword-based and offline.",
