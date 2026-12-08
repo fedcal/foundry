@@ -1099,3 +1099,371 @@ that would have to be invented is a question in §11.
   3. Given a campaign with no media plan row, then it exits 1.
   4. Given no built site directory, then it exits 2.
 - **Depends on:** M25, REQ-CONS-MKT-015. **Priority:** could.
+
+### 7.7 Line F: marketing technology and data
+
+#### REQ-CONS-MKT-018 · Conversion and attribution definitions as data
+
+- **Inventory rows.** O-26.
+- **User story.** As a marketing manager, I want each conversion and the attribution rule behind
+  a reported figure declared once, so that two reports cannot use one word for two counts.
+- **Requirement.** Extends REQ-K410B-016. Each conversion in the tracking plan has: the event it
+  counts, the source system, the attribution model name, the lookback window, and a metric id of
+  the M106 registry. A report or plan citing a conversion that is absent, or a return figure with
+  no named model and window, fails. Foundry computes only what the declared model defines; it
+  does not fit a statistical mix model (§8.2).
+- **Acceptance criteria.**
+  1. Given a report citing conversion `signup` defined with model and window, when
+     `node plugins/foundry-marketing/scripts/check-conversions.mjs <report>` runs, then it exits 0.
+  2. Given a report citing an undefined conversion, then it exits 1.
+  3. Given a return-on-spend figure with no model named, then it exits 1.
+  4. Given two definitions with one name, then it exits 1.
+- **Depends on:** REQ-K410B-016, M106. **Priority:** should.
+
+#### REQ-CONS-MKT-019 · Customer data map
+
+- **Inventory rows.** O-34.
+- **User story.** As the person responsible for customer data, I want each customer field listed
+  with the tool that is its system of record and the way it is deleted, so that a deletion
+  request can be carried out in each tool.
+- **Requirement.** `customer-data-map.json`: per tool, the customer fields held; per field, the
+  system of record, sync direction, whether it is personal data, the consent field it depends on,
+  and the deletion path (a connector tool, a manual step with an owner, or `none`). The check
+  fails a personal field with deletion path `none` and a field with two systems of record. The
+  map is handed to `privacy-engineer`; the map is an inventory, not a lawful-basis ruling.
+- **Acceptance criteria.**
+  1. Given a map of three tools in which each personal field has a deletion path, when
+     `node plugins/foundry-marketing/scripts/check-data-map.mjs` runs, then it exits 0.
+  2. Given a personal field with deletion path `none`, then it exits 1.
+  3. Given a field with two systems of record, then it exits 1.
+  4. Given a tool listed in the connector catalogue and absent from the map, then it exits 1.
+- **Depends on:** M70. **Priority:** should.
+
+#### REQ-CONS-MKT-020 · Lifecycle message register
+
+- **Inventory rows.** O-35, O-36.
+- **User story.** As a marketing manager, I want each automated message listed with its trigger,
+  audience and stop mechanism, so that no message runs that nobody owns or that people cannot
+  stop.
+- **Requirement.** A register row per automated or personalised message: trigger, segment id,
+  consent basis reference (M25), template file, frequency cap, stop mechanism, owner. The check
+  fails a row with no consent basis when the profile has `markets.eu`, no stop mechanism, or no
+  owner, and fails a template with no claim ledger.
+- **Acceptance criteria.**
+  1. Given four rows each complete, when
+     `node plugins/foundry-marketing/scripts/check-lifecycle.mjs` runs, then it exits 0.
+  2. Given a row with no stop mechanism, then it exits 1.
+  3. Given `markets.eu` and a row with no consent basis, then it exits 1.
+  4. Given no `markets.*` fact in the profile, then it exits 2 for the consent rule and still
+     reports the other rules.
+- **Depends on:** M25, REQ-CONS-MKT-007. **Priority:** should.
+
+### 7.8 Line G: sales and commerce
+
+#### REQ-CONS-MKT-021 · Storefront catalogue check
+
+- **Inventory rows.** O-45.
+- **User story.** As the person running a small storefront, I want the published catalogue
+  compared with the price book, so that a customer is never shown a price the business did not
+  set.
+- **Requirement.** The check reads a catalogue or product-feed export: each product has the
+  required attributes of a configured list, a price equal to the current price-book version
+  (REQ-K410B-010), a currency code and an availability value from the allowed set.
+- **Acceptance criteria.**
+  1. Given a catalogue of six products matching price book version 4, when
+     `node plugins/foundry-sales/scripts/check-catalogue.mjs --export <file>` runs, then it exits 0.
+  2. Given one product priced differently from the price book, then it exits 1 and prints both
+     prices.
+  3. Given a product with no currency code, then it exits 1.
+  4. Given no price book, then it exits 2.
+- **Depends on:** M24, REQ-K410B-010. **Priority:** could.
+
+#### REQ-CONS-MKT-022 · Promotion register
+
+- **Inventory rows.** O-47.
+- **User story.** As the person setting prices, I want each promotion recorded with its dates,
+  terms and stacking rule, so that two offers cannot combine into a price below the floor and an
+  ended offer does not stay live.
+- **Requirement.** A register row per promotion: mechanic, start and end, eligible products,
+  discount, stacking rule, terms file, approver. The check fails overlapping promotions whose
+  combined effect crosses `sales.promotions.priceFloor`, a promotion past its end still marked
+  live, and a promotion with no terms file. Creating or changing a row emits `change-impact.v1`
+  touching marketing, support, accounting and legal. Promotion law per market (contests, price
+  reductions) is a `signal.v1` to `foundry-legal`; no rule is encoded.
+- **Configuration.** `sales.promotions.priceFloor` (Q-MKT-09).
+- **Acceptance criteria.**
+  1. Given two promotions on different products, when
+     `node plugins/foundry-sales/scripts/check-promotions.mjs` runs, then it exits 0.
+  2. Given two stackable promotions whose combination is below the fixture floor, then it exits 1.
+  3. Given a combination exactly at the floor, then it exits 0.
+  4. Given a promotion ended yesterday and marked live, then it exits 1.
+  5. Given a changed row with no `change-impact.v1`, then it exits 1.
+- **Depends on:** M15, M24. **Priority:** should.
+
+### 7.9 Line H: customer experience and service design
+
+#### REQ-CONS-MKT-023 · Journey map as data
+
+- **Inventory rows.** O-49, O-50.
+- **User story.** As a product owner, I want the customer's path held as stages that each name an
+  owning department, a metric and the evidence for each pain point, so that an experience problem
+  is routed to the department that can fix it.
+- **Requirement.** `journey.json`: per segment, ordered stages; per stage, the touchpoints, the
+  owning department id of REQ-CONS-MKT-001, one metric id, and pain points each with an evidence
+  reference and its grade. The stages of a segment's journey are the backbone of the story map in
+  `write-requirements`. The check fails a stage with no owner, a pain point with no graded
+  evidence, and a touchpoint owned by a department absent from the register.
+- **Acceptance criteria.**
+  1. Given a five-stage journey with owners, metrics and graded pain points, when
+     `node plugins/foundry-pmo/scripts/check-journey.mjs` runs, then it exits 0.
+  2. Given a stage with no owning department, then it exits 1.
+  3. Given a pain point whose evidence is marked synthetic, then it exits 1.
+  4. Given a journey with one stage, then it exits 0 (one stage is a valid journey).
+- **Depends on:** REQ-CONS-MKT-001, M106. **Priority:** should.
+
+#### REQ-CONS-MKT-024 · Service blueprint check
+
+- **Inventory rows.** O-51.
+- **User story.** As a product owner, I want each step the customer sees tied to who does the
+  work behind it and to what happens when it fails, so that a failure has an owner before it
+  occurs.
+- **Requirement.** `blueprint.json`: per journey stage, the customer-visible steps; per step, the
+  backstage owner, the system involved, the failure path, and the support macro or runbook that
+  covers the failure. The check fails a step with no failure path and a failure path that
+  references a macro or runbook that does not exist.
+- **Acceptance criteria.**
+  1. Given a blueprint whose six steps each have an owner, a failure path and an existing
+     reference, when `node plugins/foundry-pmo/scripts/check-blueprint.mjs` runs, then it exits 0.
+  2. Given a step with no failure path, then it exits 1.
+  3. Given a failure path naming a runbook absent from `runbook_list`, then it exits 1.
+- **Depends on:** REQ-CONS-MKT-023, M27. **Priority:** could.
+
+#### REQ-CONS-MKT-025 · Experience metrics with n, window and response rate
+
+- **Inventory rows.** O-52.
+- **User story.** As a head of support, I want each satisfaction figure printed with the number of
+  responses, the period and the response rate, so that a score from a handful of answers is not
+  read as a trend.
+- **Requirement.** Extends M27's rule that CSAT is computed from raw responses. The same
+  computation covers the recommendation and effort questions when the raw file holds them, each
+  defined in the M106 registry. Each figure prints n, window and response rate. Below
+  `support.experience.minResponses` the figure is withheld and the check exits 2.
+- **Acceptance criteria.**
+  1. Given a raw file of responses above the fixture minimum, when
+     `node plugins/foundry-support/scripts/experience-metrics.mjs --responses <file>` runs, then
+     each figure prints with n, window and response rate, and it exits 0.
+  2. Given fewer responses than the minimum, then no figure is printed and it exits 2.
+  3. Given exactly the minimum, then figures are printed.
+  4. Given a typed score with no raw file, then it exits 1.
+- **Depends on:** M27, M106. **Priority:** could.
+
+### 7.10 Line I: product and UX/UI design
+
+#### REQ-CONS-MKT-026 · Interface state coverage check
+
+- **Inventory rows.** O-57.
+- **User story.** As an application engineer, I want each screen of a declared flow checked for
+  its empty, loading and error states, so that a prototype is not shipped with the failure states
+  missing.
+- **Requirement.** A flow inventory lists screens and, per screen, the states it must have and
+  the component or route that implements each. The check fails a declared state with no
+  implementing file. It complements `ux-review`, which judges the states; this check only proves
+  they exist.
+- **Configuration.** `dev.ui.flowsFile`.
+- **Acceptance criteria.**
+  1. Given a flow of three screens whose nine declared states each map to an existing file, when
+     `node plugins/foundry-dev/scripts/check-ui-states.mjs` runs, then it exits 0.
+  2. Given a screen with a declared error state and no implementing file, then it exits 1.
+  3. Given no flow inventory, then it exits 2.
+- **Depends on:** none. **Priority:** could.
+
+### 7.11 Line J: customer service operations
+
+#### REQ-CONS-MKT-027 · Knowledge-base freshness and coverage
+
+- **Inventory rows.** O-60.
+- **User story.** As a head of support, I want each help article to carry an owner and a review
+  date, and each frequent ticket category to map to an article, so that the gaps are a list.
+- **Requirement.** Each article has an owner, a review date and, where it states a price or a
+  policy, the policy reference M27 requires. The check lists articles past review and, from a
+  support-ticket export, the categories with no article, in descending count.
+- **Acceptance criteria.**
+  1. Given twelve articles in date and an export whose categories each map to an article, when
+     `node plugins/foundry-support/scripts/check-knowledge-base.mjs --export <file>` runs, then it
+     exits 0.
+  2. Given an article past its review date, then it exits 1.
+  3. Given a category of 30 tickets with no article, then it exits 1 and lists the category first.
+  4. Given no export, then the freshness rules still run and the coverage rule reports exit 2.
+- **Depends on:** M27. **Priority:** could.
+
+#### REQ-CONS-MKT-028 · Customer-facing assistant guardrails with eval gate
+
+- **Inventory rows.** O-48, O-62.
+- **User story.** As the owner of a product with an automated assistant, I want its answers about
+  price, policy and refunds bound to the policy files, a path to a person, and a recorded eval
+  run before it goes live, so that the assistant cannot commit the business to something it made
+  up.
+- **Requirement.** `assistant.json` declares: the answer classes; for each class in
+  `support.assistant.policyBoundClasses`, the policy files it may answer from; the escalation
+  path and `support.assistant.maxTurnsBeforeHuman`; the actions it may take (none in the
+  irreversible class of REQ-CONS-MKT-004); and `status`. `status: live` is refused unless an eval
+  run id from `build-eval-suite` exists whose dataset covers each policy-bound class, and unless a
+  disclosure line states the customer is talking to an automated assistant. A change to a
+  referenced policy file sets the status back to `needs-eval` through `change-impact.v1`.
+  `ROADMAP.md` records a court decision on a chatbot's misstatement as `[UNVERIFIED]` (M27); this
+  requirement does not rely on it.
+- **Acceptance criteria.**
+  1. Given a configuration with an eval run covering each policy-bound class, when
+     `node plugins/foundry-support/scripts/check-assistant.mjs` runs, then it exits 0.
+  2. Given `status: live` and no eval run id, then it exits 1.
+  3. Given a policy-bound class with no policy file, then it exits 1.
+  4. Given an action in the irreversible class, then it exits 1.
+  5. Given a policy file changed after the eval run, then it exits 1 and names the file.
+  6. Given `status: draft` and no eval run, then it exits 0.
+- **Depends on:** M27, M15, REQ-CONS-MKT-004. **Priority:** must.
+
+### 7.12 Line K: communications and public relations
+
+#### REQ-CONS-MKT-029 · Announcement pack with ledger, approver and embargo
+
+- **Inventory rows.** O-65, O-66.
+- **User story.** As the person announcing something on behalf of a project, I want the
+  announcement, its question-and-answer sheet and its facts assembled with a ledger and my
+  approval, so that nothing is issued early or with a statement nobody can back.
+- **Requirement.** `prepare-announcement` produces a directory holding the announcement, a
+  question-and-answer sheet, a fact sheet, the claim ledger (REQ-CONS-MKT-005) and a manifest:
+  approver (a named person), embargo date and time with zone, channels. A quotation attributed to
+  a person needs that person's recorded approval. The check fails a factual sentence with no
+  ledger row and a quotation with no approval. With `marketing.embargo.enforce`, a publish call
+  before the embargo is denied by the connector gate.
+- **Acceptance criteria.**
+  1. Given a pack whose ledger covers each factual sentence and whose quotation is approved, when
+     `node plugins/foundry-marketing/scripts/check-announcement.mjs <dir>` runs, then it exits 0.
+  2. Given a quotation with no approval record, then it exits 1.
+  3. Given a fixture publish call one minute before the embargo, then the gate denies.
+  4. Given a publish call at the embargo time, then the gate asks.
+  5. Given a manifest with no approver, then it exits 1.
+- **Depends on:** REQ-CONS-MKT-003, -004, -005. **Priority:** should.
+
+#### REQ-CONS-MKT-030 · Holding statement bound to an incident record
+
+- **Inventory rows.** O-68.
+- **User story.** As the person who must say something while an incident is open, I want a
+  statement that separates what is known from what is not and cites the incident record, so that
+  I do not state a cause before it is established.
+- **Requirement.** `draft-holding-statement` requires an incident id that resolves to a record
+  owned by `foundry-quality`. The statement has three lists: confirmed facts with their source,
+  open points, next update time. The check fails a sentence stating a cause when no postmortem
+  artefact exists for the incident, and fails a statement with no next update time. Each
+  statement raises a `signal.v1` to `foundry-legal` and waits for a named human approver; under an
+  open notification duty the clock belongs to M39.
+- **Acceptance criteria.**
+  1. Given an incident record and a statement with the three lists, when
+     `node plugins/foundry-marketing/scripts/check-statement.mjs <file>` runs, then it exits 0.
+  2. Given a statement naming a cause with no postmortem artefact, then it exits 1.
+  3. Given an incident id that does not resolve, then it exits 2.
+  4. Given a statement with no next update time, then it exits 1.
+- **Depends on:** shipped `postmortem`; M39 for clocks. **Priority:** should.
+
+#### REQ-CONS-MKT-031 · Contact list provenance
+
+- **Inventory rows.** O-65, O-18.
+- **Obligation recorded.** A list of journalists, creators or prospects is personal data.
+  Whether a basis is valid is for `foundry-legal`; this requirement checks that one is recorded.
+- **Requirement.** Each contact row has a source (where the address came from, with date) and a
+  recorded basis reference. The check fails a row with no source and reports the share of rows
+  from one bulk source. `foundry-growth` already refuses scraped lists by name; this extends the
+  same rule to company lists as a check.
+- **Acceptance criteria.**
+  1. Given 20 rows each with source and basis, when
+     `node plugins/foundry-marketing/scripts/check-contacts.mjs <file>` runs, then it exits 0.
+  2. Given one row with no source, then it exits 1 and prints the row number, not the address.
+  3. Given a file with no header row, then it exits 2.
+- **Depends on:** M25. **Priority:** should.
+
+### 7.13 Line L: loyalty and retention
+
+#### REQ-CONS-MKT-032 · Loyalty programme terms as data
+
+- **Inventory rows.** O-70.
+- **User story.** As the owner of a membership or points scheme, I want its rules held as data
+  tied to the published terms, so that a rule change reaches accounting, legal and support before
+  it reaches customers.
+- **Requirement.** `loyalty-terms.json`: earning rules, redemption rules, expiry, tiers, each with
+  the clause of the published terms file it implements. The check fails a rule with no clause
+  reference and a changed rule with no `change-impact.v1` touching accounting (what customers are
+  owed), legal (terms change) and support (macros). Foundry reports the count of outstanding
+  units from an export; valuing them is an accounting judgement and is not computed.
+- **Acceptance criteria.**
+  1. Given rules each citing a clause of the terms file, when
+     `node plugins/foundry-support/scripts/check-loyalty-terms.mjs` runs, then it exits 0.
+  2. Given a rule with no clause reference, then it exits 1.
+  3. Given a changed expiry rule with no manifest, then it exits 1.
+  4. Given a terms file that does not exist, then it exits 2.
+- **Depends on:** M15, M27. **Priority:** should.
+
+### 7.14 Line M: market research and insight
+
+#### REQ-CONS-MKT-033 · Research brief and questionnaire check
+
+- **Inventory rows.** O-75.
+- **User story.** As a person about to survey users, I want the brief and questionnaire checked
+  for completeness and reviewed for wording before I send them, so that the answers can bear the
+  decision I want to take.
+- **Requirement.** A research `brief.v1` states the decision the research informs, the
+  population, the sampling method, the mode, and the analysis plan. `questionnaire.json` lists
+  questions with type, options and the brief objective each serves; it carries a consent text and
+  a retention period. The check fails a question serving no objective, a missing consent text and
+  a missing analysis plan. `survey-methodologist` then reviews wording (leading or double
+  questions, unbalanced scales) as `review.v1` findings; wording is a judgement, so those are
+  findings and not exit codes.
+- **Acceptance criteria.**
+  1. Given a brief and a ten-question questionnaire in which each question maps to an objective,
+     when `node plugins/foundry-research/scripts/check-questionnaire.mjs <dir>` runs, then it
+     exits 0.
+  2. Given a questionnaire with no consent text, then it exits 1.
+  3. Given a question mapped to no objective, then it exits 1.
+  4. Given a brief with no analysis plan, then it exits 1.
+- **Depends on:** REQ-CONS-MKT-003, REQ-K410B-022. **Priority:** should.
+
+#### REQ-CONS-MKT-034 · Survey reporting rules with synthetic exclusion
+
+- **Inventory rows.** O-75, O-80.
+- **User story.** As a person deciding from survey results, I want each percentage printed with
+  its base and each model-generated answer kept out of the figures, so that a result is not
+  stronger on the page than in the data.
+- **Requirement.** `report-survey` computes from the raw response file only. Each percentage
+  prints its n and base. A subgroup below `research.survey.minBase` is suppressed. Weighting, if
+  used, is declared with its targets. Each response row carries `origin` (`human` or
+  `synthetic`); synthetic rows are excluded from each figure and counted separately, and a file
+  with no `origin` column is refused. The report states the sampling method from the brief and,
+  for a non-probability sample, that it describes respondents and not the population.
+- **Configuration.** `research.survey.minBase` (Q-MKT-11).
+- **Acceptance criteria.**
+  1. Given 120 human responses, when
+     `node plugins/foundry-research/scripts/report-survey.mjs --responses <file>` runs, then each
+     percentage prints n and base and it exits 0.
+  2. Given a file with 100 human and 50 synthetic rows, then each figure uses n = 100 and the
+     report prints "50 synthetic rows excluded".
+  3. Given a file with no `origin` column, then it exits 2 and prints no figure.
+  4. Given a subgroup one below the fixture minimum, then its percentage is suppressed.
+  5. Given a subgroup exactly at the minimum, then its percentage is printed.
+  6. Given a typed percentage in the report with no matching computation, then it exits 1.
+- **Depends on:** shipped `grade-evidence`, `explore-dataset`. **Priority:** must.
+
+#### REQ-CONS-MKT-035 · Respondent data handling
+
+- **Inventory rows.** O-74, O-75, O-79.
+- **Obligation recorded.** Responses and interview records are personal data, and a research
+  code of conduct exists (ESO-1, text not read). Interpretation is for `foundry-legal`.
+- **Requirement.** Each study has a data sheet: where raw responses live, whether they are
+  pseudonymised, the consent record, the deletion date, who may read them. With
+  `research.survey.responsesOutsideRepo`, a raw response file inside the repository fails. A
+  study past its deletion date is reported by the `review-due` sweep.
+- **Acceptance criteria.**
+  1. Given a data sheet with location, consent record and a future deletion date, when
+     `node plugins/foundry-research/scripts/check-study-data.mjs <dir>` runs, then it exits 0.
+  2. Given a raw response file tracked in the repository while the key is true, then it exits 1.
+  3. Given a deletion date of yesterday, then it exits 1.
+  4. Given no data sheet, then it exits 2.
+- **Depends on:** shipped `privacy-review`, `review-due.mjs`. **Priority:** should.
