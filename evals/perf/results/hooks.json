@@ -1,0 +1,1188 @@
+{
+  "machine": {
+    "date": "2026-12-08T08:42:55.163Z",
+    "node": "v26.13.1",
+    "platform": "Darwin 27.2.0 arm64",
+    "cpu": "Apple M6",
+    "cpuCount": 12,
+    "memGiB": 16,
+    "loadavg": [
+      1.36,
+      1.38,
+      1.81
+    ],
+    "build": "8faf139",
+    "branch": "bench/perf-2026-12-08"
+  },
+  "n": 3,
+  "chainN": 2,
+  "project": "/private/tmp/claude-501/s/989555130026/scratchpad/bench/hooks-tYpT1t",
+  "registrations": 23,
+  "loadavg1m": {
+    "min": 1.306640625,
+    "max": 1.36181640625
+  },
+  "metricsLogBytesAtEnd": 4388,
+  "decisionMismatches": [],
+  "mismatchCount": 0,
+  "coldDetails": {
+    "floor:empty-node": {
+      "ms": 18.2,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "session-start": {
+      "ms": 28.07,
+      "decision": "exit0:context",
+      "stderr": ""
+    },
+    "prompt-context:relevant": {
+      "ms": 22.97,
+      "decision": "exit0:context",
+      "stderr": ""
+    },
+    "prompt-context:irrelevant": {
+      "ms": 23.81,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-bash:allow-small": {
+      "ms": 28.2,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-bash:allow-95KB": {
+      "ms": 33.65,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-bash:block-rm-rf": {
+      "ms": 24.8,
+      "decision": "deny(exit2)",
+      "stderr": "Foundry gate `rm-recursive-force` blocked this command.\nRecursive forced delete. Delete specific paths, or move them to a scratch directory first.\n\nIf it is gen"
+    },
+    "guard-bash:block-force-push": {
+      "ms": 25.13,
+      "decision": "deny(exit2)",
+      "stderr": "Foundry gate `git-push-force` blocked this command.\nForce push rewrites shared history. Use --force-with-lease, and never on the default branch.\n\nIf it is genui"
+    },
+    "guard-bash:pwsh-allow": {
+      "ms": 23.49,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-bash:skill-shell": {
+      "ms": 24.21,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-bash:skill-pwsh": {
+      "ms": 24.32,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-write:allow-new-small": {
+      "ms": 22.55,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-write:allow-new-1MB": {
+      "ms": 25.26,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-write:block-secret": {
+      "ms": 22.26,
+      "decision": "deny(exit2)",
+      "stderr": "Foundry blocked this write: it contains what looks like a AWS access key id.\nMove the value to an environment variable or a secret manager and reference it by n"
+    },
+    "guard-write:escalate-unread-existing": {
+      "ms": 23.95,
+      "decision": "exit0:ask",
+      "stderr": ""
+    },
+    "connector-gate:read": {
+      "ms": 23.57,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "connector-gate:outward": {
+      "ms": 22.52,
+      "decision": "exit0:ask",
+      "stderr": ""
+    },
+    "validate-contract:blackboard": {
+      "ms": 21.94,
+      "decision": "exit0:context",
+      "stderr": ""
+    },
+    "validate-contract:other": {
+      "ms": 20.39,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "track-read:write": {
+      "ms": 21.72,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "lateral-inject": {
+      "ms": 22.15,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "subagent-firewall": {
+      "ms": 21.3,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "strike-check": {
+      "ms": 22.93,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "stop-verify:transcript-50-lines": {
+      "ms": 22.37,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "stop-verify:transcript-20MB": {
+      "ms": 25.14,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "precompact-persist": {
+      "ms": 23.32,
+      "decision": "exit0:text",
+      "stderr": ""
+    },
+    "session-end": {
+      "ms": 22.95,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "model-switch": {
+      "ms": 21.46,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "action-ledger:bash": {
+      "ms": 19.17,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "action-ledger:outward-bash": {
+      "ms": 19.76,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "action-ledger:mcp": {
+      "ms": 20.22,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "action-ledger:failure": {
+      "ms": 18.36,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "action-ledger:failure-mcp": {
+      "ms": 20.77,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "action-ledger:skill-shell": {
+      "ms": 19.85,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-claims:plain": {
+      "ms": 19.42,
+      "decision": "exit0:silent",
+      "stderr": ""
+    },
+    "guard-claims:claims": {
+      "ms": 21.48,
+      "decision": "exit0:ask",
+      "stderr": ""
+    },
+    "track-read:read": {
+      "ms": 22.97,
+      "decision": "exit0:silent",
+      "stderr": ""
+    }
+  },
+  "perHook": [
+    {
+      "id": "floor:empty-node",
+      "plugin": null,
+      "event": "floor",
+      "decision": "exit0:silent",
+      "cold": 18.2,
+      "warm": {
+        "n": 3,
+        "min": 17.63,
+        "p50": 18.99,
+        "p95": 19.35,
+        "p99": 19.35,
+        "max": 19.35,
+        "mean": 18.66
+      },
+      "driftP50": {
+        "firstHalf": 18.99,
+        "secondHalf": 19.35
+      },
+      "payloadBytes": 78
+    },
+    {
+      "id": "session-start",
+      "plugin": "foundry-core",
+      "event": "SessionStart",
+      "decision": "exit0:context",
+      "cold": 28.07,
+      "warm": {
+        "n": 3,
+        "min": 27.74,
+        "p50": 28.37,
+        "p95": 28.71,
+        "p99": 28.71,
+        "max": 28.71,
+        "mean": 28.27
+      },
+      "driftP50": {
+        "firstHalf": 28.71,
+        "secondHalf": 28.37
+      },
+      "payloadBytes": 164
+    },
+    {
+      "id": "prompt-context:relevant",
+      "plugin": "foundry-core",
+      "event": "UserPromptSubmit",
+      "decision": "exit0:context",
+      "cold": 22.97,
+      "warm": {
+        "n": 3,
+        "min": 23.03,
+        "p50": 23.52,
+        "p95": 24.19,
+        "p99": 24.19,
+        "max": 24.19,
+        "mean": 23.58
+      },
+      "driftP50": {
+        "firstHalf": 24.19,
+        "secondHalf": 23.52
+      },
+      "payloadBytes": 215
+    },
+    {
+      "id": "prompt-context:irrelevant",
+      "plugin": "foundry-core",
+      "event": "UserPromptSubmit",
+      "decision": "exit0:silent",
+      "cold": 23.81,
+      "warm": {
+        "n": 3,
+        "min": 23.65,
+        "p50": 23.68,
+        "p95": 24.28,
+        "p99": 24.28,
+        "max": 24.28,
+        "mean": 23.87
+      },
+      "driftP50": {
+        "firstHalf": 23.65,
+        "secondHalf": 24.28
+      },
+      "payloadBytes": 213
+    },
+    {
+      "id": "guard-bash:allow-small",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "exit0:silent",
+      "cold": 28.2,
+      "warm": {
+        "n": 3,
+        "min": 22.97,
+        "p50": 24.08,
+        "p95": 24.17,
+        "p99": 24.17,
+        "max": 24.17,
+        "mean": 23.74
+      },
+      "driftP50": {
+        "firstHalf": 24.17,
+        "secondHalf": 24.08
+      },
+      "payloadBytes": 200
+    },
+    {
+      "id": "guard-bash:allow-95KB",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "exit0:silent",
+      "cold": 33.65,
+      "warm": {
+        "n": 3,
+        "min": 35.89,
+        "p50": 36.24,
+        "p95": 36.68,
+        "p99": 36.68,
+        "max": 36.68,
+        "mean": 36.27
+      },
+      "driftP50": {
+        "firstHalf": 36.68,
+        "secondHalf": 36.24
+      },
+      "payloadBytes": 105078
+    },
+    {
+      "id": "guard-bash:block-rm-rf",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "deny(exit2)",
+      "cold": 24.8,
+      "warm": {
+        "n": 3,
+        "min": 24.22,
+        "p50": 24.75,
+        "p95": 25.07,
+        "p99": 25.07,
+        "max": 25.07,
+        "mean": 24.68
+      },
+      "driftP50": {
+        "firstHalf": 24.75,
+        "secondHalf": 25.07
+      },
+      "payloadBytes": 204
+    },
+    {
+      "id": "guard-bash:block-force-push",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "deny(exit2)",
+      "cold": 25.13,
+      "warm": {
+        "n": 3,
+        "min": 23.67,
+        "p50": 24.63,
+        "p95": 25.21,
+        "p99": 25.21,
+        "max": 25.21,
+        "mean": 24.5
+      },
+      "driftP50": {
+        "firstHalf": 24.63,
+        "secondHalf": 23.67
+      },
+      "payloadBytes": 218
+    },
+    {
+      "id": "guard-bash:pwsh-allow",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "exit0:silent",
+      "cold": 23.49,
+      "warm": {
+        "n": 3,
+        "min": 23.92,
+        "p50": 25,
+        "p95": 25.04,
+        "p99": 25.04,
+        "max": 25.04,
+        "mean": 24.65
+      },
+      "driftP50": {
+        "firstHalf": 25,
+        "secondHalf": 25.04
+      },
+      "payloadBytes": 213
+    },
+    {
+      "id": "guard-bash:skill-shell",
+      "plugin": "foundry-core",
+      "event": "PreSkillShellCommand",
+      "decision": "exit0:silent",
+      "cold": 24.21,
+      "warm": {
+        "n": 3,
+        "min": 22.85,
+        "p50": 23.52,
+        "p95": 23.67,
+        "p99": 23.67,
+        "max": 23.67,
+        "mean": 23.35
+      },
+      "driftP50": {
+        "firstHalf": 22.85,
+        "secondHalf": 23.67
+      },
+      "payloadBytes": 210
+    },
+    {
+      "id": "guard-bash:skill-pwsh",
+      "plugin": "foundry-core",
+      "event": "PreSkillShellCommand",
+      "decision": "exit0:silent",
+      "cold": 24.32,
+      "warm": {
+        "n": 3,
+        "min": 24.44,
+        "p50": 24.54,
+        "p95": 24.82,
+        "p99": 24.82,
+        "max": 24.82,
+        "mean": 24.6
+      },
+      "driftP50": {
+        "firstHalf": 24.82,
+        "secondHalf": 24.44
+      },
+      "payloadBytes": 218
+    },
+    {
+      "id": "guard-write:allow-new-small",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "exit0:silent",
+      "cold": 22.55,
+      "warm": {
+        "n": 3,
+        "min": 22.72,
+        "p50": 22.95,
+        "p95": 23.13,
+        "p99": 23.13,
+        "max": 23.13,
+        "mean": 22.93
+      },
+      "driftP50": {
+        "firstHalf": 22.95,
+        "secondHalf": 22.72
+      },
+      "payloadBytes": 306
+    },
+    {
+      "id": "guard-write:allow-new-1MB",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "exit0:silent",
+      "cold": 25.26,
+      "warm": {
+        "n": 3,
+        "min": 24.58,
+        "p50": 25.64,
+        "p95": 25.78,
+        "p99": 25.78,
+        "max": 25.78,
+        "mean": 25.34
+      },
+      "driftP50": {
+        "firstHalf": 25.78,
+        "secondHalf": 25.64
+      },
+      "payloadBytes": 1066285
+    },
+    {
+      "id": "guard-write:block-secret",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "deny(exit2)",
+      "cold": 22.26,
+      "warm": {
+        "n": 3,
+        "min": 22.28,
+        "p50": 22.97,
+        "p95": 24.81,
+        "p99": 24.81,
+        "max": 24.81,
+        "mean": 23.35
+      },
+      "driftP50": {
+        "firstHalf": 22.28,
+        "secondHalf": 22.97
+      },
+      "payloadBytes": 325
+    },
+    {
+      "id": "guard-write:escalate-unread-existing",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "exit0:ask",
+      "cold": 23.95,
+      "warm": {
+        "n": 3,
+        "min": 22.97,
+        "p50": 23.89,
+        "p95": 24.22,
+        "p99": 24.22,
+        "max": 24.22,
+        "mean": 23.69
+      },
+      "driftP50": {
+        "firstHalf": 23.89,
+        "secondHalf": 22.97
+      },
+      "payloadBytes": 311
+    },
+    {
+      "id": "connector-gate:read",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "exit0:silent",
+      "cold": 23.57,
+      "warm": {
+        "n": 3,
+        "min": 21.4,
+        "p50": 22.1,
+        "p95": 22.27,
+        "p99": 22.27,
+        "max": 22.27,
+        "mean": 21.92
+      },
+      "driftP50": {
+        "firstHalf": 22.1,
+        "secondHalf": 22.27
+      },
+      "payloadBytes": 201
+    },
+    {
+      "id": "connector-gate:outward",
+      "plugin": "foundry-core",
+      "event": "PreToolUse",
+      "decision": "exit0:ask",
+      "cold": 22.52,
+      "warm": {
+        "n": 3,
+        "min": 22.79,
+        "p50": 23.14,
+        "p95": 24.73,
+        "p99": 24.73,
+        "max": 24.73,
+        "mean": 23.56
+      },
+      "driftP50": {
+        "firstHalf": 23.14,
+        "secondHalf": 24.73
+      },
+      "payloadBytes": 209
+    },
+    {
+      "id": "validate-contract:blackboard",
+      "plugin": "foundry-core",
+      "event": "PostToolUse",
+      "decision": "exit0:context",
+      "cold": 21.94,
+      "warm": {
+        "n": 3,
+        "min": 22.13,
+        "p50": 22.41,
+        "p95": 22.56,
+        "p99": 22.56,
+        "max": 22.56,
+        "mean": 22.37
+      },
+      "driftP50": {
+        "firstHalf": 22.13,
+        "secondHalf": 22.41
+      },
+      "payloadBytes": 357
+    },
+    {
+      "id": "validate-contract:other",
+      "plugin": "foundry-core",
+      "event": "PostToolUse",
+      "decision": "exit0:silent",
+      "cold": 20.39,
+      "warm": {
+        "n": 3,
+        "min": 20.68,
+        "p50": 20.93,
+        "p95": 21.02,
+        "p99": 21.02,
+        "max": 21.02,
+        "mean": 20.88
+      },
+      "driftP50": {
+        "firstHalf": 20.93,
+        "secondHalf": 20.68
+      },
+      "payloadBytes": 333
+    },
+    {
+      "id": "track-read:read",
+      "plugin": "foundry-core",
+      "event": "PostToolUse",
+      "decision": "exit0:silent",
+      "cold": 22.97,
+      "warm": {
+        "n": 3,
+        "min": 21.19,
+        "p50": 21.72,
+        "p95": 22.96,
+        "p99": 22.96,
+        "max": 22.96,
+        "mean": 21.96
+      },
+      "driftP50": {
+        "firstHalf": 21.19,
+        "secondHalf": 22.96
+      },
+      "payloadBytes": 338
+    },
+    {
+      "id": "track-read:write",
+      "plugin": "foundry-core",
+      "event": "PostToolUse",
+      "decision": "exit0:silent",
+      "cold": 21.72,
+      "warm": {
+        "n": 3,
+        "min": 21.08,
+        "p50": 22.42,
+        "p95": 22.54,
+        "p99": 22.54,
+        "max": 22.54,
+        "mean": 22.02
+      },
+      "driftP50": {
+        "firstHalf": 22.42,
+        "secondHalf": 21.08
+      },
+      "payloadBytes": 334
+    },
+    {
+      "id": "lateral-inject",
+      "plugin": "foundry-core",
+      "event": "SubagentStart",
+      "decision": "exit0:silent",
+      "cold": 22.15,
+      "warm": {
+        "n": 3,
+        "min": 21.01,
+        "p50": 21.51,
+        "p95": 21.84,
+        "p99": 21.84,
+        "max": 21.84,
+        "mean": 21.45
+      },
+      "driftP50": {
+        "firstHalf": 21.84,
+        "secondHalf": 21.51
+      },
+      "payloadBytes": 192
+    },
+    {
+      "id": "subagent-firewall",
+      "plugin": "foundry-core",
+      "event": "SubagentStop",
+      "decision": "exit0:silent",
+      "cold": 21.3,
+      "warm": {
+        "n": 3,
+        "min": 21.44,
+        "p50": 21.54,
+        "p95": 22.42,
+        "p99": 22.42,
+        "max": 22.42,
+        "mean": 21.8
+      },
+      "driftP50": {
+        "firstHalf": 22.42,
+        "secondHalf": 21.54
+      },
+      "payloadBytes": 235
+    },
+    {
+      "id": "strike-check",
+      "plugin": "foundry-core",
+      "event": "SubagentStop",
+      "decision": "exit0:silent",
+      "cold": 22.93,
+      "warm": {
+        "n": 3,
+        "min": 21.08,
+        "p50": 21.24,
+        "p95": 21.57,
+        "p99": 21.57,
+        "max": 21.57,
+        "mean": 21.3
+      },
+      "driftP50": {
+        "firstHalf": 21.24,
+        "secondHalf": 21.57
+      },
+      "payloadBytes": 235
+    },
+    {
+      "id": "stop-verify:transcript-50-lines",
+      "plugin": "foundry-core",
+      "event": "Stop",
+      "decision": "exit0:silent",
+      "cold": 22.37,
+      "warm": {
+        "n": 3,
+        "min": 21.18,
+        "p50": 21.66,
+        "p95": 21.67,
+        "p99": 21.67,
+        "max": 21.67,
+        "mean": 21.5
+      },
+      "driftP50": {
+        "firstHalf": 21.67,
+        "secondHalf": 21.18
+      },
+      "payloadBytes": 299
+    },
+    {
+      "id": "stop-verify:transcript-20MB",
+      "plugin": "foundry-core",
+      "event": "Stop",
+      "decision": "exit0:silent",
+      "cold": 25.14,
+      "warm": {
+        "n": 3,
+        "min": 25.72,
+        "p50": 26.25,
+        "p95": 27.26,
+        "p99": 27.26,
+        "max": 27.26,
+        "mean": 26.41
+      },
+      "driftP50": {
+        "firstHalf": 27.26,
+        "secondHalf": 25.72
+      },
+      "payloadBytes": 298
+    },
+    {
+      "id": "precompact-persist",
+      "plugin": "foundry-core",
+      "event": "PreCompact",
+      "decision": "exit0:text",
+      "cold": 23.32,
+      "warm": {
+        "n": 3,
+        "min": 23.56,
+        "p50": 23.58,
+        "p95": 23.68,
+        "p99": 23.68,
+        "max": 23.68,
+        "mean": 23.61
+      },
+      "driftP50": {
+        "firstHalf": 23.56,
+        "secondHalf": 23.68
+      },
+      "payloadBytes": 160
+    },
+    {
+      "id": "session-end",
+      "plugin": "foundry-core",
+      "event": "SessionEnd",
+      "decision": "exit0:silent",
+      "cold": 22.95,
+      "warm": {
+        "n": 3,
+        "min": 21.45,
+        "p50": 22.25,
+        "p95": 22.69,
+        "p99": 22.69,
+        "max": 22.69,
+        "mean": 22.13
+      },
+      "driftP50": {
+        "firstHalf": 22.69,
+        "secondHalf": 21.45
+      },
+      "payloadBytes": 160
+    },
+    {
+      "id": "model-switch",
+      "plugin": "foundry-core",
+      "event": "PostModelSwitch",
+      "decision": "exit0:silent",
+      "cold": 21.46,
+      "warm": {
+        "n": 3,
+        "min": 21.33,
+        "p50": 21.69,
+        "p95": 21.82,
+        "p99": 21.82,
+        "max": 21.82,
+        "mean": 21.61
+      },
+      "driftP50": {
+        "firstHalf": 21.82,
+        "secondHalf": 21.69
+      },
+      "payloadBytes": 148
+    },
+    {
+      "id": "action-ledger:bash",
+      "plugin": "foundry-business",
+      "event": "PostToolUse",
+      "decision": "exit0:silent",
+      "cold": 19.17,
+      "warm": {
+        "n": 3,
+        "min": 18.26,
+        "p50": 18.4,
+        "p95": 19.3,
+        "p99": 19.3,
+        "max": 19.3,
+        "mean": 18.65
+      },
+      "driftP50": {
+        "firstHalf": 18.4,
+        "secondHalf": 19.3
+      },
+      "payloadBytes": 260
+    },
+    {
+      "id": "action-ledger:outward-bash",
+      "plugin": "foundry-business",
+      "event": "PostToolUse",
+      "decision": "exit0:silent",
+      "cold": 19.76,
+      "warm": {
+        "n": 3,
+        "min": 19.56,
+        "p50": 20.2,
+        "p95": 20.69,
+        "p99": 20.69,
+        "max": 20.69,
+        "mean": 20.15
+      },
+      "driftP50": {
+        "firstHalf": 20.69,
+        "secondHalf": 19.56
+      },
+      "payloadBytes": 275
+    },
+    {
+      "id": "action-ledger:mcp",
+      "plugin": "foundry-business",
+      "event": "PostToolUse",
+      "decision": "exit0:silent",
+      "cold": 20.22,
+      "warm": {
+        "n": 3,
+        "min": 20.32,
+        "p50": 20.36,
+        "p95": 20.42,
+        "p99": 20.42,
+        "max": 20.42,
+        "mean": 20.37
+      },
+      "driftP50": {
+        "firstHalf": 20.32,
+        "secondHalf": 20.36
+      },
+      "payloadBytes": 271
+    },
+    {
+      "id": "action-ledger:failure",
+      "plugin": "foundry-business",
+      "event": "PostToolUseFailure",
+      "decision": "exit0:silent",
+      "cold": 18.36,
+      "warm": {
+        "n": 3,
+        "min": 18.55,
+        "p50": 19.71,
+        "p95": 20.06,
+        "p99": 20.06,
+        "max": 20.06,
+        "mean": 19.44
+      },
+      "driftP50": {
+        "firstHalf": 18.55,
+        "secondHalf": 19.71
+      },
+      "payloadBytes": 284
+    },
+    {
+      "id": "action-ledger:failure-mcp",
+      "plugin": "foundry-business",
+      "event": "PostToolUseFailure",
+      "decision": "exit0:silent",
+      "cold": 20.77,
+      "warm": {
+        "n": 3,
+        "min": 18.27,
+        "p50": 19.37,
+        "p95": 19.57,
+        "p99": 19.57,
+        "max": 19.57,
+        "mean": 19.07
+      },
+      "driftP50": {
+        "firstHalf": 19.37,
+        "secondHalf": 19.57
+      },
+      "payloadBytes": 277
+    },
+    {
+      "id": "action-ledger:skill-shell",
+      "plugin": "foundry-business",
+      "event": "PreSkillShellCommand",
+      "decision": "exit0:silent",
+      "cold": 19.85,
+      "warm": {
+        "n": 3,
+        "min": 18.09,
+        "p50": 18.4,
+        "p95": 19.46,
+        "p99": 19.46,
+        "max": 19.46,
+        "mean": 18.65
+      },
+      "driftP50": {
+        "firstHalf": 18.4,
+        "secondHalf": 18.09
+      },
+      "payloadBytes": 210
+    },
+    {
+      "id": "guard-claims:plain",
+      "plugin": "foundry-growth",
+      "event": "PreToolUse",
+      "decision": "exit0:silent",
+      "cold": 19.42,
+      "warm": {
+        "n": 3,
+        "min": 18.82,
+        "p50": 19.22,
+        "p95": 21.25,
+        "p99": 21.25,
+        "max": 21.25,
+        "mean": 19.76
+      },
+      "driftP50": {
+        "firstHalf": 19.22,
+        "secondHalf": 18.82
+      },
+      "payloadBytes": 336
+    },
+    {
+      "id": "guard-claims:claims",
+      "plugin": "foundry-growth",
+      "event": "PreToolUse",
+      "decision": "exit0:ask",
+      "cold": 21.48,
+      "warm": {
+        "n": 3,
+        "min": 19.87,
+        "p50": 20.81,
+        "p95": 21.1,
+        "p99": 21.1,
+        "max": 21.1,
+        "mean": 20.59
+      },
+      "driftP50": {
+        "firstHalf": 20.81,
+        "secondHalf": 19.87
+      },
+      "payloadBytes": 377
+    }
+  ],
+  "chains": {
+    "Bash call, core (showcase set)": {
+      "phases": [
+        [
+          "guard-bash:allow-small"
+        ]
+      ],
+      "sequential": {
+        "n": 2,
+        "min": 23.11,
+        "p50": 23.11,
+        "p95": 23.18,
+        "p99": 23.18,
+        "max": 23.18,
+        "mean": 23.14
+      },
+      "concurrentPerEvent": {
+        "n": 2,
+        "min": 23.02,
+        "p50": 23.02,
+        "p95": 24.32,
+        "p99": 24.32,
+        "max": 24.32,
+        "mean": 23.67
+      }
+    },
+    "Bash call, core + business": {
+      "phases": [
+        [
+          "guard-bash:allow-small"
+        ],
+        [
+          "action-ledger:bash"
+        ]
+      ],
+      "sequential": {
+        "n": 2,
+        "min": 42.94,
+        "p50": 42.94,
+        "p95": 43.47,
+        "p99": 43.47,
+        "max": 43.47,
+        "mean": 43.21
+      },
+      "concurrentPerEvent": {
+        "n": 2,
+        "min": 42.49,
+        "p50": 42.49,
+        "p95": 42.56,
+        "p99": 42.56,
+        "max": 42.56,
+        "mean": 42.53
+      }
+    },
+    "Write call, core (showcase set)": {
+      "phases": [
+        [
+          "guard-write:allow-new-small"
+        ],
+        [
+          "validate-contract:other",
+          "track-read:write"
+        ]
+      ],
+      "sequential": {
+        "n": 2,
+        "min": 67.39,
+        "p50": 67.39,
+        "p95": 67.47,
+        "p99": 67.47,
+        "max": 67.47,
+        "mean": 67.43
+      },
+      "concurrentPerEvent": {
+        "n": 2,
+        "min": 45.9,
+        "p50": 45.9,
+        "p95": 47.1,
+        "p99": 47.1,
+        "max": 47.1,
+        "mean": 46.5
+      }
+    },
+    "Write call, core + business + growth": {
+      "phases": [
+        [
+          "guard-write:allow-new-small",
+          "guard-claims:plain"
+        ],
+        [
+          "validate-contract:other",
+          "track-read:write",
+          "action-ledger:bash"
+        ]
+      ],
+      "sequential": {
+        "n": 2,
+        "min": 105.17,
+        "p50": 105.17,
+        "p95": 108.53,
+        "p99": 108.53,
+        "max": 108.53,
+        "mean": 106.85
+      },
+      "concurrentPerEvent": {
+        "n": 2,
+        "min": 47.07,
+        "p50": 47.07,
+        "p95": 47.33,
+        "p99": 47.33,
+        "max": 47.33,
+        "mean": 47.2
+      }
+    },
+    "Read call, core": {
+      "phases": [
+        [
+          "track-read:read"
+        ]
+      ],
+      "sequential": {
+        "n": 2,
+        "min": 22.68,
+        "p50": 22.68,
+        "p95": 24.38,
+        "p99": 24.38,
+        "max": 24.38,
+        "mean": 23.53
+      },
+      "concurrentPerEvent": {
+        "n": 2,
+        "min": 23.65,
+        "p50": 23.65,
+        "p95": 29.25,
+        "p99": 29.25,
+        "max": 29.25,
+        "mean": 26.45
+      }
+    },
+    "MCP call, core + business": {
+      "phases": [
+        [
+          "connector-gate:read"
+        ],
+        [
+          "action-ledger:mcp"
+        ]
+      ],
+      "sequential": {
+        "n": 2,
+        "min": 40.89,
+        "p50": 40.89,
+        "p95": 42.58,
+        "p99": 42.58,
+        "max": 42.58,
+        "mean": 41.74
+      },
+      "concurrentPerEvent": {
+        "n": 2,
+        "min": 43.68,
+        "p50": 43.68,
+        "p95": 45.17,
+        "p99": 45.17,
+        "max": 45.17,
+        "mean": 44.43
+      }
+    },
+    "User prompt, core": {
+      "phases": [
+        [
+          "prompt-context:relevant"
+        ]
+      ],
+      "sequential": {
+        "n": 2,
+        "min": 22.85,
+        "p50": 22.85,
+        "p95": 24.15,
+        "p99": 24.15,
+        "max": 24.15,
+        "mean": 23.5
+      },
+      "concurrentPerEvent": {
+        "n": 2,
+        "min": 23.26,
+        "p50": 23.26,
+        "p95": 25.16,
+        "p99": 25.16,
+        "max": 25.16,
+        "mean": 24.21
+      }
+    }
+  },
+  "wallSeconds": 4.547
+}
