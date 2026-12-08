@@ -184,6 +184,7 @@ const perHook = CASES.map((c) => ({
   id: c.id, plugin: c.plugin, event: c.event, decision: expected[c.id], cold: cold[c.id].ms, warm: stats(samples[c.id]),
   driftP50: { firstHalf: half(samples[c.id], 0), secondHalf: half(samples[c.id], 1) },
   payloadBytes: Buffer.byteLength(inputs.get(c.id)),
+  samples: samples[c.id].map((x) => Math.round(x * 100) / 100),
 }));
 
 // ---------------------------------------------------------------- chains (item 2)

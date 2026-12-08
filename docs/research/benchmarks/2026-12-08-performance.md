@@ -100,7 +100,19 @@ Decision mismatches across runs: 0. 1-min load average during the run: 1.26–1.
 | User prompt, core | prompt-context:relevant | 23.88 | 26.59 | 27.57 | 23.94 | 26.82 | 27.43 | 27.5 |
 
 
-**Reading.** Every hook is between 19 and 35 ms p50 on this machine, and the highest p95 is
+**Inactive paths.** In this project, five hooks ran on a no-op path because their feature is off by default: `lateral-inject`, `subagent-firewall`, `strike-check`, `session-end` and `model-switch`. `evals/perf/bench-hooks-active.mjs` timed them again (N = 100, `lateral.enabled: true`, raw samples kept in `results/hooks-active.json`):
+
+| case | decision | p50 | p95 |
+|---|---|---|---|
+| floor | — | 17.27 | 18.61 |
+| `lateral-inject`, pilot agent | context injected | 21.73 | 23.10 |
+| `subagent-firewall`, 4,000-char reply over 3× budget | block | 21.90 | 23.18 |
+| `model-switch` with from/to | metric recorded | 21.23 | 22.25 |
+| `strike-check`, reply with no `STRIKE:` line | still silent | 21.58 | 23.07 |
+
+The `strike-check` block path was **not reached**: `lateral.enabled: true` and a pilot agent were not enough, so its active cost is unmeasured. `session-end` was not re-timed with `tokenBudgets` configured.
+
+**Reading.** Every hook path measured is between 19 and 35 ms p50 on this machine, and the highest p95 is
 37.0 ms (`guard-bash` on a 95 KB command). No hook is near the 100 ms p95 line M66 sets for
 Windows. Of each hook's time, 17.65 ms (p50) is the Node start-up floor. Foundry's own work is
 1–7 ms p50 per hook, with two exceptions:
@@ -109,7 +121,7 @@ Windows. Of each hook's time, 17.65 ms (p50) is the Node start-up floor. Foundry
 - `session-start` adds 10.6 ms. That includes three `git` subprocesses, which fail at once here
   because the project is not a repository. See §1b.
 
-Cold and warm differ by under 2 ms for every case because the page cache stays warm. The real
+Cold and warm p50 differ by under 2 ms for every case except `action-ledger:failure-mcp` (cold 21.33 ms against a 18.92 ms p50), because the page cache stays warm. The real
 cold start, the first hook after boot or after a plugin update, was not measured.
 
 **Chains.** Claude Code runs the hooks matched for one event in parallel, while PreToolUse and
@@ -206,8 +218,7 @@ real work: 49.7 ms p50. `tax/it` exits 2 by fixture design.
 repository (974 tracked files, 32 MB `.git`). Clean tree: p50 43.48, p95 47.86, p99 197.56 (a
 single outlier), max 197.56. With 2,000 untracked files: p50 43.45, p95 44.93, max 45.77. Compared
 with the non-repository case in §1 (28.3 ms p50), the three `git` subprocesses
-(`rev-parse`, `status --porcelain`, `log -1`) add about 15 ms. Run alone, one
-`git status --porcelain` took 33 ms. SessionStart fires once per session, on resume, on clear and
+(`rev-parse`, `status --porcelain`, `log -1`) add about 15 ms. A single `git status --porcelain` wrapped in a Node spawn took 33 ms, which is about 17 ms of Node floor plus about 16 ms of git, so it is not a git-only figure. SessionStart fires once per session, on resume, on clear and
 on compact, so this is not a per-tool-call cost.
 
 ## 4. MCP server
@@ -286,20 +297,24 @@ figure is still an estimate of the wrong quantity, for three reasons:
    descriptions. In the session that ran this benchmark, the injected skill listing showed
    descriptions for `foundry-core`, `foundry-dev` and `foundry-research` skills, but **names only**
    for the `foundry-quality`, `foundry-ops`, `foundry-pmo`, `foundry-economics`,
-   `foundry-legal`, `foundry-oss`, `foundry-ai`, `foundry-data` and `foundry-growth` skills. So
+   `foundry-legal`, `foundry-oss`, `foundry-ai`, `foundry-data` and `foundry-growth` skills, and for `foundry-dev:write-migration`. So
    the real eager cost of the full set is **lower** than 20,663, and those skills are routed by
    name alone. That is a routing-quality cost that no Foundry figure shows. This was observed once,
    on Claude Code's own listing. The truncation rule was not read from documentation.
 
 ## 6. Repository gates
 
-These ran on build `5f85508` + docs, with the four benchmark scripts present, so the new files also
-passed the asset validator. Nothing else was running.
+First run: build `5f85508`, with the `evals/perf/` scripts present, so the new files also passed the asset validator. No benchmark was running at the time, but ordinary desktop work was. Re-run at the final HEAD: see the row marked HEAD.
 
 | Gate | Runs | Result | Wall time |
 |---|---|---|---|
 | `node scripts/validate-assets.mjs` | 3 | exit 0 each time, "No errors. 1 warning" (`foundry-legal/packs/eu.json` appliesWhen vocabulary) | 0.24 s cold, then 0.16 s and 0.15 s |
 | `node --test 'plugins/*/test/*.test.mjs'` | 1 | exit 0, 2,264 tests in 312 suites, 2,264 pass, 0 fail, 0 skipped | 15.53 s (runner `duration_ms` 15,517.6) |
+| HEAD: `validate-assets.mjs` | 1 | exit 0, "No errors. 1 warning" (same warning) | 0.22 s |
+| HEAD: `node --test 'plugins/*/test/*.test.mjs'` | 1 | exit 0, 2,264 tests, 2,264 pass, 0 fail | 15.43 s |
+| `(cd site && npm run build)` | 0 | **not run**: `site/node_modules` is absent in this worktree, and nothing under `site/` changed (`git diff --stat 8faf139..HEAD -- site` is empty) | — |
+
+No `AKIA…` credential pattern appears in `evals/` or `docs/research/`. The results store hook stderr, so this was checked. No file in the main checkout's `.foundry/` contains the benchmark session id `bench-session-0001`. `action-ledger` did real work in the hook run: 602 rows in the throwaway project's `.foundry/audit/actions.jsonl` (outward `git push`, MCP and failure rows).
 
 ## Where Foundry is lacking in producing measurements
 
@@ -333,13 +348,12 @@ budget impact at today's 19 facts and grow linearly with the size of the project
 
 Each requirement is checkable by a command. A proposed home names an existing ROADMAP milestone
 where one fits; otherwise it proposes a new milestone, **M92 · Runtime cost, measured and gated**,
-in Track V before M91 (launch). M66 already carries the only hook-latency criterion, but M66 is
+in Track V before M91 (launch). `grep -n 'M9[2-9]' ROADMAP.md` matches nothing on this branch, so the id is free. M04 (target 0.2.5) is a dependency for its OS × Node matrix, not a home. M85 (first gate in five minutes, three OS) already times `quickstart-timing.mjs` on the M04 matrix, so it is the natural home for the CI wiring of REQ-003 and REQ-008. M66 already carries the only hook-latency criterion, but M66 is
 opt-in, sits in Phase 2 and is "outside every kernel gate", so the kernel would ship without a
 hook budget.
 
 **REQ-BENCH-P-001 · Hooks time themselves.** Every hook in every `hooks.json` appends a
-`hook_timing` metric event `{ hook, event, duration_ms, decision }`, measured from process start
-(`performance.timeOrigin`) to the decision. The allowlist stays counts and ids only, and nothing is
+`hook_timing` metric event `{ hook, event, duration_ms, decision }`, measured in process from `performance.timeOrigin` to the decision. This is **in-process time**: it cannot see the spawn and Node start-up (the 17–19 ms floor, about 75% of each hook here), so the REQ-BENCH-P-003 budget is judged on spawn-to-exit from `foundry bench`, never on this event. The allowlist stays counts and ids only, and nothing is
 transmitted.
 - *Given* a project after `foundry init`, *when* `guard-bash.mjs` runs once on `{"tool_input":{"command":"ls"}}`,
   *then* `grep -c '"kind":"hook_timing"' .foundry/metrics/events.jsonl` prints `1` and the event has a numeric `duration_ms`.
@@ -359,7 +373,7 @@ Linux and macOS. Per tool call, concurrent per event and summed across events, f
 set: p95 ≤ 150 ms on Windows. This run measured 51.5 ms p95 for a Write call on macOS.
 - *Given* the M04 matrix, *when* `foundry bench hooks --n 50 --budget` runs on each OS leg, *then*
   it exits 1 if any figure is over budget, and the workflow job fails.
-- Home: M04's matrix legs, with the budget recorded in new M92. This turns the M66 Windows
+- Home: new M92 for the budget. The CI job runs beside `quickstart-timing.mjs` on the M85/M04 legs. This turns the M66 Windows
   threshold into a kernel gate.
 
 **REQ-BENCH-P-004 · Regression gate with history and a stated noise floor.** Results are stored
@@ -394,7 +408,7 @@ captured listing.
 - Home: M88.
 
 **REQ-BENCH-P-007 · MCP tool latency is visible.** `token_report`, or a new `perf_report` tool,
-returns p50 and p95 per MCP tool from `hook_timing`-style events written by `mcp/server.mjs`.
+returns p50 and p95 per MCP tool (in-process time) from `hook_timing`-style events written by `mcp/server.mjs`.
 - *Given* 100 `memory_search` calls, *when* `token_report` is called, *then* the reply contains a
   `memory_search p95` figure labelled `[measured]`.
 - Home: new M92.
@@ -404,14 +418,17 @@ boot or after a plugin update on Windows, where antivirus scanning of `node.exe`
 risk M66 names, and record it apart from warm figures.
 - *Given* the Windows M04 leg, *when* `foundry bench hooks --cold` runs in a fresh runner, *then*
   the JSON has a `cold` figure per hook, and the release notes quote it.
-- Home: M04 or M66.
+- Home: M85, which already runs timed steps on three operating systems, with M66 reusing the figure.
+
+## Runbook
+
+No benchmarking runbook exists (`.foundry/runbooks/` has `author-new-plugin`, `change-lateral-protocol` and `publish-release`). The reproduction block below is proposed as the seed of a `run-benchmarks` runbook. It is not created here because runbooks live in the main checkout's `.foundry/`, which this run must not touch.
 
 ## Raw data and reproduction
 
 Raw results, with every percentile, the machine block and the per-case decision, are in
 `evals/perf/results/{hooks,cli,cli-extra,mcp,session-git,token-surface}.json`. `node
-evals/perf/report.mjs` re-renders every table above from them. Raw per-sample arrays are not kept;
-the full distributions are summarised as min, p50, p95, p99, max and mean per case. Reproduce on
+evals/perf/report.mjs` re-renders every table above from them. This run did not keep the per-sample arrays, except `hooks-active.json`: its distributions are summarised as min, p50, p95, p99, max and mean per case. The scripts now write `samples` arrays, so the next run keeps raw numbers. Reproduce on
 any machine with:
 
 ```bash

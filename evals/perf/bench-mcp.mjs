@@ -102,7 +102,7 @@ async function steady(root, make, n) {
     if (failed(r)) { errors += 1; sample = JSON.stringify(r).slice(0, 200); }
   }
   c.close();
-  return { ...stats(ms), errors, errorSample: sample };
+  return { ...stats(ms), errors, errorSample: sample, samples: ms.map((x) => Math.round(x * 1000) / 1000) };
 }
 const perCall = {};
 for (const [name, make] of Object.entries(CASES)) {

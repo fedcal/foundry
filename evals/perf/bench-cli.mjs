@@ -49,7 +49,7 @@ function bench(proj, args, n = N, opts = {}) {
     if (r.error) throw r.error;
     ms.push(r.ms); codes.add(r.status); last = r;
   }
-  return { ...stats(ms), exitCodes: [...codes], stdoutHead: last.stdout.split('\n').slice(0, 3).join(' | ').slice(0, 200) };
+  return { ...stats(ms), samples: ms.map((x) => Math.round(x * 100) / 100), exitCodes: [...codes], stdoutHead: last.stdout.split('\n').slice(0, 3).join(' | ').slice(0, 200) };
 }
 
 // ------------------------------------------------------------- Part A

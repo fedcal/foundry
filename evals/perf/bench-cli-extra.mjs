@@ -29,7 +29,7 @@ const out = {};
 for (const [name, args] of Object.entries(COMMANDS)) {
   const ms = []; const codes = new Set(); let last;
   for (let i = 0; i < N; i += 1) { last = timeNode(args, { cwd: proj, env: { CLAUDE_PROJECT_DIR: proj } }); ms.push(last.ms); codes.add(last.status); }
-  out[name] = { ...stats(ms), exitCodes: [...codes], stdoutHead: last.stdout.split('\n').slice(0, 2).join(' | ').slice(0, 200), stderrHead: last.stderr.slice(0, 200) };
+  out[name] = { ...stats(ms), samples: ms.map((x) => Math.round(x * 100) / 100), exitCodes: [...codes], stdoutHead: last.stdout.split('\n').slice(0, 2).join(' | ').slice(0, 200), stderrHead: last.stderr.slice(0, 200) };
   process.stderr.write(`${name}: p50 ${out[name].p50} exit ${[...codes]}\n`);
 }
 console.log(writeResult('cli-extra', { machine: machineInfo(), n: N, commands: out }));
