@@ -15,6 +15,12 @@ cannot lag the file. All plugins and the marketplace move in lockstep: one relea
 
 ## [Unreleased]
 
+### Changed
+
+- **Support policy stated.** `SECURITY.md` and `SUPPORT.md` no longer carry proposal blocks: security
+  fixes land in the latest released version only, and a security report gets a first response
+  within 7 days. Everything else is best effort, with no response-time commitment.
+
 ## [0.2.10] — 2026-12-08
 
 ### Added

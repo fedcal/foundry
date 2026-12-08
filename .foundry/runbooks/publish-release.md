@@ -2,7 +2,7 @@
 title: Publish a Foundry release to GitHub and Pages
 trigger: publish, release, pubblicare, deploy docs, ship foundry, tag a version
 owner: maintainer
-lastVerified: 2026-12-05
+lastVerified: 2026-12-08
 risk: high
 ---
 
@@ -490,3 +490,30 @@ Confirm the commit is the one CI built (`gh run list --commit 35e9c37`) before t
   tests, Windows `\` path separators in printed output, and CRLF checkout conversion governed by
   `.gitattributes`. Definition of done extended. The changelog cut script's path was not in the
   record and is left to be filled in.
+- 2026-12-08 - Executed "Subsequent releases" for 0.2.10 (PR #138, merge commit `566c133`, tag on it):
+  `Validate`, `Documentation` and `Roadmap sync` green on the PR and on `main`; the `Release` workflow
+  ran for the first time and all four jobs passed (verify, thirteen per-plugin tags, release notes,
+  smoke install); Pages `/`, `/en/`, `/it/` returned 200 and the raw marketplace shows 0.2.10. Traps hit:
+  - **A page generated from commit dates goes stale in the release commit itself.** The version bump
+    edits `marketplace.json`, an input of the agents, skills and packs pages, so their
+    `last_reviewed` moves. After the `chore(release)` commit run `npm run build` (its prebuild
+    regenerates) or `npm run gen` in `site/`, and commit the result before pushing; `gen:check`
+    compares against the working tree, so run it again from a clean tree.
+  - **Any job that builds the site needs `fetch-depth: 0`.** The prebuild runs the generators and they
+    read review dates from history; the `site` job of `Validate` had a shallow checkout and would
+    have failed. Rehearse in a fresh full clone, not in the worktree.
+  - **Bump the plugin READMEs with the version**: `node scripts/gen-plugin-readmes.mjs`, then
+    `--check`. Two test files fail until they are regenerated.
+  - **A new test that sets `GIT_CONFIG_GLOBAL` must point at an empty file, never `os.devNull`**: on
+    Windows git fails every command with "unable to access". Sixteen tests failed on the three
+    Windows legs only, on code merged a day earlier that had never run there.
+  - **Run the exact `secrets` command before pushing docs.** A fake `AKIA…` key written into a
+    quickstart to demonstrate the gate matches the scan; use an example the scan does not match
+    (a database URL with a password) rather than touching the examples filter.
+  - **Grep for local paths before a first push of research or benchmark output** (`/Users/`,
+    scratch directories): generated results carried them.
+  - **The `foundry` MCP server writes memory into the main checkout even when the work happens in a
+    worktree**, so facts written during release work got ids that already existed on the
+    integration branch. Write facts from the checkout that holds the newest memory, or move and
+    renumber them and run `foundry memory index`.
+  - The Projects v2 board is not updated by `Roadmap sync`; add new issues to it by hand.

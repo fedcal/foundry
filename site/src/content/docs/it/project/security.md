@@ -74,7 +74,7 @@ La release corrente è la 0.2.10 (`version` in `plugins/foundry-core/.claude-plu
 
 | Fase | Obiettivo |
 |---|---|
-| Presa in carico | entro 3 giorni lavorativi |
+| Prima risposta | entro 7 giorni |
 | Valutazione iniziale con severità | entro 7 giorni lavorativi |
 | Correzione o mitigazione documentata per problemi alti e critici | entro 30 giorni |
 | Advisory pubblico | dopo che una correzione è disponibile |

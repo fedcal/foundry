@@ -31,7 +31,6 @@ Redact secrets, private repository names and private paths before you paste.
 
 ## What to expect
 
-> **PROPOSAL for the maintainer. Not a commitment until you edit this block.** The repository
-> states a response target only for security reports ([`SECURITY.md`](./SECURITY.md)). Proposed
-> wording for everything else: "Best effort, usually a reply within two weeks. Only the latest
-> release is supported." Set the figures you can keep, or delete the block.
+Only the latest release is supported. A security report gets a first response within 7 days
+([`SECURITY.md`](./SECURITY.md)). Everything else is answered on a best-effort basis by one
+maintainer, with no response-time commitment.

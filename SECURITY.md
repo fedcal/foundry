@@ -14,17 +14,15 @@ not wanted.
 
 ## Supported versions
 
-> **PROPOSAL for the maintainer. Not a commitment until you edit this block.** Nothing in the
-> repository states which versions receive security fixes. All thirteen plugins share one version
-> ([ADR-0001](./docs/adr/0001-lockstep-versioning.md)). Proposed policy: security fixes land in the
-> latest released `0.x.y` only; to get a fix, update to the newest release. Delete or reword this
-> block when you decide.
+Security fixes land in the latest released version only. All thirteen plugins share one version
+([ADR-0001](./docs/adr/0001-lockstep-versioning.md)), so to get a fix, update to the newest release.
+Older versions receive no fixes.
 
 ## What to expect
 
 | Stage | Target |
 |---|---|
-| Acknowledgement | within 3 working days |
+| First response | within 7 days |
 | Initial assessment with a severity | within 7 working days |
 | Fix or documented mitigation for high and critical issues | within 30 days |
 | Public advisory | after a fix is available, crediting you unless you prefer otherwise |

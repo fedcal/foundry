@@ -19,7 +19,6 @@ Foundry is a set of Claude Code plugins whose hooks deny an unverified completio
 
 </div>
 
-<!-- DEMO-GIF-SLOT: no recording exists yet. Put a capture of a gate firing here (alt text: "Claude Code denying a force push with the git-push-force gate message"). Do not add a placeholder image. -->
 
 Version 0.2.10, pre-1.0, one maintainer. Foundry is not [foundry-rs](https://github.com/foundry-rs/foundry), the Ethereum toolkit.
 
