@@ -3,7 +3,7 @@ title: Contabilità dei token e budget
 description: Come Foundry registra l'uso misurato dei token, etichetta ogni cifra stimata o misurata, riporta il rapporto di cache-read e avvisa quando un'ondata supera il suo budget di token.
 sidebar:
   order: 10
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 ---
 
 Foundry stampava un solo tipo di numero: una stima a circa quattro caratteri per token. Da M69 ogni
@@ -77,6 +77,37 @@ costruito da una lista di chiavi ammesse: `session`, `agent`, `skill`, `plugin`,
 sembrare identificatori, quindi una frase in un campo nome viene scartata. I lettori non aprono mai
 testo dei messaggi, input o output degli strumenti. Un test inserisce testo di prompt in entrambe le
 fixture e fallisce se ne arriva nel file.
+
+### Esecuzione catturata
+
+La fixture è un trascritto sintetico con due risposte dell'assistente; i conteggi sono inventati, l'output è reale. `site/scripts/gen-token-accounting.mjs` lo rigenera. Ingerire due volte lo stesso file stampa `Already ingested (same content): ...` e non scrive nulla. Senza argomento file il comando stampa la propria riga d'uso ed esce con `1`.
+
+<!-- gen:ingest -->
+```text
+$ foundry usage ingest session.jsonl --wave audit-2026-12
+Recorded 1 usage event(s) from the transcript source. Counts only; no prompt or tool content is read.  [exit 0]
+
+$ foundry usage ingest session.jsonl --wave audit-2026-12
+Already ingested (same content): transcript source, nothing written.  [exit 0]
+
+$ foundry usage ingest
+usage: foundry usage ingest <otlp-metrics.jsonl | transcript.jsonl> [--wave <name>] [--workflow <name>]  [exit 1]
+```
+<!-- /gen:ingest -->
+
+Ogni riga `[measured]` di `foundry tokens` ha la forma `<gruppo> <nome>  in N  out N  cache-read N  cache-write N  cache-read ratio R [measured]`, con una riga per sessione, agente, modello, plugin, skill, wave e workflow presenti negli eventi ingeriti:
+
+<!-- gen:measured -->
+```text
+$ foundry tokens   (measured section only)
+Measured usage (from OpenTelemetry metrics or transcripts you ingested)
+  total                          in 1600  out 450  cache-read 17000  cache-write 500  cache-read ratio 0.89 [measured]
+  session s1                     in 1600  out 450  cache-read 17000  cache-write 500  cache-read ratio 0.89 [measured]
+  model claude-sonnet-4-6        in 1600  out 450  cache-read 17000  cache-write 500  cache-read ratio 0.89 [measured]
+  wave audit-2026-12             in 1600  out 450  cache-read 17000  cache-write 500  cache-read ratio 0.89 [measured]
+  Cost: run the ai-spend-report aggregate script; with no pricing.json it prints <<UNPRICED>>.
+```
+<!-- /gen:measured -->
 
 ## Etichette e rapporto di cache-read
 
