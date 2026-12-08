@@ -192,11 +192,16 @@ describe('connector gate under scale: enterprise (two-person rule)', () => {
   });
 
   test('an unreadable scale matrix: an unset scale asks, a set scale needs an approver', (t) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-gate-profiles-'));
-    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-    fs.writeFileSync(path.join(dir, 'scales.json'), '{ broken');
-    assert.equal(gate(project(), tool, { profiles: dir }).permissionDecision, 'ask');
-    const out = gate(project({ cfg: { scale: 'solo' } }), tool, { profiles: dir });
+    // An installation whose own bundled matrix is broken. FOUNDRY_PROFILES_DIR is not a way to
+    // hand the gate a matrix: in an initialised project it is ignored (lib/profiles-dir.mjs, #161).
+    const plugin = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-gate-install-'));
+    t.after(() => fs.rmSync(plugin, { recursive: true, force: true }));
+    for (const d of ['lib', 'data', 'hooks']) fs.cpSync(path.join(CORE, d), path.join(plugin, d), { recursive: true });
+    fs.mkdirSync(path.join(plugin, 'profiles'));
+    fs.writeFileSync(path.join(plugin, 'profiles', 'scales.json'), '{ broken');
+    const hook = path.join(plugin, 'hooks', 'connector-gate.mjs');
+    assert.equal(gate(project(), tool, { hook }).permissionDecision, 'ask');
+    const out = gate(project({ cfg: { scale: 'solo' } }), tool, { hook });
     assert.equal(out.permissionDecision, 'deny');
     assert.match(out.permissionDecisionReason, /could not be read, so the strictest rule applies/);
   });

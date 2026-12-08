@@ -11,11 +11,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  projectRoot, paths, ensureDirs, config, configIssues,
+  resolveProjectRoot, paths, ensureDirs, config, configIssues,
   activeFacts, listFacts, searchFacts, buildIndex, listRunbooks,
   estimateTokens, validate, loadSchema, mergePermissions,
-  configState, DEFAULT_PROTECTED_PATHS, gatePolicy,
+  configState, DEFAULT_PROTECTED_PATHS, gatePolicy, KERNEL_CONFIG_KEYS,
 } from '../lib/foundry.mjs';
+import { loadPluginConfigKeys } from '../lib/plugin-config.mjs';
+import { profilesDirs, profilesOverrideIgnored } from '../lib/profiles-dir.mjs';
 import {
   STATE_REL, readState, inspectAll, inspectFile, sourceFor, sha256, toPosix, revertMerges, leftInPlace,
   pruneEmptyDirs, confined, mkdirConfined, unsafeSharedFiles,
@@ -48,14 +50,13 @@ const SCHEMA_DIR = path.join(HERE, '..', 'schemas');
 // operator who named a directory. `foundry init` inside a package of a monorepo initialised
 // the whole checkout instead. FOUNDRY_PROJECT_DIR is Foundry's own explicit override, so it
 // pins the root rather than seeding a search; CLAUDE_PROJECT_DIR keeps the walk-up, because
-// the runtime sets it on every session and the hooks resolve it the same way.
+// the runtime sets it on every session and the hooks resolve it the same way. The rule lives in
+// resolveProjectRoot() (lib/foundry.mjs), which the MCP server calls too (issue #159).
 // The root is canonicalised so the `Project root:` line names the real tree, not a symlink
 // to it (macOS reports /var/folders/... for /private/var/folders/...); a path that does not
 // exist yet is kept as given, so `foundry init` can still create it.
 const canonical = (dir) => { try { return fs.realpathSync(dir); } catch { return dir; } };
-const ROOT = canonical(process.env.FOUNDRY_PROJECT_DIR
-  ? path.resolve(process.env.FOUNDRY_PROJECT_DIR)
-  : projectRoot(process.env.CLAUDE_PROJECT_DIR || process.cwd()));
+const ROOT = canonical(resolveProjectRoot());
 const P = paths(ROOT);
 
 const [, , cmd = 'help', ...rest] = process.argv;
@@ -84,7 +85,16 @@ if (!fn) {
   help();
   process.exit(1);
 }
-await fn(rest);
+// The last line of defence for issue #157: a command that meets a file-system error it did not
+// handle itself says which path and why in one line and exits 2 (could not measure). Anything
+// that is not a file-system error is a defect and keeps its stack trace.
+try {
+  await fn(rest);
+} catch (err) {
+  if (!isFsError(err)) throw err;
+  console.error(`could-not-measure: foundry ${cmd} stopped on ${err.path ?? 'a file it needs'} (${fsReason(err)}).`);
+  process.exitCode = 2;
+}
 
 /* ---------------------------------------------------------------- commands */
 
@@ -170,8 +180,17 @@ async function doctor() {
   // A wrong type is not a parse error: `"protectedPaths": "**/*.lock"` parses, and used to
   // reach the write gate as a string and crash it. Rejected settings are named here rather
   // than left to be discovered as a broken gate.
+  // A key a vertical plugin reads is not an unknown setting (issue #164): every enabled plugin
+  // declares its keys in data/config-keys.json and they are type-checked like the kernel's own.
+  // A key no enabled plugin declares is still reported. A declaration the loader refused is a
+  // failure of its own, so a plugin cannot quietly lose (or claim) a namespace.
+  const owned = loadPluginConfigKeys({ enabled: enabledPluginNames(), reserved: KERNEL_CONFIG_KEYS });
+  if (owned.problems.length) {
+    add(false, 'every enabled plugin declares its config keys correctly',
+      owned.problems.map((p) => `${p.plugin}: ${p.file} ${p.message}`).join('\n         '));
+  }
   if (cfgState === 'ok') {
-    const issues = configIssues(ROOT);
+    const issues = configIssues(ROOT, { pluginIssues: owned.issuesFor });
     add(issues.length === 0, 'every setting in config.json has the right type', issues.join('\n         '));
   }
 
@@ -531,10 +550,30 @@ function usage(args) {
     process.exit(1);
   }
   const flag = (n) => { const i = flags.indexOf(n); return i >= 0 ? flags[i + 1] : undefined; };
-  ensureDirs(ROOT);
-  const r = ingestUsageFile(ROOT, path.resolve(file), { wave: flag('--wave'), workflow: flag('--workflow') });
-  console.log(r.duplicate ? `Already ingested (same content): ${r.format} source, nothing written.`
-    : `Recorded ${r.written} usage event(s) from the ${r.format} source. Counts only; no prompt or tool content is read.`);
+  // Exit 2 is could-not-measure (issue #157, REQ-BENCH-E-006): a source that could not be read,
+  // or that was read and holds nothing this command can count, recorded nothing. It used to
+  // crash with a stack trace on the first and print "Recorded 0 usage event(s)", exit 0, on the
+  // second. Nothing is created under .foundry/ before the source has been read.
+  const cnm = (why) => { console.error(`could-not-measure: ${why} Nothing was recorded.`); process.exitCode = 2; };
+  let r;
+  try {
+    r = ingestUsageFile(ROOT, path.resolve(file), { wave: flag('--wave'), workflow: flag('--workflow') });
+  } catch (err) {
+    if (!isFsError(err)) throw err;
+    return cnm(`cannot read ${file} (${fsReason(err)}).`);
+  }
+  if (r.format === 'unknown') {
+    return cnm(`${file} is neither OTLP/JSON metrics (a top-level "resourceMetrics") nor a session transcript (JSON lines with a "type").`);
+  }
+  if (r.duplicate) return console.log(`Already ingested (same content): ${r.format} source, nothing written.`);
+  if (r.written === 0 && r.format === 'otel') {
+    return cnm(`${file} is OTLP/JSON metrics but holds no claude_code.token.usage data point.`);
+  }
+  if (r.written === 0) {
+    // A session stub is a legitimate transcript; it is still not a measurement.
+    return console.log(`No usage records in ${file} (a transcript with no assistant usage): nothing was measured, nothing written.`);
+  }
+  console.log(`Recorded ${r.written} usage event(s) from the ${r.format} source. Counts only; no prompt or tool content is read.`);
 }
 
 function runbooks() {
@@ -555,13 +594,23 @@ function validateCmd([schemaId, target]) {
     process.exitCode = 1;
     return;
   }
+  // Two different failures (issue #157). A file that could not be read was not measured: exit 2,
+  // never 1, which would say "this artifact violates its contract" about a file nobody looked at.
+  // A file that was read and is not JSON is a violation like any other: exit 1.
+  let text;
+  try {
+    text = fs.readFileSync(target, 'utf8');
+  } catch (err) {
+    if (!isFsError(err)) throw err;
+    console.error(`could-not-measure: cannot read ${target} (${fsReason(err)}). Nothing was validated.`);
+    process.exitCode = 2;
+    return;
+  }
   let data;
   try {
-    data = JSON.parse(fs.readFileSync(target, 'utf8'));
+    data = JSON.parse(text);
   } catch (err) {
-    // A missing or malformed file is a user error, not a crash: a raw ENOENT stack
-    // trace tells the user nothing about what to do next.
-    console.error(`Cannot read ${target}: ${err.message}`);
+    console.error(`INVALID against ${schemaId}: ${target} is not valid JSON (${err.message})`);
     process.exitCode = 1;
     return;
   }
@@ -575,25 +624,22 @@ function validateCmd([schemaId, target]) {
 /** Profiles ship at the repository root, which sits at different depths depending on
  *  whether Foundry runs from a clone or from an installed plugin. Try both rather than
  *  assuming one layout. */
+/** Whether a `.foundry/` governs this project: its own, or any governing one above it. */
+function projectInitialised() {
+  return fs.existsSync(P.base) || gatePolicy(ROOT) !== null;
+}
+
 /**
- * `allowOverride` false: only the profiles shipped with this installation. FOUNDRY_PROFILES_DIR
- * and a project-local ./profiles/ are a caller's choice of profile; in an initialised project no
- * caller chooses what a profile is (re-review of e42bd85, F1b; of f674d17, F1c).
+ * The profiles directory under the one rule of lib/profiles-dir.mjs, which the hooks follow too:
+ * in an initialised project only the profiles shipped with this installation, because there no
+ * caller chooses what a profile or a scale is (re-review of e42bd85, F1b; of f674d17, F1c; issue
+ * #161). Outside one, FOUNDRY_PROFILES_DIR pins the directory outright, exactly as
+ * FOUNDRY_PROJECT_DIR pins the root above, and ./profiles/ of the project is the last candidate.
+ * `allowOverride: false` forces the shipped directories whatever the project is.
  */
-function profilesDir({ allowOverride = true } = {}) {
-  // FOUNDRY_PROFILES_DIR pins the directory outright, exactly as FOUNDRY_PROJECT_DIR pins the
-  // root above. Without it, candidate 2 always resolves to the checked-in profiles/ of
-  // whichever clone is executing, so candidate 3 is never consulted and the directory can
-  // never be absent — which made every error message below this function unreachable from a
-  // test, including the three written for the user the message at line 403 invites to drop a
-  // hand-written profile into ./profiles/.
-  if (allowOverride && process.env.FOUNDRY_PROFILES_DIR) return path.resolve(process.env.FOUNDRY_PROFILES_DIR);
-  const candidates = [
-    path.join(HERE, '..', 'profiles'),                    // bundled inside the plugin
-    path.join(HERE, '..', '..', '..', 'profiles'),        // repository / marketplace clone
-    ...(allowOverride ? [path.join(ROOT, 'profiles')] : []), // the project being worked on
-  ];
-  return candidates.find((d) => fs.existsSync(d)) || candidates[1];
+function profilesDir({ allowOverride = !projectInitialised() } = {}) {
+  const dirs = profilesDirs({ initialised: !allowOverride, projectRoot: ROOT });
+  return dirs.find((d) => fs.existsSync(d)) || dirs[Math.min(1, dirs.length - 1)];
 }
 
 /**
@@ -640,9 +686,9 @@ function profile(args) {
   }
   // Existing means any governing .foundry/, not only this root's own. It decides only whether a
   // caller may choose the profiles directory: in an initialised project, never.
-  const existing = fs.existsSync(P.base) || gatePolicy(ROOT) !== null;
+  const existing = projectInitialised();
   const dir = profilesDir({ allowOverride: !existing });
-  if (existing && process.env.FOUNDRY_PROFILES_DIR) {
+  if (profilesOverrideIgnored({ initialised: existing })) {
     console.error('FOUNDRY_PROFILES_DIR is ignored in an initialised project; using the profiles shipped with Foundry.');
   }
   // This guard used to sit inside the no-argument branch, so on a plugin-only install
@@ -1109,6 +1155,14 @@ function auditScales(explicit, registry, classes) {
 
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+/** A Node file-system error (ENOENT, EISDIR, EACCES, ...), as opposed to a defect in this file. */
+function isFsError(err) {
+  return Boolean(err) && typeof err.code === 'string' && typeof err.syscall === 'string';
+}
+/** "ENOENT: no such file or directory", without the path Node appends: the caller names it. */
+function fsReason(err) {
+  return String(err.message || err.code).split(',')[0];
 }
 function availableSchemas() {
   if (!fs.existsSync(SCHEMA_DIR)) return [];

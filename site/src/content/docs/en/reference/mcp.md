@@ -121,14 +121,39 @@ supersedes chains. **Never write memory files by hand.** Do not use it for trans
 | `confidence` | `string` | no | `high` \| `medium` \| `low` | — |
 | `source` | `string` | no | — | adr-0007 | conversation | code | external:<url> |
 | `expires` | `string` | no | — | YYYY-MM-DD after which the fact stops being loaded. |
+| `cwd` | `string` | no | length 0–4096 | Absolute path of the directory you are working in. The write is refused when it belongs to another checkout than the one this server governs (a git worktree, another clone). |
 <!-- /gen:tool-memory_write -->
 
-Returns the action taken and the index cost:
+Returns the action taken, the index cost, the absolute path of the file and the root the server governs:
 
 ```
 created: fact-0016 (supersedes fact-0009)
 Index: 13/16 facts listed, ~1980 tokens, 3 omitted over budget.
+Wrote: /home/me/project/.foundry/memory/facts/fact-0016.md
+Project root: /home/me/project (branch main)
 ```
+
+### Which checkout it writes to
+
+The server governs one checkout, fixed when it starts (see
+[`FOUNDRY_PROJECT_DIR`](/foundry/en/reference/environment/)), and a tool call does not carry your
+working directory. A session that works in a git worktree therefore still writes to the checkout
+the session was opened in. What the server can check, it checks:
+
+- **It can know** its own root and branch, and the other checkouts of the same repository on this
+  machine (`git worktree list`) with the fact ids they hold. When there is at least one, the reply
+  lists each with its branch and highest fact id, and the new id is allocated above the highest id
+  found in any of them, so it does not reuse an id one of those branches already holds.
+- **It cannot know** which checkout you are working in, or what a branch that is checked out
+  nowhere contains. Two branches that are never checked out side by side can still both hold
+  `fact-0016`.
+- **Pass `cwd`** (the absolute directory you are working in) and the write is refused, with
+  `isError`, when that directory belongs to another checkout than the governed one. Nothing is
+  written. Start the session in the checkout you mean, or start the server with
+  `FOUNDRY_PROJECT_DIR` set to it.
+
+Without git, or outside a repository, the reply says other checkouts were not looked for and the
+write proceeds.
 
 The index is rebuilt on every write, so a separate `memory_index` call is only needed after editing facts by
 other means.

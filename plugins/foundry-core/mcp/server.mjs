@@ -11,15 +11,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readEvents, summarizeUsage } from '../lib/usage.mjs';
+import { checkoutInfo, highestFactNumber } from '../lib/worktrees.mjs';
 import {
-  projectRoot, paths, ensureDirs, config,
+  resolveProjectRoot, projectRoot, paths, ensureDirs, config,
   searchFacts, writeFact, buildIndex, activeFacts,
   listRunbooks, recordMetric, validate, loadSchema, estimateTokens,
 } from '../lib/foundry.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCHEMA_DIR = path.join(HERE, '..', 'schemas');
-const ROOT = projectRoot(process.env.FOUNDRY_PROJECT_DIR || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+// The same resolver as the CLI (issue #159): FOUNDRY_PROJECT_DIR pins, CLAUDE_PROJECT_DIR and the
+// working directory are walked up from. .mcp.json passes CLAUDE_PROJECT_DIR.
+const ROOT = resolveProjectRoot();
 const P = paths(ROOT);
 /** insideDir() returns real paths, so the path we print must be relative to a real root. */
 const ROOT_REAL = realpath(ROOT);
@@ -59,7 +62,7 @@ const TOOLS = [
   {
     name: 'memory_write',
     description:
-      'Store one atomic durable fact in project memory. Deduplicates against existing facts, assigns the id and maintains supersedes chains — never write memory files by hand. Use for decisions taken, constraints discovered, conventions agreed, risks identified. Do not use for transient session state.',
+      'Store one atomic durable fact in project memory. Deduplicates against existing facts, assigns the id and maintains supersedes chains — never write memory files by hand. Use for decisions taken, constraints discovered, conventions agreed, risks identified. Do not use for transient session state. The server writes to the one checkout it governs and cannot see your working directory: when you work in a git worktree, pass `cwd`, and read the path the reply names.',
     annotations: WRITES,
     inputSchema: {
       type: 'object',
@@ -72,6 +75,7 @@ const TOOLS = [
         confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
         source: { type: 'string', description: 'adr-0007 | conversation | code | external:<url>' },
         expires: { type: 'string', description: 'YYYY-MM-DD after which the fact stops being loaded.' },
+        cwd: { type: 'string', maxLength: 4096, description: 'Absolute path of the directory you are working in. The write is refused when it belongs to another checkout than the one this server governs (a git worktree, another clone).' },
       },
       required: ['title', 'body', 'type'],
     },
@@ -169,6 +173,28 @@ const handlers = {
   },
 
   memory_write(args) {
+    // Issue #160. This server governs ONE checkout, chosen when it started; no call carries the
+    // caller's working directory unless the caller passes `cwd`. What can be known is checked:
+    // a stated `cwd` in another checkout refuses the write, and the id is allocated above every
+    // fact id found in the other checkouts of this repository, so it cannot reuse one of theirs.
+    if (args.cwd !== undefined) {
+      if (typeof args.cwd !== 'string' || !path.isAbsolute(args.cwd)) {
+        return text(`Refused: "cwd" must be the absolute path of the directory you are working in, got "${brief(args.cwd)}". Nothing was written.`, true);
+      }
+      const callerRoot = realpath(projectRoot(args.cwd));
+      if (callerRoot !== ROOT_REAL) {
+        return text(
+          `Refused: you are working in ${brief(callerRoot, 400)}, but this server governs ${ROOT_REAL}. ` +
+            'Writing here would put the fact in a checkout you are not working in, with an id taken from that checkout. Nothing was written.\n' +
+            'The server\'s root is fixed when it starts (FOUNDRY_PROJECT_DIR, else CLAUDE_PROJECT_DIR walked up). ' +
+            'Start the session in the checkout you mean, or start this server with FOUNDRY_PROJECT_DIR set to it.',
+          true,
+        );
+      }
+    }
+    const checkout = checkoutInfo(ROOT);
+    const seen = checkout.others.map((w) => ({ ...w, highest: highestFactNumber(w.path) }));
+    const idFloor = seen.reduce((max, w) => Math.max(max, w.highest), 0);
     const res = writeFact(ROOT, {
       title: args.title,
       body: args.body,
@@ -178,12 +204,28 @@ const handlers = {
       confidence: args.confidence || 'medium',
       source: args.source || 'conversation',
       expires: args.expires ?? null,
-    });
+    }, null, null, { idFloor });
     const idx = buildIndex(ROOT);
     recordMetric(ROOT, { kind: 'memory_write', action: res.action, id: res.id });
+    const fmt = (n) => `fact-${String(n).padStart(4, '0')}`;
+    const where = [
+      `${res.action === 'unchanged' ? 'File' : 'Wrote'}: ${realpath(res.file)}`,
+      `Project root: ${ROOT_REAL}${checkout.branch ? ` (branch ${checkout.branch})` : checkout.git ? '' : ' (git could not be asked: other checkouts were not looked for)'}`,
+    ];
+    if (seen.length) {
+      where.push(
+        `This repository has ${seen.length} other checkout(s) on this machine, and this server cannot see which checkout you are working in:`,
+        ...seen.map((w) => `  - ${w.path} (branch ${w.branch}; ${w.highest ? `facts up to ${fmt(w.highest)}` : 'no facts'})`),
+        'If you meant one of them, this fact is in the wrong checkout: pass "cwd" (the absolute directory you are working in) and the write is refused instead.',
+        idFloor
+          ? `New ids are allocated above the highest id found there (${fmt(idFloor)}), so this id does not collide with those checkouts. A branch that is checked out nowhere was not looked at.`
+          : 'A branch that is checked out nowhere was not looked at.',
+      );
+    }
     return text(
       `${res.action}: ${res.id}${res.supersedes ? ` (supersedes ${res.supersedes})` : ''}\n` +
-        `Index: ${idx.listed}/${idx.facts} facts listed, ~${idx.tokens} tokens${idx.dropped ? `, ${idx.dropped} omitted over budget` : ''}.`,
+        `Index: ${idx.listed}/${idx.facts} facts listed, ~${idx.tokens} tokens${idx.dropped ? `, ${idx.dropped} omitted over budget` : ''}.\n` +
+        where.join('\n'),
     );
   },
 

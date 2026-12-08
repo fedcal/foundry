@@ -134,7 +134,7 @@ $ foundry doctor
   ok   0 runbooks, all mutating ones document rollback
   ok   no expired gate overrides still in the file
   ok   no blackboard artifacts to validate (0 checked — nothing was measured)
-  ok   hook integrity: match (foundry-core: 37 files, 17 entries)
+  ok   hook integrity: match (foundry-core: 38 files, 17 entries)
   ok   MCP server "foundry" answers: 9 tools
          memory_search, memory_write, memory_index, runbook_list, runbook_get, contract_validate, blackboard_write, blackboard_read, token_report
   ok   connector tiers: Tier 1 available through 1 healthy server(s); 0 Tier 2 tool(s), each gated with ask
@@ -229,7 +229,7 @@ Registra conteggi di token misurati in `.foundry/metrics/`, così `foundry token
 
 | Argomento | Significato |
 |---|---|
-| `<file>` | Obbligatorio. Un file che il comando legge da disco; nulla viene letto in rete. Il formato è rilevato dal contenuto: un file che contiene `resourceMetrics` è letto come metriche OTLP/JSON, qualunque altro come trascrizione di sessione. |
+| `<file>` | Obbligatorio. Un file che il comando legge da disco; nulla viene letto in rete. Il formato è rilevato dalla forma del primo record, mai da una sottostringa: un oggetto con una chiave `resourceMetrics` al primo livello è metriche OTLP/JSON, un oggetto con un `type` stringa è una riga di trascrizione di sessione. Qualunque altra cosa non viene acquisita. |
 | `--wave <name>` | Etichetta facoltativa salvata su ogni evento e raggruppata in `foundry tokens`. |
 | `--workflow <name>` | Etichetta facoltativa, stesso trattamento. |
 
@@ -240,7 +240,7 @@ Sorgenti e limiti:
 - **Solo conteggi.** Ogni evento passa per una allowlist di chiavi: conteggi di input, output, cache-read e cache-write più campi identificatore. Un'etichetta che non è un identificatore (da 1 a 128 caratteri tra lettere, cifre e `._:/[]@-`) viene scartata in silenzio.
 - **Idempotente.** I primi 16 caratteri esadecimali dello sha256 del file identificano un lotto. Rieseguire con lo stesso contenuto stampa `Already ingested (same content)` e non scrive nulla.
 
-Codici di uscita: `0` in caso di successo o duplicato; `1` con la riga di utilizzo se manca l'argomento file. Un file inesistente non è gestito: il comando esce con `1` e uno stack trace Node.js `ENOENT` non catturato, invece di un messaggio.
+Codici di uscita: `0` quando sono stati registrati eventi, in caso di duplicato e per una trascrizione che non contiene record di utilizzo (la riga allora dice `No usage records in <file> ...: nothing was measured, nothing written.`, mai `Recorded 0`); `1` con la riga di utilizzo se manca l'argomento file; `2` (non misurabile) con una riga `could-not-measure:` su stderr che nomina il file quando non può essere letto (inesistente, una directory, permessi mancanti), quando non è né metriche OTLP/JSON né una trascrizione, o quando è metriche OTLP/JSON senza nemmeno un data point `claude_code.token.usage`. Con uscita `2` nulla viene registrato e nulla viene creato sotto `.foundry/`.
 
 ## `foundry tokens`
 
@@ -398,7 +398,7 @@ $ foundry validate finding.v1 .foundry/blackboard/audit/appsec-reviewer.json
 VALID against finding.v1
 ```
 
-In caso di fallimento l'output va su stderr e il codice di uscita è `1`:
+Quando l'artefatto viola il contratto, l'output va su stderr e il codice di uscita è `1`:
 
 ```
 INVALID against finding.v1:
@@ -409,6 +409,10 @@ INVALID against finding.v1:
 Con un argomento mancante: `Usage: foundry validate <schema-id> <path-to-json>`, uscita `1`.
 Con un contratto sconosciuto: `Unknown contract "x". Available: adr.v1, compliance-check.v1, …`,
 uscita `1`.
+Anche un file letto che non è JSON è una violazione: `INVALID against <id>: <file> is not valid
+JSON (...)`, uscita `1`. Un file che non può essere letto (inesistente, una directory, permessi
+mancanti) non è stato validato affatto: `could-not-measure: cannot read <file> (...). Nothing was
+validated.`, uscita `2`.
 
 ## `foundry uninstall` e `foundry repair`
 
@@ -631,7 +635,7 @@ INVALID against strike.v1:
 [exit 1]
 
 $ foundry validate strike.v1 tmp/broken.json
-Cannot read tmp/broken.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+INVALID against strike.v1: tmp/broken.json is not valid JSON (Expected property name or '}' in JSON at position 1 (line 1 column 2))
 [exit 1]
 
 $ foundry validate nope.v9 tmp/good.json

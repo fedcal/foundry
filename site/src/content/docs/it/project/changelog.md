@@ -19,6 +19,82 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- **Support policy stated.** `SECURITY.md` and `SUPPORT.md` no longer carry proposal blocks: security
+  fixes land in the latest released version only, and a security report gets a first response
+  within 7 days. Everything else is best effort, with no response-time commitment.
+
+- **The prompt-context hook's threshold is configurable: `memoryRetrieval.promptMinScore` (#163).**
+  `hooks/prompt-context.mjs` passed a fixed `minScore: 3` and ignored `memoryRetrieval.minScore`.
+  Decision: the hook gets its own key, `promptMinScore`, default `3`, and still does not read
+  `minScore` (default `1`), which stays the threshold of the `memory_search` tool. Sharing one key
+  was rejected because `foundry profile` writes the effective configuration to `config.json`, so
+  most projects already carry `"minScore": 1` that nobody chose, and their hook would have dropped
+  from 3 to 1. Every existing project, configured or not, behaves exactly as before; set
+  `promptMinScore` to change what the hook injects.
+
+### Fixed
+
+- **`memory_write` no longer hands out a fact id another checkout already holds, and says where it
+  wrote (#160).** The MCP server governs the checkout a session was opened in, and a tool call does
+  not carry the caller's working directory, so a session working in a git worktree wrote facts into
+  the main checkout, numbered from its highest id, and collided with facts the worktree's branch
+  held. Now every reply names the absolute file written and the governed root with its branch. The
+  server lists the other checkouts of the repository (`git worktree list`), allocates the new id
+  above the highest fact id found in any of them, and names them in the reply together with what it
+  cannot know: which checkout the caller works in, and what a branch checked out nowhere contains.
+  A new optional `cwd` argument lets the caller say where it works; the write is refused, and
+  nothing is written, when that is another checkout. Git is asked with a 3 s limit and never
+  blocks a write. Ids stay `fact-NNNN` (fact.v1 is unchanged), so two branches never checked out
+  side by side can still both hold the same id.
+- **`FOUNDRY_PROJECT_DIR` names the same directory for the CLI and the MCP server (#159).** The CLI
+  used the value as the root; the MCP server walked up from it to the nearest `.foundry/` or
+  `.git/`, so one value could name two directories. Both now call `resolveProjectRoot()` in
+  `lib/foundry.mjs`: `FOUNDRY_PROJECT_DIR` pins the root, `CLAUDE_PROJECT_DIR` and the working
+  directory are walked up from. The plugin's `.mcp.json` now passes `CLAUDE_PROJECT_DIR` to the
+  server instead of copying it into `FOUNDRY_PROJECT_DIR`, so a session opened in a subdirectory
+  finds the governing `.foundry/` exactly as before. Changed behaviour: a `FOUNDRY_PROJECT_DIR`
+  exported in the shell that starts Claude Code now reaches the MCP server and pins its root, as it
+  always did for the CLI. A project `.mcp.json` written by `scripts/install.mjs` from an earlier
+  release still maps `FOUNDRY_PROJECT_DIR`; run the installer again to replace the entry.
+- **`product.desktop-app` is a fact of the pack vocabulary (#162).** The EU control
+  `eu-en301549-conformance` applies to web, mobile and desktop software and named
+  `product.desktop-app`, which `skills/compliance-scan/references/profile-derivation.md` derives
+  (Electron, Tauri, a native desktop build target) but `PACK-FORMAT.md` §4 did not list, so
+  `validate-assets` and `foundry packs list` warned on every run and the control could only ever
+  evaluate as unknown for a desktop product. The fact is added to §4 and to the loader vocabulary,
+  following the rule §4 itself gives for adding one; the pack is unchanged. `deployment.desktop-app`
+  stays in the vocabulary: no shipped control uses it and the profile derivation has no signal for it.
+  `validate-assets` prints no warning.
+- **`foundry doctor` no longer calls plugin-owned settings unknown (#164).** `business.*` and
+  `growth.*` in `.foundry/config.json` failed the check `every setting in config.json has the right
+  type` although the `foundry-business` and `foundry-growth` hooks read them. A plugin now declares
+  the keys it reads in `data/config-keys.json` (one namespace; each key typed `boolean`, `string`,
+  `number`, `object` or `array`), and the kernel loads the declarations of the enabled plugins
+  (`lib/plugin-config.mjs`) and type-checks those keys in doctor. The kernel names no vertical
+  plugin, a declaration cannot claim a kernel key or another plugin's namespace, a key no enabled
+  plugin declares is still an unknown setting, and so is a declared key whose plugin is disabled.
+  `validate-assets` rejects a malformed declaration. Reference: `reference/configuration`,
+  "Plugin-owned keys".
+- **`foundry usage ingest` and `foundry validate` on an input they cannot read (#157).** `usage ingest
+  <missing file>` printed a raw Node stack trace and exited 1. It now prints one `could-not-measure:`
+  line naming the file and exits 2, and creates nothing under `.foundry/` first. `foundry validate
+  <id> <file>` exited 1 both for an artifact that violates its contract and for a file it could not
+  read; a missing or unreadable file (or a directory) now exits 2, and a file that was read and is
+  not JSON stays a violation (exit 1, `INVALID against <id>: <file> is not valid JSON`). Every other
+  command that takes a path was probed with a missing path and a directory and already answered with
+  exit 2; a last-resort handler now turns any file-system error a command did not handle into the
+  same one-line exit 2 instead of a stack trace.
+- **`foundry usage ingest` no longer reports success for a file that measured nothing
+  (REQ-BENCH-E-006).** The format was chosen with `text.includes('resourceMetrics')`, so the
+  transcript of any session that had read `lib/usage.mjs` was parsed as OpenTelemetry metrics and
+  answered `Recorded 0 usage event(s)`, exit 0 (2 of 193 real transcripts in the 2026-12-08
+  benchmark). Detection is now structural (a top-level `resourceMetrics` key, or a transcript line
+  with a string `type`). OTLP metrics without a `claude_code.token.usage` data point, and a file
+  that is neither shape, exit 2 naming the file. A transcript with no usage records (a session
+  stub) still exits 0 but says `nothing was measured, nothing written` instead of `Recorded 0`.
+
 ### Security
 
 - **The roadmap sync trusts only issues created by the repository owner, `github-actions` or an
@@ -37,11 +113,18 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
   cannot close the fence in the job summary, and a label named in `ROADMAP.md` that does not match
   `^[A-Za-z0-9][A-Za-z0-9:._-]*$` stops the sync with exit 2 and the roadmap line.
 
-### Changed
+- **The hooks no longer take the scale matrix from `FOUNDRY_PROFILES_DIR` (#161).** `foundry profile`
+  ignored the variable in an initialised project, because there no caller chooses what a profile or
+  a scale is, while `hooks/connector-gate.mjs` and the `SessionStart` hook read it unconditionally.
+  An environment variable is a caller's choice that every hook of the session inherits, so a
+  `scales.json` named through it could drop the distinct-approver rule the connector gate
+  enforces under `scale: enterprise`. There is now one rule in `lib/profiles-dir.mjs`, used by the
+  CLI and both hooks: in an initialised project only the profiles shipped with the installation
+  are read; `FOUNDRY_PROFILES_DIR` and the project's own `./profiles/` apply only where no
+  `.foundry/` governs. `foundry doctor` and `foundry models audit` follow it too, so doctor
+  describes the matrix the gate uses; `models audit --scales <file>` still names a file explicitly.
+  The `SessionStart` hook also stops reading `./profiles/scales.json` of the project.
 
-- **Support policy stated.** `SECURITY.md` and `SUPPORT.md` no longer carry proposal blocks: security
-  fixes land in the latest released version only, and a security report gets a first response
-  within 7 days. Everything else is best effort, with no response-time commitment.
 
 ## [0.2.10] — 2026-12-08
 

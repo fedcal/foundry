@@ -7,10 +7,9 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { readHookInput, projectRoot, paths, config, buildIndex, listRunbooks, estimateTokens, addContext, noOpinion } from '../lib/foundry.mjs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { pendingCount } from '../lib/corrections.mjs';
 import { sessionOverrideLine } from '../lib/model-routing.mjs';
+import { profilesDirs } from '../lib/profiles-dir.mjs';
 
 const input = await readHookInput();
 const root = projectRoot(input.cwd);
@@ -35,13 +34,9 @@ if (pending > 0) {
   parts.push('', `## Correction candidates\n${pending} candidates pending review. Dispatch the \`memory-curator\` agent to judge them (\`foundry memory candidates\` lists them); nothing is stored as memory until it does.`);
 }
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const overrides = sessionOverrideLine({
-  root, cfg,
-  profileDirs: process.env.FOUNDRY_PROFILES_DIR
-    ? [path.resolve(process.env.FOUNDRY_PROFILES_DIR)]
-    : [path.join(HERE, '..', 'profiles'), path.join(HERE, '..', '..', '..', 'profiles'), path.join(root, 'profiles')],
-});
+// This hook only speaks in an initialised project, where the scale matrix is the shipped one:
+// never FOUNDRY_PROFILES_DIR, never the project's own profiles/ (lib/profiles-dir.mjs, issue #161).
+const overrides = sessionOverrideLine({ root, cfg, profileDirs: profilesDirs({ initialised: true }) });
 if (overrides) parts.push('', overrides);
 
 try {

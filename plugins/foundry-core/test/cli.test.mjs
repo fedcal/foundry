@@ -725,10 +725,37 @@ describe('foundry validate argument handling', () => {
     const file = path.join(dir, 'truncated.json');
     fs.writeFileSync(file, '{"schema": "fact.v1",');
     const r = runCli(dir, ['validate', 'fact.v1', 'truncated.json']);
+    // The file was read: content that is not JSON is a violation (1), not could-not-measure.
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /Cannot read truncated\.json: /);
+    assert.match(r.stderr, /INVALID against fact\.v1: truncated\.json is not valid JSON/);
     assert.doesNotMatch(r.stderr, /at Object\.readFileSync|node:internal|at ModuleJob\.run/);
   });
+
+  // Issue #157: an input the command could not read is could-not-measure (exit 2) with one
+  // line naming it, for every command that takes a path. Never a stack trace, never exit 1,
+  // which would say "the artifact violates its contract" about a file nobody looked at.
+  for (const kind of ['missing', 'directory']) {
+    for (const [label, argv, named] of [
+      ['validate', (t) => ['validate', 'fact.v1', t], true],
+      ['usage ingest', (t) => ['usage', 'ingest', t], true],
+      ['packs show --profile', (t) => ['packs', 'show', 'jurisdiction/eu', '--profile', t], false],
+      ['models audit --registry', (t) => ['models', 'audit', '--registry', t], true],
+      ['models audit --classes', (t) => ['models', 'audit', '--classes', t], true],
+      ['models audit --diff --evals', (t) => ['models', 'audit', '--diff', 'HEAD', '--evals', t], true],
+    ]) {
+      test(`${label} on a ${kind} path: exit 2, no stack trace`, () => {
+        const dir = makeProject();
+        runCli(dir, ['init']);
+        const target = kind === 'missing' ? 'nope-157.json' : 'adir-157';
+        if (kind === 'directory') fs.mkdirSync(path.join(dir, target));
+        const r = runCli(dir, argv(target));
+        const out = r.stdout + r.stderr;
+        assert.equal(r.status, 2, out);
+        assert.doesNotMatch(out, /\n\s+at .*node:|at Object\.readFileSync|node:internal|at ModuleJob\.run/);
+        if (named) assert.ok(out.includes(target), out);
+      });
+    }
+  }
 });
 
 describe('foundry profile input validation', () => {

@@ -31,7 +31,7 @@ shell che li scrive. Modifica il file nel tuo editor o in un commit rivisto.
 | `readBeforeWrite` | `boolean` | `true` | true or false | hook guard-write (gate read-before-write) |
 | `secretScan` | `boolean` | `true` | true or false | hook guard-write (scansione dei segreti nel testo scritto). Non letta da guard-bash |
 | `verifyOnStop` | `boolean` | `true` | true or false | hook stop-verify |
-| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0) | `maxFacts`: hook prompt-context, `memory_search`. `minScore`: solo `memory_search` |
+| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1,"promptMinScore":3}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0), `promptMinScore` (a number >= 0) | `maxFacts`: hook prompt-context, `memory_search`. `minScore`: solo `memory_search`. `promptMinScore`: solo hook prompt-context |
 | `tokenBudgets` | `object` | `{}` | `{ "<wave or workflow>": { "tokens": <positive number>, "mode": "warn", "scope": "wave"|"workflow" } }` | hook session-end (solo avviso) |
 | `scale` | `string` | non impostata (si risolve in `solo`) | a scale id such as "solo", "sme" or "enterprise" | hook connector-gate; `foundry doctor`, `foundry profile --scale` |
 | `lateral` | `object` | `{"enabled":false}` | an object of the form { "enabled": true } or { "enabled": false } | hook lateral-inject e strike-check |
@@ -55,10 +55,18 @@ l'indice di memoria sempre caricato. Nessuno dei due è un limite di contesto de
 
 `maxFacts` limita i risultati dello strumento `memory_search` (quando la chiamata non passa `limit`) e, come
 `min(5, maxFacts)`, i fatti che l'hook `UserPromptSubmit` inietta. `minScore` filtra i risultati di `memory_search`.
+`promptMinScore` è il punteggio che un fatto deve raggiungere perché l'hook lo inietti.
 
-:::note[Limite noto: l'hook del prompt ignora minScore]
-`hooks/prompt-context.mjs` passa alla ricerca un `minScore: 3` fisso, quindi `memoryRetrieval.minScore` cambia
-solo lo strumento MCP `memory_search`. Impostarlo a `0` non fa richiamare più fatti all'hook del prompt.
+:::note[Due soglie, due chiavi]
+`minScore` (predefinito `1`) appartiene allo strumento `memory_search` e `promptMinScore`
+(predefinito `3`) a `hooks/prompt-context.mjs`: lo strumento risponde a una domanda posta dal
+modello, l'hook aggiunge contesto a ogni prompt, quindi richiede una corrispondenza più forte.
+L'hook non legge `minScore`. `foundry profile` scrive in `config.json` la configurazione effettiva,
+quindi la maggior parte dei file contiene `"minScore": 1` senza che nessuno l'abbia scelto; un hook
+che la leggesse richiamerebbe a `1` invece che a `3`. Abbassa `promptMinScore` per far richiamare
+all'hook corrispondenze più deboli (`0` inietta qualunque fatto che condivida una parola con il
+prompt), alzala per renderlo più silenzioso. Un valore che `foundry doctor` rifiuta (un numero
+negativo, una stringa) lascia il valore predefinito.
 :::
 
 ### `tokenBudgets`
@@ -91,6 +99,27 @@ inietti la scheda del protocollo negli agenti pilota. `lateralStrike` governa il
 `scale` non ha un valore predefinito: una scala non impostata è segnalata da `foundry doctor` come nota e si
 risolve in `solo`. Un id che nessuna scala definisce si risolve nella scala più rigida, mai nel predefinito.
 Impostala con `foundry profile <id> --scale solo|sme|enterprise`, che abilita anche i plugin elencati da quella scala.
+
+## Chiavi di proprietà dei plugin
+
+Un plugin che legge le proprie impostazioni da `.foundry/config.json` le dichiara in
+`data/config-keys.json` nella propria radice: una chiave di primo livello (il suo namespace) e, per
+ogni chiave al suo interno, un tipo tra `boolean`, `string`, `number`, `object`, `array`.
+`foundry doctor` carica le dichiarazioni dei plugin abilitati e controlla quelle chiavi insieme a
+quelle del kernel. Il kernel si limita a segnalare: il valore resta nel file così com'è, perché è
+l'hook del plugin a leggerlo. Una dichiarazione non può appropriarsi di una chiave del kernel né di
+un namespace già dichiarato da un altro plugin; in quel caso doctor fallisce con `every enabled
+plugin declares its config keys correctly`. Una chiave che nessun plugin abilitato dichiara è
+un'impostazione sconosciuta, e lo è anche una chiave dichiarata il cui plugin è disabilitato.
+
+<!-- gen:pluginKeys -->
+| Chiave | Tipo | Dichiarata da | Letta da | Messaggio per un tipo sbagliato (valore di prova: `null`) |
+|---|---|---|---|---|
+| `business.actionLedger` | `boolean` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.actionLedger" must be true or false, got null — declared by foundry-business` |
+| `business.actionClasses` | `object` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.actionClasses" must be an object, got null — declared by foundry-business` |
+| `business.authorisation` | `string or object` | `foundry-business` | `hooks/action-ledger.mjs` | `config.json: "business.authorisation" must be a string or an object, got null — declared by foundry-business` |
+| `growth.claimGuard` | `boolean` | `foundry-growth` | `hooks/guard-claims.mjs` | `config.json: "growth.claimGuard" must be true or false, got null — declared by foundry-growth` |
+<!-- /gen:pluginKeys -->
 
 ## Percorsi protetti predefiniti
 
@@ -208,6 +237,7 @@ un messaggio per ogni errore. Il valore di prova è quello che il generatore ha 
 | una chiave sconosciuta sotto `memoryRetrieval` | `config.json: unknown setting "memoryRetrieval.maxFact" — Foundry reads none of it` |
 | `memoryRetrieval.maxFacts` fuori intervallo (valore di prova: `-1`) | `config.json: "memoryRetrieval.maxFacts" must be a positive number, got -1 — using the built-in default instead` |
 | `memoryRetrieval.minScore` fuori intervallo (valore di prova: `-1`) | `config.json: "memoryRetrieval.minScore" must be a number >= 0, got -1 — using the built-in default instead` |
+| `memoryRetrieval.promptMinScore` fuori intervallo (valore di prova: `-1`) | `config.json: "memoryRetrieval.promptMinScore" must be a number >= 0, got -1 — using the built-in default instead` |
 | `tokenBudgets` non è un oggetto | `config.json: "tokenBudgets" must be an object of { "<wave or workflow>": { "tokens": n, "mode": "warn" } }` |
 | `tokenBudgets.<name>.tokens` manca, è zero o è negativo | `config.json: tokenBudgets.wave1.tokens must be a positive number — entry ignored` |
 | `tokenBudgets.<name>.mode` vale `"stop"` | `config.json: tokenBudgets.wave1: mode "stop" is not supported: no hook is verified to stop a running wave or workflow in interactive and headless mode (ROADMAP §4.12 question 9). Use "warn". — entry ignored` |

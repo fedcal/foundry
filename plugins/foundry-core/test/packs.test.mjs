@@ -73,12 +73,33 @@ describe('pack.v1: the five shipped packs load unchanged through the kernel load
   });
 
   test('a fact outside the §4 vocabulary is a warning in pack.v1 and evaluates as unknown, never false', () => {
-    const warned = loaded.problems.filter((p) => p.level === 'warning');
-    assert.ok(warned.some((p) => /product\.desktop-app/.test(p.message)), JSON.stringify(warned));
+    // On a fixture, not on a shipped pack: a shipped pack with such a fact is a defect (#162).
+    const disk = readJson(path.join(LEGAL_PACKS, 'eu.json'));
+    const ctl0 = { ...disk.controls[0], controlId: 'fx-outside-vocabulary', appliesWhen: { anyOf: ['product.hovercraft'] } };
+    const fx = loadPacks({ sources: packSources({ pluginsDir: pluginsDir({ 'fx-v1/eu.json': { ...disk, controls: [ctl0] } }) }) });
+    const warned = fx.problems.filter((p) => p.level === 'warning');
+    assert.ok(warned.some((p) => /product\.hovercraft.*not in the fact vocabulary/.test(p.message)), JSON.stringify(fx.problems));
+    const pack = resolvePack(fx, 'jurisdiction/eu');
+    const r = applicability(pack, pack.controls[0], { 'product.hovercraft': false });
+    assert.notEqual(r.status, 'not-applicable');
+  });
+
+  test('no shipped pack names a fact outside the vocabulary (#162)', () => {
+    assert.deepEqual(loaded.problems.filter((p) => /fact vocabulary/.test(p.message)), []);
+  });
+
+  test('eu-en301549-conformance applies to a desktop application through the fact the profile derivation emits', () => {
+    // skills/compliance-scan/references/profile-derivation.md derives `product.desktop-app`
+    // (Electron, Tauri, a native desktop build target) beside web-ui and mobile-app.
+    assert.ok(V1_FACTS.product.includes('desktop-app'));
+    const derivation = fs.readFileSync(path.join(REPO_PLUGINS, 'foundry-legal', 'skills', 'compliance-scan', 'references', 'profile-derivation.md'), 'utf8');
+    const product = derivation.slice(derivation.indexOf('### `product.*`'), derivation.indexOf('### `deployment.*`'));
+    assert.match(product, /^\| `desktop-app` \|/m);
     const eu = resolvePack(loaded, 'jurisdiction/eu');
     const ctl = eu.controls.find((c) => c.controlId === 'eu-en301549-conformance');
-    const r = applicability(eu, ctl, { 'product.desktop-app': false });
-    assert.notEqual(r.status, 'not-applicable');
+    const base = { 'markets.eu': true, 'product.web-ui': false, 'product.mobile-app': false, 'org.sells-to-eu-public-sector': false };
+    assert.equal(applicability(eu, ctl, { ...base, 'product.desktop-app': true }).status, 'in-scope');
+    assert.equal(applicability(eu, ctl, { ...base, 'product.desktop-app': false }).status, 'not-applicable');
   });
 
   test('PACK-FORMAT.md §4 and the loader vocabulary are the same table', () => {

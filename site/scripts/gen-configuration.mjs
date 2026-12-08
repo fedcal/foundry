@@ -15,7 +15,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CORE, code, fence, run, table } from './lib/b3.mjs';
-import { readConfig, DEFAULT_PROTECTED_PATHS } from '../../plugins/foundry-core/lib/foundry.mjs';
+import { readConfig, DEFAULT_PROTECTED_PATHS, KERNEL_CONFIG_KEYS } from '../../plugins/foundry-core/lib/foundry.mjs';
+import { loadPluginConfigKeys } from '../../plugins/foundry-core/lib/plugin-config.mjs';
 
 const read = (rel) => fs.readFileSync(path.join(CORE, rel), 'utf8');
 const foundrySrc = read('lib/foundry.mjs');
@@ -57,7 +58,7 @@ const READERS = {
   readBeforeWrite: { files: ['hooks/guard-write.mjs'], en: 'guard-write hook (read-before-write gate)', it: 'hook guard-write (gate read-before-write)' },
   secretScan: { files: ['hooks/guard-write.mjs'], en: 'guard-write hook (secret scan of written text). Not read by guard-bash', it: 'hook guard-write (scansione dei segreti nel testo scritto). Non letta da guard-bash' },
   verifyOnStop: { files: ['hooks/stop-verify.mjs'], en: 'stop-verify hook', it: 'hook stop-verify' },
-  memoryRetrieval: { files: ['hooks/prompt-context.mjs', 'mcp/server.mjs'], en: '`maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` only', it: '`maxFacts`: hook prompt-context, `memory_search`. `minScore`: solo `memory_search`' },
+  memoryRetrieval: { files: ['hooks/prompt-context.mjs', 'mcp/server.mjs'], en: '`maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` only. `promptMinScore`: prompt-context hook only', it: '`maxFacts`: hook prompt-context, `memory_search`. `minScore`: solo `memory_search`. `promptMinScore`: solo hook prompt-context' },
   tokenBudgets: { files: ['hooks/session-end.mjs'], en: 'session-end hook (warn only)', it: 'hook session-end (solo avviso)' },
   scale: { files: ['hooks/connector-gate.mjs', 'bin/foundry.mjs'], en: 'connector-gate hook; `foundry doctor`, `foundry profile --scale`', it: 'hook connector-gate; `foundry doctor`, `foundry profile --scale`' },
   lateral: { files: ['hooks/strike-check.mjs', 'hooks/lateral-inject.mjs'], en: 'lateral-inject and strike-check hooks', it: 'hook lateral-inject e strike-check' },
@@ -83,7 +84,7 @@ const ALLOWED = {
   readBeforeWrite: () => expectedOf('readBeforeWrite'),
   secretScan: () => expectedOf('secretScan'),
   verifyOnStop: () => expectedOf('verifyOnStop'),
-  memoryRetrieval: () => `${expectedOf('memoryRetrieval')}; sub-keys \`maxFacts\` (${memExpected('maxFacts')}), \`minScore\` (${memExpected('minScore')})`,
+  memoryRetrieval: () => `${expectedOf('memoryRetrieval')}; sub-keys \`maxFacts\` (${memExpected('maxFacts')}), \`minScore\` (${memExpected('minScore')}), \`promptMinScore\` (${memExpected('promptMinScore')})`,
   tokenBudgets: () => '`{ "<wave or workflow>": { "tokens": <positive number>, "mode": "warn", "scope": "wave"|"workflow" } }`',
   scale: () => expectedOf('scale'),
   lateral: () => expectedOf('lateral'),
@@ -171,12 +172,30 @@ function messagesBlock(lang) {
   m(s.memUnknown, issuesFor({ memoryRetrieval: { maxFact: 5 } }));
   m(s.memWrong('maxFacts'), issuesFor({ memoryRetrieval: { maxFacts: -1 } }));
   m(s.memWrong('minScore'), issuesFor({ memoryRetrieval: { minScore: -1 } }));
+  m(s.memWrong('promptMinScore'), issuesFor({ memoryRetrieval: { promptMinScore: -1 } }));
   m(s.tbObj, issuesFor({ tokenBudgets: 'x' }));
   m(s.tbTokens, issuesFor({ tokenBudgets: { wave1: { tokens: 0 } } }));
   m(s.tbMode, issuesFor({ tokenBudgets: { wave1: { tokens: 5, mode: 'stop' } } }));
   m(s.tbModeOther, issuesFor({ tokenBudgets: { wave1: { tokens: 5, mode: 'x' } } }));
   m(s.tbScope, issuesFor({ tokenBudgets: { wave1: { tokens: 5, scope: 'x' } } }));
   return table([t.situation, t.message], rows);
+}
+
+/** Every key a shipped plugin declares in data/config-keys.json, with the two messages doctor prints for it. */
+function pluginKeysBlock(lang) {
+  const it = lang === 'it';
+  const owned = loadPluginConfigKeys({ pluginsDir: path.dirname(CORE), enabled: null, reserved: KERNEL_CONFIG_KEYS });
+  if (owned.problems.length) throw new Error(`gen-configuration: ${owned.problems.map((p) => `${p.plugin}: ${p.message}`).join('; ')}`);
+  const rows = [];
+  for (const [ns, entry] of Object.entries(owned.namespaces)) {
+    for (const [key, decl] of Object.entries(entry.keys)) {
+      const wrong = owned.issuesFor(ns, { [key]: null })[0];
+      rows.push([`\`${ns}.${key}\``, `\`${decl.types.join(' or ')}\``, `\`${entry.plugin}\``, decl.readBy.map((f) => `\`${f}\``).join(', '), `\`${wrong}\``]);
+    }
+  }
+  return table(it
+    ? ['Chiave', 'Tipo', 'Dichiarata da', 'Letta da', 'Messaggio per un tipo sbagliato (valore di prova: `null`)']
+    : ['Key', 'Type', 'Declared by', 'Read by', 'Message for a wrong type (probe value: `null`)'], rows);
 }
 
 function protectedBlock() {
@@ -197,6 +216,7 @@ run({
   'reference/configuration.md': (lang) => ({
     keys: keysBlock(lang),
     messages: messagesBlock(lang),
+    pluginKeys: pluginKeysBlock(lang),
     protected: protectedBlock(),
     init: initBlock(),
   }),
