@@ -13,7 +13,7 @@ last_reviewed: "2026-12-08"
 <!-- gen:enable:start -->
 Installalo e abilitalo con le tre righe qui sotto. Il plugin ha `defaultEnabled: false`: finché non esegui `/plugin enable` non carica nulla, e dipende da `foundry-core`, che l'installazione porta con sé. Poi riavvia Claude Code o esegui `/reload-plugins`.
 
-```text
+```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-data@foundry
 /plugin enable foundry-data@foundry
@@ -83,7 +83,7 @@ Claude Code legge `agent` insieme a `context: fork`. Dove la colonna Fork dice n
 
 ## Esempio 1: questo estratto basta per rispondere a una domanda
 
-```text
+```text title="Prompt di Claude Code"
 /foundry-data:explore-dataset data/orders.csv --question "does the refund rate differ by channel?"
 ```
 
@@ -102,7 +102,7 @@ Output: `docs/data/orders.profile.md` (ecosistema, provenienza, tabella per colo
 
 ## Esempio 2: trasformare un notebook sul churn in un job batch
 
-```text
+```text title="Prompt di Claude Code"
 /foundry-data:productionise-notebook notebooks/churn.ipynb --target batch
 ```
 

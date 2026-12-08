@@ -13,7 +13,7 @@ last_reviewed: "2026-12-08"
 <!-- gen:enable:start -->
 Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-research@foundry
 /plugin enable foundry-research@foundry
@@ -89,7 +89,7 @@ Claude Code reads `agent` together with `context: fork`. Where the Forks column 
 
 ## Worked example 1: audit a documentation site
 
-```text
+```text title="Claude Code prompt"
 /foundry-research:docs-site --audit --path docs/
 ```
 
@@ -99,7 +99,7 @@ Output: a `review.v1` with `dimension: documentation-system` at `.foundry/blackb
 
 ## Worked example 2: choose a message queue
 
-```text
+```text title="Claude Code prompt"
 /foundry-research:evaluate-technology "message queue for order events" --candidates kafka,rabbitmq,sqs
 ```
 

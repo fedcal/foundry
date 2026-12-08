@@ -152,5 +152,5 @@ export function renderEnable(plugin, lang) {
   if (m.defaultEnabled !== true) lines.push(`/plugin enable ${plugin}@foundry`);
   const dep = (m.dependencies || []).map((d) => d.name).join(', ');
   const intro = m.defaultEnabled === true ? S.enableCore : S.enableVert(dep || 'foundry-core');
-  return `${intro}\n\n\`\`\`text\n${lines.join('\n')}\n\`\`\``;
+  return `${intro}\n\n\`\`\`text title="${lang === 'it' ? 'Prompt di Claude Code' : 'Claude Code prompt'}"\n${lines.join('\n')}\n\`\`\``;
 }

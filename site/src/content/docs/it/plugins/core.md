@@ -20,7 +20,7 @@ economico il recupero della memoria, e la riga di comando `foundry`.
 <!-- gen:enable:start -->
 Installalo con le due righe qui sotto. `foundry-core` ha `defaultEnabled: true`, quindi `/plugin enable` non serve; poi riavvia Claude Code o esegui `/reload-plugins`.
 
-```text
+```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-core@foundry
 ```

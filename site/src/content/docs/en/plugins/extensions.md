@@ -17,7 +17,7 @@ skills for one domain.
 Install and enable each extension separately. Every extension ships disabled, so installing it is
 not enough:
 
-```bash
+```text title="Claude Code prompt"
 /plugin install foundry-ops@foundry
 /plugin enable  foundry-ops@foundry
 ```

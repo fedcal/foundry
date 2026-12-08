@@ -95,7 +95,7 @@ Every vertical declares `"dependencies": [{ "name": "foundry-core", "version": "
 installing one pulls `foundry-core` with it. There is no other coupling: verticals do not depend on
 each other.
 
-```bash
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-legal@foundry     # pulls foundry-core
 ```

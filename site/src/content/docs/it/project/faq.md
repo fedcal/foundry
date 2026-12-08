@@ -92,7 +92,7 @@ Ogni verticale dichiara `"dependencies": [{ "name": "foundry-core", "version": "
 installandone una arriva anche `foundry-core`. Non c'è altro accoppiamento: le verticali non
 dipendono l'una dall'altra.
 
-```bash
+```text title="Prompt di Claude Code"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-legal@foundry     # porta con sé foundry-core
 ```

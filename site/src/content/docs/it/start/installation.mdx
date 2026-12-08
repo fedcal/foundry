@@ -32,13 +32,13 @@ cosa.
 
 1. Aggiungi il marketplace, da dentro una sessione di Claude Code:
 
-   ```bash
+   ```text title="Prompt di Claude Code"
    /plugin marketplace add fedcal/foundry
    ```
 
 2. Installa il kernel. Ogni altro plugin dichiara una dipendenza da esso, quindi non è facoltativo:
 
-   ```bash
+   ```text title="Prompt di Claude Code"
    /plugin install foundry-core@foundry
    ```
 
@@ -56,7 +56,7 @@ Aggiungi solo i verticali che servono. Ognuno dichiara
 `dependencies: [{ "name": "foundry-core" }]`, quindi installarne uno da solo tira comunque dentro
 il kernel.
 
-```bash
+```text title="Prompt di Claude Code"
 /plugin install foundry-research@foundry    # ricerca di dominio, valutazione tecnologica, documentazione
 /plugin install foundry-dev@foundry         # architettura, protocolli, sicurezza, UX/a11y, Angular, Spring, dati
 /plugin install foundry-quality@foundry     # strategia di test, contract ed E2E, performance, observability, SRE
@@ -75,7 +75,7 @@ Installare un verticale non basta: ognuno è distribuito con `defaultEnabled: fa
 dei suoi agenti e delle sue skill viene caricato finché non lo abiliti. Esegui `/plugin enable` per
 ogni verticale installato:
 
-```bash
+```text title="Prompt di Claude Code"
 /plugin enable foundry-dev@foundry
 ```
 

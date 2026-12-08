@@ -40,7 +40,7 @@ because they were not independently verified.
 <!-- gen:enable:start -->
 Install and enable it with the three lines below. The plugin ships `defaultEnabled: false`, so nothing loads until `/plugin enable` runs, and it depends on `foundry-core`, which the install pulls in. Restart Claude Code or run `/reload-plugins` afterwards.
 
-```text
+```text title="Claude Code prompt"
 /plugin marketplace add fedcal/foundry
 /plugin install foundry-business@foundry
 /plugin enable foundry-business@foundry
