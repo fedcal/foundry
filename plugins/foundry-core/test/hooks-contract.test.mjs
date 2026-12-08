@@ -314,10 +314,11 @@ describe('prompt-context', () => {
     assert.match(out.hookSpecificOutput.additionalContext, /frobnicator/i);
   });
 
-  // Issue #163: the hook passed a fixed `minScore: 3`, so `memoryRetrieval.minScore` only reached
-  // the memory_search tool. It now honours a value the project SET; a project that sets nothing
-  // keeps the hook's own threshold of 3 (not the tool's default of 1), exactly as before.
-  describe('memoryRetrieval.minScore (#163)', () => {
+  // Issue #163: the hook passed a fixed `minScore: 3` and nothing could change it. It now reads
+  // its own key, `memoryRetrieval.promptMinScore` (default 3). It does NOT read `minScore`: that
+  // key filters memory_search, defaults to 1, and `foundry profile` writes it into config.json,
+  // so a project that never chose a threshold would have had its hook lowered from 3 to 1.
+  describe('memoryRetrieval.promptMinScore (#163)', () => {
     const WEAK = 'zebracorn configuration question here'; // one body term: score 1
     const STRONG = 'How does quuxflow behave under load now'; // one title term: score 3
     const seeded = (cfg) => {
@@ -332,8 +333,9 @@ describe('prompt-context', () => {
     for (const [label, cfg] of [
       ['no config.json', undefined],
       ['a config.json without memoryRetrieval', { enforcement: 'gate' }],
-      ['memoryRetrieval that sets only maxFacts', { memoryRetrieval: { maxFacts: 8 } }],
-      ['an invalid minScore (-1), which is refused', { memoryRetrieval: { minScore: -1 } }],
+      ['the memoryRetrieval block `foundry profile` wrote before this key existed', { memoryRetrieval: { maxFacts: 8, minScore: 1 } }],
+      ['minScore: 0, which is the memory_search threshold and not the hook\'s', { memoryRetrieval: { minScore: 0 } }],
+      ['an invalid promptMinScore (-1), which is refused', { memoryRetrieval: { promptMinScore: -1 } }],
     ]) {
       test(`${label}: the hook keeps its threshold of 3`, () => {
         const root = seeded(cfg);
@@ -342,13 +344,28 @@ describe('prompt-context', () => {
       });
     }
 
-    test('a configured minScore below 3 lets weaker matches through', () => {
-      assert.match(recalled(seeded({ memoryRetrieval: { minScore: 1 } }), WEAK), /Billing ledger/);
+    test('a project configured with `foundry profile` keeps the threshold of 3', () => {
+      const root = seeded();
+      const cli = path.join(HOOKS, '..', 'bin', 'foundry.mjs');
+      const home = fs.mkdtempSync(path.join(os.tmpdir(), 'foundry-163-home-'));
+      tmpRoots.push(home);
+      const env = { ...process.env, FOUNDRY_PROJECT_DIR: root, HOME: home, USERPROFILE: home };
+      delete env.CLAUDE_PROJECT_DIR; delete env.CLAUDECODE; delete env.FOUNDRY_PROFILES_DIR;
+      fs.mkdirSync(path.join(root, '.git'), { recursive: true });
+      const r = spawnSync('node', [cli, 'profile', 'startup-mvp'], { cwd: root, env, encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      const written = JSON.parse(fs.readFileSync(path.join(root, '.foundry', 'config.json'), 'utf8')).memoryRetrieval;
+      assert.equal(written.promptMinScore, 3, JSON.stringify(written));
+      assert.equal(recalled(root, WEAK), '');
+      assert.match(recalled(root, STRONG), /Quuxflow/);
     });
 
-    test('a configured minScore above 3 holds stronger matches back', () => {
-      const root = seeded({ memoryRetrieval: { minScore: 6 } });
-      assert.equal(recalled(root, STRONG), '');
+    test('promptMinScore below 3 lets weaker matches through', () => {
+      assert.match(recalled(seeded({ memoryRetrieval: { promptMinScore: 1 } }), WEAK), /Billing ledger/);
+    });
+
+    test('promptMinScore above 3 holds stronger matches back', () => {
+      assert.equal(recalled(seeded({ memoryRetrieval: { promptMinScore: 6 } }), STRONG), '');
     });
   });
 

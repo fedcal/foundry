@@ -11,12 +11,13 @@
  *   the shipped directories are tried, then `./profiles/` of the project.
  *
  * Why: the scale matrix decides whether a Tier 2 call needs a distinct approver, and a profile
- * decides which gates a project starts with. An environment variable is a caller's choice, and it
- * reaches a hook through more than a shell: the `env` block of a project settings file sets it
- * for the whole session. `foundry profile` already refused it in an initialised project (re-review
- * of e42bd85, F1b; of f674d17, F1c) while hooks/connector-gate.mjs and the SessionStart hook
- * honoured it unconditionally, so a planted scales.json could drop the two-person rule at the
- * gate. Both hooks only ever run in an initialised project, so for them this is "shipped only".
+ * decides which gates a project starts with. An environment variable is a caller's choice:
+ * whoever, or whatever, sets the environment a session starts in chooses it, and a hook inherits
+ * that environment. `foundry profile` already refused it in an initialised project (re-review of
+ * e42bd85, F1b; of f674d17, F1c) while hooks/connector-gate.mjs and the SessionStart hook honoured
+ * it unconditionally, so a scales.json named through the variable could drop the two-person rule
+ * at the gate. Both hooks only ever run in an initialised project, so for them this is "shipped
+ * only".
  */
 
 import path from 'node:path';

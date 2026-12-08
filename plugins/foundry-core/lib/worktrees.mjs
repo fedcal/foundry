@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const GIT_TIMEOUT_MS = 1500;
+const GIT_TIMEOUT_MS = 3000;
 
 function realOf(p) { try { return fs.realpathSync(p); } catch { return path.resolve(p); } }
 

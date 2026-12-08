@@ -202,7 +202,7 @@ function configDefaults() {
     readBeforeWrite: true,
     secretScan: true,
     verifyOnStop: true,
-    memoryRetrieval: { maxFacts: 8, minScore: 1 },
+    memoryRetrieval: { maxFacts: 8, minScore: 1, promptMinScore: PROMPT_CONTEXT_MIN_SCORE },
     tokenBudgets: {},
     // "Scan wide, strike narrow" (ROADMAP §4.1): the protocol is opt-in (decision D3) and its
     // trace check ships switched off. Neither may change without the M13 eval.
@@ -256,15 +256,20 @@ const CONFIG_RULES = {
 export const KERNEL_CONFIG_KEYS = Object.freeze(Object.keys(CONFIG_RULES));
 
 /**
- * The score a fact needs before the UserPromptSubmit hook injects it, when the project sets no
- * `memoryRetrieval.minScore`. Higher than the `memory_search` default (1) on purpose: the tool
- * answers a question the model asked, the hook adds context nobody asked for on every prompt.
+ * The score a fact needs before the UserPromptSubmit hook injects it: the default of
+ * `memoryRetrieval.promptMinScore`. Higher than `memoryRetrieval.minScore` (1), which filters the
+ * `memory_search` tool, on purpose: the tool answers a question the model asked, the hook adds
+ * context nobody asked for on every prompt. The hook has its own key rather than sharing
+ * `minScore` because `foundry profile` writes the effective configuration back to disk, so most
+ * config.json files already carry `"minScore": 1` without anyone having chosen it; reading that
+ * key in the hook would have lowered its threshold from 3 to 1 in every such project (issue #163).
  */
 export const PROMPT_CONTEXT_MIN_SCORE = 3;
 
 const MEMORY_RETRIEVAL_RULES = {
   maxFacts: positiveNumber,
   minScore: { check: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0, expected: 'a number >= 0' },
+  promptMinScore: { check: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0, expected: 'a number >= 0' },
 };
 
 /**
@@ -281,22 +286,19 @@ const MEMORY_RETRIEVAL_RULES = {
 export function readConfig(root, { pluginIssues = null } = {}) {
   const defaults = configDefaults();
   const issues = [];
-  // The settings the file set AND that were accepted, as dotted keys. `config` cannot answer
-  // "did the project choose this?", because every default is filled in (issue #163).
-  const explicit = new Set();
   let raw;
   try {
     raw = JSON.parse(fs.readFileSync(paths(root).config, 'utf8'));
   } catch (err) {
-    if (err.code === 'ENOENT') return { config: defaults, issues, explicit };
+    if (err.code === 'ENOENT') return { config: defaults, issues };
     issues.push(err instanceof SyntaxError
       ? 'config.json is not valid JSON — every setting in it is being ignored'
       : `config.json cannot be read (${err.code}) — every setting in it is being ignored`);
-    return { config: defaults, issues, explicit };
+    return { config: defaults, issues };
   }
   if (!isPlainObject(raw)) {
     issues.push(`config.json must contain a JSON object, not ${jsonType(raw)} — every setting in it is being ignored`);
-    return { config: defaults, issues, explicit };
+    return { config: defaults, issues };
   }
 
   const merged = { ...defaults };
@@ -342,21 +344,11 @@ export function readConfig(root, { pluginIssues = null } = {}) {
           continue;
         }
         merged.memoryRetrieval[key] = value;
-        explicit.add(`memoryRetrieval.${key}`);
       }
     }
   }
 
-  return { config: merged, issues, explicit };
-}
-
-/**
- * The threshold the UserPromptSubmit hook searches with: `memoryRetrieval.minScore` when the
- * project set a valid one, otherwise PROMPT_CONTEXT_MIN_SCORE. A refused value (wrong type,
- * negative) counts as not set, so a typo never widens what is injected into every prompt.
- */
-export function promptMinScore({ config: cfg, explicit }) {
-  return explicit.has('memoryRetrieval.minScore') ? cfg.memoryRetrieval.minScore : PROMPT_CONTEXT_MIN_SCORE;
+  return { config: merged, issues };
 }
 
 /** Foundry configuration with defaults. `.foundry/config.json` overrides, if it type-checks. */

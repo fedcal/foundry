@@ -1,8 +1,8 @@
 /**
  * Issue #161 — one rule for where profiles and the scale matrix come from, shared by the CLI and
  * the hooks (lib/profiles-dir.mjs): in an initialised project no caller chooses the directory.
- * FOUNDRY_PROFILES_DIR can arrive through the `env` block of a project settings file, so a hook
- * that honoured it let a planted scales.json relax the two-person rule the gate enforces.
+ * FOUNDRY_PROFILES_DIR is a caller's choice inherited by every hook of the session, so a hook
+ * that honoured it let a caller-chosen scales.json relax the two-person rule the gate enforces.
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';

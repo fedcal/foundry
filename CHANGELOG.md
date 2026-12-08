@@ -9,21 +9,22 @@ lockstep: one release number, one tag `vX.Y.Z`.
 
 ### Changed
 
-- **The prompt-context hook honours `memoryRetrieval.minScore` (#163).** `hooks/prompt-context.mjs`
-  passed a fixed `minScore: 3`, so the setting only reached the `memory_search` tool. The hook now
-  uses the configured value **when `config.json` sets it**. Decision: the key keeps two defaults.
-  With the key absent `memory_search` still uses `1` and the hook still uses `3`, so a project that
-  never set it behaves exactly as before; a value doctor rejects counts as absent. A project whose
-  `config.json` already carries `"minScore": 1` (the documented `memory_search` default) will see the
-  hook inject weaker matches than before: remove the key to keep `3`.
+- **The prompt-context hook's threshold is configurable: `memoryRetrieval.promptMinScore` (#163).**
+  `hooks/prompt-context.mjs` passed a fixed `minScore: 3` and ignored `memoryRetrieval.minScore`.
+  Decision: the hook gets its own key, `promptMinScore`, default `3`, and still does not read
+  `minScore` (default `1`), which stays the threshold of the `memory_search` tool. Sharing one key
+  was rejected because `foundry profile` writes the effective configuration to `config.json`, so
+  most projects already carry `"minScore": 1` that nobody chose, and their hook would have dropped
+  from 3 to 1. Every existing project, configured or not, behaves exactly as before; set
+  `promptMinScore` to change what the hook injects.
 
 ### Security
 
 - **The hooks no longer take the scale matrix from `FOUNDRY_PROFILES_DIR` (#161).** `foundry profile`
   ignored the variable in an initialised project, because there no caller chooses what a profile or
   a scale is, while `hooks/connector-gate.mjs` and the `SessionStart` hook read it unconditionally.
-  The variable reaches a hook through the `env` block of a project settings file as well as a
-  shell, so a planted `scales.json` could drop the distinct-approver rule the connector gate
+  An environment variable is a caller's choice that every hook of the session inherits, so a
+  `scales.json` named through it could drop the distinct-approver rule the connector gate
   enforces under `scale: enterprise`. There is now one rule in `lib/profiles-dir.mjs`, used by the
   CLI and both hooks: in an initialised project only the profiles shipped with the installation
   are read; `FOUNDRY_PROFILES_DIR` and the project's own `./profiles/` apply only where no
@@ -42,7 +43,7 @@ lockstep: one release number, one tag `vX.Y.Z`.
   above the highest fact id found in any of them, and names them in the reply together with what it
   cannot know: which checkout the caller works in, and what a branch checked out nowhere contains.
   A new optional `cwd` argument lets the caller say where it works; the write is refused, and
-  nothing is written, when that is another checkout. Git is asked with a 1.5 s limit and never
+  nothing is written, when that is another checkout. Git is asked with a 3 s limit and never
   blocks a write. Ids stay `fact-NNNN` (fact.v1 is unchanged), so two branches never checked out
   side by side can still both hold the same id.
 - **`FOUNDRY_PROJECT_DIR` names the same directory for the CLI and the MCP server (#159).** The CLI
@@ -53,7 +54,8 @@ lockstep: one release number, one tag `vX.Y.Z`.
   server instead of copying it into `FOUNDRY_PROJECT_DIR`, so a session opened in a subdirectory
   finds the governing `.foundry/` exactly as before. Changed behaviour: a `FOUNDRY_PROJECT_DIR`
   exported in the shell that starts Claude Code now reaches the MCP server and pins its root, as it
-  always did for the CLI.
+  always did for the CLI. A project `.mcp.json` written by `scripts/install.mjs` from an earlier
+  release still maps `FOUNDRY_PROJECT_DIR`; run the installer again to replace the entry.
 - **`product.desktop-app` is a fact of the pack vocabulary (#162).** The EU control
   `eu-en301549-conformance` applies to web, mobile and desktop software and named
   `product.desktop-app`, which `skills/compliance-scan/references/profile-derivation.md` derives

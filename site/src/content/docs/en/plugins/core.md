@@ -206,7 +206,7 @@ kept but reported as `unknown setting`. The table is generated from `readConfig(
 | `readBeforeWrite` | boolean | `true` | Ask on the first write to an existing file the session never read. |
 | `secretScan` | boolean | `true` | Deny writes that put a credential pattern into a tracked file. |
 | `verifyOnStop` | boolean | `true` | Enables the `verify-before-claiming` gate on `Stop`. |
-| `memoryRetrieval` | object { maxFacts, minScore } | `{"maxFacts":8,"minScore":1}` | `maxFacts` (positive number) and `minScore` (number >= 0) for `memory_search`. The `UserPromptSubmit` hook injects at most `min(5, maxFacts)` facts and uses `minScore` only when this file sets it; left unset, the hook keeps its own threshold of `3`. |
+| `memoryRetrieval` | object { maxFacts, minScore, promptMinScore } | `{"maxFacts":8,"minScore":1,"promptMinScore":3}` | `maxFacts` (positive number) caps `memory_search` hits and, as `min(5, maxFacts)`, the facts the `UserPromptSubmit` hook injects. `minScore` (number >= 0, default `1`) filters `memory_search` hits. `promptMinScore` (number >= 0, default `3`) is the score a fact needs before the hook injects it. |
 | `tokenBudgets` | object | `{}` | Per-workflow token budgets. An entry with `mode: "stop"` is rejected with a message. |
 | `lateral` | { "enabled": boolean } | `{"enabled":false}` | Opt in to the "Scan wide, strike narrow" card injected into pilot subagents. |
 | `lateralStrike` | "off" \| "warn" \| "block" | `"off"` | What `strike-check` does when a pilot agent's reply lacks the `STRIKE:` line. |

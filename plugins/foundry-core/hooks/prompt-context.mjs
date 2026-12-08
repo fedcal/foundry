@@ -4,7 +4,7 @@
  * user just asked, and flags a runbook when the prompt matches its trigger.
  * Budget: 30s timeout, so this stays keyword-based and offline.
  */
-import { readHookInput, projectRoot, searchFacts, listRunbooks, readConfig, promptMinScore, addContext, noOpinion, foundryInitialised } from '../lib/foundry.mjs';
+import { readHookInput, projectRoot, searchFacts, listRunbooks, config, addContext, noOpinion, foundryInitialised } from '../lib/foundry.mjs';
 import { extractCorrections, recordCorrections } from '../lib/corrections.mjs';
 
 const input = await readHookInput();
@@ -19,11 +19,10 @@ const root = projectRoot(input.cwd);
 if (foundryInitialised(root)) {
   try { recordCorrections(root, extractCorrections(prompt)); } catch { /* best effort */ }
 }
-// `memoryRetrieval.minScore` when the project set it, otherwise the hook's own threshold of 3:
-// not the memory_search default of 1, which would inject weak matches into every prompt (#163).
-const read = readConfig(root);
-const cfg = read.config;
-const facts = searchFacts(root, prompt, { limit: Math.min(5, cfg.memoryRetrieval.maxFacts), minScore: promptMinScore(read) });
+const cfg = config(root);
+// The hook's own threshold, `memoryRetrieval.promptMinScore` (default 3), not `minScore` (default
+// 1), which belongs to the memory_search tool and is already on disk in most projects (#163).
+const facts = searchFacts(root, prompt, { limit: Math.min(5, cfg.memoryRetrieval.maxFacts), minScore: cfg.memoryRetrieval.promptMinScore });
 
 const words = prompt.toLowerCase();
 const books = listRunbooks(root).filter((b) => {

@@ -31,7 +31,7 @@ writes them. Edit the file in your editor or in a reviewed commit.
 | `readBeforeWrite` | `boolean` | `true` | true or false | guard-write hook (read-before-write gate) |
 | `secretScan` | `boolean` | `true` | true or false | guard-write hook (secret scan of written text). Not read by guard-bash |
 | `verifyOnStop` | `boolean` | `true` | true or false | stop-verify hook |
-| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0) | `maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` (default `1`); prompt-context hook only when the file sets it (otherwise `3`) |
+| `memoryRetrieval` | `object` | `{"maxFacts":8,"minScore":1,"promptMinScore":3}` | an object; sub-keys `maxFacts` (a positive number), `minScore` (a number >= 0), `promptMinScore` (a number >= 0) | `maxFacts`: prompt-context hook, `memory_search`. `minScore`: `memory_search` only. `promptMinScore`: prompt-context hook only |
 | `tokenBudgets` | `object` | `{}` | `{ "<wave or workflow>": { "tokens": <positive number>, "mode": "warn", "scope": "wave"|"workflow" } }` | session-end hook (warn only) |
 | `scale` | `string` | unset (resolves to `solo`) | a scale id such as "solo", "sme" or "enterprise" | connector-gate hook; `foundry doctor`, `foundry profile --scale` |
 | `lateral` | `object` | `{"enabled":false}` | an object of the form { "enabled": true } or { "enabled": false } | lateral-inject and strike-check hooks |
@@ -53,17 +53,17 @@ always-loaded memory index. Neither is a model context limit. See [Token account
 ### `memoryRetrieval`
 
 `maxFacts` caps the hits of the `memory_search` tool (when the call passes no `limit`) and, as
-`min(5, maxFacts)`, the facts the `UserPromptSubmit` hook injects. `minScore` filters `memory_search` hits
-and, when the file sets it, the facts the hook injects.
+`min(5, maxFacts)`, the facts the `UserPromptSubmit` hook injects. `minScore` filters `memory_search` hits.
+`promptMinScore` is the score a fact needs before the hook injects it.
 
-:::note[One key, two defaults]
-`minScore` has no single default. With the key absent, `memory_search` uses `1` and
-`hooks/prompt-context.mjs` uses `3`: the tool answers a question the model asked, the hook adds
-context to every prompt, so it asks for a stronger match. Setting `memoryRetrieval.minScore` gives
-both the same threshold: `1` makes the hook recall weaker matches than before, `0` makes it inject
-any fact that shares a word with the prompt. A value `foundry doctor` rejects (a negative number, a
-string) counts as absent. A project whose `config.json` already carries `"minScore": 1` therefore
-sees the hook recall more after this change; remove the key to keep `3`.
+:::note[Two thresholds, two keys]
+`minScore` (default `1`) belongs to the `memory_search` tool and `promptMinScore` (default `3`) to
+`hooks/prompt-context.mjs`: the tool answers a question the model asked, the hook adds context to
+every prompt, so it asks for a stronger match. The hook does not read `minScore`. `foundry profile`
+writes the effective configuration to `config.json`, so most files carry `"minScore": 1` that
+nobody chose; a hook that read it would recall at `1` instead of `3`. Lower `promptMinScore` to make
+the hook recall weaker matches (`0` injects any fact that shares a word with the prompt), raise it
+to make it quieter. A value `foundry doctor` rejects (a negative number, a string) leaves the default.
 :::
 
 ### `tokenBudgets`
@@ -233,6 +233,7 @@ one of these messages per mistake. The probe value is what the generator wrote t
 | an unknown key under `memoryRetrieval` | `config.json: unknown setting "memoryRetrieval.maxFact" — Foundry reads none of it` |
 | `memoryRetrieval.maxFacts` out of range (probe value: `-1`) | `config.json: "memoryRetrieval.maxFacts" must be a positive number, got -1 — using the built-in default instead` |
 | `memoryRetrieval.minScore` out of range (probe value: `-1`) | `config.json: "memoryRetrieval.minScore" must be a number >= 0, got -1 — using the built-in default instead` |
+| `memoryRetrieval.promptMinScore` out of range (probe value: `-1`) | `config.json: "memoryRetrieval.promptMinScore" must be a number >= 0, got -1 — using the built-in default instead` |
 | `tokenBudgets` is not an object | `config.json: "tokenBudgets" must be an object of { "<wave or workflow>": { "tokens": n, "mode": "warn" } }` |
 | `tokenBudgets.<name>.tokens` is missing, zero or negative | `config.json: tokenBudgets.wave1.tokens must be a positive number — entry ignored` |
 | `tokenBudgets.<name>.mode` is `"stop"` | `config.json: tokenBudgets.wave1: mode "stop" is not supported: no hook is verified to stop a running wave or workflow in interactive and headless mode (ROADMAP §4.12 question 9). Use "warn". — entry ignored` |
