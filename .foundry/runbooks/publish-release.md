@@ -2,7 +2,7 @@
 title: Publish a Foundry release to GitHub and Pages
 trigger: publish, release, pubblicare, deploy docs, ship foundry, tag a version
 owner: maintainer
-lastVerified: 2026-11-29
+lastVerified: 2026-12-05
 risk: high
 ---
 
