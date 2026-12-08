@@ -108,9 +108,12 @@ The read-before-write rule is **not** applied to shell writes. `mkdir` and `rmdi
 before any run. Measured on 2026-12-07 on one macOS machine, by
 `plugins/foundry-core/test/shell-writes.test.mjs`: before the change, 0 of 55 judgeable
 protected-path forms escalated and 0 of 22 judgeable secret forms were denied; after it, 55 of 55
-escalate and 22 of 22 are denied, 13 of 13 negative controls and 55 of 55 read-only commands
-(`cat`, `grep`, `sed -n`, `git diff`, `2>/dev/null` and others) get no decision. These are counts
-on that corpus, not a guarantee about commands outside it.
+escalate and 22 of 22 are denied, and 13 of 13 negative controls get no decision. Of the 57
+read-only commands (`cat`, `grep`, `sed -n`, `git diff`, `2>/dev/null` and others), 55 get no
+decision; the other 2, added later from a live false positive, are denied by the older rule
+`foundry-config-write`, which reads a property named `foundry` after a parenthesis in `node -e`
+code as Foundry's own directory. These are counts on that corpus, not a guarantee about commands
+outside it.
 
 **What is not judged (the residual).** The hook receives the command string and nothing else. The
 36 residual forms of the corpus, all of them:

@@ -32,7 +32,13 @@
  * Not judged on purpose: `mkdir` and `rmdir` (no file is written), git subcommands other than
  * checkout, restore, rm, mv and apply, and the read-before-write rule of guard-write.
  *
- * Linear in the command's length apart from the bounded disk lookups. Node standard library only.
+ * Cost. The walk is linear in the command's length and the disk lookups are bounded, but the
+ * secret scan runs once per pipeline, and a bare redirection is fed everything produced so far, so
+ * thousands of `>f;` after one large echo re-scan that echo each time. At guard-bash's
+ * 100,000-character cap the worst case measured was 1.1 s (2026-12-08, one macOS machine), against
+ * a 15 s hook timeout. Known false positive: `cp src/* .` asks when the destination holds a
+ * protected file, because the source glob's basename is expanded against the destination.
+ * Node standard library only.
  */
 import fs from 'node:fs';
 import os from 'node:os';

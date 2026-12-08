@@ -105,9 +105,12 @@ giudicati.
 `residual` prima di qualsiasi esecuzione. Misurato il 2026-12-07 su una sola macchina macOS, da
 `plugins/foundry-core/test/shell-writes.test.mjs`: prima della modifica, 0 su 55 forme giudicabili
 su percorso protetto risalivano e 0 su 22 forme giudicabili con segreto erano negate; dopo, 55 su
-55 risalgono e 22 su 22 sono negate, 13 su 13 controlli negativi e 55 su 55 comandi di sola lettura
-(`cat`, `grep`, `sed -n`, `git diff`, `2>/dev/null` e altri) non ricevono alcuna decisione. Sono
-conteggi su quel corpus, non una garanzia sui comandi che ne restano fuori.
+55 risalgono e 22 su 22 sono negate, e 13 su 13 controlli negativi non ricevono alcuna decisione.
+Dei 57 comandi di sola lettura (`cat`, `grep`, `sed -n`, `git diff`, `2>/dev/null` e altri), 55 non
+ricevono alcuna decisione; gli altri 2, aggiunti dopo a partire da un falso positivo reale, sono
+negati dalla regola più vecchia `foundry-config-write`, che legge una proprietà di nome `foundry`
+dopo una parentesi nel codice di `node -e` come la directory di Foundry. Sono conteggi su quel
+corpus, non una garanzia sui comandi che ne restano fuori.
 
 **Che cosa non è giudicato (il residuo).** L'hook riceve la stringa del comando e nient'altro. Le
 36 forme residue del corpus, tutte:
