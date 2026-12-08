@@ -17,15 +17,21 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.resolve(HERE, '..', '..', '..', 'scripts', 'release-tags.mjs');
 const BUDGET_MS = 3000;
 
+// An empty file, not os.devNull: on Windows git cannot read its configuration from the null
+// device and fails every command with "unable to access".
+const GIT_CONFIG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'release-tags-gitconfig-'));
+const EMPTY_GIT_CONFIG = path.join(GIT_CONFIG_DIR, 'gitconfig');
+fs.writeFileSync(EMPTY_GIT_CONFIG, '');
+
 const ENV = {
   ...process.env,
-  GIT_CONFIG_GLOBAL: os.devNull,
+  GIT_CONFIG_GLOBAL: EMPTY_GIT_CONFIG,
   GIT_CONFIG_NOSYSTEM: '1',
   GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.invalid',
   GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.invalid',
 };
 
-const temps = [];
+const temps = [GIT_CONFIG_DIR];
 after(() => { for (const d of temps) fs.rmSync(d, { recursive: true, force: true }); });
 const tmp = (prefix) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix)); temps.push(d); return d; };
 
