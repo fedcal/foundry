@@ -1,6 +1,6 @@
 # Foundry roadmap
 
-Foundry is at **`0.2.9`**, released and tagged on 2026-12-05. This document says what has to be
+Foundry is at **`0.2.10`**, released and tagged on 2026-12-08. This document says what has to be
 **true** before each version number moves, and in what order the work is done. It does not say
 when. Every criterion below is measured or observed, and none of them is scheduled.
 
@@ -42,7 +42,7 @@ started; no existing box was removed or reworded.
 | Stage | Boxes ticked | Share | Added by 2e | Note |
 |---|---|---|---|---|
 | Released (`0.2.0`, `0.2.1`, §5.0) | 5 of 5 | 100% | 0 | |
-| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | 0 | `0.2.4`–`0.2.9` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
+| Phase 1 · Foundation → `0.3.0` | 66 of 109 | 61% | 0 | `0.2.4`–`0.2.10` were released on `main` (see `CHANGELOG.md` for what each carried); an unticked box is not met |
 | **Track V · Market validation** (§5.13) | 2 of 81 | 2% | 27 | M82 first; the two ticked boxes are M87's; the 27 added boxes are on M83, M84 (including the approved pilot, D27), M85, M88, M89, M90 and M91 |
 | **Revision 2e milestones** (§5.14, M92–M108) | 0 of 140 | 0% | 140 | M92, M93, M94, M95 and M100 start now (D26); M101 is proposed with them; M107 (project graph, 15 boxes) is proposed to start now and not decided (Q107), M108 (14 boxes) follows it; M96–M99, M102 and M103 are not placed (Q82); M104–M106 wait on the Track V gate |
 | Phase 2 · Business departments → `0.4.0` | 0 of 76 | 0% | 15 | waits on the Track V gate (D24, kept by D26) |

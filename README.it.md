@@ -21,7 +21,7 @@ Foundry è un insieme di plugin per Claude Code i cui hook negano una dichiarazi
 
 <!-- DEMO-GIF-SLOT: nessuna registrazione esiste ancora. Inserire qui la cattura di un gate che scatta (testo alternativo: "Claude Code che nega un force push con il messaggio del gate git-push-force"). Non aggiungere un'immagine segnaposto. -->
 
-Versione 0.2.9, pre-1.0, un solo maintainer. Foundry non è [foundry-rs](https://github.com/foundry-rs/foundry), il toolkit per Ethereum.
+Versione 0.2.10, pre-1.0, un solo maintainer. Foundry non è [foundry-rs](https://github.com/foundry-rs/foundry), il toolkit per Ethereum.
 
 ## Per chi è, e per chi non è
 
@@ -114,7 +114,7 @@ ls plugins | wc -l                      # 13 plugins
 ls -d plugins/*/agents/* | wc -l        # 81 agents
 ls -d plugins/*/skills/* | wc -l        # 84 skills
 ls plugins/foundry-core/schemas | wc -l # 15 schemas
-node --test 'plugins/*/test/*.test.mjs' # 2264 tests, 0 failures
+node --test 'plugins/*/test/*.test.mjs' # 2312 tests, 0 failures
 ```
 
 Il conteggio dei test è stato misurato il 2026-12-08 (macOS, Node v26.13.1, 16 s). La CI gira su Linux, Windows e macOS. I test che passano mostrano che i gate fanno ciò per cui sono scritti. Non mostrano che i gate migliorino gli esiti: non esiste alcuna esecuzione sugli esiti.
