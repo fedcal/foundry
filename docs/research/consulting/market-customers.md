@@ -12,13 +12,13 @@
 | Author role | `requirements-analyst` (foundry-pmo) |
 | Status | proposed, not decided. The numbered questions in §11 are the decisions this document needs. |
 | Firms | 26 named: 21 read first-hand (Interpublic through its redirect to Omnicom), 5 through search listings only; 3 further firms attempted with nothing usable (§3.3) |
-| Source rows | 117 requests logged: 76 retrieved, 41 not retrieved (§3.1); 6 search listings (§3.2) |
+| Source rows | 116 requests logged: 76 retrieved, 40 not retrieved (§3.1); 6 search listings (§3.2) |
 | Offerings inventoried | 82 rows over 13 service lines (§5) |
 | Verdicts | EXISTS 13 · PLANNED 20 · GAP 30 · OUT-OF-REACH 19 |
 | Departments designed | 13, hosted by 6 plugins (3 shipped, 3 already planned); no further plugin proposed (§6.1) |
 | Assets proposed | 11 new role agents (21 existing reused), 28 new skills, 3 hooks (1 new), 31 checks (27 new), 1 new contract (§6) |
 | Requirements raised | 35, `REQ-CONS-MKT-001` to `-035`: must 7 · should 19 · could 9 (§7) |
-| Open questions | 17 (§11) |
+| Open questions | 20 (§11) |
 | Counts | every count above is produced by a command listed in §12, with its output |
 
 **What was not copied.** No sentence, table or method of any firm is reproduced as Foundry
@@ -225,7 +225,7 @@ Recorded because several names in the slice definition are older than the pages.
 | Interpublic (IPG) | `https://www.interpublic.com/` redirects to `https://www.omc.com/`. Omnicom's news page describes itself as carrying updates "on IPG merger". Omnicom's capability pages list leaders of FleishmanHillard and Golin Ketchum under Public Relations, of Momentum and Octagon under Experiential, and of FutureBrand under Branding. This document therefore treats Interpublic as part of Omnicom; the date and terms of the transaction were not read. | IPG-1, OMC-5, OMC-8, OMC-9, OMC-11 |
 | Omnicom | "The world's leading marketing and sales company". Ten "Connected Capabilities": media, commerce, consulting, precision marketing, advertising, production, health, public relations, branding, experiential. A platform named Omni. | IPG-1, OMC-2 |
 | Accenture Song | Song is one of the "Reinvention Partners" inside Accenture's "Reinvention Services". Its page lists five connected services: Design & Digital Products, Marketing, Sales, Commerce, Service. | ACN-1, ACN-6 |
-| Deloitte Digital | Six "what we do" areas (Advertising, Marketing, Digital Commerce, Sales, Service, Digital Product) plus Customer Strategy; each area page repeats four building blocks: Customer & Commercial Strategy, Creative & Experience Design, Technology & Operations, Customer Data & Analytics. 47 studios. | DD-1, DD-3, DD-4, DD-7, DD-9 |
+| Deloitte Digital | Six "what we do" areas (Advertising, Marketing, Digital Commerce, Sales, Service, Digital Product) plus Customer Strategy; the three area pages read for it (Advertising, Sales, Digital Product) repeat four building blocks: Customer & Commercial Strategy, Creative & Experience Design, Technology & Operations, Customer Data & Analytics. 47 studios. | DD-1, DD-3, DD-4, DD-7, DD-9 |
 | EY | The global consulting page lists "Customer & Growth by EY Studio+". Country pages name Marketing, Sales and Service Transformation, Product and Service Innovation, Customer Experience, and "commercial excellence services". | EY-3, EY-4, EY-5, EY-6 |
 | KPMG | "Customer Advisory": "Modernize and connect marketing, sales, and service". Four action areas: customer operations, customer technology, customer insight, innovation at scale. | KPMG-2 |
 | IBM iX | "your global experience design partner within IBM Consulting". Capabilities: customer experience transformation, employee experience transformation, product engineering and service design; related services for commerce, marketing, sales and customer service transformation. | IBM-1, IBM-2 |
@@ -339,7 +339,7 @@ search-listing source, §3.2); the verdict; the Foundry asset, milestone or requ
 | O-05 | A | Brand valuation and return on brand investment | a measure of the impact of brand investment; brand value measurement | Deloitte Digital DD-1; Cheil CHE-2; Omnicom OMC-8 | OUT-OF-REACH | a valuation needs a proprietary benchmark database and an expert opinion; Foundry computes only metrics the project declares (M106) |
 | O-06 | A | Go-to-market strategy | a go-to-market model across commercial functions; a B2B growth model | Bain BAIN-1; BCG BCG-1; Accenture ACN-3; EY EY-4 | EXISTS | `plugins/foundry-growth/skills/plan-launch`, `plugins/foundry-growth/skills/position-project` (launch scale); commercial policy is M24 |
 | O-07 | A | Marketing operating model and function transformation | a redesigned marketing organisation: operating model, talent, processes, tools | Accenture ACN-3; BCG BCG-1; Deloitte Digital DD-5; EY EY-4; frog FROG-2; IBM IBM-1; Bain BAIN-1; TCS TCS-S* | OUT-OF-REACH | reorganising a human department is change in people, not an artefact; the analogue for agent-run functions exists in `plugins/foundry-business/skills/design-role-fleet` |
-| O-08 | A | Customer segmentation | segments that direct where resources go | Bain BAIN-1; Deloitte Digital DD-3 | GAP | REQ-CONS-MKT-007 |
+| O-08 | A | Customer segmentation | segments that direct where resources go | Bain BAIN-1 | GAP | REQ-CONS-MKT-007 |
 | O-09 | A | Product and portfolio management (commercial) | decisions on what is offered and how | Bain BAIN-1; EY EY-4 | PLANNED | M31; M24 (REQ-K410B-010) |
 | O-10 | A | Trust measurement | a trust score on four factors, with actions | Deloitte Digital DD-1 | OUT-OF-REACH | a proprietary instrument with its own benchmark; a project's own survey falls under REQ-CONS-MKT-033 and -034 |
 | O-11 | B | Advertising and campaign creative | campaign concepts, storytelling, copy and design | Deloitte Digital DD-4; Omnicom OMC-3; WPP WPP-3; Havas HAV-1; Dentsu DEN-6; Cheil CHE-2; Hakuhodo DY HAK-3 | GAP | REQ-CONS-MKT-009; the claim gate for company copy is M25 (REQ-K410B-018) |
@@ -370,7 +370,7 @@ search-listing source, §3.2); the verdict; the Foundry asset, milestone or requ
 | O-36 | F | Personalisation | personalisation programmes and platforms | BCG BCG-1; Publicis Sapient PS-3; Deloitte Digital DD-1 | GAP | REQ-CONS-MKT-020 |
 | O-37 | F | Customer analytics | customer data and analytics; customer insight | Deloitte Digital DD-4; KPMG KPMG-2; Accenture ACN-3; Cheil CHE-1 | EXISTS | `plugins/foundry-data/agents/data-analyst.md`, `plugins/foundry-data/skills/explore-dataset`; the metric registry is M106 |
 | O-38 | F | Data monetisation | revenue from first-party data | Publicis Sapient PS-3; Accenture ACN-4 | OUT-OF-REACH | selling audience data needs an audience at a size no personal project has, and a lawful basis only a lawyer can confirm |
-| O-39 | F | Experimentation | experimentation on customer engagement; A/B testing | IBM IBM-2; Publicis Sapient PS-3; Infosys INFY-S* | PLANNED | M31 (REQ-K410B-014) |
+| O-39 | F | Experimentation | experimentation on customer engagement; A/B testing | IBM IBM-2; Infosys INFY-S* | PLANNED | M31 (REQ-K410B-014) |
 | O-40 | G | Sales transformation and enablement | sales operating model, processes and enablement; sales management | Deloitte Digital DD-7; EY EY-4; IBM IBM-1; frog FROG-2; Bain BAIN-1; Wipro WIPRO-1; KPMG KPMG-2 | PLANNED | M24 |
 | O-41 | G | Digital sales and channel strategy | omnichannel sales; partner channel design | BCG BCG-1 | PLANNED | M24 |
 | O-42 | G | Revenue operations | a revenue operations function; revenue lifecycle management | Deloitte Digital DD-1; BCG BCG-1 | PLANNED | M24 (REQ-K410B-008) |
@@ -696,6 +696,31 @@ that would have to be invented is a question in §11.
 | `dev.ui.flowsFile` | string | C-21 | the flow inventory the state check reads |
 | `fleet.usageWindowDays`, `fleet.dormantAfterDays` | integer | C-2 | the window for the usage count and the age at which a role is reported dormant (Q-MKT-03) |
 
+### 6.8 Roll-up per department
+
+New assets counted from §6.2 to §6.4; a check shared by two lines is counted once, under the line
+that owns its data file. Two checks (C-1, C-2) and one hook (H-1) are cross-cutting and are not in
+a row.
+
+| Line | Department | Host | New agent | Existing agents reused | New skills | Hooks | Checks | Main artefact out |
+|---|---|---|---|---|---|---|---|---|
+| A | Brand and marketing strategy | `foundry-marketing` | `marketing-planner` | `positioning-strategist`, `evidence-grader`, `decision-steward` | 3 | none | C-3, C-4, C-5 | `plan.v1`, `brief.v1` |
+| B | Creative and content production | `foundry-marketing` | `content-editor` | `positioning-strategist`, `launch-strategist` | 3 | H-2, H-3 | C-6 | copy with claim ledger, `review.v1` |
+| C | Social media | `foundry-marketing` | `social-manager` | `audience-builder`, `privacy-engineer` | 3 | none | C-7, C-8 | `plan.v1`, reply drafts |
+| D | Performance marketing and media | `foundry-marketing` | `media-analyst` | `data-analyst` | 2 | none | C-9 | `plan.v1`, `review.v1` |
+| E | Search | `foundry-marketing` | `search-analyst` | `audience-builder` | 1 | none | C-10, C-11 | `review.v1` |
+| F | Marketing technology and data | `foundry-marketing` | `tracking-architect` | `integration-architect`, `privacy-engineer`, `data-analyst` | 2 | none | C-12, C-13, C-14 | `review.v1` |
+| G | Sales and commerce | `foundry-sales` | `revenue-analyst` | `business-case-analyst` | 2 | none | C-15, C-16, C-17 | `review.v1`, `change-impact.v1` |
+| H | Customer experience and service design | `foundry-pmo` | `journey-designer` | `ux-architect`, `requirements-analyst` | 2 | none | C-18, C-19, C-20 | `review.v1`, `requirement.v1` |
+| I | Product and UX/UI design | `foundry-dev` | none | `ux-architect`, `accessibility-engineer`, `frontend-performance-engineer` | 1 | none | C-21 | `review.v1` |
+| J | Customer service operations | `foundry-support` | `support-analyst` | `agent-architect`, `prompt-engineer`, `rag-engineer`, `llm-evaluator` | 3 | none | C-22, C-23, C-24 | `review.v1`, `plan.v1` |
+| K | Communications and public relations | `foundry-marketing` | `communications-officer` | `launch-strategist`, `release-communicator`, `sre-planner`, `privacy-engineer` | 3 | none | C-25, C-26, C-27 | `plan.v1`, `review.v1` |
+| L | Loyalty and retention | `foundry-support` | none | `data-analyst`, `business-case-analyst`, `privacy-engineer` | 1 | none | C-28 | `change-impact.v1` |
+| M | Market research and insight | `foundry-research` | `survey-methodologist` | `domain-researcher`, `evidence-verifier`, `evidence-grader`, `data-analyst`, `privacy-engineer` | 2 | none | C-29, C-30, C-31 | `brief.v1`, `review.v1` |
+
+Departments I and L have no role agent of their own; that is a decision for the maintainer
+(Q-MKT-20).
+
 ---
 
 ## 7. Requirements
@@ -714,8 +739,12 @@ that would have to be invented is a question in §11.
   fixture supplies a value. The questions that fix defaults are in §11.
 - **Commands** name the script the requirement creates. Exit codes follow Foundry's check
   convention: 0 pass, 1 finding, 2 could not measure.
-- **Not re-raised.** REQ-K410B-008 to -022 are already on M24 to M31. Where a requirement below
-  touches one, it says "extends" and adds only what that requirement does not state.
+- **Not re-raised.** REQ-K410B-008 to -022 are already on M24 to M31, and M25 also carries
+  REQ-ECCS-021 to -023 (competitor analysis, a voice profile as data, an approval ledger that binds
+  an approval to the hash of the exact text). The requirement paragraphs of REQ-K410B-008 and -012
+  to -022 and the opening of REQ-ECCS-021 to -023 were read; their acceptance criteria were not
+  compared line by line (Q-MKT-18). Where a requirement below touches one, it says "extends" and
+  adds only what that requirement does not state.
 
 | REQ | Title | Kind | Line | Home | Extends | Priority |
 |---|---|---|---|---|---|---|
@@ -765,9 +794,11 @@ that would have to be invented is a question in §11.
   department before a catalogued task and a check exist for it.
 - **Requirement.** A data file lists the thirteen departments of §6.1: id, name, host plugin,
   owner role, path of the task catalogue (`references/tasks.json` in the host, the format
-  `foundry-business` already ships). `validate-assets` fails an agent file in a host plugin whose
-  body cites no task id of its department's catalogue, and fails a catalogue task that names an
-  agent but no check or skill.
+  `foundry-business` already ships). The register also lists each department's agents by name. `validate-assets`
+  fails a **listed** agent whose body cites no task id of its department's catalogue, and fails a
+  catalogue task that names an agent but no check or skill. Agents of a host plugin that the
+  register does not list (the agents `foundry-pmo`, `foundry-dev` and `foundry-research` ship
+  today) are untouched.
 - **Configuration.** None.
 - **Acceptance criteria.**
   1. Given the register and a host plugin whose three agents each cite a catalogued task, when
@@ -786,8 +817,8 @@ that would have to be invented is a question in §11.
 - **User story.** As the Foundry maintainer, I want each role agent to carry the task it is the
   only good fit for and a counted usage record, so that an unused role is reported with its age
   instead of staying in the tree unnoticed.
-- **Requirement.** Each agent of the hosts in §6.1 declares, in a data file beside the task
-  catalogue, its `onlyFitFor` task ids and its `signal`: the blackboard file pattern it writes.
+- **Requirement.** Each agent listed in the department register (REQ-CONS-MKT-001) declares, in a
+  data file beside the task catalogue, its `onlyFitFor` task ids and its `signal`: the blackboard file pattern it writes.
   `fleet-lint` counts matching artefacts inside `fleet.usageWindowDays` from the blackboard. Token
   records of M69 (`plugins/foundry-core/lib/usage.mjs`) are not used: whether they attribute usage
   to an agent was not established. It reports per
@@ -836,20 +867,26 @@ that would have to be invented is a question in §11.
 - **Source of authority.** `ROADMAP.md` §4.10: outward and irreversible connector tools are data
   in `plugins/foundry-core/data/outward-tools.json`; the list already includes create, update,
   delete, send, post, publish, pay, refund and transfer.
-- **Requirement.** The data file classifies, as outward: a public reply, a direct message, a
-  survey or mailing invitation, a contact import, a catalogue or price update. It classifies as
-  **irreversible**: a budget, bid or campaign-status change (it commits money, as §4.13 already
-  says of Google Ads), a published post, a sent mailing, a sent survey invitation, an issued
-  refund or loyalty credit. `foundry-business` keeps its byte-identical copy.
+- **Requirement.** The data file classifies a tool name by the verbs of its operation, per class
+  (`read`, `outward`, `irreversible`), and its default class is `outward`. Two additions:
+  (a) the verbs `reply`, `invite` and `import` are listed, `reply` and `invite` as irreversible
+  (a published reply and a sent invitation have no undo); (b) a verb cannot tell a budget change
+  from a label change, so each connector entry of the M70 catalogue
+  (`plugins/foundry-core/data/connectors.json`, planned) names in its `irreversible` field the
+  tools that change a budget, a bid, a campaign status, a price or a loyalty balance, as §4.13
+  already asks of Google Ads ("because they move money"). The gate takes the more severe of the
+  two classifications. `foundry-business` keeps its byte-identical copy of the verb file.
 - **Acceptance criteria.**
-  1. Given a tool name whose operation words are `update_campaign_budget`, when
+  1. Given a fixture catalogue entry listing `update_campaign_budget` as irreversible, when
      `node --test plugins/foundry-core/test/outward-tools.test.mjs` runs, then the name classifies
      as irreversible.
-  2. Given `get_campaign_report`, then it classifies as a read.
-  3. Given `send_survey_invitation`, then it classifies as irreversible.
-  4. Given the two copies of the data file differing by one byte, then the existing equality test
+  2. Given the same tool name and no catalogue entry, then it classifies as outward (the verb
+     class) and never as a read.
+  3. Given `get_campaign_report`, then it classifies as a read.
+  4. Given `reply_to_comment` and `invite_respondents`, then each classifies as irreversible.
+  5. Given the two copies of the data file differing by one byte, then the existing equality test
      fails.
-- **Depends on:** M17 (shipped gate). **Priority:** must.
+- **Depends on:** M17 (shipped gate), M70 (catalogue). **Priority:** must.
 
 #### REQ-CONS-MKT-005 · Claim classes with class-specific evidence
 
@@ -860,7 +897,8 @@ that would have to be invented is a question in §11.
   that evidence of the right kind is attached.
 - **Requirement.** Extends REQ-K410B-018. The claim ledger of company copy gains a `class` per
   row, and each class requires one kind of evidence reference:
-  `comparative` → a row of the competitor evidence register (REQ-K410B-021);
+  `comparative` → a row of the competitor evidence register (REQ-K410B-021) that has not expired
+  (REQ-K410B-018 already raises the signal to `foundry-legal` for this class);
   `statistical` → a dataset or survey report with n and date (REQ-CONS-MKT-034);
   `testimonial` → a consent record of the person quoted;
   `environmental` → a measurement artefact and a `signal.v1` to `foundry-legal`;
@@ -924,7 +962,7 @@ that would have to be invented is a question in §11.
 - **User story.** As a marketing manager, I want the name rules, identity files and voice profile
   referenced from one file, so that copy and interface draw on the same declared identity.
 - **Requirement.** `brand-kit.json` references: name and trademark usage notes, the token file
-  that `design-tokens` maintains, the voice profile of REQ-K410B-018, identity files (logo, font,
+  that `design-tokens` maintains, the voice profile that REQ-ECCS-022 defines as a data file, identity files (logo, font,
   image) each with a rights row (REQ-CONS-MKT-011). The check fails a referenced file that does
   not exist or has no rights row.
 - **Configuration.** `marketing.paths.brandKit`.
@@ -1001,7 +1039,8 @@ that would have to be invented is a question in §11.
 - **Requirement.** `draft-replies` reads an export of mentions or comments and writes one draft
   per item with a `source` (a policy file and version, a documentation page, or `none`). A draft
   that states a price, a refund term or a date with `source: none` fails. Posting goes through
-  H-1 only. A mention that is a support case is handed to line J with `handoff.v2`.
+  H-1 only, and the approval is the one REQ-ECCS-023 defines (bound to the hash of the exact
+  text, void after an edit). A mention that is a support case is handed to line J with `handoff.v2`.
 - **Acceptance criteria.**
   1. Given a draft that states a refund term and cites `policy/refunds.md@3`, when
      `node plugins/foundry-marketing/scripts/check-replies.mjs` runs, then it exits 0.
@@ -1080,7 +1119,10 @@ that would have to be invented is a question in §11.
   connector gate denies when no ceiling exists for the channel and period in
   `marketing.spend.ceilings`, denies when the requested amount exceeds it, and otherwise asks.
   It never allows without a confirmation. The ledger row records channel, amount, ceiling and the
-  approver.
+  approver. The gate reads the amount and the channel from the tool call through a field map held
+  in the connector's catalogue entry (a new `spend` object: the argument that carries the amount,
+  its currency and the channel). A spend-class tool whose entry has no such map is denied
+  (Q-MKT-19).
 - **Acceptance criteria.**
   1. Given a ceiling of 200 units and a request for 150, when
      `node --test plugins/foundry-core/test/connector-gate.test.mjs` runs, then the gate asks.
@@ -1088,7 +1130,9 @@ that would have to be invented is a question in §11.
   3. Given a request for exactly 200, then the gate asks.
   4. Given no ceiling for the channel, then the gate denies.
   5. Given an unparseable amount, then the gate denies.
-- **Depends on:** REQ-CONS-MKT-004, M17. **Priority:** must.
+  6. Given a spend-class tool with no field map in its catalogue entry, then the gate denies and
+     names the missing map.
+- **Depends on:** REQ-CONS-MKT-004, M17, M70. **Priority:** must.
 
 ### 7.6 Line E: search
 
@@ -1117,7 +1161,9 @@ that would have to be invented is a question in §11.
 - **Inventory rows.** O-26.
 - **User story.** As a marketing manager, I want each conversion and the attribution rule behind
   a reported figure declared once, so that two reports cannot use one word for two counts.
-- **Requirement.** Extends REQ-K410B-016. Each conversion in the tracking plan has: the event it
+- **Requirement.** Extends REQ-K410B-016 (events and properties) and REQ-K410B-015 (which already
+  requires the attribution model to be named in each output). What is added is the definition
+  register. Each conversion in the tracking plan has: the event it
   counts, the source system, the attribution model name, the lookback window, and a metric id of
   the M106 registry. A report or plan citing a conversion that is absent, or a return figure with
   no named model and window, fails. Foundry computes only what the declared model defines; it
@@ -1345,7 +1391,10 @@ that would have to be invented is a question in §11.
   approver (a named person), embargo date and time with zone, channels. A quotation attributed to
   a person needs that person's recorded approval. The check fails a factual sentence with no
   ledger row and a quotation with no approval. With `marketing.embargo.enforce`, a publish call
-  before the embargo is denied by the connector gate.
+  before the embargo is denied by the connector gate. The binding is the approval ledger of
+  REQ-ECCS-023: the approval record for the exact text carries the embargo from the manifest, and
+  the gate denies a publish whose text hash has an approval with a later embargo. A publish whose
+  text has no approval record is outside this requirement and is handled by REQ-ECCS-023.
 - **Acceptance criteria.**
   1. Given a pack whose ledger covers each factual sentence and whose quotation is approved, when
      `node plugins/foundry-marketing/scripts/check-announcement.mjs <dir>` runs, then it exits 0.
@@ -1353,7 +1402,7 @@ that would have to be invented is a question in §11.
   3. Given a fixture publish call one minute before the embargo, then the gate denies.
   4. Given a publish call at the embargo time, then the gate asks.
   5. Given a manifest with no approver, then it exits 1.
-- **Depends on:** REQ-CONS-MKT-003, -004, -005. **Priority:** should.
+- **Depends on:** REQ-CONS-MKT-003, -004, -005; REQ-ECCS-023. **Priority:** should.
 
 #### REQ-CONS-MKT-030 · Holding statement bound to an incident record
 
@@ -1712,6 +1761,18 @@ reply that promises a refund with no policy source (exit 1); a credit issued wit
     current edition was not established. Is communications measurement worth a research task?
 17. **Q-MKT-17.** Seven requirements are `must` (001, 002, 004, 005, 016, 028, 034). Is that set
     accepted as the minimum without which no department of this slice is released?
+18. **Q-MKT-18.** The overlap of REQ-CONS-MKT-005, -012, -018, -020, -029, -033 and -034 with
+    REQ-K410B-015 to -022 and REQ-ECCS-021 to -023 was checked against their requirement
+    paragraphs, not their acceptance criteria. Should the two sets be merged into one numbered
+    list per milestone before construction?
+19. **Q-MKT-19.** REQ-CONS-MKT-004 and -016 need two additions to the planned connector
+    catalogue entry: the `irreversible` list per connector, and a `spend` field map. Is the
+    catalogue (M70) the accepted place for both?
+20. **Q-MKT-20.** The maintainer chose a complete department per service line, with its own role
+    agents. Departments I (product and UX/UI) and L (loyalty and retention) are designed here
+    with checks, skills and reused agents, and no agent of their own, because no catalogue task
+    was found that a check or an existing agent cannot do (§6.8). Is that accepted, or does each
+    department get a role agent regardless?
 
 ---
 
@@ -1722,7 +1783,7 @@ Run on 2026-12-08 in the worktree, with `D=docs/research/consulting/market-custo
 
 | # | What | Command | Output |
 |---|---|---|---|
-| 1 | source rows retrieved and not retrieved | `grep -c '\| retrieved \| 2026-12-08 \|' $D` ; `grep -c '\| not retrieved (' $D` | `76` ; `41` |
+| 1 | source rows of §3.1: total, retrieved, not retrieved | over the lines between the §3.1 and §3.2 headings: `grep -cE '^\| [A-Z]+-[0-9]+ \|'` ; `grep -c '\| retrieved \| 2026'` ; `grep -c '\| not retrieved ('` | `116` ; `76` ; `40` |
 | 2 | inventory rows | `grep -c '^\| O-[0-9]' $D` | `82` |
 | 3 | verdict totals | `for v in EXISTS PLANNED GAP OUT-OF-REACH; do grep -c "^\| O-[0-9].*\| $v \|" $D; done` | `13` `20` `30` `19` (sum 82) |
 | 4 | each source id used in the inventory has a row in §3.1 or §3.2 | ids extracted with `grep -oE '\b[A-Z]{2,5}-(S\|[0-9]+)\b'` from the inventory rows, requirement ids removed, each looked up as `^\| <id> \|` | no id missing |
