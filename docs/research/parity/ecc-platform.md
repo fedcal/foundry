@@ -11,7 +11,7 @@
 | Source | Everything Claude Code ("ECC"), npm package `ecc-universal` |
 | Version | 2.2.3 (`package.json`), read 2026-12-08 |
 | Commit | `4adeee6` (merge of PR #4052), from `git log --oneline -1` in the local clone |
-| Licence | MIT (per the shared brief). No source text is reproduced here |
+| Licence | MIT (`LICENSE` in the clone, checked 2026-12-08). No source text is reproduced here |
 | Local path read | `~/.claude/plugins/marketplaces/ecc` |
 | Scope of this file | platform machinery: hooks, memory and continuous learning, installer and profiles, dashboard and control pane, multi-harness adapters, `ecc2/` (Rust), `src/llm/`, token and context controls, evals, tests and CI |
 | Out of scope (other agents) | the ECC agent, command, rule and skill catalogues (`ecc-*.tsv`); the security guide and the AgentShield scanner. The security guide was read only for cross-reference |
@@ -31,8 +31,8 @@
 | **Inventory rows with a verdict** | **57 hook rows + 31 script rows + 22 component rows = 110** | Appendix A |
 | Requirements written | 36 (`REQ-ECCP-001` … `036`) | §4 |
 
-Verdict totals over the 110 rows: **EXISTS 22 · PLANNED 4 · GAP 52 · DECLINE 32** (tallied by
-`grep` over Appendix A; per section: hooks 9/3/28/17, scripts 8/0/16/7, components 5/1/8/8).
+Verdict totals over the 110 rows: **EXISTS 25 · PLANNED 1 · GAP 52 · DECLINE 32** (tallied by
+`grep` over Appendix A; per section, EXISTS/PLANNED/GAP/DECLINE: hooks 12/0/28/17, scripts 8/0/16/7, components 5/1/8/8).
 
 ## 2. How the source works
 
@@ -174,7 +174,7 @@ steer/hold messages above 0.35 and 0.70; its "shadow trail" audit log is not wir
   merge-ready, merged, stale after 7 days) whose cleanup never removes dirty or unmerged work;
   GitHub issue claiming/decomposition with state in a marked JSON block; SQLite work items; a Codex
   worker runner; a release approval gate over decision registers.
-- **Tests**: 646 files under `tests/` (576 test files: 542 JS, 34 Python) run by a custom runner
+- **Tests**: 646 files under `tests/` (576 test files by name pattern: 542 `*.test.js`, 34 `test_*.py`) run by a custom runner
   that executes each file in its own process, checks every planned file ran and counts match, and
   writes a JSON report. CI runs on Ubuntu, Windows and macOS with npm, pnpm, yarn and bun lanes,
   coverage at 80% (c8 and pytest-cov), packed-install lifecycle tests on all three OSes, and 27
@@ -312,10 +312,10 @@ Every item, with exactly one verdict, is in **Appendix A** (110 rows). By domain
 
 | Domain | Rows | EXISTS | PLANNED | GAP | DECLINE | Main requirements |
 |---|---|---|---|---|---|---|
-| Hooks (A.1) | 57 | 9 | 3 | 28 | 17 | 002, 003, 005, 006, 007, 009, 015, 025, 027, 028, 030 |
+| Hooks (A.1) | 57 | 12 | 0 | 28 | 17 | 002, 003, 005, 006, 007, 009, 015, 025, 027, 028, 030 |
 | Scripts (A.2, 416 files) | 31 | 8 | 0 | 16 | 7 | 001, 004, 005, 009, 014–018, 020–024, 028–036 |
 | Other components (A.3) | 22 | 5 | 1 | 8 | 8 | 009, 012, 016, 028, 030, 033, 034 |
-| **Total** | **110** | **22** | **4** | **52** | **32** | 36 requirements |
+| **Total** | **110** | **25** | **1** | **52** | **32** | 36 requirements |
 
 File counts per script group, by command (`classify.mjs` then `rows.mjs` in the scratch directory):
 gateguard 19 (16 + 3), hooks runtime 66, install 54, doctor/repair 3, harness-audit 13 (2 + 2 + 1 + 8),
@@ -333,8 +333,9 @@ shared library 9. Sum: 416.
 
 - Every requirement is **proposed, not decided**. Its owner — the person who decides whether it is
   satisfied — is **the maintainer** until delegated.
-- Priority: **P0** must (the next release is wrong without it), **P1** should, **P2** could. One
-  requirement is P0 (3% of 36), so the "must ≤ 60%" cap holds with room to spare.
+- Priority: **P0** must (the next release is wrong without it), **P1** should, **P2** could. No
+  requirement is P0 after verification (the one candidate, REQ-ECCP-004, turned out to be a roadmap
+  wording drift, not a false published statement), so the "must ≤ 60%" cap holds trivially.
 - Numbers marked *(proposed default, Q-n)* are **not** stakeholder decisions. They are starting
   values copied from an existing Foundry figure where one exists, and each is listed as an open
   question in §7. Nothing here quantifies the maintainer's intent on his behalf.
@@ -374,7 +375,7 @@ shared library 9. Sum: 416.
   - Given an override for `git-push-force` that expired yesterday, When `foundry hooks` runs, Then
     that row reports `gate` and prints the expired override as ignored.
 - **Proposed home:** `foundry-core` kernel (CLI + data + validator rule).
-- **Depends on:** REQ-ECCP-004 (failure policy column).
+- **Depends on:** REQ-ECCP-004 (its failure-policy table becomes a registry column).
 - **Priority:** P1 — it is the cheapest way to make Foundry's enforcement legible, which Track V
   testers need.
 
@@ -449,21 +450,26 @@ shared library 9. Sum: 416.
 - **Priority:** P1 — a one-table change that closes a silent bypass of the very checks Foundry
   tells users to trust.
 
-#### REQ-ECCP-004 · Each hook's failure policy and input bounds are declared, tested and published truthfully
+#### REQ-ECCP-004 · Each hook's failure policy and input bounds are declared, tested and stated consistently
 
 - **Sources:** `scripts/hooks/hook-input.js`, `hook-input-limits.js`, `run-with-flags.js`,
-  `hook-watchdog.js`; Foundry `lib/foundry.mjs` `failClosed` and `failClosedOnCrash`.
-- **User problem:** a user reading Foundry's published limits is told that hooks fail open on
-  unreadable input (M89 limit 5), while the gates actually deny — the user cannot predict what
-  happens when something goes wrong, and a hung stdin can stall a call until the harness timeout.
-- **Requirement:** every hook declares `failurePolicy: "closed" | "open"` in the registry
-  (REQ-ECCP-001): gates are `closed`, record-only and inject hooks are `open`. Every hook enforces a
-  maximum payload size and a stdin idle deadline; on either limit a `closed` hook denies with a
-  reason naming the limit and records `unreadable-input`, an `open` hook exits 0 silently. The M89
-  limits page states the per-class truth, generated from the registry.
+  `hook-watchdog.js`; Foundry `lib/foundry.mjs` (`readStdinText`, `failClosed`,
+  `failClosedOnCrash`), `site/src/content/docs/en/project/security.md` (row on unreadable input).
+- **User problem:** Foundry's stdin reader waits for end-of-input with no deadline or size limit, so
+  a caller that never closes stdin stalls a gated call until the harness kills the hook; and the
+  roadmap's draft of M89 limit 5 ("hooks fail open on unreadable input") disagrees with both the code
+  and the published security page, which correctly say the three `PreToolUse` gates and
+  `guard-claims` deny unreadable input and other hooks give no opinion.
+- **Requirement:** a fixed table in `plugins/foundry-core/data/hook-failure-policy.json` **(new;
+  later folded into the REQ-ECCP-001 registry)** declares `closed` or `open` per hook: gates are
+  `closed`, record-only and inject hooks are `open`. The shared stdin reader enforces a maximum
+  payload size and an idle deadline; on either limit a `closed` hook denies with a reason naming the
+  limit and records `unreadable-input`, an `open` hook exits 0 silently. The M89 limit text is
+  corrected to the per-class statement already on `security.md` before the limits page gains it.
 - **Improvement over ECC:** ECC fails open by default and closed only for four named hooks, and its
-  docs and code disagree in places. Foundry already fails closed on crash; this requirement makes
-  it uniform, measured and documented from data, and fixes a published statement that is false.
+  docs and code disagree in places. Foundry already fails closed on crash and unreadable input; this
+  requirement adds the bounds ECC has and Foundry lacks, and keeps the roadmap, the site and the code
+  saying the same thing from one table.
 - **Configuration surface:** `hookInput.maxBytes`, `hookInput.idleMs` *(proposed defaults 1 MiB and
   3000 ms, ECC's figures — Q-2)*; values above the defaults are rejected by config validation.
 - **Acceptance criteria:**
@@ -473,12 +479,13 @@ shared library 9. Sum: 416.
     within the same bound.
   - Given a payload of `maxBytes` + 1, When any `closed` hook reads it, Then it denies and one
     `gate_blocked` event with `gate: "unreadable-input"` is recorded.
-  - Given the generated limits page, When `grep -n "fail open" site/src/content/docs/en/start/limits.md`
-    runs, Then every match is qualified by the hook class it applies to.
-- **Proposed home:** `foundry-core` kernel (`lib/foundry.mjs` input reader); M89 page.
-- **Depends on:** 001 (registry column).
-- **Priority:** **P0** — M89 is a launch gate and would otherwise publish a limit the code
-  contradicts; Foundry's whole claim rests on stating limits truthfully.
+  - Given the M89 limit list and `site/src/content/docs/en/start/limits.md`, When
+    `grep -n -i "fail open" ROADMAP.md site/src/content/docs/en/start/limits.md` runs, Then every
+    match names the hook class it applies to, in the same words as `security.md`.
+- **Proposed home:** `foundry-core` kernel (`lib/foundry.mjs` input reader); M89 text.
+- **Depends on:** none (REQ-ECCP-001 later absorbs the table).
+- **Priority:** P1 — a hang without a deadline is a real failure mode on every gated call, and the
+  roadmap text must not drift from the published page before M89 is written.
 
 #### REQ-ECCP-005 · Hook latency has a budget, measured on three operating systems
 
@@ -935,7 +942,12 @@ control actions, airspace canvas and plan canvas are declined (rows S09a, S15).
   `gate_escalated`, `gate_override_used`, `verify-before-claiming`, `subagent_return` over budget)
   through an allowlist of `kind`, `gate` id, session and agent ids and timestamp, and shows them on
   the agent's desk and in the text panel: gate id, outcome, and the documentation link for the gate.
-  It never shows the command, path or reason text.
+  It never shows the command, path or reason text. Today `recordMetric` stamps only `ts`, so the
+  gate hooks must add the hook payload's documented `session_id` and `agent_id` (when present) to
+  their gate events; and the office reads `.foundry/metrics/events.jsonl` as a **second, read-only
+  source** beside M66's `events.jsonl`, joined on `session_id`. This widens M66's "one event stream"
+  design by one source and must be recorded as a revision of decision D5's delivery design, not
+  assumed.
 - **Improvement over ECC:** ECC's dashboards show tool activity with command text but no gate
   outcomes; Foundry shows exactly the thing it exists to do, without leaking content.
 - **Configuration surface:** `office.showGates` (default `true`).
@@ -946,7 +958,7 @@ control actions, airspace canvas and plan canvas are declined (rows S09a, S15).
   - Given fixture events whose `reason` and `file` fields contain marker strings, When rendered, Then
     no marker appears in the page DOM or the mod output.
 - **Proposed home:** `foundry-office` (M66 extension).
-- **Depends on:** M66; 001 (gate ids and doc anchors).
+- **Depends on:** M66 (and a recorded revision of its single-stream rule); 001 (gate ids and doc anchors).
 - **Priority:** P1 — it is the office's link to Foundry's purpose.
 
 #### REQ-ECCP-021 · The office shows tokens, cost and context pressure per session and per agent, labelled
@@ -1334,8 +1346,10 @@ control actions, airspace canvas and plan canvas are declined (rows S09a, S15).
 ### 5.2 How the requirements depend on each other
 
 ```
-004 failure policy ──┬─> 001 registry ──> 002 project rules ──> 033 gate eval
-005 latency budget ──┘          │                └──> 014 evolution (drafts rules)
+004 failure policy ──> 001 registry ──┬─> 002 project rules ──> 018 instruction health
+                                      │          └──> 014 evolution (drafts rules)
+                                      ├─> 033 gate eval (with M83)
+                                      └─> 005 latency budget
                                 └──> 026 statusline, 023 capability view
 M09 candidates ──> 007 event candidates ──> 008 fact usage ──> 012 export/import ──> 013 user scope
 009 session recap ──> 010 episodic recall ──> 011 transcript recall (opt-in)
@@ -1351,10 +1365,10 @@ M69 usage ──> 021 office cost ──> 027 context pressure ──> 026 statu
 
 | Phase / track | Requirements | Why there |
 |---|---|---|
-| **Track V (now, Phase 1 tail)** — only what supports the D22 mechanism and its honesty | 004, 003, 033, 036, 018 | They harden or measure the gates that Track V puts in front of testers, and fix a published-limit contradiction (004) before M89 ships it. |
-| **Phase 1 kernel, after M69** | 001, 005, 007, 008, 009, 016, 027 | Kernel-only, no new plugin, no new contract; each reads an existing log or adds an allowlisted event kind. |
+| **Track V (now, Phase 1 tail)** — only what supports the D22 mechanism and its honesty | 004, 003, 036, 001, 033 | They harden or measure the gates that Track V puts in front of testers; 004 and 003 have no dependencies, 001 needs only 004, and 033 needs 001 and M83 (itself a Track V milestone). |
+| **Phase 1 kernel, after M69** | 005, 007, 008, 009, 016, 027 | Kernel-only, no new plugin, no new contract; each reads an existing log or adds an allowlisted event kind. |
 | **M66 extension (Phase 2 start)** | 020, 021, 022, 023, 024, 025, 026 | M66 is the first Phase 2 milestone and is opt-in; these are additions to its reducer and panels. |
-| **Phase 2 (after the Track V gate)** | 002, 010, 012, 014, 015, 017, 019, 028, 035, 006 | Feature breadth; 002 and 028 are the largest and most valuable. |
+| **Phase 2 (after the Track V gate)** | 002, 018, 010, 012, 014, 015, 017, 019, 028, 035, 006 | Feature breadth; 002 and 028 are the largest and most valuable; 018 follows 002 because its "enforced by" column reads project rules. |
 | **After Track V, with the pilot-harness milestone (D24)** | 029 first, then 030, 031, 032 | D24 allows 1–2 pilot harnesses only after the gate; 029 is the research artefact that milestone needs. |
 | **After 1.0 or on demand** | 011, 013 | Both widen the privacy surface (raw transcripts, a home-directory memory root) and need their own threat model. |
 
@@ -1403,8 +1417,8 @@ Each weakness gets either a requirement that removes it or a published limit. No
 
 | # | Weakness | Evidence | Requirement or published limit |
 |---|---|---|---|
-| F1 | The published limit "hooks fail open on unreadable input" (M89 limit 5) contradicts the code, which denies (`failClosed`, `failClosedOnCrash`); the record-only hooks do fail open | `lib/foundry.mjs` lines ~1099–1130; ROADMAP M89 | **004 (P0)** — publish the per-hook truth before M89 ships |
-| F2 | No stdin idle deadline: a caller that never closes stdin leaves a gate waiting until the harness timeout | not found in `hooks/*.mjs` | 004 |
+| F1 | The roadmap's draft M89 limit 5 ("hooks fail open on unreadable input") disagrees with the code and with the published `security.md`, which both say the gates deny | `lib/foundry.mjs` `failClosed`; `site/.../project/security.md` line 62; ROADMAP M89 | 004 — correct the roadmap text before the limits page takes it |
+| F2 | No stdin idle deadline or size limit: `readStdinText` waits for end-of-input, so a caller that never closes stdin leaves a gate waiting until the harness timeout | `lib/foundry.mjs` `readStdinText` (grep for a timeout found none) | 004 |
 | F3 | No single place lists every hook with its id, class, current effective state and the key that changes it; `gates.md` is hand-written | `site/.../concepts/gates.md` | 001 |
 | F4 | Users cannot add their own mechanical rules without writing a hook | — | 002 |
 | F5 | `git commit --no-verify` and `core.hooksPath` overrides are not gated, so the project's own pre-commit checks can be skipped silently | `guard-bash.mjs` rule table | 003 |
@@ -1446,7 +1460,7 @@ behalf. Format: question — what it blocks — awaiting.
 | Q-15 | Should project rules (REQ-ECCP-002) committed to git be trusted by default? ECC distrusts tracked rules because opening a repository must not activate its instructions; in Foundry, rules can only restrict, but their messages still reach the model. | REQ-ECCP-002 | maintainer |
 | Q-16 | A third-party episodic-memory plugin is installed on the maintainer's machine. Should Foundry's episodic recall (010/011) stay limited to Foundry's own records, so the two do not compete, or replace it? | REQ-ECCP-010, 011 | maintainer |
 | Q-17 | Which one or two pilot harnesses (D24) should REQ-ECCP-029 research first? No harness milestone exists in the roadmap today (§11 open item). | REQ-ECCP-029–032 | maintainer |
-| Q-18 | M89 limit 5 says hooks fail open on unreadable input, but the gates deny (`failClosed`). Which statement is intended? REQ-ECCP-004 assumes the code is right and the page is stale. | REQ-ECCP-004 (P0) | maintainer |
+| Q-18 | The roadmap's M89 limit 5 says hooks fail open on unreadable input; the code and `security.md` say the gates deny and other hooks give no opinion. May the roadmap text be corrected to the `security.md` wording? | REQ-ECCP-004 | maintainer |
 | Q-19 | Should the statusline (026) and notifications (025) live in `foundry-office` (opt-in, outside gates) or in the kernel CLI? | REQ-ECCP-025, 026 | maintainer |
 
 ### 7.1 Facts proposed for memory (not written — the brief confines this agent to its worktree)
@@ -1458,7 +1472,8 @@ checkout if the maintainer agrees:
   after creation; reinforcement and decay exist only in its documentation." Source: this file §2.6.
 - `constraint` — "Foundry gates deny on crash and on unreadable input (`failClosed`,
   `failClosedOnCrash` in `plugins/foundry-core/lib/foundry.mjs`); only record-only hooks fail open."
-  Source: code read 2026-12-08; contradicts M89 limit 5 as drafted.
+  Source: code read 2026-12-08, matching `site/.../project/security.md`; the roadmap's M89 limit 5
+  draft says otherwise.
 - `decision` candidate — "ECC capabilities are absorbed as candidates, usage statistics and
   allowlisted records within the single `fact.v1` model; no second memory system." Needs the
   maintainer's confirmation (Q-14).
@@ -1481,67 +1496,67 @@ Verdict vocabulary (shared brief): **EXISTS** (cite path) · **PLANNED** (cite m
 
 ### A.1 Hooks (57 rows: 50 registered hook units, 3 unregistered hook scripts, 4 per-harness hook files)
 
-Columns: event · hook id · what it does · class (B = blocks, A = advisory, M = mutates, R = record-only) · profiles · verdict.
+Columns: event · hook id · what it does · class (B = blocks, A = advisory, M = mutates, R = record-only) · profiles · failure mode, with the `hooks.json` timeout in seconds where one is set ("open" = the hook exits 0 with no opinion on its own error; "closed" = it blocks) · verdict.
 
-| # | Event | Hook id | What it does | Class | Profiles | Verdict |
-|---|---|---|---|---|---|---|
-| H01 | PreToolUse | `pre:bash:dispatcher` | runs the six Bash sub-hooks in one process; truncated input or dispatcher error blocks | B (container) | all | EXISTS — `plugins/foundry-core/hooks/guard-bash.mjs` is already one process per Bash call |
-| H02 | PreToolUse | `pre:bash:block-no-verify` | blocks `--no-verify`, `-c core.hooksPath=` and command-supplied git aliases, including in `\| sh` pipelines | B | all | GAP — REQ-ECCP-003 |
-| H03 | PreToolUse | `pre:bash:auto-tmux-dev` | rewrites dev-server commands to run in a detached tmux session (or `start` on Windows) | M | standard, strict | DECLINE — silently rewrites the user's command; environment-specific |
-| H04 | PreToolUse | `pre:bash:tmux-reminder` | suggests tmux for long-running commands | A | strict | DECLINE — terminal-multiplexer preference, not a rule |
-| H05 | PreToolUse | `pre:bash:git-push-reminder` | reminds to review before `git push` | A | strict | DECLINE — advisory noise; force-push is already gated (`git-push-force` in `guard-bash.mjs`) |
-| H06 | PreToolUse | `pre:bash:commit-quality` | on `git commit`, lints staged files; blocks on `debugger`, possible secrets or linter failure | B | strict | DECLINE — duplicates the project's own pre-commit; REQ-ECCP-003 keeps those from being bypassed, `guard-write` catches secrets at write time |
-| H07 | PreToolUse | `pre:bash:gateguard-fact-force` | denies destructive commands until rollback and affected files are stated; gates the first routine command per session | B | standard, strict | EXISTS — destructive rules in `plugins/foundry-core/hooks/guard-bash.mjs` (gate quality measured by REQ-ECCP-033) |
-| H08 | PreToolUse | `pre:powershell:gateguard-fact-force` | the same for PowerShell | B | standard, strict | EXISTS — `guard-bash.mjs` on `PowerShell` with `lib/pwsh-scan.mjs` (M05) |
-| H09 | PreToolUse | `pre:write:doc-file-warning` | warns on ad-hoc `.md`/`.txt` files outside structured directories | A | standard, strict | GAP — REQ-ECCP-002 (expressible as a user rule, not a default) |
-| H10 | PreToolUse | `pre:edit-write:suggest-compact` | suggests `/compact` by tool count and token signal | A | standard, strict | GAP — REQ-ECCP-027 |
-| H11 | PreToolUse | `pre:observe:continuous-learning` | async capture of every tool call's input into observations | R | standard, strict | GAP — REQ-ECCP-007 (learning from Foundry's own events; tool input never recorded) |
-| H12 | PreToolUse | `pre:governance-capture` | opt-in detection of secrets, sensitive paths and approval-worthy operations, printed to stderr | R | standard, strict | EXISTS — gate events in `.foundry/metrics/events.jsonl` and `plugins/foundry-business/hooks/action-ledger.mjs` |
-| H13 | PreToolUse | `pre:config-protection` | blocks edits to existing linter/formatter configs | B | standard, strict | EXISTS — default `protectedPaths` in `plugins/foundry-core/lib/foundry.mjs` (M08) |
-| H14 | PreToolUse | `pre:mcp-health-check` | probes an MCP server and blocks calls during back-off when unhealthy | B | standard, strict | GAP — REQ-ECCP-006 |
-| H15 | PreToolUse | `pre:edit-write:gateguard-fact-force` | denies the first edit of each file until investigation facts are given | B | standard, strict | EXISTS — read-before-write in `plugins/foundry-core/hooks/guard-write.mjs` + `track-read.mjs` (M08; escalates instead of denying) |
-| H16 | PreToolUse | `pre:hookify-runtime` | evaluates user rule files before tools | B/A | all | GAP — REQ-ECCP-002 |
-| H17 | UserPromptSubmit | `prompt:hookify-runtime` | evaluates user prompt rules | B/A | all | GAP — REQ-ECCP-002 |
-| H18 | UserPromptSubmit | `user-prompt:context-gate` | opt-in checkpoint-and-restart protocol at ≥ 90% context | A | standard, strict | GAP — REQ-ECCP-027 |
-| H19 | PreCompact | `pre:compact` | writes an LLM summary into the session file | R | standard, strict | GAP — REQ-ECCP-009 (mechanical, no model call) |
-| H20 | SessionStart | `session:start` | injects prior session summary, instincts, learned skills, package manager; 8000-char cap | A | all | GAP — REQ-ECCP-009 |
-| H21 | SessionStart | `session-start:plan-canvas-sessions` | lists open plan-canvas reviews | A | standard, strict | DECLINE — plan canvas declined (row S15) |
-| H22 | PostToolUse | `post:dispatcher:sync` | runs eight synchronous post-tool sub-hooks in one process | container | per sub-hook | GAP — REQ-ECCP-005 (consolidation as a latency remedy) |
-| H23 | PostToolUse | `post:dispatcher:async` | runs four background post-tool sub-hooks in one process | container | per sub-hook | GAP — REQ-ECCP-005 |
-| H24 | PostToolUse | `post:hookify-runtime` | user rules after a tool ran | A/B | all | GAP — REQ-ECCP-002 |
-| H25 | PostToolUse | `post:edit:design-quality-check` | warns when UI edits look like generic templates | A | standard, strict | DECLINE — taste heuristic; `foundry-dev:ux-review` and `ux-architect` exist |
-| H26 | PostToolUse | `post:edit:accumulator` | remembers edited JS/TS files for the Stop formatter | R | standard, strict | DECLINE — only feeds H44 |
-| H27 | PostToolUse | `post:edit:console-warn` | reports `console.log` lines | A | standard, strict | DECLINE — language lint belongs to the project's linter |
-| H28 | PostToolUse | `post:governance-capture` | as H12 after the tool | R | standard, strict | EXISTS — `plugins/foundry-business/hooks/action-ledger.mjs` |
-| H29 | PostToolUse | `post:session-activity-tracker` | one row per tool call with command text, truncated parameters, paths and diff previews | R | standard, strict | DECLINE — records tool input; contradicts Foundry's allowlist rule (weakness E5) |
-| H30 | PostToolUse | `post:ecc-metrics-bridge` | per-session temp file with cost, tokens, files modified, last tools, context remaining | R | all | PLANNED — M69 (`usage` events, `foundry tokens`) |
-| H31 | PostToolUse | `post:ecc-context-monitor` | context, cost, scope and loop warnings | A | standard, strict | GAP — REQ-ECCP-027 |
-| H32 | PostToolUse | `post:bash:dispatcher` | runs the four post-Bash sub-hooks | container | all | DECLINE — container; its children are verdicted H33–H36 |
-| H33 | PostToolUse | `post:bash:command-log-audit` | appends redacted commands to a log | R | per dispatcher | EXISTS — `plugins/foundry-business/hooks/action-ledger.mjs` (allowlisted) |
-| H34 | PostToolUse | `post:bash:command-log-cost` | appends commands to a cost log | R | per dispatcher | PLANNED — M69 |
-| H35 | PostToolUse | `post:bash:pr-created` | prints the PR URL and a review command | A | standard, strict | DECLINE — low value |
-| H36 | PostToolUse | `post:bash:build-complete` | prints a build-complete message | A | standard, strict | DECLINE — low value |
-| H37 | PostToolUse | `post:quality-gate` | per-file formatter/linter check, optional fix | A/M | standard, strict | DECLINE — project tooling; `stop-verify.mjs` already requires evidence before claims |
-| H38 | PostToolUse | `post:observe:continuous-learning` | async capture of tool output into observations | R | standard, strict | GAP — REQ-ECCP-007 |
-| H39 | PostToolUse | `post:skill:track` | records a Skill run and its outcome | R | standard, strict | GAP — REQ-ECCP-015 |
-| H40 | PostToolUseFailure | `post:mcp-health-check` | marks a failing MCP server unhealthy, optional reconnect | R | standard, strict | GAP — REQ-ECCP-006 |
-| H41 | PostToolUseFailure | `post:skill:track` | records a failed Skill run | R | standard, strict | GAP — REQ-ECCP-015 |
-| H42 | Stop | `stop:hookify-runtime` | user completion rules can warn or request another turn | A/B | all | GAP — REQ-ECCP-002 |
-| H43 | Stop | `stop:plan-canvas-pending` | blocks the stop to deliver browser feedback | B | all | DECLINE — plan canvas declined |
-| H44 | Stop | `stop:format-typecheck` | batch-formats and typechecks files edited in the turn | M | standard, strict | DECLINE — silently rewrites source at turn end; project tooling |
-| H45 | Stop | `stop:check-console-log` | warns about `console.log` in modified files | A | standard, strict | DECLINE — language lint |
-| H46 | Stop | `stop:session-end` | writes or updates the session summary file | R | all | GAP — REQ-ECCP-009 |
-| H47 | Stop | `stop:evaluate-session` | opt-in, once per session, asks the agent to extract patterns | B (opt-in) | all | GAP — REQ-ECCP-007 |
-| H48 | Stop | `stop:cost-tracker` | appends cumulative token and cost rows per session | R | all | PLANNED — M69 (usage ingest) and `foundry-economics:ai-spend-report` |
-| H49 | Stop | `stop:desktop-notify` | desktop notification with the first line of the reply | A | standard, strict | GAP — REQ-ECCP-025 |
-| H50 | SessionEnd | `session:end:marker` | lifecycle marker; stops the observer when no leases remain | R | all | EXISTS — `plugins/foundry-core/hooks/session-end.mjs` |
-| H51 | (unregistered) | `insaits-security-monitor` | opt-in third-party security monitor, blocks on critical findings | B | manual | DECLINE — owned by the security parity analysis; third-party service |
-| H52 | (unregistered) | `context-prompt-suggestions` | suggests up to 3 skills per prompt from the routing index | A | opt-in | GAP — REQ-ECCP-028 |
-| H53 | (unregistered) | `context-routing-index` | builds the skill routing index at session start | R | opt-in | GAP — REQ-ECCP-028 |
-| H54 | Codex | `hooks/codex-hooks.json` (1 entry) | SessionStart bootstrap | A | — | GAP — REQ-ECCP-030 (after Track V) |
-| H55 | Qoder | `hooks/qoder-hooks.json` (1 entry) | SessionStart bootstrap | A | — | GAP — REQ-ECCP-030 |
-| H56 | Antigravity | `hooks/antigravity-hooks.json` (1 entry) | pre-tool config protection; denies when no trusted runtime binds | B | — | GAP — REQ-ECCP-030 |
-| H57 | Hermes/OpenClaw | `hooks/hermes/` (2 Python hooks) | config protection (blocks) and console-log warning | B/A | — | GAP — REQ-ECCP-030 |
+| # | Event | Hook id | What it does | Class | Profiles | Failure mode (timeout) | Verdict |
+|---|---|---|---|---|---|---|---|
+| H01 | PreToolUse | `pre:bash:dispatcher` | runs the six Bash sub-hooks in one process; truncated input or dispatcher error blocks | B (container) | all | closed on truncated input or dispatcher error; a sub-hook crash is skipped (open) | EXISTS — `plugins/foundry-core/hooks/guard-bash.mjs` is already one process per Bash call |
+| H02 | PreToolUse | `pre:bash:block-no-verify` | blocks `--no-verify`, `-c core.hooksPath=` and command-supplied git aliases, including in `\| sh` pipelines | B | all | closed (also blocks when its shell-analysis budget is exceeded) | GAP — REQ-ECCP-003 |
+| H03 | PreToolUse | `pre:bash:auto-tmux-dev` | rewrites dev-server commands to run in a detached tmux session (or `start` on Windows) | M | standard, strict | open | DECLINE — silently rewrites the user's command; environment-specific |
+| H04 | PreToolUse | `pre:bash:tmux-reminder` | suggests tmux for long-running commands | A | strict | open | DECLINE — terminal-multiplexer preference, not a rule |
+| H05 | PreToolUse | `pre:bash:git-push-reminder` | reminds to review before `git push` | A | strict | open | DECLINE — advisory noise; force-push is already gated (`git-push-force` in `guard-bash.mjs`) |
+| H06 | PreToolUse | `pre:bash:commit-quality` | on `git commit`, lints staged files; blocks on `debugger`, possible secrets or linter failure | B | strict | open on internal error | DECLINE — duplicates the project's own pre-commit; REQ-ECCP-003 keeps those from being bypassed, `guard-write` catches secrets at write time |
+| H07 | PreToolUse | `pre:bash:gateguard-fact-force` | denies destructive commands until rollback and affected files are stated; gates the first routine command per session | B | standard, strict | closed on truncated input; open if state cannot be persisted (5 s) | EXISTS — destructive rules in `plugins/foundry-core/hooks/guard-bash.mjs` (gate quality measured by REQ-ECCP-033) |
+| H08 | PreToolUse | `pre:powershell:gateguard-fact-force` | the same for PowerShell | B | standard, strict | closed on truncated input (5 s) | EXISTS — `guard-bash.mjs` on `PowerShell` with `lib/pwsh-scan.mjs` (M05) |
+| H09 | PreToolUse | `pre:write:doc-file-warning` | warns on ad-hoc `.md`/`.txt` files outside structured directories | A | standard, strict | open (30 s) | GAP — REQ-ECCP-002 (expressible as a user rule, not a default) |
+| H10 | PreToolUse | `pre:edit-write:suggest-compact` | suggests `/compact` by tool count and token signal | A | standard, strict | open (30 s) | GAP — REQ-ECCP-027 |
+| H11 | PreToolUse | `pre:observe:continuous-learning` | async capture of every tool call's input into observations | R | standard, strict | open; async, killed after 9 s (10 s) | GAP — REQ-ECCP-007 (learning from Foundry's own events; tool input never recorded) |
+| H12 | PreToolUse | `pre:governance-capture` | opt-in detection of secrets, sensitive paths and approval-worthy operations, printed to stderr | R | standard, strict | open (10 s) | EXISTS — gate events in `.foundry/metrics/events.jsonl` and `plugins/foundry-business/hooks/action-ledger.mjs` |
+| H13 | PreToolUse | `pre:config-protection` | blocks edits to existing linter/formatter configs | B | standard, strict | closed on truncated input (5 s) | EXISTS — default `protectedPaths` in `plugins/foundry-core/lib/foundry.mjs` (M08) |
+| H14 | PreToolUse | `pre:mcp-health-check` | probes an MCP server and blocks calls during back-off when unhealthy | B | standard, strict | closed on truncated input; `ECC_MCP_HEALTH_FAIL_OPEN` makes it open (30 s) | GAP — REQ-ECCP-006 |
+| H15 | PreToolUse | `pre:edit-write:gateguard-fact-force` | denies the first edit of each file until investigation facts are given | B | standard, strict | closed on truncated input or doubt; open if state cannot be persisted (5 s) | EXISTS — read-before-write in `plugins/foundry-core/hooks/guard-write.mjs` + `track-read.mjs` (M08; escalates instead of denying) |
+| H16 | PreToolUse | `pre:hookify-runtime` | evaluates user rule files before tools | B/A | all | open on bad config; closed when a block rule regex times out (10 s) | GAP — REQ-ECCP-002 |
+| H17 | UserPromptSubmit | `prompt:hookify-runtime` | evaluates user prompt rules | B/A | all | as H16 (10 s) | GAP — REQ-ECCP-002 |
+| H18 | UserPromptSubmit | `user-prompt:context-gate` | opt-in checkpoint-and-restart protocol at ≥ 90% context | A | standard, strict | open (10 s) | GAP — REQ-ECCP-027 |
+| H19 | PreCompact | `pre:compact` | writes an LLM summary into the session file | R | standard, strict | open; falls back to a log line (30 s) | GAP — REQ-ECCP-009 (mechanical, no model call) |
+| H20 | SessionStart | `session:start` | injects prior session summary, instincts, learned skills, package manager; 8000-char cap | A | all | open | GAP — REQ-ECCP-009 |
+| H21 | SessionStart | `session-start:plan-canvas-sessions` | lists open plan-canvas reviews | A | standard, strict | open (30 s) | DECLINE — plan canvas declined (row S15) |
+| H22 | PostToolUse | `post:dispatcher:sync` | runs eight synchronous post-tool sub-hooks in one process | container | per sub-hook | open; a sub-hook non-zero exit is reported and the rest continue (30 s) | GAP — REQ-ECCP-005 (consolidation as a latency remedy) |
+| H23 | PostToolUse | `post:dispatcher:async` | runs four background post-tool sub-hooks in one process | container | per sub-hook | open; async (45 s) | GAP — REQ-ECCP-005 |
+| H24 | PostToolUse | `post:hookify-runtime` | user rules after a tool ran | A/B | all | as H16 | GAP — REQ-ECCP-002 |
+| H25 | PostToolUse | `post:edit:design-quality-check` | warns when UI edits look like generic templates | A | standard, strict | open | DECLINE — taste heuristic; `foundry-dev:ux-review` and `ux-architect` exist |
+| H26 | PostToolUse | `post:edit:accumulator` | remembers edited JS/TS files for the Stop formatter | R | standard, strict | open | DECLINE — only feeds H44 |
+| H27 | PostToolUse | `post:edit:console-warn` | reports `console.log` lines | A | standard, strict | open | DECLINE — language lint belongs to the project's linter |
+| H28 | PostToolUse | `post:governance-capture` | as H12 after the tool | R | standard, strict | open | EXISTS — `plugins/foundry-business/hooks/action-ledger.mjs` |
+| H29 | PostToolUse | `post:session-activity-tracker` | one row per tool call with command text, truncated parameters, paths and diff previews | R | standard, strict | open | DECLINE — records tool input; contradicts Foundry's allowlist rule (weakness E5) |
+| H30 | PostToolUse | `post:ecc-metrics-bridge` | per-session temp file with cost, tokens, files modified, last tools, context remaining | R | all | open | EXISTS — `plugins/foundry-core/lib/usage.mjs`, `foundry usage`, `foundry tokens` (M69; the context-remaining part is REQ-ECCP-027) |
+| H31 | PostToolUse | `post:ecc-context-monitor` | context, cost, scope and loop warnings | A | standard, strict | open | GAP — REQ-ECCP-027 |
+| H32 | PostToolUse | `post:bash:dispatcher` | runs the four post-Bash sub-hooks | container | all | open; async | DECLINE — container; its children are verdicted H33–H36 |
+| H33 | PostToolUse | `post:bash:command-log-audit` | appends redacted commands to a log | R | per dispatcher | open | EXISTS — `plugins/foundry-business/hooks/action-ledger.mjs` (allowlisted) |
+| H34 | PostToolUse | `post:bash:command-log-cost` | appends commands to a cost log | R | per dispatcher | open | EXISTS — `plugins/foundry-core/lib/usage.mjs` (counts, never commands) and `foundry-economics:ai-spend-report` |
+| H35 | PostToolUse | `post:bash:pr-created` | prints the PR URL and a review command | A | standard, strict | open | DECLINE — low value |
+| H36 | PostToolUse | `post:bash:build-complete` | prints a build-complete message | A | standard, strict | open | DECLINE — low value |
+| H37 | PostToolUse | `post:quality-gate` | per-file formatter/linter check, optional fix | A/M | standard, strict | open; async | DECLINE — project tooling; `stop-verify.mjs` already requires evidence before claims |
+| H38 | PostToolUse | `post:observe:continuous-learning` | async capture of tool output into observations | R | standard, strict | open; async | GAP — REQ-ECCP-007 |
+| H39 | PostToolUse | `post:skill:track` | records a Skill run and its outcome | R | standard, strict | open; async | GAP — REQ-ECCP-015 |
+| H40 | PostToolUseFailure | `post:mcp-health-check` | marks a failing MCP server unhealthy, optional reconnect | R | standard, strict | open (30 s) | GAP — REQ-ECCP-006 |
+| H41 | PostToolUseFailure | `post:skill:track` | records a failed Skill run | R | standard, strict | open (30 s) | GAP — REQ-ECCP-015 |
+| H42 | Stop | `stop:hookify-runtime` | user completion rules can warn or request another turn | A/B | all | as H16 (10 s) | GAP — REQ-ECCP-002 |
+| H43 | Stop | `stop:plan-canvas-pending` | blocks the stop to deliver browser feedback | B | all | open (30 s budget) | DECLINE — plan canvas declined |
+| H44 | Stop | `stop:format-typecheck` | batch-formats and typechecks files edited in the turn | M | standard, strict | open; 270 s internal budget (300 s) | DECLINE — silently rewrites source at turn end; project tooling |
+| H45 | Stop | `stop:check-console-log` | warns about `console.log` in modified files | A | standard, strict | open (30 s) | DECLINE — language lint |
+| H46 | Stop | `stop:session-end` | writes or updates the session summary file | R | all | open; async (10 s) | GAP — REQ-ECCP-009 |
+| H47 | Stop | `stop:evaluate-session` | opt-in, once per session, asks the agent to extract patterns | B (opt-in) | all | open (10 s) | GAP — REQ-ECCP-007 |
+| H48 | Stop | `stop:cost-tracker` | appends cumulative token and cost rows per session | R | all | open; async (10 s) | EXISTS — `foundry usage ingest` (`plugins/foundry-core/lib/usage.mjs`, M69) and `foundry-economics:ai-spend-report` |
+| H49 | Stop | `stop:desktop-notify` | desktop notification with the first line of the reply | A | standard, strict | open; async (10 s) | GAP — REQ-ECCP-025 |
+| H50 | SessionEnd | `session:end:marker` | lifecycle marker; stops the observer when no leases remain | R | all | open; async (10 s) | EXISTS — `plugins/foundry-core/hooks/session-end.mjs` |
+| H51 | (unregistered) | `insaits-security-monitor` | opt-in third-party security monitor, blocks on critical findings | B | manual | open by default (`INSAITS_FAIL_MODE`), 14 s wrapper timeout | DECLINE — owned by the security parity analysis; third-party service |
+| H52 | (unregistered) | `context-prompt-suggestions` | suggests up to 3 skills per prompt from the routing index | A | opt-in | open; 150 ms budget, 1000 ms max | GAP — REQ-ECCP-028 |
+| H53 | (unregistered) | `context-routing-index` | builds the skill routing index at session start | R | opt-in | open; async | GAP — REQ-ECCP-028 |
+| H54 | Codex | `hooks/codex-hooks.json` (1 entry) | SessionStart bootstrap | A | — | harness-defined | GAP — REQ-ECCP-030 (after Track V) |
+| H55 | Qoder | `hooks/qoder-hooks.json` (1 entry) | SessionStart bootstrap | A | — | harness-defined (30 s) | GAP — REQ-ECCP-030 |
+| H56 | Antigravity | `hooks/antigravity-hooks.json` (1 entry) | pre-tool config protection; denies when no trusted runtime binds | B | — | closed when no trusted runtime binds (3 s stdin) | GAP — REQ-ECCP-030 |
+| H57 | Hermes/OpenClaw | `hooks/hermes/` (2 Python hooks) | config protection (blocks) and console-log warning | B/A | — | config protection blocks, otherwise open | GAP — REQ-ECCP-030 |
 
 ### A.2 Scripts (31 rows covering all 416 files under `scripts/`)
 
@@ -1591,7 +1606,7 @@ classifier; counts are its output.
 | C01 | `ecc2/` (17 Rust source files, 21 dependencies) | alpha terminal control plane over SQLite with a daemon, session lifecycle, risk scoring, alerts | DECLINE — Rust toolchain and a mutating daemon break the zero-dependency kernel and the read-only office; its useful ideas are REQ-ECCP-021, 025 and 035 |
 | C02 | `src/llm/` (24 Python files) | provider-abstraction library used only by its own tests | DECLINE — Foundry runs inside the harness; designing such a library is `foundry-ai:agent-architect` work, not kernel |
 | C03 | `integrations/aura/` (7 files) | opt-in third-party trust check that calls a remote service and blocks when unreachable | DECLINE — network dependency; owned by the security parity analysis |
-| C04 | `mcp-configs/mcp-servers.json` (1 file, 37 servers) | catalogue of third-party MCP servers with placeholder secrets, copied by hand | PLANNED — M70 connector catalogue |
+| C04 | `mcp-configs/mcp-servers.json` (1 file, 37 servers) | catalogue of third-party MCP servers with placeholder secrets, copied by hand | PLANNED — M70 (`plugins/foundry-core/data/connectors.json` with researched, sourced rows; additional servers enter as `proposed` rows under §4.13, none is copied) |
 | C05 | schemas: `hooks`, `hooks-metadata`, `plugin` (3) | hook and plugin shape validation | EXISTS — `plugins/foundry-core/hooks/integrity.json` and `scripts/validate-assets.mjs` |
 | C06 | schemas: `install-state`, `install-modules`, `install-profiles`, `install-components`, `ecc-install-config` (5) | install selection and record | EXISTS — `.foundry/install-state.json` (M06) and `profiles/*.json` |
 | C07 | schema: `memory` (1) | `ecc.memory.v1` document | EXISTS — `plugins/foundry-core/schemas/fact.v1.schema.json` |
