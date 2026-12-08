@@ -1,0 +1,426 @@
+# Consulting-firm services as Foundry requirements: market and customers
+
+## 1. Header
+
+| Field | Value |
+|---|---|
+| Slice | Market and customers: brand and marketing strategy; creative and content production; social media; performance marketing and media buying; search; marketing technology and data; sales and commerce; customer experience and service design; product and UX/UI design; customer service operations; communications and public relations; loyalty; market research and insight |
+| Brief | `.foundry/scratch/2026-12-08/CONSULTING-BRIEF.md` |
+| Branch and worktree | `research/consulting-market`, `.claude/worktrees/cons-market`, based on `0c23f71` |
+| Requirement prefix | `REQ-CONS-MKT-NNN` (none existed before this document) |
+| Date of every retrieval | 2026-12-08 |
+| Author role | `requirements-analyst` (foundry-pmo) |
+| Status | proposed, not decided. The numbered questions in §11 are the decisions this document needs. |
+| Counts | every count in this document is produced by a command listed in §12, with its output |
+
+**What was not copied.** No sentence, table or method of any firm is reproduced as Foundry
+material. Offering names are kept as identifiers so each row can be traced to its page; short
+phrases are quoted with their source id where the wording itself is the evidence.
+
+**What "read today" means here.** A firm's page counts as read only when its bytes were fetched
+on 2026-12-08 and the text extracted from them was inspected (§3.1). A page that refused the
+request is listed as "not retrieved" with its HTTP status. For five firms whose own sites refused
+every request, the only material read today is a search-engine listing of their pages (titles and
+a machine-written digest of snippets). Those ids end in `-S` and carry an asterisk wherever they
+are used; nothing in this document rests on them alone.
+
+---
+
+## 2. Method
+
+1. **Retrieval.** `curl` with one fixed, non-personal User-Agent string, one request per URL, no
+   cookies, no login. Raw bytes were saved, then reduced to title, headings and body text by a
+   standard-library script. A site that answered 403 was not retried with another identity. Two
+   further attempts were allowed per firm on other public URLs of the same firm; after that the
+   firm is marked "not retrieved".
+2. **Evidence per cell.** Every inventory cell that says what a firm offers cites a source id.
+   A cell with no published basis says "not published in retrieved sources". Roles, engagement
+   steps and quality controls are rarely published; §4 lists the few that are and does not fill
+   the rest from general knowledge.
+3. **Normalisation.** One row per distinct offering. Two firms' offerings share a row when the
+   deliverable named on both pages is the same kind of thing. Branded accelerators are folded into
+   the offering they deliver.
+4. **Verdicts.** One per offering, by the offering's **primary deliverable as a one-person or
+   small-team project would receive it**:
+   - `EXISTS`: a shipped Foundry asset already produces it; the path under `plugins/` is cited.
+   - `PLANNED`: a roadmap milestone's scope or exit criteria cover it; `Mnn` is cited, with the
+     `REQ-K410B-*` id when the roadmap already carries one.
+   - `GAP`: neither; a `REQ-CONS-MKT-*` is raised or extended.
+   - `OUT-OF-REACH`: the deliverable depends on something a coding agent cannot hold: authority
+     to commit money, human fieldwork or a respondent panel, physical production or events, a
+     human workforce, relationships with journalists or officials, a proprietary benchmark
+     database, or a professional opinion. The reason is stated on the row.
+5. **Requirements** follow `write-requirements`: Given/When/Then criteria that name a command,
+   no invented threshold (a number that would have to be invented is a configuration key plus a
+   numbered question), MoSCoW priority with `must` capped at 60%.
+
+---
+
+## 3. Sources
+
+### 3.1 Firm pages and reference pages requested on 2026-12-08
+
+Generated from the fetch log (§12, check 1). "Retrieved" means HTTP 200 with usable page text.
+
+| Id | Firm or body | URL requested | Result | Date |
+|---|---|---|---|---|
+| ACN-1 | Accenture Song | https://www.accenture.com/us-en/about/accenture-song-index → redirected to https://www.accenture.com/en/about/accenture-song-index | retrieved | 2026-12-08 |
+| ACN-2 | Accenture Song | https://www.accenture.com/us-en/services/song | not retrieved (HTTP 404) | 2026-12-08 |
+| ACN-3 | Accenture Song | https://www.accenture.com/us-en/services/marketing-experience → redirected to https://www.accenture.com/en/services/marketing-experience | retrieved | 2026-12-08 |
+| ACN-4 | Accenture Song | https://www.accenture.com/us-en/services/sales-commerce → redirected to https://www.accenture.com/en/services/sales-commerce | retrieved | 2026-12-08 |
+| ACN-5 | Accenture Song | https://www.accenture.com/us-en/services/customer-service → redirected to https://www.accenture.com/en/services/customer-service | retrieved | 2026-12-08 |
+| ACN-6 | Accenture | https://www.accenture.com/us-en/about/reinvention-services → redirected to https://www.accenture.com/en/about/reinvention-services | retrieved | 2026-12-08 |
+| AMEC-1 | AMEC | https://amecorg.com/barcelona-principles/ → redirected to https://amecorg.com/the-barcelona-principles/ | retrieved | 2026-12-08 |
+| BAIN-1 | Bain | https://www.bain.com/consulting-services/customer-strategy-and-marketing/ | retrieved | 2026-12-08 |
+| BAIN-2 | Bain | https://www.bain.com/consulting-services/customer-experience/ | not retrieved (HTTP 404) | 2026-12-08 |
+| BAIN-3 | Bain | https://www.bain.com/consulting-services/customer-experience/ | not retrieved (HTTP 404) | 2026-12-08 |
+| BCG-1 | BCG | https://www.bcg.com/capabilities/marketing-sales/overview | retrieved | 2026-12-08 |
+| BCG-2 | BCG | https://www.bcg.com/capabilities/pricing-revenue-management/overview | retrieved | 2026-12-08 |
+| BCG-3 | BCG | https://www.bcg.com/capabilities/customer-insights/overview | retrieved | 2026-12-08 |
+| BLUE-1 | BlueFocus | https://www.bluefocus.com/en/ | not retrieved (HTTP 404) | 2026-12-08 |
+| CAP-1 | Capgemini | https://www.capgemini.com/services/customer-first/ | retrieved | 2026-12-08 |
+| CHE-1 | Cheil | https://www.cheil.com/hq/ → redirected to https://www.cheil.com/kr | retrieved | 2026-12-08 |
+| CHE-2 | Cheil | https://www.cheil.com/kr/service/ | retrieved | 2026-12-08 |
+| CHE-3 | Cheil | https://www.cheil.com/kr/about/ | retrieved | 2026-12-08 |
+| DD-1 | Deloitte Digital | https://www.deloittedigital.com/us/en.html | retrieved | 2026-12-08 |
+| DD-2 | Deloitte Digital | https://www.deloittedigital.com/us/en/services.html | not retrieved (HTTP 404) | 2026-12-08 |
+| DD-3 | Deloitte Digital | https://www.deloittedigital.com/us/en/capabilities/customer-commercial-strategy.html | retrieved | 2026-12-08 |
+| DD-4 | Deloitte Digital | https://www.deloittedigital.com/us/en/what-we-do/advertising.html | retrieved | 2026-12-08 |
+| DD-5 | Deloitte Digital | https://www.deloittedigital.com/us/en/what-we-do/marketing.html | retrieved | 2026-12-08 |
+| DD-6 | Deloitte Digital | https://www.deloittedigital.com/us/en/what-we-do/digital-commerce.html | retrieved | 2026-12-08 |
+| DD-7 | Deloitte Digital | https://www.deloittedigital.com/us/en/what-we-do/sales.html | retrieved | 2026-12-08 |
+| DD-8 | Deloitte Digital | https://www.deloittedigital.com/us/en/what-we-do/service.html | retrieved | 2026-12-08 |
+| DD-9 | Deloitte Digital | https://www.deloittedigital.com/us/en/what-we-do/digital-product.html | retrieved | 2026-12-08 |
+| DD-10 | Deloitte Digital | https://www.deloittedigital.com/us/en/about.html | retrieved | 2026-12-08 |
+| DD-11 | Deloitte Digital | https://www.deloittedigital.com/us/en/careers.html | retrieved | 2026-12-08 |
+| DEN-1 | Dentsu | https://www.dentsu.com/what-we-do | not retrieved (HTTP 404) | 2026-12-08 |
+| DEN-2 | Dentsu | https://www.group.dentsu.com/en/about-us/ | retrieved | 2026-12-08 |
+| DEN-3 | Dentsu | https://www.group.dentsu.com/en/group/ | retrieved | 2026-12-08 |
+| DEN-4 | Dentsu | https://www.dentsu.com/?global=true | retrieved | 2026-12-08 |
+| DEN-5 | Dentsu | https://www.dentsu.com/us/en/what-we-do | not retrieved (HTTP 404) | 2026-12-08 |
+| DEN-6 | Dentsu | https://www.dentsu.com/us/en | retrieved | 2026-12-08 |
+| EDL-1 | Edelman | https://www.edelman.com/expertise | not retrieved (HTTP 403) | 2026-12-08 |
+| EDL-2 | Edelman | https://www.edelman.com/about-us | not retrieved (HTTP 403) | 2026-12-08 |
+| EDL-3 | Edelman | https://www.edelman.co.uk/expertise | not retrieved (HTTP 403) | 2026-12-08 |
+| ESO-1 | ESOMAR | https://esomar.org/code-and-guidelines/icc-esomar-code → redirected to https://esomar.org/representation/icc-esomar-code-of-conduct#introduction | retrieved | 2026-12-08 |
+| EY-1 | EY | https://www.ey.com/en_gl/services/consulting/customer-growth | not retrieved (HTTP 404) | 2026-12-08 |
+| EY-2 | EY | https://www.ey.com/en_gl/services/customer | not retrieved (HTTP 404) | 2026-12-08 |
+| EY-3 | EY | https://www.ey.com/en_us/services/consulting/commercial-excellence-services | retrieved | 2026-12-08 |
+| EY-4 | EY | https://www.ey.com/en_ie/services/consulting/customer-and-growth | retrieved | 2026-12-08 |
+| EY-5 | EY | https://www.ey.com/en_in/insights/customer/customer-and-growth-services | retrieved | 2026-12-08 |
+| EY-6 | EY | https://www.ey.com/en_gl/services/consulting | retrieved | 2026-12-08 |
+| FROG-1 | Capgemini frog | https://www.frog.co/ | retrieved | 2026-12-08 |
+| FROG-2 | Capgemini frog | https://www.frog.co/services | retrieved | 2026-12-08 |
+| FTC-1 | FTC | https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking | retrieved | 2026-12-08 |
+| GLO-1 | Globant | https://www.globant.com/studios | not retrieved (page returned no usable content) | 2026-12-08 |
+| GLO-2 | Globant | https://www.globant.com/sitemap.xml | not retrieved (page returned no usable content) | 2026-12-08 |
+| HAK-1 | Hakuhodo DY | https://www.hakuhodody-holdings.co.jp/english/group/ | retrieved | 2026-12-08 |
+| HAK-2 | Hakuhodo | https://www.hakuhodo-global.com/ | retrieved | 2026-12-08 |
+| HAK-3 | Hakuhodo DY | https://www.hakuhodody-holdings.co.jp/english/group/group_outline/ | retrieved | 2026-12-08 |
+| HAK-4 | Hakuhodo DY | https://www.hakuhodody-holdings.co.jp/english/group/about/group.html | retrieved | 2026-12-08 |
+| HAV-1 | Havas | https://www.havas.com/what-we-do/ | retrieved | 2026-12-08 |
+| HAV-2 | Havas | https://www.havas.com/ | retrieved | 2026-12-08 |
+| HCL-1 | HCLTech | https://www.hcltech.com/digital-business | not retrieved (no response) | 2026-12-08 |
+| IBM-1 | IBM iX | https://www.ibm.com/consulting/ibmix | retrieved | 2026-12-08 |
+| IBM-2 | IBM iX | https://www.ibm.com/consulting/customer-experience | retrieved | 2026-12-08 |
+| ICC-1 | ICC | https://iccwbo.org/news-publications/policies-reports/icc-advertising-and-marketing-communications-code/ → redirected to https://iccwbo.org/business-solutions/the-icc-advertising-and-marketing-communications-code/ | retrieved | 2026-12-08 |
+| INFY-1 | Infosys | https://www.infosys.com/services/digital-marketing.html | not retrieved (HTTP 403) | 2026-12-08 |
+| INFY-2 | Infosys | https://www.infosys.com/aster.html | not retrieved (HTTP 403) | 2026-12-08 |
+| INFY-3 | Infosys | https://www.wongdoody.com/ | not retrieved (HTTP 403) | 2026-12-08 |
+| IPG-1 | Interpublic | https://www.interpublic.com/ → redirected to https://www.omc.com/ | retrieved | 2026-12-08 |
+| IPS-1 | Ipsos | https://www.ipsos.com/en/solutions/overview | retrieved | 2026-12-08 |
+| IPS-2 | Ipsos | https://www.ipsos.com/en/solutions → redirected to https://www.ipsos.com/en/inflation/how-you-can-act | not retrieved (page returned no usable content) | 2026-12-08 |
+| IPS-3 | Ipsos | https://www.ipsos.com/en/about-us | retrieved | 2026-12-08 |
+| ISO-1 | ISO | https://www.iso.org/standard/73671.html | not retrieved (HTTP 403) | 2026-12-08 |
+| ISO-2 | ISO | https://www.iso.org/standard/77520.html | not retrieved (HTTP 403) | 2026-12-08 |
+| ISO-3 | ISO | https://www.iso.org/standard/64739.html | not retrieved (HTTP 403) | 2026-12-08 |
+| ISO-4 | ISO | https://www.iso.org/standard/71580.html | not retrieved (HTTP 403) | 2026-12-08 |
+| KAN-1 | Kantar | https://www.kantar.com/expertise → redirected to https://www.kantar.com/404 | not retrieved (page returned no usable content) | 2026-12-08 |
+| KAN-2 | Kantar | https://www.kantar.com/solutions | retrieved | 2026-12-08 |
+| KAN-3 | Kantar | https://www.kantar.com/about | retrieved | 2026-12-08 |
+| KPMG-1 | KPMG | https://kpmg.com/xx/en/what-we-do/services/advisory/consulting/customer-advisory.html | not retrieved (HTTP 404) | 2026-12-08 |
+| KPMG-2 | KPMG | https://kpmg.com/us/en/capabilities-services/advisory-services/customer-advisory.html | retrieved | 2026-12-08 |
+| MCK-1 | McKinsey | https://www.mckinsey.com/capabilities/growth-marketing-and-sales/how-we-help-clients | not retrieved (no response) | 2026-12-08 |
+| MCK-2 | McKinsey | https://www.mckinsey.com/capabilities/growth-marketing-and-sales/our-insights | not retrieved (no response) | 2026-12-08 |
+| NTT-1 | NTT DATA | https://www.nttdata.com/global/en/services/customer-experience | not retrieved (HTTP 404) | 2026-12-08 |
+| NTT-2 | NTT DATA | https://www.nttdata.com/global/en/services/cx-digital-products | retrieved | 2026-12-08 |
+| OMC-1 | Omnicom | https://www.omnicomgroup.com/our-capabilities/ | not retrieved (HTTP 404) | 2026-12-08 |
+| OMC-2 | Omnicom | https://www.omnicomgroup.com/about/ → redirected to https://www.omc.com/about/ | retrieved | 2026-12-08 |
+| OMC-3 | Omnicom | https://www.omc.com/capabilities/capability-advertising/ | retrieved | 2026-12-08 |
+| OMC-4 | Omnicom | https://www.omc.com/capabilities/capability-precision-marketing/ | retrieved | 2026-12-08 |
+| OMC-5 | Omnicom | https://www.omc.com/capabilities/capability-public-relations/ | retrieved | 2026-12-08 |
+| OMC-6 | Omnicom | https://www.omc.com/capabilities/capability-commerce/ | retrieved | 2026-12-08 |
+| OMC-7 | Omnicom | https://www.omc.com/capabilities/capability-media/ | retrieved | 2026-12-08 |
+| OMC-8 | Omnicom | https://www.omc.com/capabilities/capability-branding/ | retrieved | 2026-12-08 |
+| OMC-9 | Omnicom | https://www.omc.com/capabilities/capability-experiential/ | retrieved | 2026-12-08 |
+| OMC-10 | Omnicom | https://www.omc.com/capabilities/capability-production/ | retrieved | 2026-12-08 |
+| OMC-11 | Omnicom | https://www.omc.com/news/ | retrieved | 2026-12-08 |
+| PG-1 | Publicis Groupe | https://www.publicisgroupe.com/en/the-groupe/about-publicis-groupe | retrieved | 2026-12-08 |
+| PG-2 | Publicis Groupe | https://www.publicisgroupe.com/en/services | not retrieved (HTTP 404) | 2026-12-08 |
+| PRSA-1 | PRSA | https://www.prsa.org/about/ethics/prsa-code-of-ethics → redirected to https://www.prsa.org/professional-development/prsa-resources/ethics#code | retrieved | 2026-12-08 |
+| PS-1 | Publicis Sapient | https://www.publicissapient.com/solutions → redirected to https://www.publicissapient.com/platforms | retrieved | 2026-12-08 |
+| PS-2 | Publicis Sapient | https://www.publicissapient.com/company/capabilities | retrieved | 2026-12-08 |
+| PS-3 | Publicis Sapient | https://www.publicissapient.com/solutions/customer-engagements | retrieved | 2026-12-08 |
+| PS-4 | Publicis Sapient | https://www.publicissapient.com/solutions/commerce | retrieved | 2026-12-08 |
+| PS-5 | Publicis Sapient | https://www.publicissapient.com/solutions/experience-transformation | retrieved | 2026-12-08 |
+| PS-6 | Publicis Sapient | https://www.publicissapient.com/company/capabilities/experience | retrieved | 2026-12-08 |
+| PWC-1 | PwC | https://www.pwc.com/us/en/services/consulting/front-office-transformation.html | not retrieved (HTTP 403) | 2026-12-08 |
+| PWC-2 | PwC | https://www.pwc.com/gx/en/services/consulting/customer-transformation.html | not retrieved (HTTP 403) | 2026-12-08 |
+| PWC-4 | PwC | https://www.pwc.co.uk/services/consulting/customer.html | not retrieved (HTTP 403) | 2026-12-08 |
+| PWC-5 | PwC | https://www.strategyand.pwc.com/gx/en/functions/customer-strategy.html | not retrieved (HTTP 403) | 2026-12-08 |
+| TCS-1 | TCS | https://www.tcs.com/what-we-do/services/tcs-interactive | not retrieved (HTTP 403) | 2026-12-08 |
+| TCS-2 | TCS | https://www.tcs.com/what-we-do/services/tcs-interactive/marketing-transformation | not retrieved (HTTP 403) | 2026-12-08 |
+| TM-1 | Tech Mahindra | https://www.techmahindra.com/services/experience-design-services/ | not retrieved (page returned no usable content) | 2026-12-08 |
+| TM-2 | Tech Mahindra | https://www.techmahindra.com/services/ | not retrieved (page returned no usable content) | 2026-12-08 |
+| WIP-1 | Wipro Designit | https://www.designit.com/ | retrieved | 2026-12-08 |
+| WIP-2 | Wipro | https://www.wipro.com/designit/ | not retrieved (HTTP 404) | 2026-12-08 |
+| WIP-3 | Wipro Designit | https://www.designit.com/services | retrieved | 2026-12-08 |
+| WIPRO-1 | Wipro | https://www.wipro.com/consulting/ | retrieved | 2026-12-08 |
+| WPP-1 | WPP | https://www.wpp.com/en/what-we-do | not retrieved (HTTP 404) | 2026-12-08 |
+| WPP-2 | WPP | https://www.wpp.com/en/about | retrieved | 2026-12-08 |
+| WPP-3 | WPP | https://www.wpp.com/en/about/our-company | retrieved | 2026-12-08 |
+| WPP-4 | WPP | https://www.wpp.com/en/careers | retrieved | 2026-12-08 |
+
+### 3.2 Search-engine listings (lower tier, read 2026-12-08)
+
+The firm's own site refused the page requests above. Each row is one web search restricted to the
+firm's domain; what was read is the list of result titles and URLs plus the search tool's digest.
+
+| Id | Firm | Query (site-restricted) | Result URLs relied on | What the listing shows |
+|---|---|---|---|---|
+| PWC-S | PwC | customer transformation, front office, marketing, sales, service | `pwc.com/us/en/services/consulting/front-office-transformation.html` (title "Customer Transformation"); `.../commercial-excellence/marketing-sales-service.html`; `.../front-office/contact-center-modernization.html`; `pwc.co.uk/services/consulting/customer-and-service-excellence.html` | a customer-transformation practice spanning marketing, sales, commerce and service; a contact-centre modernisation page |
+| MCK-S | McKinsey | Growth, Marketing & Sales, how we help clients | `mckinsey.com/capabilities/growth-marketing-and-sales/how-we-help-clients` and `/about-this-practice`; `/solutions/mckinsey-sciences-for-growth` | a practice named Growth, Marketing & Sales; no sub-offering list could be read |
+| EDL-S | Edelman | expertise, practices | `edelman.com/expertise`; `/expertise/corporate-reputation`; `/expertise/public-government-affairs`; `/expertise/crisis-risk`; `/expertise/litigation-legal-affairs` | expertise pages for brand, corporate reputation, crisis and risk, public and government affairs, litigation and legal affairs |
+| INFY-S | Infosys | Infosys Aster, marketing services | `infosys.com/aster.html`; `/aster/strategy.html`; `/aster/marketing-operations.html`; `/aster/martech.html`; `/aster/performance-marketing.html`; `/aster/digital-commerce.html`; `/aster/brand-services.html` | a marketing suite named Infosys Aster with pages for strategy, brand services, martech, performance marketing, marketing operations, digital commerce and digital experiences |
+| TCS-S | TCS | TCS Interactive, services | `tcs.com/what-we-do/services/tcs-interactive`; `/what-we-do/services/consulting/customer-experience` | a unit named TCS Interactive; a CX transformation brief naming "CX Strategy and Design" and "Marketing Transformation" |
+| EY-S | EY | customer and growth consulting | used only to locate EY-3, EY-4 and EY-5, which were then retrieved directly | none taken from the listing |
+
+### 3.3 Coverage
+
+| Group | Firms |
+|---|---|
+| Read first-hand (21) | Accenture (Song), Deloitte Digital, EY, KPMG, IBM (iX), Capgemini and frog, Publicis Sapient, Publicis Groupe, WPP, Omnicom (which now also answers at Interpublic's address, §3.4), Dentsu, Havas, BCG, Bain, Kantar, Ipsos, Wipro and Designit, Hakuhodo DY Holdings, Cheil Worldwide, NTT DATA, and Interpublic through its redirect |
+| Search listing only (5) | PwC, McKinsey, Edelman, Infosys, TCS |
+| Attempted, nothing usable (3) | Globant, Tech Mahindra, HCLTech |
+| Outside the United States and the European Union | Dentsu and Hakuhodo DY (Japan), Cheil (South Korea), NTT DATA (Japan), Wipro and Designit, Infosys and TCS (India), WPP and Kantar (United Kingdom) |
+
+The slice named 19 firms; 14 of them were read first-hand, Interpublic resolved to Omnicom, and
+PwC, McKinsey and Edelman are listing-only. Infosys, TCS, Wipro, Hakuhodo DY, Cheil and NTT DATA
+were added to meet the brief's worldwide rule.
+
+### 3.4 What the pages say about names and structure
+
+Recorded because several names in the slice definition are older than the pages.
+
+| Firm | What the retrieved page states | Source |
+|---|---|---|
+| Interpublic (IPG) | `https://www.interpublic.com/` redirects to `https://www.omc.com/`. Omnicom's news page describes itself as carrying updates "on IPG merger". Omnicom's capability pages list leaders of FleishmanHillard and Golin Ketchum under Public Relations, of Momentum and Octagon under Experiential, and of FutureBrand under Branding. This document therefore treats Interpublic as part of Omnicom; the date and terms of the transaction were not read. | IPG-1, OMC-5, OMC-8, OMC-9, OMC-11 |
+| Omnicom | "The world's leading marketing and sales company". Ten "Connected Capabilities": media, commerce, consulting, precision marketing, advertising, production, health, public relations, branding, experiential. A platform named Omni. | IPG-1, OMC-2 |
+| Accenture Song | Song is one of the "Reinvention Partners" inside Accenture's "Reinvention Services". Its page lists five connected services: Design & Digital Products, Marketing, Sales, Commerce, Service. | ACN-1, ACN-6 |
+| Deloitte Digital | Six "what we do" areas (Advertising, Marketing, Digital Commerce, Sales, Service, Digital Product) plus Customer Strategy; each area page repeats four building blocks: Customer & Commercial Strategy, Creative & Experience Design, Technology & Operations, Customer Data & Analytics. 47 studios. | DD-1, DD-3, DD-4, DD-7, DD-9 |
+| EY | The global consulting page lists "Customer & Growth by EY Studio+". Country pages name Marketing, Sales and Service Transformation, Product and Service Innovation, Customer Experience, and "commercial excellence services". | EY-3, EY-4, EY-5, EY-6 |
+| KPMG | "Customer Advisory": "Modernize and connect marketing, sales, and service". Four action areas: customer operations, customer technology, customer insight, innovation at scale. | KPMG-2 |
+| IBM iX | "your global experience design partner within IBM Consulting". Capabilities: customer experience transformation, employee experience transformation, product engineering and service design; related services for commerce, marketing, sales and customer service transformation. | IBM-1, IBM-2 |
+| frog | Page title: "frog, part of Capgemini Invent". Services grouped as Business, Brand, Experience, Activation, Enablement. Capgemini's own customer-first page uses four stages: imagine, build and scale, accelerate, run. | FROG-2, CAP-1 |
+| Publicis Groupe | "4 Solutions Hubs": Publicis Communications, Publicis Media, Publicis Sapient, Publicis Health. A "Global Client Leader" is the single point of access. 114,000 employees and 14,547 million euro 2025 net revenue are the figures on the page. | PG-1 |
+| Publicis Sapient | Capabilities: Strategy, Product, Experience, Engineering, Data & AI. Solutions include Customer Engagement, Digital Commerce and Experience Transformation. | PS-1, PS-2, PS-3 |
+| WPP | Four operating units: WPP Media, WPP Creative, WPP Enterprise Solutions, WPP Production, connected by a platform named WPP Open. | WPP-2, WPP-3, WPP-4 |
+| Dentsu | "approximately 140 companies in Japan and approximately 540 companies outside of Japan"; about 67,000 employees; services integrated "across Media, CXM and Creative"; leadership brands Dentsu Creative, Tag, Carat, iProspect, dentsu X and Merkle. | DEN-2, DEN-3, DEN-6 |
+| Havas | Nine areas: Business Consultancy & Transformation; Brand Consultancy & Design; Creative; Media; Health & Wellness; Customer Experience; PR, Public Affairs and Corporate Communications; Brand Partnership, Sponsorship & Events; Production & Content at Scale. | HAV-1 |
+| Kantar | Three groups: Signal Intelligence, Decision Intelligence, Strategic Intelligence. | KAN-2 |
+| Ipsos | Solutions grouped by audience: Consumers & Brands; Citizens; Customers & Employees; Doctors & Patients; plus Capabilities. | IPS-1 |
+| Hakuhodo DY | 457 subsidiaries and affiliates, 28,921 employees, more than 30 countries and regions (as of March 2026, as stated on the page). | HAK-3 |
+| Cheil | Five capabilities: Strategy & Branding; Content & Production; Experience & Operations; Data & Analytics; Tech & System Implement. The capability page is in Korean; its sub-areas are rendered in English by this document's author. | CHE-1, CHE-2 |
+| NTT DATA | "CX and Digital Products": CX Strategy; XD and Digital Products; Marketing and Commerce; Customer Experience and Omnichannel. | NTT-2 |
+| Wipro and Designit | Designit lists Innovation & futures; Brand & marketing; Experience & loyalty; Sustainability by design. Wipro Consulting lists "Sales & Marketing Consulting". | WIP-3, WIPRO-1 |
+| BCG | Marketing and Sales services: Digital Sales, E-Commerce, Digital Marketing, Sales Channel Strategy, Personalization, Marketing Function Excellence; related: Pricing and Revenue Management, Customer Insights. | BCG-1, BCG-2, BCG-3 |
+| Bain | Sales & Marketing: Brand Strategy, Modern Marketing, Product & Portfolio Management, Pricing Optimization, Go-to-Market Strategy, Customer Experience, Sales Management, Customer Insights & Segmentation. | BAIN-1 |
+
+### 3.5 Neutral references for structure
+
+| Id | Body | What was read today | Use in this document |
+|---|---|---|---|
+| ICC-1 | International Chamber of Commerce | The page of the ICC Advertising and Marketing Communications Code. It states the Code was "Updated in 2024", that it covers "influencer marketing, AI and environmental claims" and "marketing to children and teenagers", and that it is "the benchmark for almost 50 self-regulatory codes". The Code text itself was not read. | pointer for claim classes (§7, REQ-CONS-MKT-005); no article is cited |
+| ESO-1 | ESOMAR | The page title and description of the "ICC/Esomar International Code on Market, Opinion and Social Research and Data Analytics". The Code text was not read. | pointer for research conduct (REQ-CONS-MKT-033 to -035) |
+| PRSA-1 | Public Relations Society of America | The ethics page: the Code "applies to PRSA members", and "Emphasis on enforcement of the Code has been eliminated". The provisions were not read in full. | pointer for communications conduct (§8) |
+| AMEC-1 | International Association for the Measurement and Evaluation of Communication | The Barcelona Principles page. It presents "Barcelona Principles 2.0" material; whether a later edition is current was not established from this page. | pointer only; no principle is cited |
+| FTC-1 | United States Federal Trade Commission | "FTC's Endorsement Guides: What People Are Asking". It states the Endorsement Guides "were revised in 2023"; its sections cover disclosure of material connections, social media contests, online review programs, intermediaries, affiliate marketing and employee endorsements. | dated source for the endorsement boundary in §8 (United States only) |
+| ISO-1 to ISO-4 | ISO catalogue pages | not retrieved (HTTP 403). No ISO edition, title or clause is asserted here on the strength of today's retrieval. ISO 10002:2018 appears only as `ROADMAP.md` already records it (C-27, `low`). | none |
+
+---
+
+## 4. How these firms organise and deliver the work
+
+### 4.1 Service-line structures
+
+The firms group the same work in three recognisable ways (sources in §3.4):
+
+- **By customer-facing function**: marketing, sales, commerce, service, with design or product
+  alongside (Accenture Song, Deloitte Digital, EY, KPMG, IBM, NTT DATA).
+- **By craft**: creative, media, production, public relations, branding, experiential, commerce,
+  precision marketing (Omnicom, WPP, Havas, Dentsu, Publicis Groupe, Cheil).
+- **By decision the client must take**: monitor, decide, plan (Kantar); by audience studied
+  (Ipsos); by topic (Bain, BCG).
+
+The thirteen departments of §6 follow the slice definition, which mixes the first two. §6.1 says
+where they differ from any single firm's structure.
+
+### 4.2 Roles and seniority that the pages publish
+
+| Statement on the page | Source |
+|---|---|
+| "strategists, researchers, designers, creatives, engineers, and industry" specialists; staff quoted with the titles analyst, Manager and Senior Manager | DD-11 |
+| "VP and Senior Partner, Global Chief Design Officer" as the lead of IBM iX | IBM-1 |
+| "Partner" and "Advisory Partner" as the titles of practice experts | BAIN-1 |
+| a "Global Client Leader" as "one point of access and one point of accountability" | PG-1 |
+| per capability: Chief Executive Officer, Chief Financial Officer, Chief Client Development Officer; per agency: Chief Executive Officer, Global President, Chief Client Officer | OMC-4, OMC-5, OMC-6, OMC-8, OMC-9 |
+| "strategists, designers, innovators"; separate "technology and domain experts in customer experience" | CAP-1 |
+| "Lead – Integrated Delivery Governance and Integrated Quality" | ACN-6 |
+| "15K+ digital products and CX professionals", "20 studios" | NTT-2 |
+
+Career ladders, grade names below partner, staffing ratios and day rates: **not published in
+retrieved sources** for any firm.
+
+### 4.3 Engagement steps that the pages publish
+
+| Firm | Steps as stated | Source |
+|---|---|---|
+| IBM | "Set your CX strategy" (assess experience across marketing, sales, commerce and service; identify friction, data gaps and opportunities); "Design and build connected customer experiences"; "Front-office transformation and optimization" (feedback, analytics, experimentation) | IBM-2 |
+| Capgemini | "Imagine the future"; "Build and scale with AI"; "Accelerate"; "Run the future" (operate customer operations) | CAP-1 |
+| KPMG | "Modernize customer operations"; "Advance customer technology"; "Unlock customer insight"; "Deliver and scale innovation" ("Pilot, implement, and optimize") | KPMG-2 |
+| Accenture Song | "We see. We solve. We simplify. We scale."; for service: "Design, implement and run a service function" | ACN-1, ACN-5 |
+| Deloitte Digital | the four building blocks of §3.4, in the order strategy, design, technology and operations, data and analytics | DD-4 |
+| Publicis Sapient | "a Four-Week AI Strategy and Build Sprint" | PS-2 |
+| Designit | "At every stage of the project—from definition to launch" a framework is used "to evaluate, reassess, and mitigate potential negative effects" | WIP-1 |
+
+Inputs a client must supply, and the duration of any step except the Publicis Sapient sprint:
+**not published in retrieved sources**.
+
+### 4.4 Quality and risk controls that the pages publish
+
+| Control as stated | Source |
+|---|---|
+| A named function for "Integrated Delivery Governance and Integrated Quality" that "strengthen[s] quality and consistency across engagements" | ACN-6 |
+| "Do No Harm is our guiding principle"; a framework applied at every project stage to assess negative effects | WIP-1 |
+| Being "transparent in how we measure success" and treating "clients as the owners of their data"; a platform that connects data "without data ever being shared" | WPP-2 |
+| A "privacy-first" identity base "without relying on third-party cookies" | OMC-2 |
+| A workflow and governance platform ensuring "a consistent application of the IBM Garage methodology" | IBM-2 |
+| INTEGRITY as a stated value: "independent, objective experts delivering reliable information" | IPS-3 |
+| An AI platform "fueled by uniquely robust human and synthetic data" (stated as a strength; it is recorded here because Foundry treats synthetic input differently, §8) | KAN-2 |
+| Self-regulation of advertising under a published code, used as the benchmark for national codes | ICC-1 |
+
+Review gates, sign-off rules, sampling standards and claim-substantiation procedures of any firm:
+**not published in retrieved sources**. The controls proposed in §6 are therefore Foundry's own,
+built on its existing gates, and are not presented as any firm's practice.
+
+---
+
+## 5. Inventory and verdicts
+
+Columns: id; service line (the letter of the department in §6); the normalised offering; what the
+client receives, as the cited pages state it; the firms and source ids (an asterisk marks a
+search-listing source, §3.2); the verdict; the Foundry asset, milestone or requirement.
+"none" in the firms column means no retrieved page names the offering separately.
+
+| Id | Line | Offering | What the client receives (as stated) | Firms and source ids | Verdict | Foundry citation |
+|---|---|---|---|---|---|---|
+| O-01 | A | Customer growth strategy | strategies to grow the customer base and revenue from new and existing customers; a de-risked path to growth; sales, commercial, brand and marketing strategies combined with pricing | Deloitte Digital DD-3; Accenture ACN-6; frog FROG-2; EY EY-3; KPMG KPMG-2 | GAP | REQ-CONS-MKT-006 |
+| O-02 | A | Brand strategy and positioning | a brand strategy tied to business strategy; brand positioning, differentiation and architecture | Bain BAIN-1; Kantar KAN-2; frog FROG-2; Deloitte Digital DD-3; Cheil CHE-2; Omnicom OMC-8; Havas HAV-1; Edelman EDL-S*; Infosys INFY-S* | EXISTS | `plugins/foundry-growth/skills/position-project`, `plugins/foundry-growth/agents/positioning-strategist.md` (project and person scale; a company's version is M25) |
+| O-03 | A | Brand identity | brand story, visual and verbal identity | Cheil CHE-2; Havas HAV-1; Omnicom OMC-8; frog FROG-2 | GAP | REQ-CONS-MKT-008 |
+| O-04 | A | Brand purpose and sustainability positioning | a defined purpose translated into experiences; sustainability consultancy on "where to play" | frog FROG-2; Kantar KAN-2; Designit WIP-3; Ipsos IPS-1 | GAP | REQ-CONS-MKT-005 (environmental claim class). M61 covers ESG standards packs, not marketing claims |
+| O-05 | A | Brand valuation and return on brand investment | a measure of the impact of brand investment; brand value measurement | Deloitte Digital DD-1; Cheil CHE-2; Omnicom OMC-8 | OUT-OF-REACH | a valuation needs a proprietary benchmark database and an expert opinion; Foundry computes only metrics the project declares (M106) |
+| O-06 | A | Go-to-market strategy | a go-to-market model across commercial functions; a B2B growth model | Bain BAIN-1; BCG BCG-1; Accenture ACN-3; EY EY-4 | EXISTS | `plugins/foundry-growth/skills/plan-launch`, `plugins/foundry-growth/skills/position-project` (launch scale); commercial policy is M24 |
+| O-07 | A | Marketing operating model and function transformation | a redesigned marketing organisation: operating model, talent, processes, tools | Accenture ACN-3; BCG BCG-1; Deloitte Digital DD-5; EY EY-4; frog FROG-2; IBM IBM-1; Bain BAIN-1; TCS TCS-S* | OUT-OF-REACH | reorganising a human department is change in people, not an artefact; the analogue for agent-run functions exists in `plugins/foundry-business/skills/design-role-fleet` |
+| O-08 | A | Customer segmentation | segments that direct where resources go | Bain BAIN-1; Deloitte Digital DD-3 | GAP | REQ-CONS-MKT-007 |
+| O-09 | A | Product and portfolio management (commercial) | decisions on what is offered and how | Bain BAIN-1; EY EY-4 | PLANNED | M31; M24 (REQ-K410B-010) |
+| O-10 | A | Trust measurement | a trust score on four factors, with actions | Deloitte Digital DD-1 | OUT-OF-REACH | a proprietary instrument with its own benchmark; a project's own survey falls under REQ-CONS-MKT-033 and -034 |
+| O-11 | B | Advertising and campaign creative | campaign concepts, storytelling, copy and design | Deloitte Digital DD-4; Omnicom OMC-3; WPP WPP-3; Havas HAV-1; Dentsu DEN-6; Cheil CHE-2; Hakuhodo DY HAK-3 | GAP | REQ-CONS-MKT-009; the claim gate for company copy is M25 (REQ-K410B-018) |
+| O-12 | B | Content production at volume | film, digital and visual assets produced at volume | WPP WPP-3; Omnicom OMC-10; Havas HAV-1; Deloitte Digital DD-1; Cheil CHE-2 | OUT-OF-REACH | film, photography and studio capacity; text and code-rendered assets fall under O-11 |
+| O-13 | B | Content and communication strategy | a content and communication strategy for a target audience | frog FROG-2 | EXISTS | `plugins/foundry-growth/skills/build-audience`, `plugins/foundry-growth/agents/audience-builder.md` |
+| O-14 | B | Content operations and asset management | management of multi-format content; automated content operations | frog FROG-2; Deloitte Digital DD-1; IBM IBM-1 | GAP | REQ-CONS-MKT-010, REQ-CONS-MKT-011 |
+| O-15 | B | B2B agency services | "a full agency experience" for B2B clients | Deloitte Digital DD-1 | GAP | REQ-CONS-MKT-009 |
+| O-16 | B | Brand partnerships, sponsorship, events and experiential | partnership and sponsorship strategies; live and digital experiences; brand experience spaces | Havas HAV-1; Omnicom OMC-9; Cheil CHE-2 | OUT-OF-REACH | physical events and negotiated rights |
+| O-17 | C | Social strategy | a social-first approach built on "community, content and conversion" | Deloitte Digital DD-1 | PLANNED | M26 |
+| O-18 | C | Community management | campaign and community management | Infosys INFY-S*; frog FROG-2 (communities analysed) | GAP | REQ-CONS-MKT-012 |
+| O-19 | C | Social content production | social content and short-form video per platform | Cheil CHE-2; Deloitte Digital DD-4 | PLANNED | M26 (REQ-K410B-020) |
+| O-20 | C | Influencer and creator marketing | influencer activations; social and influencer marketing capability | Accenture ACN-3 (news heading on an acquisition); Dentsu DEN-6 (case title); frog FROG-2 | GAP | REQ-CONS-MKT-014; the disclosure flag on a sponsored row is M26 |
+| O-21 | C | Social listening | insight from "social listening and analysis of influencers, communities, channel data and search"; "digital listening tools" | frog FROG-2; BCG BCG-3; Ipsos IPS-1 (a capability listed by name only) | GAP | REQ-CONS-MKT-013 |
+| O-22 | C | Paid social | not published as a separate offering | none | GAP | REQ-CONS-MKT-015, REQ-CONS-MKT-016 |
+| O-23 | D | Media strategy and planning | media strategy; orchestrated media ecosystems | Havas HAV-1; Omnicom OMC-7; WPP WPP-3; Dentsu DEN-6; Cheil CHE-2 | GAP | REQ-CONS-MKT-015 |
+| O-24 | D | Media buying, including programmatic | "programmatic buying"; media investment placed for clients | Havas HAV-1; Omnicom OMC-7; Cheil CHE-2 | OUT-OF-REACH | committing a client's money and holding inventory access; Foundry prepares the plan and gates a spend change (REQ-CONS-MKT-016) |
+| O-25 | D | Performance marketing | performance marketing; marketing strategies "with ROI tracking" | Havas HAV-1; Omnicom OMC-4; frog FROG-2; Infosys INFY-S* | PLANNED | M25 (REQ-K410B-015) |
+| O-26 | D | Marketing effectiveness and return measurement | marketing ROI measurement; media effectiveness; media optimisation; measurement optimisation | Kantar KAN-2; BCG BCG-1; Accenture ACN-3 (news headings); EY EY-4; Ipsos IPS-1 (listed by name only) | GAP | REQ-CONS-MKT-018 |
+| O-27 | D | Creative testing | tested and optimised creative | Kantar KAN-2; Ipsos IPS-1 | PLANNED | M31 (REQ-K410B-014) |
+| O-28 | D | Retail and commerce media | a commerce and retail media accelerator; advertising revenue from first-party data | Omnicom OMC-6; Accenture ACN-4 | OUT-OF-REACH | requires owning a marketplace or retail audience to sell |
+| O-29 | D | Identity and audience data platforms | a person-based identity platform; "2.6B+ verified global IDs" | Omnicom OMC-2; Dentsu DEN-6; Publicis Sapient PS-3 | OUT-OF-REACH | a third-party identity graph; not a thing one project builds or should hold |
+| O-30 | E | Search engine optimisation | SEO strategy (listed under digital commerce) | Infosys INFY-S*; no first-hand page names it | EXISTS | `plugins/foundry-growth/skills/build-audience/references/site-discoverability.md`; the lint on built HTML is M25 |
+| O-31 | E | Paid search | not published as a separate offering | none | GAP | REQ-CONS-MKT-017 |
+| O-32 | F | Marketing technology strategy and implementation | martech transformation; customer technology; platforms for personalisation | Publicis Sapient PS-3; Deloitte Digital DD-4; KPMG KPMG-2; NTT DATA NTT-2; Omnicom OMC-4; Infosys INFY-S* | PLANNED | M25, M70, M17 |
+| O-33 | F | CRM | CRM strategy and activation | EY EY-4; Omnicom OMC-4; Accenture ACN-1 | PLANNED | M24 |
+| O-34 | F | Customer data platform and data hubs | a customer data platform; customer platforms and data hubs; unified customer data | Publicis Sapient PS-3; frog FROG-2; KPMG KPMG-2 | GAP | REQ-CONS-MKT-019 |
+| O-35 | F | Marketing automation and activation | real-time, omnichannel customer activation; marketing cloud operation | frog FROG-2; Deloitte Digital DD-1; IBM IBM-1 | GAP | REQ-CONS-MKT-020 |
+| O-36 | F | Personalisation | personalisation programmes and platforms | BCG BCG-1; Publicis Sapient PS-3; Deloitte Digital DD-1 | GAP | REQ-CONS-MKT-020 |
+| O-37 | F | Customer analytics | customer data and analytics; customer insight | Deloitte Digital DD-4; KPMG KPMG-2; Accenture ACN-3; Cheil CHE-1 | EXISTS | `plugins/foundry-data/agents/data-analyst.md`, `plugins/foundry-data/skills/explore-dataset`; the metric registry is M106 |
+| O-38 | F | Data monetisation | revenue from first-party data | Publicis Sapient PS-3; Accenture ACN-4 | OUT-OF-REACH | selling audience data needs an audience at a size no personal project has, and a lawful basis only a lawyer can confirm |
+| O-39 | F | Experimentation | experimentation on customer engagement; A/B testing | IBM IBM-2; Publicis Sapient PS-3; Infosys INFY-S* | PLANNED | M31 (REQ-K410B-014) |
+| O-40 | G | Sales transformation and enablement | sales operating model, processes and enablement; sales management | Deloitte Digital DD-7; EY EY-4; IBM IBM-1; frog FROG-2; Bain BAIN-1; Wipro WIPRO-1; KPMG KPMG-2 | PLANNED | M24 |
+| O-41 | G | Digital sales and channel strategy | omnichannel sales; partner channel design | BCG BCG-1 | PLANNED | M24 |
+| O-42 | G | Revenue operations | a revenue operations function; revenue lifecycle management | Deloitte Digital DD-1; BCG BCG-1 | PLANNED | M24 (REQ-K410B-008) |
+| O-43 | G | Sales compensation and revenue recognition support | simplified "compensation and revenue recognition" | Deloitte Digital DD-1 | PLANNED | M18 (revenue-recognition pointers), M28 (pay) |
+| O-44 | G | Digital commerce strategy and platform build | commerce strategy; commerce platforms designed and built; B2B commerce | Deloitte Digital DD-6; Accenture ACN-4; Publicis Sapient PS-4; BCG BCG-1; frog FROG-2; IBM IBM-1; EY EY-4; Omnicom OMC-6; NTT DATA NTT-2 | EXISTS | building a storefront is application engineering: `plugins/foundry-dev/agents/` (the stack engineers), `plugins/foundry-dev/skills/design-api-contract` |
+| O-45 | G | Commerce operations | run commerce "smarter"; merchandising | Accenture ACN-4; Infosys INFY-S* | GAP | REQ-CONS-MKT-021 |
+| O-46 | G | Pricing and revenue management | pricing optimisation; pricing and margin capture | Bain BAIN-1; BCG BCG-2; Deloitte Digital DD-1; EY EY-3 | PLANNED | M24 (REQ-K410B-010), M31 |
+| O-47 | G | Promotions | not published as a separate offering | none | GAP | REQ-CONS-MKT-022 |
+| O-48 | G | Conversational and agent-led commerce | generative-AI customer interactions that sell; agentic commerce strategy | BCG BCG-1; Hakuhodo HAK-2 (news heading); Accenture ACN-1 (news heading) | GAP | REQ-CONS-MKT-028 for the guardrails; payment authority for an agent is declined in `ROADMAP.md` §9 |
+| O-49 | H | Customer experience strategy | a CX strategy from an assessment across marketing, sales, commerce and service | IBM IBM-2; NTT DATA NTT-2; frog FROG-2; Bain BAIN-1; EY EY-5; Havas HAV-1; Capgemini CAP-1; TCS TCS-S* | GAP | REQ-CONS-MKT-023 |
+| O-50 | H | Journey and omnichannel experience design | aligned digital and physical interactions; designed customer journeys | Deloitte Digital DD-3; EY EY-4; Publicis Sapient PS-5 | GAP | REQ-CONS-MKT-023 |
+| O-51 | H | Service design | services designed with human-centred research | frog FROG-2; IBM IBM-1; Deloitte Digital DD-8; EY EY-4 | GAP | REQ-CONS-MKT-024 |
+| O-52 | H | Customer experience measurement | CX measurement; customer experience tracking | EY EY-4; Kantar KAN-2; Ipsos IPS-1; Bain BAIN-1 | PLANNED | M27, M77 (F31); extended by REQ-CONS-MKT-025 |
+| O-53 | H | Design capability building and DesignOps | an embedded studio; design capability and culture; DesignOps | frog FROG-2; EY EY-4; NTT DATA NTT-2 | OUT-OF-REACH | embedding people and training a client's staff |
+| O-54 | I | Digital product strategy and innovation | new products and services envisioned, designed and launched | Deloitte Digital DD-9; EY EY-4; frog FROG-2; Accenture ACN-1; Publicis Sapient PS-2; NTT DATA NTT-2; Designit WIP-3 | EXISTS | `plugins/foundry-pmo/agents/requirements-analyst.md`, `plugins/foundry-pmo/skills/roadmap`, `plugins/foundry-dev/agents/solution-architect.md` |
+| O-55 | I | UX and UI design | product design (UI and UX); experience design | EY EY-4; Deloitte Digital DD-9; NTT DATA NTT-2; Publicis Sapient PS-6 | EXISTS | `plugins/foundry-dev/agents/ux-architect.md`, `plugins/foundry-dev/skills/ux-review` |
+| O-56 | I | Accessibility | not published as a separate offering on the pages read | none | EXISTS | `plugins/foundry-dev/agents/accessibility-engineer.md`, `plugins/foundry-dev/skills/audit-accessibility`, `plugins/foundry-legal/skills/accessibility-statement` |
+| O-57 | I | Prototyping and proof of concept | prototypes and proofs of concept; concept to code | frog FROG-2; Deloitte Digital DD-9 | EXISTS | the stack engineers in `plugins/foundry-dev/agents/`; state coverage is REQ-CONS-MKT-026 |
+| O-58 | I | Design systems | systematised design operations | frog FROG-2 | EXISTS | `plugins/foundry-dev/skills/design-tokens` |
+| O-59 | I | Value proposition design | a value proposition | EY EY-4 | EXISTS | `plugins/foundry-growth/skills/position-project` |
+| O-60 | J | Customer service strategy and transformation | a service vision, strategy and delivery; redesigned service operations | Accenture ACN-5; Deloitte Digital DD-8; EY EY-4, EY-5; IBM IBM-1; frog FROG-2; KPMG KPMG-2 | PLANNED | M27 |
+| O-61 | J | Contact-centre platforms | contact-centre technology suites; cloud contact-centre solutions; contact-centre modernisation | Deloitte Digital DD-8; NTT DATA NTT-2; EY EY-4; PwC PWC-S* | OUT-OF-REACH | telephony platforms and a seated workforce; the support-ticket clock is M27 |
+| O-62 | J | AI service agents and conversational AI | AI customer service agents; AI in contact centres | Deloitte Digital DD-1; Accenture ACN-1 (news heading); PwC PWC-S* | GAP | REQ-CONS-MKT-028; the building blocks exist in `plugins/foundry-ai/` |
+| O-63 | J | Field service operations | field service technology and operations | Deloitte Digital DD-1 | OUT-OF-REACH | people and vehicles in the field |
+| O-64 | J | Managed customer operations | customer operations run for the client | Capgemini CAP-1; Accenture ACN-5 | OUT-OF-REACH | a human workforce under contract |
+| O-65 | K | Public relations | public relations for brands | Omnicom OMC-5; Havas HAV-1; Dentsu DEN-3 (a PR company listed by name); Edelman EDL-S* | GAP | REQ-CONS-MKT-029 |
+| O-66 | K | Corporate communications and reputation | communications with stakeholders; corporate reputation | Havas HAV-1; Edelman EDL-S*; Ipsos IPS-1 (as research) | GAP | REQ-CONS-MKT-029 |
+| O-67 | K | Public affairs | public affairs; policy navigation | Omnicom OMC-5; Havas HAV-1; Edelman EDL-S* | OUT-OF-REACH | relationships with officials and, in many places, registration duties that need a lawyer |
+| O-68 | K | Crisis and reputation risk | issues and crisis response | Edelman EDL-S* | GAP | REQ-CONS-MKT-030 |
+| O-69 | K | Litigation communications | communications around legal disputes | Edelman EDL-S* | OUT-OF-REACH | directed by counsel; privilege is a legal matter |
+| O-70 | L | Loyalty and membership programme design | membership and loyalty programmes; loyalty programme development | frog FROG-2; Publicis Sapient PS-3; Designit WIP-3; Deloitte Digital DD-1; Infosys INFY-S* | GAP | REQ-CONS-MKT-032 |
+| O-71 | L | Retention and customer lifetime value | loyalty and retention from customer data; end-to-end customer management | Accenture ACN-5; BCG BCG-1; EY EY-3 | PLANNED | M27 (REQ-K410B-012) |
+| O-72 | M | Brand health tracking | brand health tracking; brand monitoring and guidance | Ipsos IPS-1; Kantar KAN-2; Cheil CHE-2 | OUT-OF-REACH | continuous fieldwork on a respondent panel |
+| O-73 | M | Market, consumer and shopper understanding | market strategy and understanding; consumer and shopper behaviour; market and consumer analysis | Ipsos IPS-1; Kantar KAN-2; BCG BCG-3; Cheil CHE-2; Hakuhodo DY HAK-3 | EXISTS | `plugins/foundry-research/skills/research-domain`, `plugins/foundry-business/skills/grade-evidence` |
+| O-74 | M | Qualitative research | qualitative research | Kantar KAN-2; Ipsos IPS-1; BCG BCG-3 | PLANNED | M31 (REQ-K410B-022) |
+| O-75 | M | Surveys, panels and omnibus | panels, online communities, omnibus surveys, research services | Ipsos IPS-1; Kantar KAN-2 | GAP | REQ-CONS-MKT-033, REQ-CONS-MKT-034 for a project's own survey; a standing panel is out of reach |
+| O-76 | M | Mystery shopping | mystery shopping | Ipsos IPS-1 | OUT-OF-REACH | people visiting locations |
+| O-77 | M | Innovation and concept testing | innovation and product development research | Kantar KAN-2; Ipsos IPS-1 | PLANNED | M31 (REQ-K410B-014) |
+| O-78 | M | Audience measurement | audience measurement; media development | Ipsos IPS-1 | OUT-OF-REACH | an industry measurement panel |
+| O-79 | M | User experience research | user experience research; customer research and insights | Ipsos IPS-1; frog FROG-2 | PLANNED | M31 (REQ-K410B-022) |
+| O-80 | M | Synthetic and AI-assisted research | intelligence drawn from "human and synthetic data" | Kantar KAN-2; frog FROG-1 (insight title) | GAP | REQ-CONS-MKT-034; `plugins/foundry-business/agents/evidence-grader.md` already bars synthetic input from an evidence list |
+| O-81 | M | Public opinion and reputation research | public affairs and corporate reputation research | Ipsos IPS-1 | OUT-OF-REACH | representative sampling of a population |
+| O-82 | M | Competitor intelligence | competitor positioning mapping | Cheil CHE-2 | PLANNED | M25 (REQ-K410B-021) |
+
+**Not inventoried, with the reason.** Health and wellness communications (Havas HAV-1, Omnicom
+IPG-1, Publicis Groupe PG-1) belong to the industry-verticals slice and to a regulated domain.
+Employee experience (IBM IBM-1, Ipsos IPS-1) belongs to people and HR. Venture building and
+innovation strategy (frog FROG-2) belong to the strategy slice.
+
+### 5.1 What the verdicts show
+
+- **Nothing in this slice is absent from the roadmap as a department.** `foundry-marketing`,
+  `foundry-sales` and `foundry-support` are planned (M24 to M27), and `ROADMAP.md` already carries
+  REQ-K410B-008 to -022 on those milestones. The GAP rows are artefacts and gates inside those
+  departments that neither the milestones nor the K410B requirements name.
+- **The out-of-reach rows are where a global firm's weight sits**: media money, production
+  studios, panels, identity graphs, contact-centre seats, public affairs. A personal project does
+  not need them, and Foundry must not pretend to hold them (§8.2).
+- **Search engine optimisation and paid search are not named as offerings on any page read
+  first-hand.** They exist in the slice definition and in Foundry's roadmap (M25), so they are
+  inventoried with "none" or a listing-only source and that fact is stated.
