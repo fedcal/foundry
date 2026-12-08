@@ -802,6 +802,517 @@ tool input, tool output or assistant messages beyond what M09 already does.
 - **Proposed home:** `foundry-core`.
 - **Depends on:** none.
 - **Priority:** P2 (P1 once the absorbed catalogue ships).
+
+### 4.C Installer and profiles
+
+#### REQ-ECCP-016 · The install shows its full plan, including hooks, settings edits and token cost, before writing anything
+
+- **Sources:** `install-plan.js`, `install-apply.js --dry-run --json`, `lib/install/hook-consent.js`,
+  `manifests/install-modules.json` cost labels (rows S03, C14); weakness E11.
+- **User problem:** `scripts/install.mjs` writes on its first run; a user cannot see beforehand which
+  files, which `settings.json` keys, which hooks on which events and how many always-loaded tokens an
+  install will add.
+- **Requirement:** `node scripts/install.mjs --plan [--json]` **(new)** resolves the profile and
+  plugins and prints, without writing: every file operation (create, merge, skip because not owned),
+  every settings and permissions edit as a diff (with `defaultMode` never loosened, as today), each
+  hook to be registered with its event, class and failure policy (from REQ-ECCP-001), each MCP
+  server, and the eager-token figure per plugin with its `estimated`/`measured` label (M88). The
+  plan's operations are exactly those `install-state.json` will record. Applying requires running
+  without `--plan`; the plan prints the hook capability summary (what the gates can deny or ask,
+  what is recorded locally, that nothing leaves the machine) as the consent text.
+- **Improvement over ECC:** ECC's plan does not show token cost or settings diffs, and its setup
+  edits an unrelated user setting (E11). Foundry's plan is complete, machine-readable and equal by
+  test to what the install records.
+- **Configuration surface:** `--plan`, `--json`, existing `--profile`, `--plugins`, `--mode`, `--target`.
+- **Acceptance criteria:**
+  - Given a temporary target, When `install.mjs --plan --profile startup-mvp --target <tmp>` runs,
+    Then no file under `<tmp>` changes (directory hash before and after is equal).
+  - Given the same profile, When the plan's operation list is compared with the `install-state.json`
+    written by a real install into a second temporary target, Then they are equal.
+  - Given a profile whose permissions merge would add `allow` rules, When the plan prints, Then each
+    added rule appears in the diff and `defaultMode` is unchanged.
+  - Given M88 has no measured figure, When the plan prints token cost, Then every figure is labelled
+    `estimated`.
+- **Proposed home:** `scripts/install.mjs`, `lib/install-record.mjs`.
+- **Depends on:** 001; M06; M88 (figures).
+- **Priority:** P1 — trust before install is a Track V adoption question (V3 stranger install).
+
+#### REQ-ECCP-017 · Foundry recommends plugins and a profile from what the repository shows
+
+- **Sources:** `consult.js` (deterministic keyword scorer), `catalog.js`, `lib/project-detect.js`
+  (rows S07, S03).
+- **User problem:** with 24 planned plugins and hundreds of absorbed skills, a new user does not know
+  which to enable.
+- **Requirement:** `foundry recommend [--for "<free text>"]` **(new)** detects stack and context
+  signals from files (lockfiles, framework config, CI files, `pack.v2` `appliesWhen` predicates,
+  scale signals from M16) and optional free text, scores plugins and profiles deterministically, and
+  prints each recommendation with the signals that produced it and the eager-token cost of enabling
+  it. It never enables anything; it prints the `install.mjs --plan` command to run next.
+- **Improvement over ECC:** explains every recommendation with evidence from the repository and
+  prices it in tokens; no model call.
+- **Configuration surface:** none beyond the flags.
+- **Acceptance criteria:**
+  - Given a fixture repository with `angular.json` and `pom.xml`, When `foundry recommend` runs, Then
+    `foundry-dev` is recommended citing both files and the `angular-spring-enterprise` profile is
+    suggested.
+  - Given an empty directory, When it runs, Then it recommends only `foundry-core` and says no
+    signals were found.
+  - Given any run, When the test compares the project tree before and after, Then nothing changed.
+- **Proposed home:** `foundry-core` CLI.
+- **Depends on:** 016; M16.
+- **Priority:** P2.
+
+### 4.D Diagnostics
+
+#### REQ-ECCP-018 · Doctor checks the user's whole instruction surface, not only Foundry's
+
+- **Sources:** `config-health.py` (missing hook scripts, missing rule files, stale guards),
+  `harness-audit.js` (context-efficiency and quality-gate categories), `mcp-inventory.js` (rows S06,
+  S05a).
+- **User problem:** the rules a user believes are in force live in a chain of CLAUDE.md files, rule
+  directories, settings hooks and plugin descriptions; some reference files that no longer exist,
+  some are duplicated, and together they cost tokens on every session — and nothing measures that.
+- **Requirement:** `foundry doctor --instructions` **(new section)** reads, read-only, every
+  always-loaded instruction source Claude Code documents for the project and user (CLAUDE.md chain,
+  `.claude/rules/`, settings-layer hooks, enabled plugins' descriptions) and reports: estimated
+  eager tokens per source (labelled), references to files, scripts, agents or skills that do not
+  exist, hook commands whose script is missing, exact and near-duplicate rule lines across files,
+  and which rule lines are mechanically enforced by a Foundry gate or project rule (REQ-ECCP-002)
+  versus prose only. Every check uses ok / fail / could-not-measure.
+- **Improvement over ECC:** ECC splits this across a Python checker that always exits 0 and a scorer
+  that outputs 0–10 points. Foundry reports facts with exit codes, labels estimates, and ties each
+  rule to whether anything enforces it — the D22 question.
+- **Configuration surface:** `--instructions`, `--json`.
+- **Acceptance criteria:**
+  - Given a fixture CLAUDE.md that references `docs/missing.md` and a settings hook whose script is
+    absent, When `foundry doctor --instructions` runs, Then both are reported as `fail` and the exit
+    code is 1.
+  - Given a rule line "never edit .github/workflows" present in CLAUDE.md, When it runs, Then the
+    line is reported as enforced by `protected-path`.
+  - Given a rule line about writing style, When it runs, Then it is reported as `prose only (not
+    mechanisable)`.
+  - Given an unreadable settings file, When it runs, Then that source is `could-not-measure`, exit 2.
+- **Proposed home:** `foundry-core` (`lib/doctor-checks.mjs`).
+- **Depends on:** 002 (enforced-by column), M88 (token figures).
+- **Priority:** P1 — it shows users, on their own machine, which of their rules nothing enforces.
+
+#### REQ-ECCP-019 · Doctor output is machine-readable, as check results, without a composite score
+
+- **Sources:** `doctor.js --json`, `harness-audit.js` JSON (row S04, S05a).
+- **User problem:** CI and the office (REQ-ECCP-023) cannot consume `foundry doctor`'s text.
+- **Requirement:** `foundry doctor --json` emits one `check-result.v1` per check with status
+  `ok`/`fail`/`could-not-measure`, plus totals. No composite score is computed (declined: scores
+  from presence checks are not evidence, E14).
+- **Improvement over ECC:** contract-backed output, and an explicit refusal to invent a score.
+- **Configuration surface:** `--json`.
+- **Acceptance criteria:**
+  - Given any project, When `foundry doctor --json` runs, Then every element validates against
+    `check-result.v1` with `contract_validate`.
+  - Given the same project, When text and JSON outputs are compared, Then the counts of ok, fail and
+    could-not-measure are equal, and the exit codes are equal.
+- **Proposed home:** `foundry-core`.
+- **Depends on:** none.
+- **Priority:** P2.
+
+### 4.E Dashboard and control pane → extensions of M66 (`foundry-office`)
+
+M66 already decides: record-only hooks, one allowlisted `events.jsonl`, a pure reducer, a browser
+page on 127.0.0.1 with token, Origin/Host checks and CSP, and a mod pane, showing who works, on what,
+for how long, who is blocked or waiting, and handoffs. ECC's surfaces show several things M66 does
+not: **gate outcomes, cost and context, the capability inventory, history, and attention alerts**.
+The requirements below extend M66's reducer and panels; none adds a decision, a network call or a
+mutation, and M66's validator rule (no `permissionDecision` from office hooks) still holds. ECC's
+control actions, airspace canvas and plan canvas are declined (rows S09a, S15).
+
+#### REQ-ECCP-020 · The office shows which gates stopped whom, and why
+
+- **Sources:** control-pane state and lanes; `gateguard-report.js`; ecc2 board "Blocked by failure"
+  (rows S08, S09a, C01).
+- **User problem:** in M66 an agent can look "blocked" without the user seeing that a Foundry gate
+  denied it, which gate, and whether an override was used.
+- **Requirement:** the office reducer reads Foundry's own gate events (`gate_blocked`,
+  `gate_escalated`, `gate_override_used`, `verify-before-claiming`, `subagent_return` over budget)
+  through an allowlist of `kind`, `gate` id, session and agent ids and timestamp, and shows them on
+  the agent's desk and in the text panel: gate id, outcome, and the documentation link for the gate.
+  It never shows the command, path or reason text.
+- **Improvement over ECC:** ECC's dashboards show tool activity with command text but no gate
+  outcomes; Foundry shows exactly the thing it exists to do, without leaking content.
+- **Configuration surface:** `office.showGates` (default `true`).
+- **Acceptance criteria:**
+  - Given a replayed fixture session where agent `foundry-dev:spring-engineer` triggers
+    `read-before-write` and the main session triggers `verify-before-claiming`, When the reducer runs,
+    Then both appear on the right desks with their gate ids, and both renderers reach the same state.
+  - Given fixture events whose `reason` and `file` fields contain marker strings, When rendered, Then
+    no marker appears in the page DOM or the mod output.
+- **Proposed home:** `foundry-office` (M66 extension).
+- **Depends on:** M66; 001 (gate ids and doc anchors).
+- **Priority:** P1 — it is the office's link to Foundry's purpose.
+
+#### REQ-ECCP-021 · The office shows tokens, cost and context pressure per session and per agent, labelled
+
+- **Sources:** control-pane session JSON (tokens, cost, duration), statusline, `cost-tracker.js`,
+  `ecc-metrics-bridge.js`, `ecc-context-monitor.js`, ecc2 budgets and alerts (rows H30, H31, H48, C01).
+- **User problem:** a user watching agents work cannot see which one is consuming the budget or
+  approaching its context limit.
+- **Requirement:** the office reads M69 `usage` and `model_switch` events and the context-pressure
+  events of REQ-ECCP-027, and shows per session and per agent (where the source attributes it):
+  tokens in and out, cache reads, model, cost when `pricing.json` exists (otherwise `UNPRICED`),
+  and the context-pressure tier. Every figure carries `estimated` or `measured`; a missing source is
+  shown as unknown, never zero. Budget warnings from `tokenBudgets` appear on the session.
+- **Improvement over ECC:** ECC prices from a hard-coded table and attributes per session only;
+  Foundry labels every figure, prices only from a dated `pricing.json`, and attributes per agent
+  when the source allows.
+- **Configuration surface:** `office.showCost` (default `true`).
+- **Acceptance criteria:**
+  - Given a fixture with measured usage for two agents and no `pricing.json`, When rendered, Then
+    each agent shows its tokens labelled `measured` and cost `UNPRICED`.
+  - Given a fixture with no usage events, When rendered, Then tokens show `unknown`.
+- **Proposed home:** `foundry-office`.
+- **Depends on:** M66, M69, 027.
+- **Priority:** P1.
+
+#### REQ-ECCP-022 · The office shows memory and handoff state
+
+- **Sources:** control-pane knowledge search and work items; ecc2 `handoff_backlog`, message lanes.
+- **User problem:** the user cannot see that learning candidates are piling up, which facts were
+  injected into the session, or which handoffs await a reply.
+- **Requirement:** an office panel shows pending candidate count (M09 + REQ-ECCP-007), the ids of
+  facts injected this session (REQ-ECCP-008 events), `handoff.v2` artifacts by status, and
+  undispositioned signals at wave end (M15). Ids and counts only.
+- **Improvement over ECC:** derived from contracts and allowlisted events instead of a second
+  database.
+- **Configuration surface:** `office.showMemory` (default `true`).
+- **Acceptance criteria:**
+  - Given a fixture with 4 pending candidates and a `handoff.v2` in `awaiting-reply`, When rendered,
+    Then the panel shows `4` and the handoff with its `to` agent.
+- **Proposed home:** `foundry-office`.
+- **Depends on:** M66, 007, 008.
+- **Priority:** P2.
+
+#### REQ-ECCP-023 · The office shows what is installed and whether it is intact
+
+- **Sources:** `dashboard-web.js` capability tabs, `ecc_dashboard.py` (rows S08, C20).
+- **User problem:** the user cannot see at a glance which Foundry plugins, agents, skills and hooks
+  are enabled and whether any hook script drifted.
+- **Requirement:** a static inventory view built from `foundry doctor --json` (REQ-ECCP-019) and
+  `foundry hooks --json` (REQ-ECCP-001): enabled plugins, counts of agents and skills per plugin,
+  hooks with their effective state, integrity `match`/`drift`, and asset health labels from
+  REQ-ECCP-015. Refreshed on demand, not polled.
+- **Improvement over ECC:** shows effective state and integrity, not just a file catalogue.
+- **Configuration surface:** none.
+- **Acceptance criteria:**
+  - Given a fixture where one hook script's hash differs from `integrity.json`, When the view
+    renders, Then that hook is marked `drift`.
+- **Proposed home:** `foundry-office`.
+- **Depends on:** M66, 001, 015, 019.
+- **Priority:** P2.
+
+#### REQ-ECCP-024 · The office can replay a past session and export a redacted snapshot
+
+- **Sources:** `sessions-cli.js`, `session-inspect.js`, ecc2 timeline (rows S08, C01).
+- **User problem:** after the fact, a user (or a bug report) needs to see what happened in a session,
+  and M66's replay exists only for tests.
+- **Requirement:** the office lists past sessions from `events.jsonl` and replays one through the
+  reducer at chosen speed; `office export <session>` **(new)** writes a JSON snapshot containing only
+  allowlisted fields, safe to attach to an issue.
+- **Improvement over ECC:** replay from the same reducer the live view uses, and an export that is
+  safe by construction.
+- **Configuration surface:** retention follows M66's size cap and rotation.
+- **Acceptance criteria:**
+  - Given a fixture session, When replayed, Then the final reducer state equals the live run's state.
+  - Given an exported snapshot, When a test checks its keys, Then every key is in the M66 allowlist.
+- **Proposed home:** `foundry-office`.
+- **Depends on:** M66.
+- **Priority:** P2.
+
+#### REQ-ECCP-025 · The user is told when an agent needs them
+
+- **Sources:** `stop:desktop-notify`, ecc2 `notifications.rs` (quiet hours, approval events)
+  (rows H49, C01).
+- **User problem:** an agent waits on an approval (`ask`) or finishes while the user is in another
+  window.
+- **Requirement:** opt-in notifications driven by the office reducer: an agent waiting on an
+  escalation longer than T, a session finished, a budget warning. Delivery through the platform's
+  own mechanism where one exists without dependencies (macOS `osascript`, Windows toast through
+  PowerShell, Linux `notify-send` if present), else a terminal bell. The notification text is a
+  fixed template with ids only, never the assistant's message.
+- **Improvement over ECC:** ECC shows 100 characters of the assistant's reply and does nothing on
+  plain Linux; Foundry's text carries no content and degrades explicitly.
+- **Configuration surface:** `office.notify` (default `false`), threshold T *(proposed 60 s — Q-11)*,
+  quiet hours.
+- **Acceptance criteria:**
+  - Given `office.notify: true` and a fixture where an `ask` remains unanswered for T + 1 s, When the
+    reducer runs, Then exactly one notification request is emitted with the agent id and no message
+    text.
+  - Given a platform with no notifier, When a notification is due, Then the fallback is used and
+    `foundry doctor` reports the notifier as unavailable.
+- **Proposed home:** `foundry-office`.
+- **Depends on:** M66.
+- **Priority:** P2.
+
+#### REQ-ECCP-026 · An optional Foundry statusline
+
+- **Sources:** `scripts/hooks/ecc-statusline.js`, `lib/statusline-render.js`.
+- **User problem:** the enforcement level, the last gate that fired and the context pressure are
+  invisible during normal work.
+- **Requirement:** `foundry statusline` **(new)** prints one line for Claude Code's `statusLine`
+  command: enforcement level, last gate fired (id), pending candidates, context-pressure tier and
+  budget state, each labelled. It is applied only by `foundry profile` with a printed diff, never by
+  plugin install.
+- **Improvement over ECC:** shows Foundry's state rather than only cost; never written into
+  settings silently.
+- **Configuration surface:** fields to show; applied or not via `foundry profile`.
+- **Acceptance criteria:**
+  - Given a fixture statusline input and metrics, When `foundry statusline` runs, Then it prints one
+    line within a fixed width and exits 0 within the REQ-ECCP-005 budget.
+  - Given `foundry profile` applies it, When the test reads settings, Then only the `statusLine` key
+    changed and the diff was printed first.
+- **Proposed home:** `foundry-core` CLI (or `foundry-office`).
+- **Depends on:** 001, 027.
+- **Priority:** P2.
+
+### 4.F Token and context controls
+
+#### REQ-ECCP-027 · Context pressure is signalled, and a checkpoint can be required at a threshold
+
+- **Sources:** `suggest-compact.js`, `ecc-context-monitor.js`, `context-gate.js` (rows H10, H18, H31).
+- **User problem:** sessions run into compaction or the context limit in the middle of work, and
+  what was in flight is lost or summarised badly.
+- **Requirement:** Foundry measures context usage from a documented source when one exists (the
+  M69 spike decides which; otherwise the figure is `could-not-measure` and nothing fires). At
+  configured tiers it injects one note per tier per session. At the top tier, in `checkpoint` mode,
+  it instructs the agent to stop at a clean point and write a `handoff.v2` with the session recap
+  (REQ-ECCP-009), then prints the resume instruction; `precompact-persist` does the same if
+  compaction happens first. It never blocks a tool. Each tier crossing is recorded as
+  `context_pressure` (tier only).
+- **Improvement over ECC:** ECC derives context from a statusline side file and cost from a
+  hard-coded table, with three overlapping hooks. Foundry has one hook, a documented source or an
+  honest `could-not-measure`, and a contract-backed checkpoint.
+- **Configuration surface:** `context.tiers` *(proposed 65/80/90% used — Q-12)*, `context.mode` =
+  `off` | `advise` (default) | `checkpoint`.
+- **Acceptance criteria:**
+  - Given a fixture source reporting 81% used and tiers 65/80/90, When the hook runs twice, Then
+    exactly one 80% note is injected and one `context_pressure` event recorded.
+  - Given `context.mode: "checkpoint"` and 91%, When the hook runs, Then the note names the
+    `handoff.v2` path to write and no tool call is denied.
+  - Given no documented source, When the hook runs, Then nothing is injected and `foundry doctor`
+    reports context pressure as `could-not-measure`.
+- **Proposed home:** `foundry-core`.
+- **Depends on:** M69 spike; 009.
+- **Priority:** P1.
+
+#### REQ-ECCP-028 · Skill discovery stays within the eager-token budget at catalogue scale
+
+- **Sources:** `lib/context-profiles.js`, `context-selection.js`, `context-retrieval.js`,
+  `context-routing-index.js`, `manifests/context-profiles/*`, `ci/evaluate-context-routing.js`
+  (rows S11, C10, C15, H52, H53).
+- **User problem:** absorbing hundreds of skills (decision 2026-12-08) means hundreds of skill
+  descriptions loaded into every session, which breaks M88's eager budget and the user's context.
+- **Requirement:** when the enabled skills' descriptions exceed the eager budget, Foundry ships a
+  **routed mode**: only a core set (chosen from REQ-ECCP-015 usage and the profile) stays eagerly
+  described; the rest are discoverable through a Foundry MCP tool `skill_search` **(new)** backed by
+  an offline lexical index over names, descriptions and triggers, and `prompt-context.mjs` suggests
+  at most K routed skills when a prompt matches strongly. A CI gate holds routing quality on a frozen
+  prompt corpus (top-1, top-3, zero wrong suggestions) and M88's measured eager figure.
+- **Improvement over ECC:** ECC's figures are byte estimates over metadata and explicitly
+  unobserved (E13). Foundry's eager figure is measured (M88), routing quality is gated in CI, and the
+  eager set is chosen from usage data.
+- **Configuration surface:** `skills.mode` = `eager` | `routed` | `auto` (default `auto`: routed
+  only above budget), `skills.eagerSet`, K *(proposed 3 — Q-13)*, routing thresholds *(proposed
+  top-3 ≥ 0.88, top-1 ≥ 0.80, ECC's — Q-13)*.
+- **Acceptance criteria:**
+  - Given 400 fixture skills and `skills.mode: auto`, When `foundry tokens --budget` runs, Then the
+    eager figure is within M88's budget and the report names the mode.
+  - Given the frozen routing corpus, When `node scripts/eval-skill-routing.mjs` **(new)** runs in CI,
+    Then it prints top-1, top-3 and wrong-suggestion counts and fails below threshold.
+  - Given `skills.mode: eager`, When the same budget check runs over budget, Then it fails with the
+    overage, never silently routes.
+- **Proposed home:** `foundry-core` (MCP tool, index builder), M88 extension.
+- **Depends on:** 015; M88.
+- **Priority:** P1 — without it the absorption decision contradicts the token budget.
+
+### 4.G Multi-harness (after the Track V gate, D24)
+
+#### REQ-ECCP-029 · A harness capability matrix and adapter record exist before any pilot harness
+
+- **Sources:** `lib/harness-capabilities.js`, `harness-adapter-compliance.js` and its 18 records
+  (rows S05b, S12b).
+- **User problem:** a user of another harness cannot tell which Foundry protections would exist
+  there and which would silently disappear.
+- **Requirement:** `plugins/foundry-core/data/harness-matrix.json` **(new)** lists, per candidate
+  harness: hook events available and their payload fields, which Foundry gates map to which event,
+  which degrade to advisory or are absent, how assets are delivered, a verification command, the
+  date verified, sources read and an owner. A validator checks fields, dates and source links;
+  documentation is generated from it. No harness is called "supported" unless every Foundry gate
+  has a stated mapping.
+- **Improvement over ECC:** ECC's matrix and records live in code and markdown that disagree in one
+  case (E15); Foundry's is data, checked, and states lost protections per gate — the honest form of
+  M89 limit 8.
+- **Configuration surface:** none (data).
+- **Acceptance criteria:**
+  - Given a matrix row without `verifiedOn` or with a source link that 404s in a recorded check,
+    When `validate-assets` runs, Then it fails naming the row.
+  - Given the generated page, When it is compared with the data, Then they are equal.
+- **Proposed home:** `foundry-core` data + site; the pilot-harness milestone D24 requires.
+- **Depends on:** Track V gate.
+- **Priority:** P1 for the research artefact (it is the prerequisite D24 names), P2 for anything
+  built on it.
+
+#### REQ-ECCP-030 · Foundry assets are emitted for a pilot harness from a neutral form, with degradation stated
+
+- **Sources:** `lib/agent-ir.js`, `schemas/agent.schema.json`, `agent-convert.js`, the content
+  transforms and the 19 install targets (rows S12a, S12b, C12, H54–H57).
+- **User problem:** a team using a second harness beside Claude Code wants the same agents, skills
+  and gates there.
+- **Requirement:** a neutral representation for agents, skills and rules, and one emitter per pilot
+  harness (at most two before 1.0, per D24), with golden-file tests. Every emitted asset that loses a
+  gate on that harness carries a generated notice naming the gate. Install for the harness uses the
+  same install record (M06) and plan (REQ-ECCP-016).
+- **Improvement over ECC:** two harnesses done fully instead of nineteen partially; losses stated in
+  the asset itself.
+- **Configuration surface:** `--target <harness>` on `install.mjs`.
+- **Acceptance criteria:**
+  - Given the pilot harness, When `node scripts/emit-harness.mjs --target <h>` **(new)** runs, Then
+    the output equals the golden files and every asset whose gate is absent carries the notice.
+- **Proposed home:** new pilot-harness milestone.
+- **Depends on:** 029, 016.
+- **Priority:** P2.
+
+#### REQ-ECCP-031 · The kernel MCP server works from any MCP-capable harness
+
+- **Sources:** `memory-mcp.mjs` (`ECC_MEMORY_HARNESS`, `sourceHarness`, `targetHarnesses`) (row S10a).
+- **User problem:** a team switching harness loses access to its memory, contracts and runbooks.
+- **Requirement:** `plugins/foundry-core/mcp/server.mjs` runs unchanged under the pilot harness's MCP
+  client; writes record the harness id in `source`; a conformance test drives every tool over stdio
+  with no Claude Code present.
+- **Improvement over ECC:** one memory model shared across harnesses rather than a parallel vault.
+- **Configuration surface:** `FOUNDRY_HARNESS` environment value recorded in `source`.
+- **Acceptance criteria:**
+  - Given a stdio client fixture, When it calls `memory_write`, `memory_search`, `contract_validate`
+    and `runbook_get`, Then each returns the same result as under Claude Code's fixture.
+- **Proposed home:** `foundry-core`.
+- **Depends on:** 029.
+- **Priority:** P2.
+
+#### REQ-ECCP-032 · The agent-surface audit covers other harnesses' configuration
+
+- **Sources:** `mcp-inventory.js` and readers for Claude Code, Codex and OpenCode, with redaction
+  (row S06).
+- **User problem:** an MCP server or hook configured in another harness on the same machine is an
+  unseen part of the attack surface.
+- **Requirement:** `foundry-core:audit-agent-surface` reads, read-only, the documented configuration
+  files of harnesses in the matrix (REQ-ECCP-029), redacts secret-like values with the `guard-write`
+  detectors, and lists servers configured in more than one harness.
+- **Improvement over ECC:** part of an existing security audit with findings, not a separate list.
+- **Configuration surface:** harnesses to include.
+- **Acceptance criteria:**
+  - Given fixture Codex and Claude configs both defining server `github` with a token, When the audit
+    runs, Then `github` is listed for both and the token is `[REDACTED]`.
+- **Proposed home:** `foundry-core` skill.
+- **Depends on:** 029.
+- **Priority:** P2.
+
+### 4.H Gate quality and evals
+
+#### REQ-ECCP-033 · Every blocking gate has a measured false-block rate and a regression corpus
+
+- **Sources:** `scripts/dev/gateguard-eval.js` (denials, redundant denials, must-deny bypasses,
+  SARIF), `tests/fixtures/gateguard-scenarios/`, `gateguard-report.js` (rows S01b, C19).
+- **User problem:** a gate that blocks benign work trains users to turn it off; today nobody knows
+  how often each Foundry gate does that.
+- **Requirement:** `evals/gates/` **(new)** holds, per blocking gate and per project rule template, a
+  frozen corpus of benign and harmful tool-call payloads (hash-pinned). `foundry gates eval`
+  **(new)** replays them through the hooks without a model and reports per gate: true blocks, false
+  blocks, misses, with Wilson intervals. CI fails when a gate's false-block count rises or a
+  must-block is missed. This complements M83, which measures prevention on rule corpora but not
+  false blocks on benign work.
+- **Improvement over ECC:** ECC measured one gate on a branch with a synthetic corpus and published
+  no false-block rate; Foundry measures every gate, in CI, with the method beside the figure.
+- **Configuration surface:** none (corpus and thresholds in the repository).
+- **Acceptance criteria:**
+  - Given the corpus, When `foundry gates eval --json` runs, Then each gate reports counts and an
+    interval, and the corpus sha256 matches the pinned value.
+  - Given a change that makes `rm-recursive-force` match `rm -r build/` without `-f`, When CI runs,
+    Then the job fails naming the new false block.
+  - Given a gate's default is proposed to move from `escalate` to `deny` (or `lateralStrike` to
+    `block`), When the proposal is reviewed, Then a recorded false-block figure from this eval is
+    required (rule added to `AUTHORING.md`).
+- **Proposed home:** `foundry-core` + `evals/`; extends M83.
+- **Depends on:** 001; M83.
+- **Priority:** P1 — it is how "no weak points" becomes a number instead of a claim.
+
+#### REQ-ECCP-034 · Eval runs carry receipts and can be re-scored offline
+
+- **Sources:** `lib/eval-harness/{capsule,envelope,receipt,replay}.js`,
+  `schemas/capsule-envelope.schema.json` (rows S13, C11).
+- **User problem:** a published eval figure cannot be checked later: which dataset, which Foundry
+  version, which hooks, which model produced it?
+- **Requirement:** every run file under `evals/runs/` carries a receipt: dataset sha256, Foundry
+  version and commit, `integrity.json` digest, Claude Code version, model ids, arms, start and end,
+  and the sha256 of each recorded output. `node evals/<suite>/run.mjs --rescore <run>` **(new)**
+  recomputes every score from recorded outputs without any model call and must reproduce the
+  published figures exactly. A receipt is append-only: a run file whose receipt does not match its
+  content fails validation.
+- **Improvement over ECC:** ECC's capsule library is thorough but has no dataset and no published
+  run; Foundry applies the receipt to the evals it actually publishes (M83, M84).
+- **Configuration surface:** none.
+- **Acceptance criteria:**
+  - Given a run file, When one recorded output byte changes, Then `--rescore` fails naming the item.
+  - Given an unchanged run file, When `--rescore` runs, Then every published figure is reproduced.
+- **Proposed home:** `evals/`; M84 extension. A contract, if needed, is a new `vN` file.
+- **Depends on:** M84.
+- **Priority:** P2.
+
+### 4.I Coordination
+
+#### REQ-ECCP-035 · Parallel agents are warned before they edit the same code
+
+- **Sources:** `lib/agent-proximity/*`, `proximity-tick.js`, `coordination-inventory.js`,
+  `worktree-lifecycle.js` predicted conflicts (rows S09b, S14a).
+- **User problem:** in a wave of parallel agents in separate worktrees, two agents change the same
+  lines and the conflict appears only at convergence.
+- **Requirement:** at wave checkpoints, `foundry-orchestrator` runs an overlap check across the
+  wave's worktrees (same files changed, predicted merge conflict via `git merge-tree`) and records an
+  advisory `signal` for the owners; the office shows the pair. No message is injected into another
+  agent's context automatically.
+- **Improvement over ECC:** uses git's own conflict prediction and Foundry's signal routing instead
+  of a heuristic airspace model with automatic steer/hold messages.
+- **Configuration surface:** `orchestration.overlapCheck` (default `true` in multi-worktree waves).
+- **Acceptance criteria:**
+  - Given two fixture worktrees that change the same function, When the check runs, Then one signal
+    names both worktrees and the file, and `git merge-tree` predicted a conflict.
+  - Given non-overlapping changes, When it runs, Then no signal is recorded.
+- **Proposed home:** `foundry-core` orchestration (playbooks).
+- **Depends on:** M15 signals.
+- **Priority:** P2.
+
+### 4.J Asset hygiene
+
+#### REQ-ECCP-036 · Shipped assets contain no invisible Unicode, no personal paths and no unknown hook keys
+
+- **Sources:** `ci/check-unicode-safety.js`, `ci/validate-no-personal-paths.js`,
+  `ci/check-hooks-schema-keys.js` (row S16a).
+- **User problem:** an invisible or bidirectional character in an agent or skill can hide
+  instructions from a reviewer; a personal absolute path leaks a maintainer's username; an unknown key
+  in `hooks.json` is reported as an error when Claude Code loads the plugin.
+- **Requirement:** `scripts/validate-assets.mjs` fails on: zero-width and bidirectional-control
+  characters in any shipped text file (with an explicit allowlist for files that need them, e.g.
+  Italian or RTL documentation); absolute home-directory paths for macOS, Linux and Windows users in
+  shipped files; keys in any plugin's `hooks.json` outside the set the Claude Code hooks reference
+  documents.
+- **Improvement over ECC:** folded into the one validator that already gates every commit.
+- **Configuration surface:** the allowlist file.
+- **Acceptance criteria:**
+  - Given a fixture agent file containing U+202E, When `node scripts/validate-assets.mjs` runs, Then
+    it fails naming the file, line and code point.
+  - Given a skill containing `/Users/alice/`, When it runs, Then it fails naming the file.
+  - Given a `hooks.json` with a `description` key on an entry, When it runs, Then it fails naming the
+    key.
+- **Proposed home:** `scripts/validate-assets.mjs`.
+- **Depends on:** none.
+- **Priority:** P1 — cheap, and an injection vector matters more once hundreds of absorbed skills
+  arrive.
+
 ## Appendix A — Inventory with one verdict per row
 
 Verdict vocabulary (shared brief): **EXISTS** (cite path) · **PLANNED** (cite milestone) · **GAP**
