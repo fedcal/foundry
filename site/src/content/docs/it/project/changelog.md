@@ -21,6 +21,22 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
 
 ### Fixed
 
+- **The Bash rules no longer read a heredoc body as commands when the body is only written to a
+  file** (#166). `cat > notes.md <<'EOF'` with a line that says `rm -rf build`, `chmod 777` or
+  `DROP TABLE` writes that line; it runs nothing, and it was denied. The body is now left out of
+  what the nine rules read when the heredoc is attached to `cat`, `tee` or a bare redirection and
+  every other command of the same call is one that cannot run text or a file (the list is on each
+  rule's page), and for a message built with `git commit -m "$(cat <<'EOF' … )"` or
+  `gh pr create --body`. Everything else is judged in full, as before: a heredoc fed to `bash`,
+  `sh`, `ssh`, `python`, `node`, `psql` or any other program, piped onward, inside
+  `bash -c "$( … )"` or `eval`, or written to a script the same call runs; and any call the gate
+  cannot classify (a comment, a backtick, an assignment, a function, a delimiter that is not one
+  plain word, an unquoted delimiter whose body holds a `$`, a backtick or a backslash). Where a
+  data heredoc writes is still judged: the protected-path rule, `foundry-config-write` and the
+  secret scan read the full command. A property named `foundry` in `node -e` or `python3 -c` code
+  (`(cfg || {}).foundry`) is no longer read as Foundry's directory; code that names the
+  configuration in a string is still denied, even when it only reads it. The no-decision corpus
+  went from 60 of 68 to 68 of 68.
 - **The secret gate message used the wrong article**: "what looks like a AWS access key id". It now
   reads "an AWS access key id", and "an" before the Anthropic and OpenAI labels (#156).
 - **`command-too-long` is stated as a gate without an override** (#158). The code never consulted
@@ -60,13 +76,12 @@ lockstep: un solo numero di rilascio, un solo tag `vX.Y.Z`.
   residual forms, among them a target or content held in a variable, another program's inline code,
   and any write by a child process (`npm install`, a script, `make`). The gate now also asks about
   `rm`, `touch`, `git checkout --` and `git restore` of a protected file. Read-before-write is not
-  applied to shell writes. Known and not fixed here: the other 8 of those 68
-  are false positives of older rules (`rm-recursive-force`, `chmod-777`, `foundry-config-write`),
-  which read never-executed text (a heredoc body being written to a file, a property named
-  `foundry` in `node -e` code) as a command. M82 leaves them as they were. 11 cases from the
-  2026-12-08 measurement are now in that corpus: 6 reproduce a block and are still denied, 2 are
-  controls that pass, and 3 are reconstructions of two recorded blocks (a look-alike `.foundry-src`
-  path, a string in a test-corpus entry) that do not reproduce them, before or after M82.
+  applied to shell writes. The other 8 of those 68 were
+  false positives of older rules, which read never-executed text as a command; they are fixed in
+  this release (#166, under Fixed), and all 68 now get no decision. 11 of the 68 come from the
+  2026-12-08 measurement: 6 reproduced a block, 2 are controls, and 3 are reconstructions of two
+  recorded blocks (a look-alike `.foundry-src` path, a string in a test-corpus entry) that do not
+  reproduce them, on any version.
 
 ## [0.2.10] — 2026-12-08
 

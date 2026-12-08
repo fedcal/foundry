@@ -5079,9 +5079,10 @@ judgeable protected-path forms escalated and **0 of 22** judgeable secret forms 
       (2026-12-08, macOS).**
 - [x] Every `judgeable` form whose inline content matches a secret-detector fixture is denied,
       with no override path, as `guard-write` denies it. **22 of 22 (2026-12-08, macOS).**
-- [ ] A read-only corpus of at least 30 commands (`cat`, `grep`, `sed -n`, `git diff` and others)
-      produces **0** escalations and **0** denials. **Open: 60 of 68 get no decision; 8 are denied
-      by rules older than M82 (2026-12-08, macOS).**
+- [x] A read-only corpus of at least 30 commands (`cat`, `grep`, `sed -n`, `git diff` and others)
+      produces **0** escalations and **0** denials. **68 of 68 get no decision (2026-12-08, macOS,
+      `node --test plugins/foundry-core/test/shell-writes.test.mjs`); it was 60 of 68 before the
+      heredoc fix, issue #166.**
 - [x] `gates.md` (EN and IT) lists every `residual` form of the corpus and the child-process limit.
       **36 of 36 in each language (2026-12-08).**
 - [x] `grep -rn THRIFTY_SONIC README.md site/src` prints nothing, or only lines that carry the
@@ -5099,22 +5100,26 @@ escalated **55 of 55**, 100.0% (baseline 0 of 55; box 2); judgeable secret forms
 **22 of 22** (baseline 0 of 22; box 3); Write-versus-shell parity on **68 of 68** judgeable forms
 without a secret; negative controls left alone 13 of 13; `gates.md` EN and IT list all 36 residual
 forms and the child-process limit (box 5, two tests); `grep -rn THRIFTY_SONIC README.md site/src`
-prints nothing, exit 1 (box 6). **The read-only box stays open, at 60 of 68:** the no-decision
-corpus now holds 68 commands (57 read-only ones and 11 added on 2026-12-08 from the false
+prints nothing, exit 1 (box 6). **The read-only box: 68 of 68 since issue #166; 60 of 68 with M82 alone.** The no-decision
+corpus holds 68 commands (57 read-only ones and 11 added on 2026-12-08 from the false
 positives of `docs/research/benchmarks/2026-12-08-measurement-quality.md`, each run before it was
-labelled). 60 give 0 escalations and 0 denials. 8 are denied by rules older than M82, with the
-same answer before and after the merge: `rm-recursive-force` on ro-059, ro-060 and ro-068 and
+labelled). With M82 alone 60 gave 0 escalations and 0 denials and 8 were denied by rules older than M82, with
+the same answer before and after the merge: `rm-recursive-force` on ro-059, ro-060 and ro-068 and
 `chmod-777` on ro-058 (a phrase inside a heredoc body being written to a file),
 `foundry-config-write` on ro-063 and ro-067 (a heredoc body naming `.foundry/config.json` where a
 command would) and on ro-056 and ro-057 (`node -e` code reading a property named `foundry` after
-a parenthesis). Of the 11 evidence cases, 6 reproduce a block and are still blocked (ro-058, ro-059,
+a parenthesis). Of the 11 evidence cases, 6 reproduced a block (ro-058, ro-059,
 ro-060, ro-063, ro-067, ro-068); 2 are controls that pass (ro-064 prose naming the config file,
 ro-065 a JavaScript string); and 3 (ro-061 and ro-066 for block #10, the look-alike `.foundry-src`
 path, and ro-062 for block #11, a string in a test-corpus entry) are reconstructions that **do not
 reproduce** the recorded block, before or after M82, so they prove nothing about it: the original
-commands are needed. M82 fixes none of the reproduced cases and breaks none: its rules judge write targets and inline content, and the older rules
-still read the whole command text. They are recorded as known false positives with a `todo` test;
-M100 (REQ-BENCH-E-002) owns the fix. **The M04-matrix box stays open:** no CI leg has run on the
+commands are needed. M82 itself fixed none of the reproduced cases and broke none: its rules judge write targets and
+inline content. Issue #166 fixed all 8 on the same branch: a heredoc body that is only written to
+a file is no longer read by the nine Bash rules (`lib/heredoc-data.mjs`; a heredoc fed to a shell
+or any other program is still judged in full: 56 cases that must still be decided and 21 that
+must get no decision, in `plugins/foundry-core/test/heredoc-data.test.mjs`), and a property named `foundry` in `node -e`
+code is no longer read as the directory. The match-context telemetry of REQ-BENCH-E-002 stays
+with M100. **The M04-matrix box stays open:** no CI leg has run on the
 merged tree.
 
 **Owner.** Agents build and review it; the maintainer reviews the gate change and releases it.

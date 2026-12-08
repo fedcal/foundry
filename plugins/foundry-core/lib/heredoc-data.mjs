@@ -1,0 +1,276 @@
+/**
+ * Which heredoc bodies of a bash command are DATA, so that the command rules of guard-bash do
+ * not read their text as commands (issue #166).
+ *
+ * `cat > notes.md <<'EOF'` followed by a line that says `rm -rf build` writes that line to a
+ * file; it deletes nothing. The nine Bash rules used to read the body as commands and deny it.
+ * A heredoc fed to `bash`, piped to `sh`, or written to a script the same call then runs IS
+ * executed, and telling the two apart from a command string is only safe in one direction. So
+ * the answer here is all or nothing, and it leans to "judged":
+ *
+ * A body is data only when ALL of this holds, for the whole Bash call:
+ *  1. the call parses under the small grammar below, with nothing left over;
+ *  2. every heredoc is attached to `cat`, `tee` or a bare redirection;
+ *  3. every other command of the call, pipes and `$( … )` included, is on a short list of
+ *     commands that cannot run text or a file (FILE_SAFE), or, when the call redirects nothing
+ *     to a file, on the list a commit or pull-request message is built with (MESSAGE_SAFE and
+ *     MESSAGE_TOOLS);
+ *  4. for a heredoc with an UNQUOTED delimiter, the body holds no `$`, backtick or backslash:
+ *     the shell expands such a body, so `$(rm -rf x)` in it runs, and a backslash-newline can
+ *     end it earlier than this file would think.
+ * When any of them fails, the command is returned unchanged and judged in full, exactly as it
+ * was before. A wrong guess here can therefore only keep an old false positive, never open a
+ * door: the lines removed are lines bash never runs.
+ *
+ * The grammar refuses, on purpose, what would let bash and this file disagree about where a
+ * body starts or ends: a comment (`cat > f # <<EOF` opens no heredoc in bash), a backtick, a
+ * process substitution, arithmetic (`$((1<<2))`), ANSI-C quoting, a `case` terminator, a function
+ * definition, a delimiter that is not one plain word (`<<E"O"F`), a heredoc that is never
+ * terminated, and a line that ends inside a quote or a substitution while a body is pending.
+ *
+ * Bash only. PowerShell has no heredoc; its here-strings are read by lib/shell-pwsh.mjs.
+ * What a data heredoc WRITES is still judged: lib/shell-writes.mjs reads the full command, so
+ * the target meets the protected-path rule and the body meets the secret scan, and
+ * lib/switchboard-write.mjs still sees a target that is Foundry's own configuration.
+ *
+ * Linear in the command's length. Node standard library only; reads nothing from disk.
+ */
+
+/** `<<`, an optional `-`, then one plain delimiter word, quoted as a whole or not at all. */
+const DELIMITER = /^<<(-?)[ \t]*(?:'([A-Za-z0-9_]+)'|"([A-Za-z0-9_]+)"|\\([A-Za-z0-9_]+)|([A-Za-z0-9_]+))(?=[\s;|&<>)]|$)/;
+const OPERATOR_LOOKAHEAD = 128;
+const FD_DUPLICATE = /^(?:\d+-?|-)(?=[\s;|&<>)]|$)/;
+
+/** What a heredoc may be attached to. '' is a bare redirection (`> file <<EOF`). */
+const CONSUMERS = new Set(['cat', 'tee', '']);
+/** Commands that cannot run their arguments, their standard input or a file. */
+const FILE_SAFE = new Set(['cat', 'tee', 'echo', 'printf', 'cd', 'pwd', 'ls', 'mkdir', 'touch', 'cp', 'mv', 'rm', 'chmod',
+  'wc', 'head', 'tail', 'true', 'false', ':', 'test', '[', 'sleep', 'date', 'basename', 'dirname']);
+/**
+ * A message built from a heredoc: `git commit -m "$(cat <<'EOF' … )"`. git and gh run hooks and
+ * configured programs, so they are allowed only when the call redirects nothing to a file: a
+ * call that writes `.git/hooks/pre-commit` and then commits is judged in full.
+ */
+const MESSAGE_SAFE = new Set(['cat', 'echo', 'printf', 'cd', 'pwd', 'true', 'false', ':']);
+const MESSAGE_TOOLS = Object.freeze({
+  git: new Set(['add', 'commit', 'tag', 'status', 'diff', 'log', 'show', 'rev-parse', 'branch']),
+  gh: new Set(['issue', 'pr']),
+});
+/** The two lists, for the generated gate pages (site/scripts/gen-gates.mjs): documentation cannot drift from them. */
+export const HEREDOC_SAFE_COMMANDS = Object.freeze([...FILE_SAFE]);
+export const HEREDOC_MESSAGE_TOOLS = Object.freeze(Object.fromEntries(Object.entries(MESSAGE_TOOLS).map(([tool, subs]) => [tool, Object.freeze([...subs])])));
+const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
+/** What the shell still expands in the body of a heredoc with an unquoted delimiter. */
+const EXPANDS = /[$`\\]/;
+const NOT_A_FILE = /^\/dev\/null$/;
+
+const newCommand = () => ({ words: [], toFile: false, heredocs: [] });
+
+/**
+ * One pass over the command: its simple commands (at every nesting level) and its heredocs.
+ * `ok` is false, with `why`, as soon as something outside the grammar is met.
+ */
+function scan(cmd) {
+  const commands = [];
+  const heredocs = [];
+  const stack = []; // "'", '"', or { kind: '$(' | '(', command, word, awaiting }
+  let command = newCommand();
+  let word = null; // { text, plain }
+  let awaiting = null; // 'in' | 'out': the next word is a redirection operand
+  let pending = []; // heredocs opened on this line: { heredoc, depth }
+  let why = null;
+  const fail = (reason) => { why = why ?? reason; };
+
+  const startWord = (plain) => { if (!word) word = { text: '', plain: true }; if (!plain) word.plain = false; };
+  const endWord = () => {
+    if (!word) return;
+    if (awaiting === 'out' && !NOT_A_FILE.test(word.text)) command.toFile = true;
+    if (!awaiting) command.words.push(word);
+    awaiting = null;
+    word = null;
+  };
+  const endCommand = () => {
+    endWord();
+    awaiting = null;
+    if (command.words.length || command.toFile || command.heredocs.length) commands.push(command);
+    command = newCommand();
+  };
+  // A file descriptor glued to an operator (`2>`, `3<<EOF`) is not a word of the command.
+  const beforeOperator = () => { if (word && /^\d+$/.test(word.text) && word.plain) word = null; else endWord(); };
+  const open = (kind) => {
+    stack.push({ kind, command, word, awaiting });
+    command = newCommand(); word = null; awaiting = null;
+  };
+  const close = () => {
+    endCommand();
+    const frame = stack.pop();
+    ({ command, word, awaiting } = frame);
+    if (frame.kind === '$(') { startWord(false); word.text += '$()'; }
+  };
+  const readBodies = (from) => {
+    let at = from;
+    for (const { heredoc, depth } of pending) {
+      if (depth !== stack.length) { fail('a line that ends inside a substitution while a heredoc body is pending'); break; }
+      heredoc.bodyStart = at;
+      let terminated = false;
+      while (at < cmd.length) {
+        const nl = cmd.indexOf('\n', at);
+        const end = nl === -1 ? cmd.length : nl;
+        const line = cmd.slice(at, end);
+        const next = nl === -1 ? cmd.length : nl + 1;
+        if ((heredoc.strip ? line.replace(/^\t+/, '') : line) === heredoc.delim) {
+          heredoc.body = cmd.slice(heredoc.bodyStart, at);
+          heredoc.bodyEnd = next;
+          terminated = true;
+          at = next;
+          break;
+        }
+        at = next;
+      }
+      if (!terminated) { fail('a heredoc that is never terminated'); break; }
+    }
+    pending = [];
+    return at;
+  };
+
+  let i = 0;
+  while (i < cmd.length && !why) {
+    const ch = cmd[i];
+    const top = stack[stack.length - 1];
+    if (top === "'") {
+      if (ch === "'") stack.pop(); else { if (ch === '\n' && pending.length) fail('a line that ends inside a quote while a heredoc body is pending'); word.text += ch; }
+      i += 1;
+    } else if (top === '"') {
+      if (ch === '\\' && i + 1 < cmd.length) { word.text += cmd[i + 1]; i += 2; }
+      else if (ch === '"') { stack.pop(); i += 1; }
+      else if (ch === '`') fail('a backtick substitution');
+      else if (ch === '$' && cmd[i + 1] === '(') {
+        if (cmd[i + 2] === '(') fail('arithmetic'); else { open('$('); i += 2; }
+      } else { if (ch === '\n' && pending.length) fail('a line that ends inside a quote while a heredoc body is pending'); word.text += ch; i += 1; }
+    } else if (ch === '\\') {
+      if (cmd[i + 1] === '\n') { if (pending.length) fail('a line continuation while a heredoc body is pending'); i += 2; }
+      else { startWord(false); word.text += cmd[i + 1] ?? ''; i += 2; }
+    } else if (ch === "'" || ch === '"') {
+      startWord(false); stack.push(ch); i += 1;
+    } else if (ch === '`') {
+      fail('a backtick substitution');
+    } else if (ch === '$') {
+      if (cmd[i + 1] === '(') {
+        if (cmd[i + 2] === '(') fail('arithmetic'); else { startWord(false); open('$('); i += 2; }
+      } else if (cmd[i + 1] === "'" || cmd[i + 1] === '"') fail('ANSI-C or locale quoting');
+      else { startWord(false); word.text += ch; i += 1; }
+    } else if (ch === '#' && !word) {
+      fail('a comment');
+    } else if (ch === '<') {
+      if (cmd.startsWith('<<<', i)) { beforeOperator(); awaiting = 'in'; i += 3; }
+      else if (cmd[i + 1] === '<') {
+        const m = DELIMITER.exec(cmd.slice(i, i + OPERATOR_LOOKAHEAD));
+        if (!m) { fail('a heredoc delimiter that is not one plain word'); break; }
+        beforeOperator();
+        const heredoc = { strip: m[1] === '-', quoted: m[5] === undefined, delim: m[2] ?? m[3] ?? m[4] ?? m[5], owner: command, body: '', bodyStart: -1, bodyEnd: -1 };
+        command.heredocs.push(heredoc);
+        heredocs.push(heredoc);
+        pending.push({ heredoc, depth: stack.length });
+        i += m[0].length;
+      } else if (cmd[i + 1] === '(') fail('a process substitution');
+      else if (cmd[i + 1] === '&') { beforeOperator(); i += 2; i += (FD_DUPLICATE.exec(cmd.slice(i, i + 8)) || [''])[0].length; }
+      else if (cmd[i + 1] === '>') { beforeOperator(); awaiting = 'out'; i += 2; }
+      else { beforeOperator(); awaiting = 'in'; i += 1; }
+    } else if (ch === '>' || (ch === '&' && cmd[i + 1] === '>')) {
+      if (cmd[i + 1] === '(') { fail('a process substitution'); break; }
+      beforeOperator();
+      i += ch === '&' ? 2 : 1;
+      if (cmd[i] === '>') i += 1;
+      if (cmd[i] === '|') i += 1;
+      awaiting = 'out';
+      if (cmd[i] === '&') {
+        i += 1;
+        const dup = FD_DUPLICATE.exec(cmd.slice(i, i + 8));
+        if (dup) { i += dup[0].length; awaiting = null; }
+      }
+    } else if (ch === '\n') {
+      endCommand();
+      i = pending.length ? readBodies(i + 1) : i + 1;
+    } else if (ch === ';') {
+      if (cmd[i + 1] === ';' || cmd[i + 1] === '&') fail('a case terminator'); else { endCommand(); i += 1; }
+    } else if (ch === '|') {
+      endCommand(); i += cmd[i + 1] === '|' || cmd[i + 1] === '&' ? 2 : 1;
+    } else if (ch === '&') {
+      endCommand(); i += cmd[i + 1] === '&' ? 2 : 1;
+    } else if (ch === '(') {
+      if (word || command.words.length || awaiting) fail('a function definition or a parenthesis the gate does not parse');
+      else { open('('); i += 1; }
+    } else if (ch === ')') {
+      if (top && typeof top === 'object') { close(); i += 1; } else fail('an unbalanced parenthesis');
+    } else if (ch === ' ' || ch === '\t' || ch === '\r') {
+      endWord(); i += 1;
+    } else {
+      startWord(true); word.text += ch; i += 1;
+    }
+  }
+  if (!why) {
+    endCommand();
+    if (stack.length) fail('an unbalanced quote or parenthesis');
+    else if (pending.length) fail('a heredoc that is never terminated');
+  }
+  return { ok: !why, why, commands, heredocs };
+}
+
+/** The command's name as typed, '' for a bare redirection, null when it cannot be trusted. */
+function nameOf(command) {
+  if (!command.words.length) return '';
+  const first = command.words[0];
+  if (!first.plain || ASSIGNMENT.test(first.text)) return null;
+  return first.text;
+}
+
+const shown = (command) => (nameOf(command) === null ? command.words[0].text.slice(0, 40) : nameOf(command));
+const fileSafe = (command) => { const n = nameOf(command); return n === '' || (n !== null && FILE_SAFE.has(n)); };
+function messageSafe(command) {
+  const n = nameOf(command);
+  if (n === null || command.toFile) return false;
+  if (MESSAGE_SAFE.has(n)) return true;
+  const sub = command.words[1];
+  return Boolean(MESSAGE_TOOLS[n] && sub && sub.plain && MESSAGE_TOOLS[n].has(sub.text));
+}
+
+/**
+ * Read the heredocs of a bash command.
+ *
+ * @param {string} command the command as the Bash tool received it
+ * @returns {{ data: boolean, why: string, heredocs: Array<{ delim: string, quoted: boolean, body: string, exempt: boolean }>, text: string }}
+ *   `data` says whether any body was taken out; `why` names the reason when none was; `text` is
+ *   what the command rules read: the command without the bodies that are data.
+ */
+export function readHeredocs(command) {
+  const cmd = String(command);
+  const unchanged = (why) => ({ data: false, why, heredocs: [], text: cmd });
+  if (!cmd.includes('<<')) return unchanged('no heredoc');
+  const { ok, why, commands, heredocs } = scan(cmd);
+  if (!ok) return unchanged(`judged in full: ${why}`);
+  if (!heredocs.length) return unchanged('no heredoc');
+  const wrongConsumer = heredocs.find((h) => !CONSUMERS.has(nameOf(h.owner)));
+  if (wrongConsumer) return unchanged(`judged in full: a heredoc is fed to \`${shown(wrongConsumer.owner)}\`, not to cat, tee or a redirection`);
+  if (!commands.every(fileSafe) && !commands.every(messageSafe)) {
+    const other = commands.find((c) => !fileSafe(c)) ?? commands.find((c) => !messageSafe(c));
+    return unchanged(`judged in full: \`${shown(other)}\` is not on the list of commands that cannot run text or a file`);
+  }
+  const read = heredocs.map((h) => ({ ...h, exempt: h.quoted || !EXPANDS.test(h.body) }));
+  let text = '';
+  let from = 0;
+  for (const h of read.filter((r) => r.exempt)) {
+    text += cmd.slice(from, h.bodyStart);
+    from = h.bodyEnd;
+  }
+  text += cmd.slice(from);
+  const exempt = read.some((h) => h.exempt);
+  return {
+    data: exempt,
+    why: exempt ? '' : 'judged in full: an unquoted delimiter, and the body holds a `$`, a backtick or a backslash the shell expands',
+    heredocs: read.map(({ delim, quoted, body, exempt: e }) => ({ delim, quoted, body, exempt: e })),
+    text,
+  };
+}
+
+/** The text the command rules of guard-bash read: the command without its data heredoc bodies. */
+export const commandRulesText = (command) => readHeredocs(command).text;

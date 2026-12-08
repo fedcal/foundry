@@ -160,19 +160,22 @@ describe('M82 corpus: read-only commands a rule older than M82 blocks', () => {
     const notReproduced = EVIDENCE.filter((e) => e.reproduces === false);
     say(`evidence cases that do not reproduce the recorded block (original command needed): ${notReproduced.map((e) => e.id).join(', ') || 'none'}`);
     say(`evidence cases that are controls, with no recorded block: ${EVIDENCE.filter((e) => e.control).map((e) => e.id).join(', ') || 'none'}`);
-    for (const e of EVIDENCE) assert.ok(e.known_false_positive || e.reproduces === false || e.control, `${e.id} passes but says neither why it is in the corpus nor that it failed to reproduce`);
+    for (const e of EVIDENCE) assert.ok(e.known_false_positive || e.fixed_by || e.reproduces === false || e.control, `${e.id} passes but says neither why it is in the corpus nor that it failed to reproduce`);
     // A label is a measurement: an unlabelled case must pass, and a labelled one must still be
     // decided by the rule it names. When a later milestone fixes one, its label has to go.
     for (const e of EVIDENCE) {
       const want = e.known_false_positive || null;
       assert.equal(got(e).decision === 'none' ? null : got(e).rule, want, `${e.id}: the label says ${want ?? 'no decision'}, the gate answered ${got(e).decision}/${got(e).rule}`);
     }
+    say(`evidence cases fixed by issue #166: ${EVIDENCE.filter((e) => e.fixed_by).map((e) => e.id).join(', ') || 'none'}`);
     // None of them is decided by the shell-write rules M82 added.
     assert.deepEqual(blocked.filter((e) => ['protected-path', 'secret'].includes(got(e).rule)).map((e) => e.id), []);
   });
 
-  test('they get no decision', { todo: 'rules older than M82 read never-executed text (a heredoc body, a JavaScript property access named foundry) as a command; ROADMAP M100 owns the fix' }, () => {
-    const wrong = KNOWN_FALSE_POSITIVES.filter((e) => got(e).decision !== 'none');
+  test('none is left: every command of the no-decision corpus gets no decision', () => {
+    assert.deepEqual(KNOWN_FALSE_POSITIVES.map((e) => e.id), []);
+    const wrong = READONLY_ALL.filter((e) => got(e).decision !== 'none');
+    say(`no-decision corpus: ${READONLY_ALL.length - wrong.length}/${READONLY_ALL.length} get no decision`);
     assert.equal(wrong.length, 0, wrong.map((e) => `${e.id} ${e.command} -> ${got(e).decision}/${got(e).rule}`).join('\n'));
   });
 });

@@ -97,9 +97,13 @@ rule is not applied to shell writes.
 Each limit below names where the behaviour is documented.
 
 - **Pattern matching on raw text.** The Bash rules match patterns on the command string, not a
-  parsed shell. A variable, an alias, a heredoc or other indirection can evade a rule, and prose
-  that looks like a command can trigger one. This was seen when a shell heredoc that contained
-  a destructive-command example was blocked by `rm-recursive-force`. See [Gates](/foundry/en/concepts/gates/).
+  parsed shell. A variable, an alias or other indirection can evade a rule, and prose
+  that looks like a command can trigger one: `python3 -c "print('chmod 777 x')"` is denied by
+  `chmod-777`. A heredoc body that is only written to a file (`cat > notes.md <<'EOF'`) is not
+  read as commands, provided every other command of the same call is one that cannot run text or
+  a file; a heredoc fed to a shell or any other program, piped onward, or written to a script the
+  same call runs, is judged in full. [rm-recursive-force](/foundry/en/reference/gates/rm-recursive-force/)
+  states the exact conditions. See [Gates](/foundry/en/concepts/gates/).
 - **Skill-injected commands.** Commands a skill injects while it loads run ungated on Claude Code older than 2.1.332. From 2.1.332, `hooks.json` registers `PreSkillShellCommand` with a `Bash` and a `PowerShell` matcher, and `PreToolUse` with the same two matchers, all running `guard-bash.mjs`. A command run through the PowerShell tool is judged by the same nine Bash rules. See [Hooks](/foundry/en/reference/hooks/).
 - **The completion-claim gate is narrow.** It fires only on a fixed list of claim phrases, so a
   bare "Done." passes. It accepts any test, build or lint command that did not return an error in

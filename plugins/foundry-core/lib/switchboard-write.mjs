@@ -314,6 +314,16 @@ export function namesSwitchboard(text) {
   return false;
 }
 
+/**
+ * Program code (the argument of `node -e`, `python3 -c`) with its property accesses named
+ * `foundry` made harmless. `(cfg || {}).foundry` and `list[0].foundry` read a property; they are
+ * not the directory. A path in such code is a string, so it follows a quote, a slash or a space,
+ * never a `)` or a `]`. Only for programs that are not shells: in `sh -c "…"` the text is shell,
+ * where `$(pwd).foundry` could be a path (issue #166).
+ */
+const withoutPropertyAccess = (code) => String(code).replace(/([)\]]\??)\.(?=foundry)/gi, '$1 ');
+const SHELL_PROGRAMS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'pwsh', 'powershell', 'cmd', 'invoke-expression', 'iex', 'start-process']);
+
 /* ------------------------------------------------------------------ resolution */
 
 function danglingTarget(p) {
@@ -545,7 +555,7 @@ function opaqueWrite(seg, state) {
   if (INTERPRETERS.has(name)) {
     const fromStdin = !operands.length || operands[0] === '-';
     if (fromStdin && state.mentionsSwitchboard) return true;
-    if (args.some(namesSwitchboard)) return true;
+    if (args.some((a) => namesSwitchboard(SHELL_PROGRAMS.has(name) ? a : withoutPropertyAccess(a)))) return true;
     const place = cwdPlace(state);
     return (place === 'at' || place === 'below') && args.some((a) => SWITCHBOARD_WORD.test(a) || (place === 'at' && /[*?]/.test(a) && !isOption(a)));
   }

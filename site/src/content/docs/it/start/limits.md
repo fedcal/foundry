@@ -101,10 +101,14 @@ read-before-write non si applica alle scritture da shell.
 Ogni limite indica dove il comportamento è documentato.
 
 - **Pattern sul testo grezzo.** Le regole Bash cercano pattern nella stringa del comando, non in una
-  shell analizzata. Una variabile, un alias, un heredoc o un'altra indirezione possono eluderle, e
-  una prosa che somiglia a un comando può attivarle. È successo quando un heredoc di shell con
-  dentro un esempio di comando distruttivo è stato bloccato da `rm-recursive-force`. Vedi i
-  [Gate](/foundry/it/concepts/gates/).
+  shell analizzata. Una variabile, un alias o un'altra indirezione possono eluderle, e
+  una prosa che somiglia a un comando può attivarle: `python3 -c "print('chmod 777 x')"` viene
+  negato da `chmod-777`. Il corpo di un heredoc che viene solo scritto in un file
+  (`cat > notes.md <<'EOF'`) non è letto come comandi, purché ogni altro comando della stessa
+  chiamata sia uno che non può eseguire testo o un file; un heredoc passato a una shell o a
+  qualunque altro programma, mandato in pipe o scritto in uno script che la stessa chiamata
+  esegue, è giudicato per intero. [rm-recursive-force](/foundry/it/reference/gates/rm-recursive-force/)
+  indica le condizioni esatte. Vedi i [Gate](/foundry/it/concepts/gates/).
 - **Comandi iniettati dalle skill.** I comandi che una skill inietta al caricamento girano senza gate su Claude Code precedente alla 2.1.332. Dalla 2.1.332, `hooks.json` registra `PreSkillShellCommand` con un matcher `Bash` e uno `PowerShell`, e `PreToolUse` con gli stessi due matcher, tutti con `guard-bash.mjs`. Un comando eseguito dallo strumento PowerShell è giudicato dalle stesse nove regole Bash. Vedi [Hook](/foundry/it/reference/hooks/).
 - **Il gate sulle dichiarazioni di completamento è stretto.** Scatta solo su un elenco fisso di
   frasi, quindi un semplice «Done.» passa. Accetta qualsiasi comando di test, build o lint che nel

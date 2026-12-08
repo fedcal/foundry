@@ -30,6 +30,14 @@
  * Both verdicts are computed before the mention-only exemption and before any rule's override
  * can end the run: `echo x > .github/workflows/ci.yml` is an echo stage, and an override for
  * `rm-recursive-force` must not wave a protected write through.
+ *
+ * Heredoc bodies (issue #166). A body that is data (`cat > notes.md <<'EOF'`) is text written to a
+ * file, not commands, so the rules below do not read it: lib/heredoc-data.mjs takes it out of
+ * the text they see, and only when the whole call is the heredoc's `cat`, `tee` or redirection
+ * plus commands that cannot run text or a file. A heredoc fed to a shell or any other program,
+ * piped onward, or written to a file the same call can run, is judged in full, as is anything
+ * that module cannot classify. The shell-write rules above still read the FULL command: where
+ * a data heredoc writes, and what secret its body holds, are judged as before.
  */
 import {
   readGateInput, failClosedOnCrash, setGateCwd, toolInputOf, payloadCwd, failClosed, gatePolicy, projectRoot, policyOverride, decide, noOpinion, recordMetric,
@@ -38,6 +46,7 @@ import { PWSH_TWINS, normalisePwsh, isPwshMentionOnly } from '../lib/shell-pwsh.
 import { writesSwitchboard } from '../lib/switchboard-write.mjs';
 import { judgeShellWrites } from '../lib/shell-writes.mjs';
 import { secretReason, protectedReason } from '../lib/write-rules.mjs';
+import { commandRulesText } from '../lib/heredoc-data.mjs';
 
 // bash executes `r\m -rf x` as `rm -rf x`, so the escapes come out before anything matches.
 const unescape = (cmd) => cmd.replace(/\\(?=[A-Za-z])/g, '');
@@ -272,7 +281,10 @@ if (command.length > MAX_COMMAND_CHARS) {
     'This limit has no override: an override would let through a command no rule has read.');
 }
 
-const text = tool === POWERSHELL ? normalisePwsh(command) : command;
+// `full` is the command as the shell receives it; `text` is what the RULES below read: for bash,
+// the command without the heredoc bodies that are data (lib/heredoc-data.mjs).
+const full = tool === POWERSHELL ? normalisePwsh(command) : command;
+const text = tool === POWERSHELL ? full : commandRulesText(command);
 const normalised = unescape(text);
 const skill = fromSkill ? skillName(input.command_name) : null;
 const skillFields = fromSkill ? { event: SKILL_EVENT, skill } : {};
@@ -281,7 +293,7 @@ const skillFields = fromSkill ? { event: SKILL_EVENT, skill } : {};
 // twice, normalised and as typed: normalising can change the text of a string literal.
 const dialect = tool === POWERSHELL ? 'powershell' : 'bash';
 const stateRoot = projectRoot(payloadCwd(input));
-const writeVerdicts = [...new Set([text, command])].map((reading) => judgeShellWrites(reading, { policy, stateRoot, cwd: sessionCwd, dialect }));
+const writeVerdicts = [...new Set([full, command])].map((reading) => judgeShellWrites(reading, { policy, stateRoot, cwd: sessionCwd, dialect }));
 const secretWrite = writeVerdicts.map((v) => v.secret).find(Boolean) ?? null;
 const protectedWrite = writeVerdicts.map((v) => v.protected).find(Boolean) ?? null;
 const uncheckedWrite = writeVerdicts.some((v) => v.unchecked);
@@ -317,7 +329,7 @@ const hits = (rule) => (rule.test ? rule.test(text) : rule.re.test(normalised)) 
 // Writing Foundry's own config is judged before the mention-only exemption: `echo … > file`
 // is an echo stage, and the exemption would otherwise let it through unread.
 const CONFIG_RULE = RULES.find((r) => r.id === 'foundry-config-write');
-const mentionOnly = tool === POWERSHELL ? isPwshMentionOnly(command) : isMentionOnly(command);
+const mentionOnly = tool === POWERSHELL ? isPwshMentionOnly(command) : isMentionOnly(text);
 if (mentionOnly && !hits(CONFIG_RULE)) finish();
 for (const rule of mentionOnly ? [CONFIG_RULE] : RULES) {
   const hit = hits(rule);

@@ -23,7 +23,7 @@ Un gate è un hook che ispeziona un'azione e restituisce una decisione. Ogni gat
 | Traccia strike | `SubagentStop` | contesto o block; esce spento | [strike-check](/foundry/it/reference/gates/strike-check/) |
 | Input illeggibile, comando troppo lungo | `PreToolUse` | deny | [unreadable-input](/foundry/it/reference/gates/unreadable-input/), [command-too-long](/foundry/it/reference/gates/command-too-long/) |
 
-Le regole Bash sono confronti di pattern sul testo del comando, con un tokenizzatore che conosce la shell per `rm`, `git push`, `git reset` e `git clean`; non sono una sandbox. Un comando distruttivo nascosto dietro una variabile o un file di script non viene visto. Lo stesso script giudica anche i file che un comando scrive, con le regole che incontra una Write: vedi [Scritture da shell](#scritture-da-shell-pretooluse-e-preskillshellcommand-su-bash-e-powershell). I comandi che solo leggono o stampano testo (`grep`, `cat`, `echo`, `git log`, `git commit -m`) sono esenti, a meno che uno stadio della stessa pipeline sia distruttivo.
+Le regole Bash sono confronti di pattern sul testo del comando, con un tokenizzatore che conosce la shell per `rm`, `git push`, `git reset` e `git clean`; non sono una sandbox. Un comando distruttivo nascosto dietro una variabile o un file di script non viene visto. Il corpo di un heredoc che viene solo scritto in un file (`cat > notes.md <<'EOF'`) non è letto come comandi, mentre un heredoc passato a una shell o a qualunque altro programma sì; la pagina di ogni regola, per esempio [rm-recursive-force](/foundry/it/reference/gates/rm-recursive-force/), indica le condizioni esatte. Lo stesso script giudica anche i file che un comando scrive, con le regole che incontra una Write: vedi [Scritture da shell](#scritture-da-shell-pretooluse-e-preskillshellcommand-su-bash-e-powershell). I comandi che solo leggono o stampano testo (`grep`, `cat`, `echo`, `git log`, `git commit -m`) sono esenti, a meno che uno stadio della stessa pipeline sia distruttivo.
 
 `validate-contract.mjs` (`PostToolUse` su `Write` ed `Edit`) **non è un gate**: gira dopo la scrittura e restituisce le violazioni come contesto. Il percorso bloccante per i contratti è `blackboard_write`, che valida prima di scrivere. Vedi [Contratti](/foundry/it/concepts/contracts/).
 
@@ -67,13 +67,10 @@ che non dovrebbero ricevere alcuna decisione: 57 di sola lettura (`cat`, `grep`,
 `git diff`, `2>/dev/null` e altri) e 11 aggiunti il 2026-12-08 a partire da falsi positivi misurati
 su sessioni reali, dove un gate è scattato su testo mai eseguito (il corpo di un heredoc scritto in
 un file, una stringa JavaScript, un percorso dal nome simile). Misurato il 2026-12-08 su una sola
-macchina macOS: 60 su 68 non ricevono alcuna decisione. Gli altri 8 sono negati, e M82 non cambia
-questo, perché le regole che li negano sono più vecchie e leggono ancora l'intero testo del
-comando: `rm-recursive-force` (3) e `chmod-777` (1) scattano su una frase dentro il corpo di un
-heredoc che viene scritto in un file, e `foundry-config-write` (4) scatta su un corpo di heredoc
-che nomina `.foundry/config.json` dove lo farebbe un comando, e su una proprietà di nome `foundry`
-dopo una parentesi nel codice di `node -e`. Nessuno degli 8 è deciso dalle regole sulle scritture
-da shell. Sono conteggi su quel corpus, non una garanzia sui comandi che ne restano fuori.
+macchina macOS: con il solo M82, 60 su 68 non ricevevano alcuna decisione e gli altri 8 erano
+negati da regole più vecchie che leggevano come comandi del testo mai eseguito (una frase dentro
+il corpo di un heredoc scritto in un file, una proprietà di nome `foundry` nel codice di
+`node -e`). Dalla correzione degli heredoc (issue #166) tutti e 68 non ricevono alcuna decisione. Sono conteggi su quel corpus, non una garanzia sui comandi che ne restano fuori.
 
 **Che cosa non è giudicato (il residuo).** L'hook riceve la stringa del comando e nient'altro. Le
 36 forme residue del corpus, tutte:

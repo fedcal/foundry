@@ -23,7 +23,7 @@ A gate is a hook that inspects an action and returns a decision. Every blocking 
 | Strike trace | `SubagentStop` | context or block; ships off | [strike-check](/foundry/en/reference/gates/strike-check/) |
 | Unreadable input, oversized command | `PreToolUse` | deny | [unreadable-input](/foundry/en/reference/gates/unreadable-input/), [command-too-long](/foundry/en/reference/gates/command-too-long/) |
 
-The Bash rules are pattern matches on the command text, with a shell-aware tokenizer for `rm`, `git push`, `git reset` and `git clean`; they are not a sandbox. A destructive command hidden behind a variable or a script file is not seen. The same script also judges the files a command writes, by the rules a Write meets: see [Shell writes](#shell-writes-pretooluse-and-preskillshellcommand-on-bash-and-powershell). Commands that only read or print text (`grep`, `cat`, `echo`, `git log`, `git commit -m`) are exempt, unless a stage of the same pipeline is destructive.
+The Bash rules are pattern matches on the command text, with a shell-aware tokenizer for `rm`, `git push`, `git reset` and `git clean`; they are not a sandbox. A destructive command hidden behind a variable or a script file is not seen. A heredoc body that is only written to a file (`cat > notes.md <<'EOF'`) is not read as commands, while a heredoc fed to a shell or any other program is; each rule's page, for example [rm-recursive-force](/foundry/en/reference/gates/rm-recursive-force/), states the exact conditions. The same script also judges the files a command writes, by the rules a Write meets: see [Shell writes](#shell-writes-pretooluse-and-preskillshellcommand-on-bash-and-powershell). Commands that only read or print text (`grep`, `cat`, `echo`, `git log`, `git commit -m`) are exempt, unless a stage of the same pipeline is destructive.
 
 `validate-contract.mjs` (`PostToolUse` on `Write` and `Edit`) is **not a gate**: it runs after the write and returns violations as context. The blocking path for contracts is `blackboard_write`, which validates before writing. See [Contracts](/foundry/en/concepts/contracts/).
 
@@ -63,12 +63,10 @@ escalate and 22 of 22 are denied, and 13 of 13 negative controls get no decision
 decision: 57 read-only ones (`cat`, `grep`, `sed -n`, `git diff`, `2>/dev/null` and others) and 11
 added on 2026-12-08 from false positives measured on real sessions, where a gate fired on text that
 is never executed (a heredoc body written to a file, a JavaScript string, a look-alike path).
-Measured on 2026-12-08 on one macOS machine: 60 of the 68 get no decision. The other 8 are denied,
-and M82 does not change that, because the rules that deny them are older and still read the whole
-command text: `rm-recursive-force` (3) and `chmod-777` (1) fire on a phrase inside a heredoc body
-that is being written to a file, and `foundry-config-write` (4) fires on a heredoc body that names
-`.foundry/config.json` where a command would, and on a property named `foundry` after a parenthesis
-in `node -e` code. None of the 8 is decided by the shell-write rules. These are counts on that
+Measured on 2026-12-08 on one macOS machine: with M82 alone, 60 of the 68 got no decision and the
+other 8 were denied by older rules that read never-executed text as commands (a phrase inside a
+heredoc body being written to a file, a property named `foundry` in `node -e` code). Since the
+heredoc fix (issue #166) all 68 get no decision. These are counts on that
 corpus, not a guarantee about commands outside it.
 
 **What is not judged (the residual).** The hook receives the command string and nothing else. The
